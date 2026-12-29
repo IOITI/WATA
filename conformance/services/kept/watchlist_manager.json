@@ -1,0 +1,565 @@
+{
+ "test_a_day_is_what_it_was": [
+  [
+   [
+    [
+     200,
+     {
+      "service": "watchlist_manager",
+      "ready": true,
+      "configured_targets": 2,
+      "warm_entries": 2,
+      "stale_entries": 0,
+      "active_stream_subscriptions": 2,
+      "desired_stream_subscriptions": 2,
+      "refresh_interval_seconds": 4,
+      "stale_after_seconds": 330,
+      "last_refresh_started_at": "a moment",
+      "last_refresh_completed_at": "a moment",
+      "last_refresh_errors": {}
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "long"},
+      "selected_instrument": {
+       "uic": 211,
+       "asset_type": "MiniFuture",
+       "description": "NASDAQ100 MINI Long 23000 SG",
+       "symbol": "T211:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Long", "price": "23000", "from": "SG"},
+       "quote": {
+        "Ask": 5.02,
+        "Bid": 5.0,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 5.02,
+       "latest_bid": 5.0,
+       "subscription_context_id": "ctx-<it>",
+       "subscription_reference_id": "wl-us100-l-2485ab901f"
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "long",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "short"},
+      "selected_instrument": {
+       "uic": 212,
+       "asset_type": "WarrantOpenEndKnockOut",
+       "description": "NASDAQ100 MINI Short 24000 SG",
+       "symbol": "T212:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Short", "price": "24000", "from": "SG"},
+       "quote": {
+        "Ask": 4.52,
+        "Bid": 4.5,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 4.51,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.52,
+       "latest_bid": 4.5,
+       "subscription_context_id": "ctx-<it>",
+       "subscription_reference_id": "wl-us100-s-1c53ac4f39"
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "short",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ]
+   ],
+   [
+    [
+     200,
+     {
+      "service": "watchlist_manager",
+      "ready": true,
+      "configured_targets": 2,
+      "warm_entries": 2,
+      "stale_entries": 0,
+      "active_stream_subscriptions": 2,
+      "desired_stream_subscriptions": 2,
+      "refresh_interval_seconds": 4,
+      "stale_after_seconds": 330,
+      "last_refresh_started_at": "a moment",
+      "last_refresh_completed_at": "a moment",
+      "last_refresh_errors": {}
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "long"},
+      "selected_instrument": {
+       "uic": 215,
+       "asset_type": "MiniFuture",
+       "description": "NASDAQ100 MINI Long 23300 SG",
+       "symbol": "T215:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Long", "price": "23300", "from": "SG"},
+       "quote": {
+        "Ask": 4.11,
+        "Bid": 4.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.11,
+       "latest_bid": 4.1,
+       "subscription_context_id": "ctx-<it>",
+       "subscription_reference_id": "wl-us100-l-2485ab901f"
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "long",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "short"},
+      "selected_instrument": {
+       "uic": 212,
+       "asset_type": "WarrantOpenEndKnockOut",
+       "description": "NASDAQ100 MINI Short 24000 SG",
+       "symbol": "T212:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Short", "price": "24000", "from": "SG"},
+       "quote": {
+        "Ask": 4.52,
+        "Bid": 4.5,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 4.51,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.52,
+       "latest_bid": 4.5,
+       "subscription_context_id": "ctx-<it>",
+       "subscription_reference_id": "wl-us100-s-1c53ac4f39"
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "short",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ]
+   ],
+   [
+    [
+     200,
+     {
+      "service": "watchlist_manager",
+      "ready": true,
+      "configured_targets": 2,
+      "warm_entries": 2,
+      "stale_entries": 0,
+      "active_stream_subscriptions": 2,
+      "desired_stream_subscriptions": 2,
+      "refresh_interval_seconds": 4,
+      "stale_after_seconds": 330,
+      "last_refresh_started_at": "a moment",
+      "last_refresh_completed_at": "a moment",
+      "last_refresh_errors": {
+       "us100:long": "NoTurbosAvailableException: No instruments found. (Search Context: {'$top': 60, 'ExchangeId': 'CATS_SAXO', 'Keywords': 'long', 'IncludeNonTradable': False, 'UnderlyingUics': '1909050', 'AssetTypes': 'WarrantKnockOut,WarrantOpenEndKnockOut,MiniFuture,WarrantDoubleKnockOut'})",
+       "us100:short": "NoTurbosAvailableException: No instruments found. (Search Context: {'$top': 60, 'ExchangeId': 'CATS_SAXO', 'Keywords': 'short', 'IncludeNonTradable': False, 'UnderlyingUics': '1909050', 'AssetTypes': 'WarrantKnockOut,WarrantOpenEndKnockOut,MiniFuture,WarrantDoubleKnockOut'})"
+      }
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "long"},
+      "selected_instrument": {
+       "uic": 215,
+       "asset_type": "MiniFuture",
+       "description": "NASDAQ100 MINI Long 23300 SG",
+       "symbol": "T215:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Long", "price": "23300", "from": "SG"},
+       "quote": {
+        "Ask": 4.11,
+        "Bid": 4.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.11,
+       "latest_bid": 4.1,
+       "subscription_context_id": "ctx-<it>",
+       "subscription_reference_id": "wl-us100-l-2485ab901f"
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "long",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "short"},
+      "selected_instrument": {
+       "uic": 212,
+       "asset_type": "WarrantOpenEndKnockOut",
+       "description": "NASDAQ100 MINI Short 24000 SG",
+       "symbol": "T212:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Short", "price": "24000", "from": "SG"},
+       "quote": {
+        "Ask": 4.52,
+        "Bid": 4.5,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 4.51,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.52,
+       "latest_bid": 4.5,
+       "subscription_context_id": "ctx-<it>",
+       "subscription_reference_id": "wl-us100-s-1c53ac4f39"
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "short",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ]
+   ],
+   [
+    [
+     200,
+     {
+      "service": "watchlist_manager",
+      "ready": true,
+      "configured_targets": 2,
+      "warm_entries": 2,
+      "stale_entries": 0,
+      "active_stream_subscriptions": 2,
+      "desired_stream_subscriptions": 2,
+      "refresh_interval_seconds": 4,
+      "stale_after_seconds": 330,
+      "last_refresh_started_at": "a moment",
+      "last_refresh_completed_at": "a moment",
+      "last_refresh_errors": {}
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "long"},
+      "selected_instrument": {
+       "uic": 215,
+       "asset_type": "MiniFuture",
+       "description": "NASDAQ100 MINI Long 23300 SG",
+       "symbol": "T215:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Long", "price": "23300", "from": "SG"},
+       "quote": {
+        "Ask": 4.11,
+        "Bid": 4.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 4.105,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.11,
+       "latest_bid": 4.1,
+       "subscription_context_id": null,
+       "subscription_reference_id": null
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "long",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "short"},
+      "selected_instrument": {
+       "uic": 212,
+       "asset_type": "WarrantOpenEndKnockOut",
+       "description": "NASDAQ100 MINI Short 24000 SG",
+       "symbol": "T212:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Short", "price": "24000", "from": "SG"},
+       "quote": {
+        "Ask": 4.52,
+        "Bid": 4.5,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 4.51,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.52,
+       "latest_bid": 4.5,
+       "subscription_context_id": null,
+       "subscription_reference_id": null
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "short",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ]
+   ],
+   [
+    [
+     200,
+     {
+      "service": "watchlist_manager",
+      "ready": true,
+      "configured_targets": 2,
+      "warm_entries": 2,
+      "stale_entries": 0,
+      "active_stream_subscriptions": 2,
+      "desired_stream_subscriptions": 2,
+      "refresh_interval_seconds": 4,
+      "stale_after_seconds": 330,
+      "last_refresh_started_at": "a moment",
+      "last_refresh_completed_at": "a moment",
+      "last_refresh_errors": {}
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "long"},
+      "selected_instrument": {
+       "uic": 215,
+       "asset_type": "MiniFuture",
+       "description": "NASDAQ100 MINI Long 23300 SG",
+       "symbol": "T215:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Long", "price": "23300", "from": "SG"},
+       "quote": {
+        "Ask": 4.11,
+        "Bid": 4.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 4.105,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.11,
+       "latest_bid": 4.1,
+       "subscription_context_id": null,
+       "subscription_reference_id": null
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "long",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ],
+    [
+     200,
+     {
+      "input_criteria": {"exchange_id": "CATS_SAXO", "underlying_uics": "1909050", "keywords": "short"},
+      "selected_instrument": {
+       "uic": 214,
+       "asset_type": "WarrantOpenEndKnockOut",
+       "description": "NASDAQ100 MINI Short 24200 SG",
+       "symbol": "T214:xpar",
+       "currency": "EUR",
+       "decimals": 2,
+       "parsed_data": {"name": "NASDAQ100", "kind": "MINI", "buysell": "Short", "price": "24200", "from": "SG"},
+       "quote": {
+        "Ask": 4.06,
+        "Bid": 4.05,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.515,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "commissions": {"CostBuy": 2.5, "CostSell": 2.5},
+       "latest_ask": 4.06,
+       "latest_bid": 4.05,
+       "subscription_context_id": "ctx-<it>",
+       "subscription_reference_id": "wl-us100-s-1c53ac4f39"
+      },
+      "watchlist": {
+       "source": "background-watchlist-manager",
+       "indice": "us100",
+       "underlying_uic": "1909050",
+       "direction": "short",
+       "cached_at": "a moment",
+       "price_last_updated_at": "a moment",
+       "search_refreshed_at": "a moment",
+       "stale_after_seconds": 330,
+       "stale": false,
+       "last_refresh_completed_at": "a moment"
+      }
+     }
+    ]
+   ]
+  ],
+  [
+   "DELETE /openapi/trade/v1/infoprices/subscriptions/ctx-<it> ",
+   "GET /oapi/streaming/ws/connect?authorization=BEARER+access-5001&contextId=ctx-<it> ",
+   "GET /oapi/streaming/ws/connect?authorization=BEARER+access-5001&contextId=ctx-<it>&messageid=1 ",
+   "GET /openapi/port/v1/accounts/me ",
+   "GET /openapi/ref/v1/instruments/?%24top=60&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&Keywords=long&IncludeNonTradable=false&UnderlyingUics=1909050&AssetTypes=WarrantKnockOut%2CWarrantOpenEndKnockOut%2CMiniFuture%2CWarrantDoubleKnockOut ",
+   "GET /openapi/ref/v1/instruments/?%24top=60&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&Keywords=long&IncludeNonTradable=false&UnderlyingUics=1909050&AssetTypes=WarrantKnockOut%2CWarrantOpenEndKnockOut%2CMiniFuture%2CWarrantDoubleKnockOut ",
+   "GET /openapi/ref/v1/instruments/?%24top=60&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&Keywords=long&IncludeNonTradable=false&UnderlyingUics=1909050&AssetTypes=WarrantKnockOut%2CWarrantOpenEndKnockOut%2CMiniFuture%2CWarrantDoubleKnockOut ",
+   "GET /openapi/ref/v1/instruments/?%24top=60&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&Keywords=short&IncludeNonTradable=false&UnderlyingUics=1909050&AssetTypes=WarrantKnockOut%2CWarrantOpenEndKnockOut%2CMiniFuture%2CWarrantDoubleKnockOut ",
+   "GET /openapi/ref/v1/instruments/?%24top=60&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&Keywords=short&IncludeNonTradable=false&UnderlyingUics=1909050&AssetTypes=WarrantKnockOut%2CWarrantOpenEndKnockOut%2CMiniFuture%2CWarrantDoubleKnockOut ",
+   "GET /openapi/ref/v1/instruments/?%24top=60&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&Keywords=short&IncludeNonTradable=false&UnderlyingUics=1909050&AssetTypes=WarrantKnockOut%2CWarrantOpenEndKnockOut%2CMiniFuture%2CWarrantDoubleKnockOut ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=2&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Commissions%2CDisplayAndFormat%2CInstrumentPriceDetails&Uics=212%2C214&AssetType=WarrantOpenEndKnockOut ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=2&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Commissions%2CDisplayAndFormat%2CInstrumentPriceDetails&Uics=212%2C214&AssetType=WarrantOpenEndKnockOut ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=2&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Quote&Uics=212%2C214&AssetType=WarrantOpenEndKnockOut ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=2&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Quote&Uics=212%2C214&AssetType=WarrantOpenEndKnockOut ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=3&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Commissions%2CDisplayAndFormat%2CInstrumentPriceDetails&Uics=215%2C211%2C213&AssetType=MiniFuture ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=3&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Commissions%2CDisplayAndFormat%2CInstrumentPriceDetails&Uics=215%2C211%2C213&AssetType=MiniFuture ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=3&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Quote&Uics=215%2C211%2C213&AssetType=MiniFuture ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=3&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Quote&Uics=215%2C211%2C213&AssetType=MiniFuture ",
+   "GET /openapi/trade/v1/infoprices/list?%24top=3&AccountKey=AbC%7CdE%3D%3D&ExchangeId=CATS_SAXO&FieldGroups=Quote&Uics=215%2C211%2C213&AssetType=MiniFuture ",
+   "POST /openapi/trade/v1/infoprices/subscriptions {\"Arguments\": {\"AccountKey\": \"AbC|dE==\", \"AssetType\": \"MiniFuture\", \"FieldGroups\": [\"Quote\", \"DisplayAndFormat\", \"InstrumentPriceDetails\", \"Commissions\"], \"Uics\": \"215,211,213\"}, \"ContextId\": \"ctx-<it>\", \"ReferenceId\": \"wl-us100-l-2485ab901f\", \"RefreshRate\": 1000, \"Format\": \"application/json\"}",
+   "POST /openapi/trade/v1/infoprices/subscriptions {\"Arguments\": {\"AccountKey\": \"AbC|dE==\", \"AssetType\": \"WarrantOpenEndKnockOut\", \"FieldGroups\": [\"Quote\", \"DisplayAndFormat\", \"InstrumentPriceDetails\", \"Commissions\"], \"Uics\": \"212,214\"}, \"ContextId\": \"ctx-<it>\", \"ReferenceId\": \"wl-us100-s-1c53ac4f39\", \"RefreshRate\": 1000, \"Format\": \"application/json\"}"
+  ],
+  [
+   "__main__: --- Shutting down WATA Watchlist Manager ---",
+   "__main__: --- Starting WATA Watchlist Manager v<it> ---",
+   "root: -------------------------------- Started wata-watchlist-manager application",
+   "src.saxo_openapi.async_client: Rate limit exceeded (429). Waiting <n> s…",
+   "src.saxo_streaming.client: Connecting to Saxo WebSocket (contextId=ctx-<it>) …",
+   "src.saxo_streaming.client: InfoPrice subscriptions for context ctx-<it> removed.",
+   "src.saxo_streaming.client: Reconnecting in <n> s …",
+   "src.saxo_streaming.client: WebSocket closed gracefully.",
+   "src.saxo_streaming.client: WebSocket connected.",
+   "src.trade.async_services: AsyncSaxoApiClient: initializing AsyncAPI for env 'live'",
+   "src.trade.async_services: Building watchlist candidates: Exchange=CATS_SAXO, Underlying=1909050, Keywords=long",
+   "src.trade.async_services: Building watchlist candidates: Exchange=CATS_SAXO, Underlying=1909050, Keywords=short",
+   "src.vault.loader: Credentials of the watchlist_manager service: saxo.live.app from the database, saxo.simulation.app missing",
+   "src.watchlist_manager.manager: Watchlist refresh completed: 2/2 entries warm.",
+   "src.watchlist_manager.manager: Watchlist refresh failed for indice=us100 direction=long underlying=1909050: No instruments found. (Search Context: {'$top': 60, 'ExchangeId': 'CATS_SAXO', 'Keywords': 'long', 'IncludeNonTradable': False, 'UnderlyingUics': '1909050', 'AssetTypes': 'WarrantKnockOut,WarrantOpenEndKnockOut,MiniFuture,WarrantDoubleKnockOut'})",
+   "src.watchlist_manager.manager: Watchlist refresh failed for indice=us100 direction=short underlying=1909050: No instruments found. (Search Context: {'$top': 60, 'ExchangeId': 'CATS_SAXO', 'Keywords': 'short', 'IncludeNonTradable': False, 'UnderlyingUics': '1909050', 'AssetTypes': 'WarrantKnockOut,WarrantOpenEndKnockOut,MiniFuture,WarrantDoubleKnockOut'})"
+  ]
+ ]
+}

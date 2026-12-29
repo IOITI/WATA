@@ -1,10 +1,12 @@
-"""The files the console writes of each finished day for a research machine: the same rows in the same files."""
+"""The files the console writes of each finished day for a research machine: the rows of its tables, in files that say what they hold."""
 
+import csv
 import gzip
 import hashlib
+import io
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from conformance.admin import world
@@ -31,8 +33,8 @@ def made(place) -> None:
             day = (world.NOW - timedelta(days=28 * back)).date()
             await postgres.ensure_month_partitions(connection, "price_bar_10s", day)
             await postgres.ensure_month_partitions(connection, "capital_bar_10s", day)
-        for back in range(1, 30):
-            at = world.NOW - timedelta(days=back, hours=3, microseconds=123456 * (back % 3))
+        for back in range(1, 30):  # one of each day, at noon
+            at = datetime.combine(world.TODAY - timedelta(days=back), time(12, 0, 0, 123456 * (back % 3)), world.PARIS)
             for table in ("price_bar_10s", "capital_bar_10s"):
                 await connection.execute(
                     f"INSERT INTO {table} VALUES ($1, 1, $2, $3, $4, $5, NULL, $6, $7, $8, 3, 0)",
@@ -55,18 +57,18 @@ def made(place) -> None:
         json.dump({"enabled": True, "keep_days": KEPT}, file)
 
 
-def _days(side) -> list[str]:
-    folder = os.path.join(side.place.folder, "var", "lib", "price_history", "research", "days")
+def _days(bench) -> list[str]:
+    folder = os.path.join(bench.place.folder, "var", "lib", "price_history", "research", "days")
     return sorted(os.listdir(folder))
 
 
-def _done(side) -> bool:
-    days = _days(side)
+def _done(bench) -> bool:
+    days = _days(bench)
     return len(days) == KEPT and not any(name.endswith(".part") for name in days)
 
 
-def _day(side, day: str) -> dict:
-    folder = os.path.join(side.place.folder, "var", "lib", "price_history", "research", "days", day)
+def _day(bench, day: str) -> dict:
+    folder = os.path.join(bench.place.folder, "var", "lib", "price_history", "research", "days", day)
     found = {}
     for name in sorted(os.listdir(folder)):
         with open(os.path.join(folder, name), "rb") as file:
@@ -78,35 +80,57 @@ def _day(side, day: str) -> dict:
                 if said["present"]:
                     with open(os.path.join(folder, f"{table}.csv.gz"), "rb") as file:
                         packed = file.read()
-                    # Each says its own files: what packs them differs between the two languages.
-                    assert (said.pop("bytes"), said.pop("sha256")) == (len(packed), hashlib.sha256(packed).hexdigest()), (side.name, day, table)
-            manifest.pop("exported_at")
+                    assert (said["bytes"], said["sha256"]) == (len(packed), hashlib.sha256(packed).hexdigest()), (day, table)
             found[name] = manifest
     return found
 
 
-def test_the_days_written_are_the_same(bench):
-    for side in bench.sides:
-        until(lambda: _done(side), seconds=60)
-    assert _days(bench.python) == _days(bench.go)
-    rows = 0
-    for day in _days(bench.python):
-        python, go = (_day(side, day) for side in bench.sides)
-        assert list(python) == list(go), day
-        for name in python:
-            assert python[name] == go[name], (day, name)
-        assert python["manifest.json"]["tables"]["price_volume"] == {"present": False} and "price_volume.csv.gz" not in go
-        rows += sum(said.get("lines", 0) for said in python["manifest.json"]["tables"].values())
-        assert "request_body" not in python["order_request.csv.gz"].decode().splitlines()[0]
-    assert rows > 500
-    # Its own lines alone: the sign-in's falls between them, or after, as the files take time to write.
-    said = [[line.split(" - ", 1)[1] for line in side.place.log("wata-admin").splitlines() if "src.admin.research_export" in line]
-            for side in bench.sides]
-    assert said[0] == said[1] and len(said[0]) >= KEPT, said
+# When a row of each table is, by which it is of a day; the two of the instruments are whole each day.
+MOMENTS = {
+    "price_bar_10s": "ts", "price_recorder_coverage": "ts", "capital_bar_10s": "ts", "capital_coverage": "ts", "signal_journal": "decided_at",
+    "turbo_data_order": "order_time", "order_execution": "sent_at", "order_request": "requested_at",
+}
+
+
+def test_the_days_written(bench):
+    until(lambda: _done(bench), seconds=60)
+    days, today = _days(bench), datetime.now(ZoneInfo("Europe/Paris")).date()
+    assert days == [str(today - timedelta(days=back)) for back in range(KEPT, 0, -1)]  # the older one is let go, and what was left half written
+    rows = {table: {row["day"]: row["rows"] for row in bench.place.sql(
+        f"SELECT ({moment} AT TIME ZONE 'Europe/Paris')::date::text AS day, count(*) AS rows FROM {table} GROUP BY 1")} for table, moment in MOMENTS.items()}
+    total = 0
+    for day in days:
+        found = _day(bench, day)
+        manifest = found["manifest.json"]
+        assert (manifest["day"], manifest["timezone"]) == (day, "Europe/Paris") and manifest["tables"]["price_volume"] == {"present": False}, manifest
+        assert set(found) == {"manifest.json", "settings.json", *(f"{table}.csv.gz" for table, said in manifest["tables"].items() if said["present"])}, (day, list(found))
+        # The settings of the day: none that says where a service connects, nor a secret.
+        settings = json.loads(found["settings.json"])["config"]
+        assert manifest["settings_sha256"] == hashlib.sha256(found["settings.json"]).hexdigest() and "http" not in str(settings), (day, settings)
+        assert list(settings) == ["trade"] and list(settings["trade"]) == ["rules", "config"], (day, settings)
+        assert {"service_url", "api_host", "api_port"}.isdisjoint({*settings["trade"]["config"]["watchlist_manager"], *settings["trade"]["config"]["signal_polling"]}), (day, settings)
+        for table, said in manifest["tables"].items():
+            if said["present"]:
+                named, *lines = csv.reader(io.StringIO(found[f"{table}.csv.gz"].decode()))
+                total += len(lines)
+                assert named and all(len(line) == len(named) for line in lines), (day, table)
+                assert table not in rows or len(lines) == said["lines"] == rows[table].get(day, 0), (day, table, len(lines), said)
+        assert {"request_body", "response_body"}.isdisjoint(found["order_request.csv.gz"].decode().splitlines()[0].split(","))
+        # A name with quotes and a line break comes back as it is.
+        assert [row["name"] for row in csv.DictReader(io.StringIO(found["capital_instrument.csv.gz"].decode()))] == ['A "name", with\nbreaks']
+        [bar] = csv.DictReader(io.StringIO(found["capital_bar_10s.csv.gz"].decode()))
+        assert (float(bar["bid_open"]), bar["ask_open"], float(bar["ask_low"]), bar["updates"]) == (1 / 3, "", float("inf"), "3"), bar
+    assert total > 500
+    said = [line.partition("Research files of ")[2] for line in bench.log_lines() if "src.admin.research_export" in line]
+    assert [line[:10] for line in said if "written" in line] == days, said
 
 
 def test_the_switch(bench):
     research = "/api/backtests/research"
-    for body in ({"keep_days": KEPT - 1}, {"keep_days": 0}, {"keep_days": 9999}, {"enabled": "perhaps"}, {}, {"enabled": False}):
-        bench.ask("PUT", research, json=body, own=("bytes",))
-        bench.get(research, own=("bytes",))
+    for body, status, enabled, keep_days in (
+        ({"keep_days": KEPT - 1}, 200, True, KEPT - 1), ({"keep_days": 0}, 422, True, KEPT - 1), ({"keep_days": 9999}, 422, True, KEPT - 1),
+        ({"enabled": "perhaps"}, 422, True, KEPT - 1), ({}, 200, True, KEPT - 1), ({"enabled": False}, 200, False, KEPT - 1),
+    ):
+        bench.ask("PUT", research, json=body, status=status)
+        said = bench.get(research).json()
+        assert (said["enabled"], said["keep_days"], said["state"]) == (enabled, keep_days, "up_to_date" if enabled else "off"), (body, said)

@@ -2,14 +2,13 @@
 
 WATA's backend was ported from Python (`src/`) to Go (`cmd/`, `internal/`), one service at a time, with no new feature and no
 regression. The server's containers were all switched in the night of 24 December 2026, and since v1.2.0 their image holds no
-Python. **New work is written in the Go, and in the Go alone.** The Python stays in the repository, frozen: the reference of what
-was ported.
+Python. **New work is written in the Go, and in the Go alone.** The Python stays in the repository, to be read: since v1.5.0 nothing
+tests it, nor compares the Go with it. What did is in git's history, up to v1.4.0.
 
 | File | What it holds |
 |---|---|
-| `ledger.csv` | every Python file, what became of it in Go, and the version it was ported from (`python -m conformance.ledger`): the way from a name of the Python to a package of the Go |
 | `contracts/` | what each service promises outside itself, read in the Python before the port (the `AGENTS.md` they speak of is that day's: what it said is in `docs/notes/` since) |
-| `../../conformance/` | what holds the Go to what it promised: reference answers, and the services run from outside |
+| `../../conformance/` | what holds the Go to what it promised: the answers kept of the Python, and the programs run from outside |
 
 ## In which order it went
 
@@ -47,8 +46,7 @@ They go at the operator's word, by a release that takes these lines out of the c
 
 - **The Go alone changes.** What used to be written twice is kept there: the calendars (`internal/market/data`), the tables
   (`internal/postgres/schema`), the list of settings (`internal/admin/catalog`), the words of the AI agent and of Claude's
-  endpoint. CI refuses a Python file changed since it was ported (`python -m conformance.ledger check`); a fix that the operator
-  asks for in both languages goes in one change, and the file's line says it again.
+  endpoint.
 - **What is kept stays readable by the release before**: tables, files, messages and settings. A rollback puts it back on them.
 - **A backtest's fingerprint is of the Go** (`internal/tools/programs/backtests.go`): a change of a package that decides a
   result, or of the built Pine runner, makes every kept run one of older code, which its page then says. When it changes no
@@ -149,7 +147,7 @@ the log says it with where it happened (`internal/fault`). No other line of a Go
 
 The port found faults in the Python. They are corrected in the Go alone, at the operator's word (24 December 2026): the
 Python stays as it was. Each has a Go test that fails on the Python's way (the files `corrected_test.go`, and those beside
-them), and the tests run on both languages say which of the two does what.
+them).
 
 **Trading: the trader and the position monitor**
 

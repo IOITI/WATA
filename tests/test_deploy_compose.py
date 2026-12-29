@@ -397,38 +397,33 @@ def _runs(job) -> str:
     return "\n".join(step.get("run", "") for step in job["steps"])
 
 
-def _python(ci_jobs) -> str:
-    """The Python that WATA ran in, whose answers are kept, and that its tests still run in."""
-    return ci_jobs["answers"]["container"].removeprefix("python:")
-
-
-def test_ci_holds_the_go_to_the_answers_of_the_python_it_was_ported_from(ci_jobs):
-    # The C library's last digit and the words of a refusal are those of the last image that held it: this one's.
-    assert _python(ci_jobs) == "3.14"
-    asked = _runs(ci_jobs["answers"])
-    assert "conformance.reference check" in asked and "conformance.recording check" in asked and "WATA_REFERENCE=" in asked
-    # At every change: the Go gives the answers kept, and the Python in the repository is the one that gave them.
-    assert "go vet ./..." in _runs(ci_jobs["go"]) and "go test -race ./..." in _runs(ci_jobs["go"])
-    assert "conformance.ledger check" in _runs(ci_jobs["files"])
+def test_ci_runs_every_test_of_the_go(ci_jobs):
+    asked = _runs(ci_jobs["go"])
+    assert "go vet ./..." in asked and "go vet -tags conformance ./..." in asked and "go test -race ./..." in asked
+    # Those built with the tag alone are run where they are, each by its name.
+    [names, packages] = re.search(r"go test -race -tags conformance -run '([^']+)' (.+)", asked).groups()
+    tagged = {os.path.dirname(path): open(path, encoding="utf-8").read() for path in glob.glob("internal/**/*_test.go", recursive=True)
+              if open(path, encoding="utf-8").readline().startswith("//go:build conformance")}
+    assert sorted(f"./{folder}" for folder in tagged) == sorted(packages.split())
+    for folder, text in tagged.items():
+        assert all(re.search(names, test) for test in re.findall(r"^func (Test\w+)", text, re.M)), folder
 
 
 def test_ci_looks_at_wata_from_outside(ci_jobs):
-    job = ci_jobs["side-by-side"]
+    job = ci_jobs["outside"]
     parts = job["strategy"]["matrix"]["part"]
     run = next(step for step in job["steps"] if "pytest" in step.get("run", ""))
 
     assert run["run"] == "PYTHONPATH=./:src/ pytest ${{ matrix.part }}" and run["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
-    assert job["services"] == ci_jobs["infrastructure"]["services"] == ci_jobs["services"]["services"]
+    assert job["services"] == ci_jobs["infrastructure"]["services"]
     # A test that no part names would never run, and one that two name would run twice.
     ran = [path for part in parts for word in part.split() for name in glob.glob(word)
            for path in (glob.glob(f"{name}/**/test_*.py", recursive=True) if os.path.isdir(name) else [name])]
     assert sorted(ran) == sorted(glob.glob("conformance/**/test_*.py", recursive=True))
-    assert all("--runtime go" in part for part in parts if "conformance/services" in part)
-    assert "pytest conformance/services --runtime python" in _runs(ci_jobs["services"])
 
 
 def test_the_checks_that_wait_for_a_change_know_what_they_look_at(workflows):
-    for name in ("python.yml", "deploy.yml"):
+    for name in ("deploy.yml", "cluster.yml"):
         events = workflows[name][True]  # "on", as YAML 1.1 reads it
         assert "workflow_dispatch" in events and events["push"]["branches"] == ["main"]
         paths = events["push"]["paths"]
@@ -849,8 +844,7 @@ def test_ci_runs_on_one_python(ci_jobs):
     asked = {name: step["with"]["python-version"] for name, job in ci_jobs.items() for step in job["steps"]
              if step.get("uses", "").startswith("actions/setup-python@")}
 
-    assert {"files", "tests", "services", "infrastructure", "side-by-side"} <= set(asked)
-    assert set(asked.values()) == {_python(ci_jobs)}, asked
+    assert {"files", "outside", "whole-cluster"} == set(asked) and len(set(asked.values())) == 1, asked
 
 
 def test_ci_builds_the_images_as_the_server_does(ci_jobs):
@@ -859,7 +853,7 @@ def test_ci_builds_the_images_as_the_server_does(ci_jobs):
 
 
 def test_ci_checks_that_nothing_is_installed_that_requirements_does_not_name(ci_jobs):
-    commands = _runs(ci_jobs["tests"])
+    commands = _runs(ci_jobs["files"])
     assert "pip freeze > installed.txt" in commands and "tests/requirements_lock.py requirements.txt installed.txt" in commands
 
 
@@ -868,14 +862,13 @@ def test_the_live_tests_get_the_database_and_the_queue_of_the_compose_file(compo
 
     assert services["postgres"]["image"] == compose_services["postgres1"]["image"]
     assert services["rabbitmq"]["image"] == compose_services["rabbitmq1"]["image"]
-    step = next(step for step in ci_jobs["infrastructure"]["steps"] if "test_infrastructure_live.py" in step.get("run", ""))
+    [step] = [step for step in ci_jobs["infrastructure"]["steps"] if step.get("run") == "go test -count=1 ./internal/..."]
     # Without it the tests would be skipped, and the job green for nothing.
-    assert step["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
+    assert step["env"]["WATA_TEST_REQUIRE_LIVE"] == "1" and "WATA_TEST_RABBITMQ" in step["env"]
     assert step["env"]["WATA_TEST_POSTGRES_DSN"].endswith("@localhost:5432/wata")
-    # The Go's as well, and those that make servers of their own: of the version that the server runs.
-    [go] = [step for step in ci_jobs["infrastructure"]["steps"] if step.get("run") == "go test -count=1 ./internal/..."]
+    # Those that make servers of their own make them of the version that the server runs.
     major = re.fullmatch(r"postgres:(\d+)-alpine", compose_services["postgres1"]["image"])[1]
-    assert go["env"] == {**step["env"], "WATA_TEST_POSTGRES_BIN": f"/usr/lib/postgresql/{major}/bin"}
+    assert step["env"]["WATA_TEST_POSTGRES_BIN"] == f"/usr/lib/postgresql/{major}/bin"
     assert any(f"install -y --no-install-recommends postgresql-{major}\n" in step.get("run", "") for step in ci_jobs["infrastructure"]["steps"])
 
 

@@ -1,7 +1,7 @@
 """
 The Market days pages, over an index made up on the weekdays before now: the feed's bars, a longer Dukascopy history
-behind them, a lock box and what each side keeps of the sessions. Backtests are off: test_backtests.py reads the same pages
-over its runs.
+behind them, a lock box and what is kept of the sessions. Backtests are off: test_backtests.py reads the same pages over its
+runs.
 """
 
 import contextlib
@@ -11,11 +11,13 @@ import json
 import math
 import os
 import time
+import zoneinfo
 
 from conformance.admin.test_endpoint import call, tokens  # noqa: F401 (the fixture)
 from conformance.admin.world import NOW
 from src.price_recorder.export import COLUMNS
 
+PARIS = zoneinfo.ZoneInfo("Europe/Paris")
 SETTINGS = {"trade.config.capital_feed": {"enabled": True}, "admin.backtests_enabled": False, "admin.mcp_enabled": True}
 
 
@@ -44,7 +46,7 @@ def made(place) -> None:
                  last_seen_at) VALUES ('US100', 'us100', 'US Tech 100', 'INDICES', 'USD', 1, NULL, $1, $1)""", NOW)
     for i, day in enumerate(CAPITAL_DAYS):
         swing, trend, gap = shape(i)
-        start = datetime.datetime(day.year, day.month, day.day, 8, tzinfo=datetime.timezone.utc)
+        start = datetime.datetime(day.year, day.month, day.day, 8, tzinfo=PARIS)
         # One day has a hole that leaves its windows thin, one stops early.
         length = 1500 if i == 6 else 5040
         skip = "n BETWEEN 2200 AND 3600" if i == 9 else "n BETWEEN 300 AND 320"
@@ -64,7 +66,7 @@ def made(place) -> None:
         swing, trend, gap = shape(i + 3)
         lines = [",".join(COLUMNS)]
         for n in range(0, 5040, 3):
-            at = datetime.datetime(day.year, day.month, day.day, 8, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=10 * n)
+            at = datetime.datetime(day.year, day.month, day.day, 8, tzinfo=PARIS).astimezone(datetime.timezone.utc) + datetime.timedelta(seconds=10 * n)
             bid = round(19900 * (1 + gap + swing * math.sin(n / 110) + trend * n / 5040), 3)
             row = {
                 "ts": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "symbol": "USATECHIDXUSD", "description": "US Tech 100",
@@ -87,8 +89,8 @@ ROOT = "/api/market-days"
 FILES = "/app/var/lib/backtests/market_days"
 
 
-def kept_whole(side) -> bool:
-    folder, kept = side.place.folder + FILES.removeprefix("/app") + "/features", set()
+def kept_whole(bench) -> bool:
+    folder, kept = bench.place.folder + FILES.removeprefix("/app") + "/features", set()
     for name in os.listdir(folder) if os.path.isdir(folder) else ():
         if name.endswith(".json"):
             with open(os.path.join(folder, name), encoding="utf-8") as file:
@@ -99,91 +101,120 @@ def kept_whole(side) -> bool:
 
 def ready(bench) -> None:
     """
-    Both have computed every session there is to compute: each does so behind its pages, a few at a time. No page is read before
-    their files say so: the session under way is kept a minute as it was first read, measured against the last one computed then.
+    Every session there is to compute is computed: the console does so behind its pages, a few at a time. No page is read before
+    its files say so: the session under way is kept a minute as it was first read, measured against the last one computed then.
     """
     until = time.monotonic() + 90
-    for side in bench.sides:
-        while not kept_whole(side):
-            assert time.monotonic() < until, f"{side.name}: {side.service.output()[-3000:]}"
-            time.sleep(0.2)
-        while True:
-            answer = side.browser.get(ROOT)
-            assert answer.status_code == 200, f"{side.name}: {answer.status_code} {answer.text[:500]}\n{side.service.output()[-3000:]}"
-            assets = answer.json()["assets"]
-            if all(a["pending"] == 0 and a["sessions"] > 0 for a in assets):
-                break
-            assert time.monotonic() < until, f"{side.name}: {assets}"
-            time.sleep(0.5)
+    while not kept_whole(bench):
+        assert time.monotonic() < until, bench.service.output()[-3000:]
+        time.sleep(0.2)
+    while True:
+        assets = bench.get(ROOT).json()["assets"]
+        if all(a["pending"] == 0 and a["sessions"] > 0 for a in assets):
+            break
+        assert time.monotonic() < until, assets
+        time.sleep(0.5)
+
+
+def over(overview: dict) -> list[dict]:
+    """The sessions that are over: once today's has begun, it is there too, without a price here."""
+    return [one for one in overview["sessions"] if one["day"] <= str(CAPITAL_DAYS[-1])]
 
 
 def test_the_pages(bench):
     ready(bench)
-    kept = bench.same_files(FILES)
-    assert len(kept) == 2, kept
+    assert list(bench.files(FILES)) == ["features/capital-US100.json", "features/dukascopy-us100.json"]
     overview = bench.get(ROOT).json()
-    assert overview["sessions"] and overview["lockbox"] is None or overview["lockbox"]
-    assets = [a["ref"] for a in overview["assets"]]
+    assert [(one["ref"], one["sessions"], one["first"], one["last"]) for one in overview["assets"]] == [
+        ("capital/US100", len(CAPITAL_DAYS), str(CAPITAL_DAYS[0]), str(CAPITAL_DAYS[-1])), ("dukascopy/us100", len(HISTORY_DAYS), str(HISTORY_DAYS[0]), str(HISTORY_DAYS[-1]))]
+    sessions = {one["day"]: one for one in over(overview)}
+    assert list(sessions) == [str(day) for day in CAPITAL_DAYS] and overview["asset"] == "capital/US100", list(sessions)
+    # The one that stops early and the one with a hole are too thin to be typed; the others are, those of a holiday aside.
+    assert {sessions[str(CAPITAL_DAYS[i])]["status"] for i in (6, 9)} <= {"thin", "closed"}, sessions
+    typed = [one for one in sessions.values() if one["status"] == "typed"]
+    assert len(typed) == overview["frequencies"]["typed"] == sum(overview["frequencies"]["shapes"].values()) == sum(overview["frequencies"]["sizes"].values()) > 15, overview["frequencies"]
+    assert all(one["shape"] and one["size"] for one in typed)
+
     windows = [w["name"] for w in overview["windows"]]
+    assert windows == ["day", "before_us", "us"]
     for by in overview["views"]:
         bench.get(f"{ROOT}?by={by}")
     for window in windows:
-        bench.get(f"{ROOT}?window={window}&by=gap")
-        bench.get(f"{ROOT}/today")
+        assert bench.get(f"{ROOT}?window={window}&by=gap").json()["window"] == window
         bench.get(f"{ROOT}/calibration?window={window}")
-    for asset in assets:
-        bench.get(f"{ROOT}?asset={asset}&by=before")
-        bench.get(f"{ROOT}/today?asset={asset}")
+    for asset in ("capital/US100", "dukascopy/us100"):
+        assert bench.get(f"{ROOT}?asset={asset}&by=before").json()["asset"] == asset
+        assert bench.get(f"{ROOT}/today?asset={asset}").json()["asset"] == asset
         bench.get(f"{ROOT}/calibration?asset={asset}")
-    for query in (
-        f"from={CAPITAL_DAYS[3]}&to={CAPITAL_DAYS[12]}", f"from={CAPITAL_DAYS[5]}", "from=2020-01-01&to=2020-01-31",
-        "shapes=trend&shapes=range", "sizes=quiet&sizes=expansion&by=size", "releases=with&by=release",
-        "releases=without&by=release_kind", "kinds=PPI&kinds=FOMC&by=release_kind", "real=false",
-        "configurations=0123456789ab",
+    for query, days in ((f"from={CAPITAL_DAYS[3]}&to={CAPITAL_DAYS[12]}", CAPITAL_DAYS[3:13]), (f"from={CAPITAL_DAYS[5]}", CAPITAL_DAYS[5:]), ("from=2020-01-01&to=2020-01-31", [])):
+        assert [one["day"] for one in over(bench.get(f"{ROOT}?{query}").json())] == [str(day) for day in days], query
+    for query, matches in (
+        ("shapes=trend_up&shapes=range", lambda one: one["shape"] in ("trend_up", "range")), ("sizes=quiet&sizes=expansion&by=size", lambda one: one["size"] in ("quiet", "expansion")),
+        ("releases=with&by=release", lambda one: one["release"] == "with"), ("releases=without&by=release_kind", lambda one: one["release"] == "without"),
     ):
+        for one in bench.get(f"{ROOT}?{query}").json()["sessions"]:
+            assert one["matches"] is (one["status"] == "typed" and matches(one)), (query, one)
+    for query in ("shapes=trend", "kinds=PPI&kinds=FOMC&by=release_kind", "real=false", "configurations=0123456789ab"):
         bench.get(f"{ROOT}?{query}")
-    days = [s["day"] for s in overview["sessions"]]
-    for day in (days[0], days[1], days[len(days) // 2], CAPITAL_DAYS[6].isoformat(), CAPITAL_DAYS[9].isoformat(),
-                LOCKED.isoformat(), days[-1]):
-        bench.ask("GET", f"{ROOT}/days/{day}")
-        bench.ask("GET", f"{ROOT}/days/{day}?every=true&asset={assets[-1]}&real=false")
+
+
+def test_each_day(bench):
+    ready(bench)
+    windows = [w["name"] for w in bench.get(ROOT).json()["windows"]]
+    for day in (CAPITAL_DAYS[0], CAPITAL_DAYS[6], CAPITAL_DAYS[9], CAPITAL_DAYS[14], LOCKED, CAPITAL_DAYS[-1]):
+        said = bench.get(f"{ROOT}/days/{day}").json()
+        assert (said["day"], said["asset"], [one["name"] for one in said["windows"]]) == (str(day), "capital/US100", windows), said
         for window in windows:
-            bench.ask("GET", f"{ROOT}/days/{day}/alike?window={window}")
-        bench.ask("GET", f"{ROOT}/days/{day}/alike?asset={assets[-1]}")
-    bench.get(f"{ROOT}/notes")
+            assert bench.get(f"{ROOT}/days/{day}/alike?window={window}").json()["window"] == window
+        known = day in HISTORY_DAYS
+        bench.get(f"{ROOT}/days/{day}?every=true&asset=dukascopy/us100&real=false", status=200 if known else 404)
+        bench.get(f"{ROOT}/days/{day}/alike?asset=dukascopy/us100", status=200 if known else 404)
+    # The middle of the bid and the ask is what a session is measured on.
+    whole = bench.place.sql("""SELECT round(min((bid_low + ask_low) / 2)::numeric, 2)::float8 AS low, round(max((bid_high + ask_high) / 2)::numeric, 2)::float8 AS high FROM capital_bar_10s
+                               WHERE ts >= $1 AND ts < $1::timestamptz + interval '14 hours'""", datetime.datetime.combine(CAPITAL_DAYS[14], datetime.time(8), PARIS))
+    drawn = bench.get(f"{ROOT}/days/{CAPITAL_DAYS[14]}").json()["windows"][0]
+    if drawn["status"] == "typed":  # one of a holiday ends early
+        assert {"low": drawn["features"]["low"], "high": drawn["features"]["high"]} == whole[0], drawn["features"]
+    assert bench.get(f"{ROOT}/notes").json()["total"] == 0
 
 
 def test_what_claude_reads_of_them(bench):
     """The same sessions through the two tools of the MCP endpoint. Its lock box is not known here: the journal goes with the backtests."""
     ready(bench)
     overview = bench.get(ROOT).json()
-    days = [CAPITAL_DAYS[0], CAPITAL_DAYS[6], CAPITAL_DAYS[9], CAPITAL_DAYS[14], LOCKED, CAPITAL_DAYS[-1]]
-    days = [day.isoformat() for day in days] + [HISTORY_DAYS[2].isoformat()]
     windows, assets = [w["name"] for w in overview["windows"]], [a["ref"] for a in overview["assets"]]
-    period = {"start_day": CAPITAL_DAYS[3].isoformat(), "end_day": CAPITAL_DAYS[12].isoformat()}
-    for more in ({}, period, {"releases": "with"}, {"releases": "without", "kinds": ["PPI", "FOMC"]}, {"real": False},
-                 {"releases": "some"}, {"kinds": ["ABC"]}, {"asset": "saxo/1"}, {"start_day": "2020-01-01", "end_day": "2020-01-31"}):
+    kinds = {name: next(one[name] for one in overview["sessions"] if one["status"] == "typed" and one[name]) for name in ("shape", "size", "gap", "before")}
+    period = {"start_day": str(CAPITAL_DAYS[3]), "end_day": str(CAPITAL_DAYS[12])}
+    typed = str(next(day for day in CAPITAL_DAYS if day not in HISTORY_DAYS))
+    for more in ({}, period, {"releases": "with"}, {"releases": "without", "kinds": ["PPI", "FOMC"]}, {"real": False}, {"start_day": "2020-01-01", "end_day": "2020-01-31"}):
         call(bench, "market_days", more)
-    for by in (*overview["views"], "day"):
-        call(bench, "market_days", {"part": "table", "by": by})
-    for asset in (*assets, "capital/NONE"):
-        call(bench, "market_days", {"asset": asset})
-        call(bench, "market_days", {"part": "today", "asset": asset})
-        call(bench, "day_map", {"part": "kind", "asset": asset})
-    for window in (*windows, "none_such"):
+    for more in ({"releases": "some"}, {"kinds": ["ABC"]}, {"asset": "saxo/1"}):
+        call(bench, "market_days", more, refused=True)
+    for by in overview["views"]:
+        assert call(bench, "market_days", {"part": "table", "by": by})["by"] == by
+    call(bench, "market_days", {"part": "table", "by": "day"}, refused=True)
+    for asset in assets:
+        assert call(bench, "market_days", {"asset": asset})["asset"] == call(bench, "market_days", {"part": "today", "asset": asset})["asset"] == asset
+    call(bench, "market_days", {"asset": "capital/NONE"}, refused=True)
+    call(bench, "market_days", {"part": "today", "asset": "capital/NONE"}, refused=True)
+    for window in (*windows, "none_such"):  # one that is not kept is read as the first
         call(bench, "market_days", {"window": window, **period})
         call(bench, "market_days", {"part": "table", "by": "gap", "window": window})
-        call(bench, "market_days", {"part": "session", "day": days[3], "window": window})
-        call(bench, "day_map", {"day": days[3], "window": window})
-        call(bench, "day_map", {"part": "similar", "day": days[3], "window": window})
-        call(bench, "day_map", {"part": "kind", "window": window, **period})
-    for day in (*days, "2020-01-06"):
-        call(bench, "market_days", {"part": "session", "day": day})
-        call(bench, "market_days", {"part": "session", "day": day, "asset": assets[-1]})
-        call(bench, "day_map", {"day": day})
-        call(bench, "day_map", {"part": "similar", "day": day})
-    for kind in ({"shape": "trend"}, {"shape": "range", "size": "quiet"}, {"gap": "up"}, {"before": "trend"}, {"shape": "square"}):
-        call(bench, "day_map", {"part": "kind", **kind})
+        call(bench, "market_days", {"part": "session", "day": typed, "window": window})
+        call(bench, "day_map", {"day": typed, "window": window})
+        call(bench, "day_map", {"part": "similar", "day": typed, "window": window})
+        call(bench, "day_map", {"part": "kind", "shape": kinds["shape"], "window": window, **period})
+    for day in (CAPITAL_DAYS[6], CAPITAL_DAYS[9], CAPITAL_DAYS[14], LOCKED, HISTORY_DAYS[2], datetime.date(2020, 1, 6)):
+        of_the_feed, asked = day in CAPITAL_DAYS, {"day": str(day)}
+        call(bench, "market_days", {"part": "session", **asked}, refused=not of_the_feed)
+        call(bench, "market_days", {"part": "session", **asked, "asset": "dukascopy/us100"}, refused=day not in HISTORY_DAYS)
+        call(bench, "day_map", asked, refused=not of_the_feed)
+        call(bench, "day_map", {"part": "similar", **asked}, refused=not of_the_feed)
+    for name, value in kinds.items():
+        call(bench, "day_map", {"part": "kind", name: value})
+    call(bench, "day_map", {"part": "kind", "shape": kinds["shape"], "size": kinds["size"]})
+    for kind in ({}, {"shape": "square"}, {"gap": "up"}, {"before": "trend"}):
+        call(bench, "day_map", {"part": "kind", **kind}, refused=True)
     for part in ("session", "nothing"):
         call(bench, "market_days", {"part": part}, refused=True)
     for part in ("day", "similar", "nothing"):
@@ -207,8 +238,8 @@ def test_what_is_refused(bench):
     bench.get(f"{ROOT}/notes?limit=0", status=422)
     bench.get(f"{ROOT}/notes?offset=-1", status=422)
     bench.get(f"{ROOT}/notes?cause=A", status=422)
-    for query in ("cause=a%20b", "cause=luck", "cause=release&to=2026-01-01"):
-        bench.get(f"{ROOT}/notes?{query}", status=(200, 422))
+    for query, status in (("cause=a%20b", 422), ("cause=luck", 422), ("cause=release&to=2026-01-01", 200)):
+        bench.get(f"{ROOT}/notes?{query}", status=status)
     bench.ask("POST", f"{ROOT}/notes", json={}, status=405)
     for query in ("window=Day%20One", "asset=../etc", "configurations=nobody", "real=perhaps"):
         bench.get(f"{ROOT}/days/{HISTORY_DAYS[2]}/alike?{query}", status=422)
@@ -219,12 +250,11 @@ def test_a_settings_file_that_cannot_be_read(bench):
     """Said to every page that reads it, and left as it is."""
     ready(bench)
     kept = []
-    for side in bench.sides:
-        path = os.path.join(side.place.folder, FILES.removeprefix("/app/"), "settings.json")
-        with open(path, "rb") if os.path.exists(path) else contextlib.nullcontext() as found:
-            kept.append((path, found.read() if found else None))
-        with open(path, "w", encoding="utf-8") as written:
-            written.write("{ not json")
+    path = os.path.join(bench.place.folder, FILES.removeprefix("/app/"), "settings.json")
+    with open(path, "rb") if os.path.exists(path) else contextlib.nullcontext() as found:
+        kept.append((path, found.read() if found else None))
+    with open(path, "w", encoding="utf-8") as written:
+        written.write("{ not json")
     try:
         for path in ("", "/settings", "/calibration", f"/days/{HISTORY_DAYS[2]}", f"/days/{HISTORY_DAYS[2]}/alike", "/today"):
             bench.get(f"{ROOT}{path}", status=503)
@@ -240,69 +270,72 @@ def test_a_settings_file_that_cannot_be_read(bench):
 def test_settings_and_recompute(bench):
     ready(bench)
     before = bench.get(f"{ROOT}/settings").json()
+    assert (before["revision"], before["custom_windows"]) == (0, False), before
     for body in (
-        [], "no", {"revision": 1}, {"revision": 0, "minimum_days": 1}, {"revision": 0, "minimum_days": True},
+        [], "no", {"revision": 0, "minimum_days": 1}, {"revision": 0, "minimum_days": True},
         {"revision": 0, "minimum_days": 5.5}, {"revision": 0, "min_coverage": 0.4}, {"revision": 0, "min_coverage": "1"},
-        {"revision": 0, "thresholds": {"nothing": 1}}, {"revision": 0, "thresholds": []}, {"revision": 0, "windows": []},
-        {"revision": 0, "windows": [{"name": "A"}]},
+        {"revision": 0, "thresholds": {"nothing": 1}}, {"revision": 0, "windows": []}, {"revision": 0, "windows": [{"name": "A"}]},
     ):
-        bench.ask("PUT", f"{ROOT}/settings", json=body)
+        bench.ask("PUT", f"{ROOT}/settings", json=body, status=422)
+    bench.ask("PUT", f"{ROOT}/settings", json={"revision": 1}, status=409)
     windows = [{**w, "label": w["label"] + " é"} for w in before["windows"]]
     windows.append({"name": "early", "label": "Early", "start": "09:30", "end": "11:00", "timezone": "America/New_York"})
-    revision = bench.get(f"{ROOT}/settings").json()["revision"]
-    body = {"revision": revision, "windows": windows, "thresholds": {"trend_body": 0.5}, "minimum_days": 2, "min_coverage": 1}
+    body = {"revision": 0, "windows": windows, "thresholds": {"trend_body": 0.5}, "minimum_days": 2, "min_coverage": 1}
     bench.ask("PUT", f"{ROOT}/settings", json=body, status=200)
     bench.ask("PUT", f"{ROOT}/settings", json=body, status=409)
-    bench.get(f"{ROOT}/settings")
+    after = bench.get(f"{ROOT}/settings").json()
+    assert (after["revision"], after["custom_windows"], [w["label"] for w in after["windows"]]) == (1, True, [w["label"] for w in windows]), after
+    assert [one["name"] for one in after["thresholds"] if one["changed"]] == ["trend_body"], after["thresholds"]
     ready(bench)
     time.sleep(1.5)
     ready(bench)
-    bench.same_files(FILES)
-    bench.get(f"{ROOT}?window=early&by=size")
+    early = bench.get(f"{ROOT}?window=early&by=size").json()
+    assert early["window"] == "early" and len(over(early)) == len(CAPITAL_DAYS), early
+    assert list(bench.files(FILES)) == ["features/capital-US100.json", "features/dukascopy-us100.json", "settings.json"]
 
-    for body in ({"asset": "saxo/1"}, {"asset": 1}, {"asset": "x"}, {"from": "no"}, {"to": 1}):
-        bench.ask("POST", f"{ROOT}/recompute", json=body)
-    asset = bench.get(ROOT).json()["assets"][0]["ref"]
-    bench.ask("POST", f"{ROOT}/recompute", json={"asset": asset, "from": CAPITAL_DAYS[8].isoformat(), "to": CAPITAL_DAYS[10].isoformat()},
-              status=202)
+    for body, status in (({"asset": "saxo/1"}, 404), ({"asset": 1}, 422), ({"asset": "x"}, 422), ({"from": "no"}, 422), ({"to": 1}, 422)):
+        bench.post(f"{ROOT}/recompute", body, status=status)
+    bench.post(f"{ROOT}/recompute", {"asset": "capital/US100", "from": str(CAPITAL_DAYS[8]), "to": str(CAPITAL_DAYS[10])}, status=202)
     ready(bench)  # all of them asked for behind these few, nothing is said to be pending once the few are made
     bench.ask("POST", f"{ROOT}/recompute", status=202)
     ready(bench)
-    bench.same_files(FILES)
+    assert over(bench.get(f"{ROOT}?window=early&by=size").json()) == over(early)  # made again, they are what they were
 
 
 def test_what_claude_notes_of_a_day(bench):
     ready(bench)
     first, day = CAPITAL_DAYS[0].isoformat(), CAPITAL_DAYS[14].isoformat()
-    for number, note in enumerate(({"day": first, "text": "It went back and forth."},
-                                   {"day": day, "text": "Its first half hour gave it all.", "window": "us"},
-                                   {"day": day, "text": "And nothing after.", "causes": ["other", "whipsaw"]})):
-        call(bench, "day_map_note", {"causes": ["other"], **note}, takes=f"note{number}", key="kept.id", refused=False)
+    for note in ({"day": first, "text": "It went back and forth."}, {"day": day, "text": "Its first half hour gave it all.", "window": "us"},
+                 {"day": day, "text": "And nothing after.", "causes": ["other", "whipsaw"]}):
+        call(bench, "day_map_note", {"causes": ["other"], **note})
     for note in ({"day": "2020-01-06"}, {"day": CAPITAL_DAYS[4].isoformat(), "window": "early late"}, {"day": first, "causes": ["none such"]}, {"day": first, "causes": []},
                  {"day": first, "text": ""}, {"day": first, "window": "none_such"}):
         call(bench, "day_map_note", {"causes": ["other"], "text": "Never kept.", **note}, refused=True)
-    for more in ({}, {"offset": 2}, {"offset": 9}, {"cause": "other"}, {"day": day}, {"start_day": first, "end_day": first}, {"cause": "none such"}):
-        call(bench, "day_map", {"part": "notes", **more})
-    call(bench, "day_map", {"day": day})
+    for more, texts in (({}, 3), ({"offset": 2}, 1), ({"offset": 9}, 0), ({"cause": "other"}, 3), ({"cause": "whipsaw"}, 1), ({"day": day}, 2), ({"start_day": first, "end_day": first}, 1)):
+        assert len(call(bench, "day_map", {"part": "notes", **more})["notes"]) == texts, more
+    call(bench, "day_map", {"part": "notes", "cause": "none such"}, refused=True)
+    assert len(call(bench, "day_map", {"day": day})["notes"]) == 2
     call(bench, "day_map", {"part": "similar", "day": first})
-    bench.get(f"{ROOT}/notes?day={day}")
+    noted = bench.get(f"{ROOT}/notes?from={day}&to={day}").json()["notes"]
+    assert {(one["text"], one["window"], tuple(one["causes"]), one["by"]) for one in noted} == {
+        ("Its first half hour gave it all.", "us", ("other",), "claude:claude-bench"), ("And nothing after.", "day", ("other", "whipsaw"), "claude:claude-bench")}, noted
 
 
 def test_files_that_cannot_be_read(bench):
     ready(bench)
-    for side in bench.sides:
-        features = side.place.folder + FILES.removeprefix("/app") + "/features"
-        for name in os.listdir(features):
-            if name.startswith("capital"):
-                with open(os.path.join(features, name), "w", encoding="utf-8") as file:
-                    file.write('{"sessions": []}')
+    features = bench.place.folder + FILES.removeprefix("/app") + "/features"
+    for name in os.listdir(features):
+        if name.startswith("capital"):
+            with open(os.path.join(features, name), "w", encoding="utf-8") as file:
+                file.write('{"sessions": []}')
     bench.get(ROOT, status=503)
-    bench.ask("GET", f"{ROOT}/today")  # read from that file while a session is under way
+    bench.get(f"{ROOT}/today", status=(200, 503))  # read from that file while a session is under way
     bench.get(f"{ROOT}?asset=dukascopy/us100")
-    for side in bench.sides:
-        with open(side.place.folder + FILES.removeprefix("/app") + "/settings.json", "w", encoding="utf-8") as file:
-            file.write("{")
+    with open(bench.place.folder + FILES.removeprefix("/app") + "/settings.json", "w", encoding="utf-8") as file:
+        file.write("{")
     bench.get(f"{ROOT}/settings", status=503)
     bench.get(ROOT, status=503)
-    bench.ask("GET", f"{ROOT}?asset=dukascopy/us100")
+    bench.get(f"{ROOT}?asset=dukascopy/us100", status=503)
     bench.ask("PUT", f"{ROOT}/settings", json={"revision": 0}, status=503)
+    with open(bench.place.folder + FILES.removeprefix("/app") + "/settings.json", encoding="utf-8") as file:
+        assert file.read() == "{"  # left as it is

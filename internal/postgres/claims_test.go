@@ -116,7 +116,7 @@ func TestAPurchaseIsKnownWithoutItsAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := time.Date(2026, 11, 18, 14, 10, 0, 0, time.UTC)
-	uic, amount, status := 5001, 3.0, 504
+	uic, amount, status := 5001, 3.0, 500
 	leaves := func(id string) postgres.OrderRequest {
 		return postgres.OrderRequest{ID: id, RequestedAt: at, Operation: "place", Purpose: "open", Direction: "long", SignalUUID: "s", Side: "Buy",
 			Instrument: postgres.Instrument{UIC: &uic}, Amount: &amount, Outcome: "no_answer", ErrorMessage: "Sent"}
@@ -128,7 +128,10 @@ func TestAPurchaseIsKnownWithoutItsAnswer(t *testing.T) {
 	}
 	accepted, late, gateway := answered("accepted", "accepted"), answered("late", "accepted"), answered("gateway", "refused")
 	accepted.OrderID, late.OrderID, gateway.HTTPStatus = "7001", "7002", &status
+	unsized, refused := leaves("of no size"), answered("too late", "refused")
+	unsized.Amount, refused.HTTPStatus = nil, new(499)
 	for _, one := range []postgres.OrderRequest{
+		unsized, refused,
 		leaves("accepted"), accepted, late, leaves("late"), leaves("silent"), gateway, answered("refused", "refused"), answered("no id", "error"), leaves("accepted"),
 	} {
 		if err := db.RecordRequest(t.Context(), one); err != nil {
@@ -139,7 +142,7 @@ func TestAPurchaseIsKnownWithoutItsAnswer(t *testing.T) {
 	if err != nil || len(found) != 2 {
 		t.Errorf("those accepted are %v (%v)", found, err)
 	}
-	sent, err := db.UnansweredPurchases(t.Context(), at.Add(-time.Minute))
+	sent, err := db.UnansweredPurchases(t.Context(), at)
 	ids := []any{}
 	for _, one := range sent {
 		ids = append(ids, one.ID)
@@ -150,7 +153,7 @@ func TestAPurchaseIsKnownWithoutItsAnswer(t *testing.T) {
 	if got := string(pyjson.MustMarshal(ids, pyjson.Style{})); err != nil || got != `["gateway", "no id", "silent"]` {
 		t.Errorf("those without an answer are %s (%v)", got, err)
 	}
-	if later, err := db.UnansweredPurchases(t.Context(), at.Add(time.Second)); err != nil || len(later) != 0 {
+	if later, err := db.UnansweredPurchases(t.Context(), at.Add(time.Microsecond)); err != nil || len(later) != 0 {
 		t.Errorf("since then: %v (%v)", later, err)
 	}
 }

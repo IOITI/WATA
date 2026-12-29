@@ -305,7 +305,7 @@ describe('the verdict in the list', () => {
 })
 
 
-// Held to the same answers as its Python twin (src/admin/run_verdict.py, tests/test_run_verdict.py): each case a run as
+// Held to the same answers as its twin of the console (internal/admin/verdict): each case a run as
 // the list describes it, the runs listed with it, and the checks both give it, in order.
 interface ParityCase {
   name: string

@@ -10,18 +10,10 @@ def made(place):
     ta.feed(place)
 
 
-def answering(bench, answer):
-    """The next question of each side about its webhook."""
-    for side in (bench.python, bench.go):
-        side.web_server.answers("webhook", answer)
-
-
 def test_a_rule_does_not_go_live(bench):
     rules = Rules(bench)
     # No such address: what it takes is not known, TradingView's alerts for all the admin can tell.
-    answering(bench, Answer(404, {"detail": "Not Found"}))
-    said = rules.switch("ready", "live", status=409, body={"force": True}).json()["detail"]
-    assert "takes TradingView's signals" in said, said
-    answering(bench, Answer(500, {"detail": "broken"}))
-    said = rules.switch("ready", "live", status=409, body={"force": True}).json()["detail"]
-    assert "does not say which signals" in said, said
+    for answer, why in ((Answer(404, {"detail": "Not Found"}), "takes TradingView's signals"), (Answer(500, {"detail": "broken"}), "does not say which signals")):
+        bench.web_server.answers("webhook", answer)
+        said = rules.switch("ready", "live", status=409, body={"force": True}).json()["detail"]
+        assert why in said and rules.kept("ready")["mode"] == "shadow", said

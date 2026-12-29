@@ -32,3 +32,17 @@ func TestWhatThePageMayChangeIsWhatTheEditorTakes(t *testing.T) {
 		}
 	}
 }
+
+// An audit entry goes to Telegram, which refuses what is too long: it names a few of the keys changed, each in short.
+func TestAnAuditEntryNamesTheKeysInShort(t *testing.T) {
+	saved := &Saved{Changes: []catalog.Change{{Path: strings.Repeat("é", longest)}, {Path: strings.Repeat("k", longest+1)}}}
+	if said, want := saved.Said(), "Changed "+strings.Repeat("é", longest)+", "+strings.Repeat("k", longest-1)+"…"; !strings.HasPrefix(said, want) {
+		t.Errorf("%s, and not %s", said, want)
+	}
+	for range mostNamed {
+		saved.Changes = append(saved.Changes, catalog.Change{Path: "another"})
+	}
+	if said := saved.Said(); strings.Count(said, "another") != mostNamed-2 || !strings.Contains(said, "2 more") {
+		t.Error(said)
+	}
+}

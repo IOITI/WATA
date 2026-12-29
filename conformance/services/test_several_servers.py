@@ -5,20 +5,12 @@ nothing before, and ends with its lead. What the trader and the position monitor
 
 import re
 
-import pytest
-
 from conformance.conftest import needed
 from conformance.fakes.leads import Leads
 from conformance.harness import LOGS, go_program, until
 
 # Every service but the one that restarts the others, which goes on where another server leads.
 WAIT = ("web_server", "telegram", "scheduler", "trader", "position_monitor", "watchlist_manager", "price_recorder", "capital_feed", "ta_engine", "admin")
-
-
-@pytest.fixture(autouse=True)
-def in_go(runtime):
-    if runtime.name == "python":
-        pytest.skip("since v1.3.0, in the Go alone")
 
 
 def test_a_service_begins_once_its_server_leads_and_ends_with_its_lead(place, tmp_path):

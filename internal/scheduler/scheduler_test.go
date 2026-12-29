@@ -149,7 +149,7 @@ func TestAJobOfEveryDayIsDoneOnceADayAtItsHour(t *testing.T) {
 		wrong++
 		return nil
 	})
-	if wrong < 20 && os.Getenv("WATA_REFERENCE") == "" {
+	if wrong < 20 {
 		t.Errorf("Python was wrong %d times: the differences made on purpose are hardly asked", wrong)
 	}
 }

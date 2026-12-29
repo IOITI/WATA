@@ -1,175 +1,137 @@
 package postgres_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/IOITI/wata/internal/postgres"
-	"github.com/IOITI/wata/internal/postgres/postgrestest"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
-func TestTheEnginesTablesBesidePython(t *testing.T) {
-	nothing := func(*beside) {} // of what the engine writes: the admin alone reads it
-	setBeside(t, postgrestest.New, (*postgres.DB).CreateEngineTables, nothing, func(b *beside) {
-		if len(b.made) == 0 {
-			b.countRemovals("ta_rule_run", "ta_engine_tick")
+func TestASignalIsJournaledOnceAndCompleted(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateEngineTables)
+	ctx, at := t.Context(), time.Date(2026, 11, 18, 14, 10, 0, 34_000_000, time.UTC)
+	signal := postgres.RaisedSignal{
+		RuleID: "0a1b2c3d4e5f", RuleName: "A “rule”", ScriptID: "9f8e7d6c5b4a", ScriptVersion: 3, Asset: "capital/US100", Side: "bid", Bars: "R60", BarTime: at.Add(-time.Minute), BarClosedAt: at,
+		AlertKey: "alertcondition:Long", AlertTitle: new("Long"), AlertMessage: "é\n", Action: "long", Index: "us100", Confidence: new(0.5), Mode: "live", RaisedAt: at, Outcome: "sending",
+	}
+	id, isNew, err := db.JournalSignal(ctx, signal)
+	if err != nil || !isNew {
+		t.Fatalf("a signal raised: %d, new %t, %v", id, isNew, err)
+	}
+	again := signal
+	again.RaisedAt, again.Outcome = at.Add(time.Hour), "shadow"
+	if _, isNew, err := db.JournalSignal(ctx, again); err != nil || isNew {
+		t.Errorf("the same alert of the same bar is new: %t, %v", isNew, err)
+	}
+	for _, change := range []func(*postgres.RaisedSignal){
+		func(s *postgres.RaisedSignal) { s.RuleID = "another" },
+		func(s *postgres.RaisedSignal) { s.BarTime = at },
+		func(s *postgres.RaisedSignal) {
+			s.AlertKey, s.AlertTitle, s.Action, s.Confidence, s.Detail = "alert:0", nil, "", nil, "No JSON"
+		},
+	} {
+		other := signal
+		change(&other)
+		if _, isNew, err := db.JournalSignal(ctx, other); err != nil || !isNew {
+			t.Errorf("%+v is not new: %v", other, err)
 		}
-		oneOf(b,
-			b.journalSignal, b.journalSignal, b.journalSignal, b.completeSignal, b.completeSignal, b.writeEngineState,
-			b.replaceRuleStates, b.replaceRuleStates, b.writeMonitoring, b.writeMonitoring, b.writeMonitoring, b.purgeMonitoring,
-		)()
-	})
+	}
+	if _, _, err := db.JournalSignal(ctx, postgres.RaisedSignal{RuleID: "0123456789abcdef", BarTime: at, BarClosedAt: at, RaisedAt: at}); err == nil {
+		t.Error("a rule's id that is too long is kept")
+	}
+	write(t, rows, "DELETE FROM ta_signal WHERE rule_id = 'another' OR bar_time = $1", at)
+
+	done(t, db.CompleteSignal(ctx, id, postgres.SentSignal{Outcome: "sent", At: at.Add(time.Second), HTTPStatus: new(200), UUID: "one", Detail: new("Sent again: attempt 2")}),
+		db.CompleteSignal(ctx, id, postgres.SentSignal{Outcome: "sent", At: at.Add(time.Second), HTTPStatus: new(200), UUID: "one"})) // which leaves what is said of it
+	write(t, rows, "ALTER TABLE ta_signal DROP COLUMN id")
+	const both = `"side": "bid", "asset": "capital/US100", `
+	holds(t, rows, "ta_signal",
+		`{"bars": "R60", "mode": "live", `+both+`"action": "long", "detail": "Sent again: attempt 2", "indice": "us100", "outcome": "sent", "rule_id": "0a1b2c3d4e5f", "sent_at": "2026-11-18T14:10:01.034Z", `+
+			`"bar_time": "2026-11-18T14:09:00.034Z", "alert_key": "alertcondition:Long", "raised_at": "2026-11-18T14:10:00.034Z", "rule_name": "A “rule”", "script_id": "9f8e7d6c5b4a", "confidence": 0.5, `+
+			`"alert_title": "Long", "http_status": 200, "signal_uuid": "one", "alert_message": "é\n", "bar_closed_at": "2026-11-18T14:10:00.034Z", "script_version": 3}`,
+		`{"bars": "R60", "mode": "live", `+both+`"detail": "No JSON", "indice": "us100", "outcome": "sending", "rule_id": "0a1b2c3d4e5f", `+
+			`"bar_time": "2026-11-18T14:09:00.034Z", "alert_key": "alert:0", "raised_at": "2026-11-18T14:10:00.034Z", "rule_name": "A “rule”", "script_id": "9f8e7d6c5b4a", `+
+			`"alert_message": "é\n", "bar_closed_at": "2026-11-18T14:10:00.034Z", "script_version": 3}`)
 }
 
-// countRemovals keeps how many rows each statement removed from some tables, in one more table on each side: a removal that
-// goes a day at a time must on both.
-func (b *beside) countRemovals(tables ...string) {
-	b.both("CREATE TABLE removal (id serial, name text, rows bigint)")
-	b.both(`CREATE FUNCTION count_removal() RETURNS trigger LANGUAGE plpgsql AS $$
-		BEGIN INSERT INTO removal (name, rows) SELECT TG_TABLE_NAME, count(*) FROM gone; RETURN NULL; END $$`)
-	for _, table := range tables {
-		b.both("CREATE TRIGGER counted AFTER DELETE ON " + table + " REFERENCING OLD TABLE AS gone FOR EACH STATEMENT EXECUTE FUNCTION count_removal()")
+func TestTheEngineSaysWhatItDoes(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateEngineTables)
+	ctx, at := t.Context(), time.Date(2026, 11, 18, 14, 10, 0, 0, time.UTC)
+	done(t, db.WriteEngineState(ctx, postgres.EngineState{UpdatedAt: at, StartedAt: at, Version: "1.4.0", State: "running", Detail: "1 rule(s) on", Figures: pyjson.Obj("ticks", 3)}),
+		db.WriteEngineState(ctx, postgres.EngineState{UpdatedAt: at.Add(time.Minute), StartedAt: at.Add(time.Second), State: "stale_feed", Figures: pyjson.Obj("é", nil)}))
+	holds(t, rows, "ta_engine_state", `{"id": 1, "state": "stale_feed", "figures": {}, "started_at": "2026-11-18T14:10:01Z", "updated_at": "2026-11-18T14:11:00Z"}`)
+	if err := db.WriteEngineState(ctx, postgres.EngineState{UpdatedAt: at, StartedAt: at, State: "running", Figures: pyjson.Obj("ratio", math.NaN())}); err == nil {
+		t.Error("a figure that JSON has no number for is kept")
 	}
+
+	first := postgres.RuleState{RuleID: "first", UpdatedAt: at, State: "ok", Mode: "live", ScriptVersion: new(2), Bars: new(900), LastBarTime: at, LastAlertAt: at.Add(-time.Hour), Figures: pyjson.Obj("runs", 1)}
+	second := postgres.RuleState{RuleID: "second", UpdatedAt: at, State: "error", Detail: "Undeclared “x”", Mode: "shadow"}
+	done(t, db.ReplaceRuleStates(ctx, []postgres.RuleState{first, second}))
+	const firsts = `{"bars": 900, "mode": "live", "state": "ok", "figures": {"runs": 1}, "rule_id": "first", "updated_at": "2026-11-18T14:10:00Z", "last_alert_at": "2026-11-18T13:10:00Z", ` +
+		`"last_bar_time": "2026-11-18T14:10:00Z", "script_version": 2}`
+	holds(t, rows, "ta_rule_state", firsts, `{"mode": "shadow", "state": "error", "detail": "Undeclared “x”", "figures": {}, "rule_id": "second", "updated_at": "2026-11-18T14:10:00Z"}`)
+	was := first
+	first = postgres.RuleState{RuleID: "first", UpdatedAt: at.Add(time.Minute), State: "error", Detail: "Undeclared", Mode: "off"}
+	second = was
+	second.RuleID = "second"
+	done(t, db.ReplaceRuleStates(ctx, []postgres.RuleState{first, second})) // each as the other was
+	holds(t, rows, "ta_rule_state", strings.Replace(firsts, "first", "second", 1), `{"mode": "off", "state": "error", "detail": "Undeclared", "figures": {}, "rule_id": "first", "updated_at": "2026-11-18T14:11:00Z"}`)
+	done(t, db.ReplaceRuleStates(ctx, []postgres.RuleState{first}))
+	holds(t, rows, "ta_rule_state", `{"mode": "off", "state": "error", "detail": "Undeclared", "figures": {}, "rule_id": "first", "updated_at": "2026-11-18T14:11:00Z"}`)
+	done(t, db.ReplaceRuleStates(ctx, nil))
+	holds(t, rows, "ta_rule_state")
 }
 
-const ta = "AsyncDbTaManager."
-
-func (b *beside) rule() string { return oneOf(b, "f13986be5e9b", "0a1b2c3d4e5f", "aaaaaaaaaaaa", "é") }
-
-// tick is one of a few ticks of the last days, ten seconds apart or a day.
-func (b *beside) tick() time.Time {
-	hour := time.Now().UTC().Truncate(time.Hour)
-	return hour.Add(-time.Duration(b.IntN(9))*24*time.Hour - time.Duration(b.IntN(3))*10*time.Second + 34*time.Millisecond)
-}
-
-func (b *beside) journalSignal() {
-	at := b.tick()
-	s := postgres.RaisedSignal{
-		RuleID: b.rule(), RuleName: "Kernel “VWAP”", ScriptID: "9f8e7d6c5b4a", ScriptVersion: b.IntN(40), Asset: "capital/US100", Side: oneOf(b, "bid", "ask"),
-		Bars: oneOf(b, "R60", "5", "10S"), BarTime: at.Truncate(time.Minute), BarClosedAt: at.Truncate(time.Second), AlertKey: oneOf(b, "alertcondition:Long", "alert:0:Exit"),
-		AlertTitle: orNone(b, 3, oneOf(b, "Long", "")), AlertMessage: oneOf(b, "", `{"action": "long"}`, "é\n\t"), Action: oneOf(b, "long", "short", "close-position", ""),
-		Index: "us100", Confidence: orNone(b, 2, b.price()), Mode: oneOf(b, "live", "shadow"), RaisedAt: at, Outcome: oneOf(b, "sending", "shadow", "refused"),
-		Detail: oneOf(b, "", "", "The message is not JSON"),
+func TestWhatTheEngineMeasuredIsKeptForAWhile(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateEngineTables)
+	ctx, at := t.Context(), time.Date(2026, 11, 18, 14, 10, 0, 34_000_000, time.UTC)
+	if removed, err := db.PurgeMonitoring(ctx, at); err != nil || removed != 0 {
+		t.Errorf("of nothing, %d rows are removed: %v", removed, err)
 	}
-	switch b.IntN(40) {
-	case 0:
-		s.AlertMessage = "a\x00b"
-	case 1:
-		s.RuleID = strings.Repeat("é", 13)
+	tick := postgres.EngineTick{
+		At: at, EndedAt: at.Add(time.Second), Took: 1, Read: 2, Wrote: 3, RowsRead: 4, CoveredUntil: at.Truncate(time.Second), RulesOn: 5, Runs: 6, Loads: 7, Failed: 8, Deferred: []string{"x", `"a", b`},
+		Skipped: 9, Restarted: true, Error: "TimeoutError", RunnerStarts: new(10), ShadowRunnerStarts: new(11), LiveRSS: new(12.5), LivePeak: new(13.5), ShadowRSS: new(14.5), ShadowPeak: new(15.5),
+		EngineRSS: new(16.5), MemoryUsed: new(17.5), MemoryLimit: new(18.5), OOMKills: new(19), Figures: pyjson.Obj("first", true),
 	}
-	python := b.asked(ta+"journal_signal", raised(s))
-	id, isNew, err := b.db.JournalSignal(b.t.Context(), s)
-	var ours any
-	if isNew {
-		ours = id
+	run := postgres.RuleRun{
+		RuleID: "0a1b2c3d4e5f", Tick: at, Mode: "live", Runner: "shadow", Kind: "append", StartedAt: at.Add(1e6), EndedAt: at.Add(2e6), DoneAt: at.Add(3e6), Took: 1, PineTS: new(2), BarsGiven: 3, BarsHeld: new(4),
+		BarClosedAt: at.Truncate(time.Second), Asks: 5, AsksTook: 6, Alerts: 7, Signals: 8, Outcome: "ok", Detail: `NULL, "x"`, Figures: pyjson.Obj("continued", true),
 	}
-	b.same("a raised signal's id", b.gave(ours, err), python)
-	if err != nil {
-		b.sameIds("ta_signal")
-	}
-}
+	same, bare := run, postgres.RuleRun{RuleID: "another", Tick: at, StartedAt: at, EndedAt: at, DoneAt: at, Mode: "shadow", Runner: "shadow", Kind: "load", Outcome: "failed"}
+	same.Took = 99
+	twice := tick
+	twice.Took = 99
+	done(t, db.WriteMonitoring(ctx, []postgres.EngineTick{tick, twice}, []postgres.RuleRun{run, bare}), db.WriteMonitoring(ctx, nil, []postgres.RuleRun{same}), db.WriteMonitoring(ctx, nil, nil))
+	holds(t, rows, "ta_engine_tick", `{"runs": 6, "error": "TimeoutError", "loads": 7, "failed": 8, "figures": {"first": true}, "read_ms": 2, "skipped": 9, "tick_at": "2026-11-18T14:10:00.034Z", `+
+		`"ended_at": "2026-11-18T14:10:01.034Z", "rules_on": 5, "write_ms": 3, "oom_kills": 19, "restarted": true, "rows_read": 4, "live_rss_mb": 12.5, "live_peak_mb": 13.5, "milliseconds": 1, `+
+		`"covered_until": "2026-11-18T14:10:00Z", "engine_rss_mb": 16.5, "runner_starts": 10, "shadow_rss_mb": 14.5, "deferred_rules": ["x", "\"a\", b"], "memory_used_mb": 17.5, "shadow_peak_mb": 15.5, `+
+		`"memory_limit_mb": 18.5, "shadow_runner_starts": 11}`)
+	holds(t, rows, "ta_rule_run",
+		`{"asks": 5, "kind": "append", "mode": "live", "alerts": 7, "detail": "NULL, \"x\"", "runner": "shadow", "asks_ms": 6, "done_at": "2026-11-18T14:10:00.037Z", "figures": {"continued": true}, "outcome": "ok", `+
+			`"rule_id": "0a1b2c3d4e5f", "signals": 8, "tick_at": "2026-11-18T14:10:00.034Z", "ended_at": "2026-11-18T14:10:00.036Z", "bars_held": 4, "pinets_ms": 2, "bars_given": 3, `+
+			`"started_at": "2026-11-18T14:10:00.035Z", "milliseconds": 1, "bar_closed_at": "2026-11-18T14:10:00Z"}`,
+		`{"asks": 0, "kind": "load", "mode": "shadow", "alerts": 0, "runner": "shadow", "asks_ms": 0, "done_at": "2026-11-18T14:10:00.034Z", "figures": {}, "outcome": "failed", "rule_id": "another", "signals": 0, `+
+			`"tick_at": "2026-11-18T14:10:00.034Z", "ended_at": "2026-11-18T14:10:00.034Z", "bars_given": 0, "started_at": "2026-11-18T14:10:00.034Z", "milliseconds": 0}`)
 
-// raised is a signal as the Python's engine gives it.
-func raised(s postgres.RaisedSignal) *pyjson.Object {
-	return pyjson.Obj(
-		"rule_id", s.RuleID, "rule_name", s.RuleName, "script_id", s.ScriptID, "script_version", s.ScriptVersion, "asset", s.Asset, "side", s.Side, "bars", s.Bars,
-		"bar_time", s.BarTime, "bar_closed_at", s.BarClosedAt, "alert_key", s.AlertKey, "alert_title", s.AlertTitle, "alert_message", s.AlertMessage,
-		"action", null(s.Action), "indice", s.Index, "confidence", s.Confidence, "mode", s.Mode, "raised_at", s.RaisedAt, "outcome", s.Outcome, "detail", null(s.Detail),
-	)
-}
-
-func (b *beside) completeSignal() {
-	id := int64(b.IntN(40))
-	s := postgres.SentSignal{Outcome: oneOf(b, "sent", "refused", "failed"), HTTPStatus: orNone(b, 2, 200), UUID: oneOf(b, "", b.id("uuid")), Detail: orNone(b, 2, oneOf(b, "", "Sent again: attempt 2"))}
-	if b.IntN(2) == 0 {
-		s.At = b.recently()
+	// Four more ticks, a day apart. What is measured at the moment itself stays; and a day goes at a time.
+	for days := range 4 {
+		older, its := postgres.EngineTick{At: at.AddDate(0, 0, -1-days), EndedAt: at}, bare
+		its.Tick = older.At
+		done(t, db.WriteMonitoring(ctx, []postgres.EngineTick{older}, []postgres.RuleRun{its}))
 	}
-	by := pyjson.Obj("sent_at", s.At, "http_status", s.HTTPStatus, "signal_uuid", null(s.UUID), "detail", s.Detail)
-	b.same("what became of a signal", b.done(b.db.CompleteSignal(b.t.Context(), id, s)), b.asked(ta+"complete_signal", id, s.Outcome, postgrestest.By{Object: by}))
-}
-
-func (b *beside) writeEngineState() {
-	s := postgres.EngineState{
-		UpdatedAt: b.recently(), StartedAt: b.recently(), Version: oneOf(b, "0.114.2", ""), State: oneOf(b, "running", "stale_feed"), Detail: oneOf(b, "1 rule(s) on", ""),
-		Figures: b.figures(),
+	write(t, rows, "CREATE TABLE removal (rows bigint)")
+	write(t, rows, `CREATE FUNCTION count_removal() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO removal SELECT count(*) FROM gone; RETURN NULL; END $$`)
+	write(t, rows, "CREATE TRIGGER counted AFTER DELETE ON ta_rule_run REFERENCING OLD TABLE AS gone FOR EACH STATEMENT EXECUTE FUNCTION count_removal()")
+	if removed, err := db.PurgeMonitoring(ctx, at.AddDate(0, 0, -1)); err != nil || removed != 6 {
+		t.Errorf("%d rows of three days are removed: %v", removed, err)
 	}
-	python := b.asked(ta+"write_state", pyjson.Obj("updated_at", s.UpdatedAt, "started_at", s.StartedAt, "version", null(s.Version), "state", s.State,
-		"detail", null(s.Detail), "figures", s.Figures))
-	b.same("the engine's state", b.done(b.db.WriteEngineState(b.t.Context(), s)), python)
-}
-
-func (b *beside) replaceRuleStates() {
-	var states []postgres.RuleState
-	rows := []any{}
-	for range b.IntN(4) {
-		s := postgres.RuleState{
-			RuleID: b.rule(), UpdatedAt: b.recently(), State: oneOf(b, "ok", "error", "loading"), Detail: oneOf(b, "", "The script’s error"), Mode: oneOf(b, "live", "shadow", "off"),
-			ScriptVersion: orNone(b, 4, b.IntN(30)), Bars: orNone(b, 4, b.IntN(9000)), Figures: b.figures(),
-		}
-		if b.IntN(3) > 0 {
-			s.LastBarTime, s.LastAlertAt = b.recently(), b.recently()
-		}
-		states = append(states, s)
-		rows = append(rows, pyjson.Obj("rule_id", s.RuleID, "updated_at", s.UpdatedAt, "state", s.State, "detail", null(s.Detail), "mode", s.Mode, "script_version", s.ScriptVersion,
-			"bars", s.Bars, "last_bar_time", s.LastBarTime, "last_alert_at", s.LastAlertAt, "figures", s.Figures))
+	if left := texts(t, rows, "SELECT count(*) || ' ' || (SELECT count(*) FROM ta_rule_run) FROM ta_engine_tick"); left[0] != "2 3" {
+		t.Errorf("%s ticks and runs are left", left)
 	}
-	b.same("the rules' states", b.done(b.db.ReplaceRuleStates(b.t.Context(), states)), b.asked(ta+"write_rule_states", rows))
-}
-
-// memory is a figure in MB, as the system gives it or not.
-func (b *beside) memory() *float64 { return orNone(b, 3, b.price()*137) }
-
-func (b *beside) writeMonitoring() {
-	var ticks []postgres.EngineTick
-	var runs []postgres.RuleRun
-	tickRows, runRows := []any{}, []any{}
-	for range b.IntN(3) {
-		at := b.tick()
-		t := postgres.EngineTick{
-			At: at, EndedAt: at.Add(time.Duration(b.IntN(9e6)) * time.Microsecond), Took: b.IntN(9000), Read: b.IntN(900), Wrote: b.IntN(90), RowsRead: b.IntN(9), RulesOn: b.IntN(9),
-			Runs: b.IntN(10), Loads: b.IntN(11), Failed: b.IntN(12), Deferred: oneOf(b, nil, []string{b.rule()}, []string{b.rule(), `"a", b`}), Skipped: b.IntN(3),
-			Restarted: b.IntN(4) == 0, Error: oneOf(b, "", "TimeoutError"), RunnerStarts: orNone(b, 3, b.IntN(4)), ShadowRunnerStarts: orNone(b, 3, b.IntN(5)),
-			LiveRSS: b.memory(), LivePeak: b.memory(), ShadowRSS: b.memory(), ShadowPeak: b.memory(), EngineRSS: b.memory(), MemoryUsed: b.memory(), MemoryLimit: b.memory(),
-			OOMKills: orNone(b, 3, b.IntN(2)), Figures: b.figures(),
-		}
-		if b.IntN(3) > 0 {
-			t.CoveredUntil = at.Truncate(10 * time.Second)
-		}
-		ticks = append(ticks, t)
-		deferred := []any{}
-		for _, rule := range t.Deferred {
-			deferred = append(deferred, rule)
-		}
-		tickRows = append(tickRows, pyjson.Obj("tick_at", t.At, "ended_at", t.EndedAt, "milliseconds", t.Took, "read_ms", t.Read, "rows_read", t.RowsRead, "write_ms", t.Wrote,
-			"covered_until", t.CoveredUntil, "rules_on", t.RulesOn, "runs", t.Runs, "loads", t.Loads, "failed", t.Failed, "deferred_rules", deferred, "skipped", t.Skipped,
-			"restarted", t.Restarted, "error", null(t.Error), "runner_starts", t.RunnerStarts, "shadow_runner_starts", t.ShadowRunnerStarts, "live_rss_mb", t.LiveRSS,
-			"live_peak_mb", t.LivePeak, "shadow_rss_mb", t.ShadowRSS, "shadow_peak_mb", t.ShadowPeak, "engine_rss_mb", t.EngineRSS, "memory_used_mb", t.MemoryUsed,
-			"memory_limit_mb", t.MemoryLimit, "oom_kills", t.OOMKills, "figures", t.Figures))
+	if most := texts(t, rows, "SELECT max(rows) || ' of ' || count(*) FROM removal"); most[0] != "1 of 3" {
+		t.Errorf("a removal took %s", most)
 	}
-	for range b.IntN(5) {
-		at := b.tick()
-		r := postgres.RuleRun{
-			RuleID: b.rule(), Tick: at, Mode: oneOf(b, "live", "shadow"), Runner: oneOf(b, "live", "shadow"), Kind: oneOf(b, "load", "append"), StartedAt: at.Add(time.Millisecond),
-			EndedAt: at.Add(2 * time.Millisecond), DoneAt: at.Add(time.Duration(3+b.IntN(9)) * time.Millisecond), Took: b.IntN(9000), PineTS: orNone(b, 3, b.IntN(8000)),
-			BarsGiven: b.IntN(24000), BarsHeld: orNone(b, 3, b.IntN(25000)), Asks: b.IntN(4), AsksTook: b.IntN(40), Alerts: b.IntN(50), Signals: b.IntN(3),
-			Outcome: oneOf(b, "ok", "failed", "ended"), Detail: oneOf(b, "", "Undeclared identifier “x”", `NULL, "x"`), Figures: b.figures(),
-		}
-		if b.IntN(3) > 0 {
-			r.BarClosedAt = at.Truncate(time.Second)
-		}
-		runs = append(runs, r)
-		runRows = append(runRows, pyjson.Obj("rule_id", r.RuleID, "tick_at", r.Tick, "mode", r.Mode, "runner", r.Runner, "kind", r.Kind, "started_at", r.StartedAt, "ended_at", r.EndedAt,
-			"done_at", r.DoneAt, "milliseconds", r.Took, "pinets_ms", r.PineTS, "bars_given", r.BarsGiven, "bars_held", r.BarsHeld, "bar_closed_at", r.BarClosedAt, "asks", r.Asks,
-			"asks_ms", r.AsksTook, "alerts", r.Alerts, "signals", r.Signals, "outcome", r.Outcome, "detail", null(r.Detail), "figures", r.Figures))
-	}
-	b.same("what the engine measured", b.done(b.db.WriteMonitoring(b.t.Context(), ticks, runs)), b.asked(ta+"write_monitoring", tickRows, runRows))
-}
-
-func (b *beside) purgeMonitoring() {
-	before := b.tick()
-	python := b.asked(ta+"purge_monitoring", before)
-	removed, err := b.db.PurgeMonitoring(b.t.Context(), before)
-	b.same("the measures removed", b.gave(removed, err), python)
 }

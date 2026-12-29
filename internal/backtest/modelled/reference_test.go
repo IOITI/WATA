@@ -23,7 +23,7 @@ import (
 
 var compact = pyjson.Style{Compact: true}
 
-// step is how many units a character of a walk went (conformance/reference/modelled.py), a capital as its small letter.
+// step is how many units a character of a walk went, a capital as its small letter.
 func step(character byte) int64 { return int64(character|0x20) - 'm' }
 
 // walk is an index's closes, and pricedTurbo a turbo recorded beside it.

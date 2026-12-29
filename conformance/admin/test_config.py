@@ -1,47 +1,36 @@
-"""config.json read and changed from the console: its pages, the file each writes, and what is said of a save."""
+"""config.json read and changed from the console: its pages, the file it writes, and what is said of a save."""
 
 import json
 import os
-import re
 
 import pytest
 
-OWN = ("revision", "revision_before", "revision_after", "backup", "name", "hostname")
 SETTINGS = {"admin.not_known": 3, "reporting.api_key": "a-secret-of-the-tests", "reporting.disk_warning_free_percent": 15}
+SILENCE = "reporting.signal_silence_minutes"
 
 
-def loaded(side) -> dict:
+def loaded(bench) -> dict:
     """The configuration as the page has it."""
-    return side.browser.get("/api/config").json()
+    return bench.get("/api/config").json()
 
 
-def changed(path: str, value):
-    """What the page sends to save a change of its side's configuration."""
-    def sent(side) -> dict:
-        now = loaded(side)
-        node, *keys = now["config"], *path.split(".")
-        for key in keys[:-1]:
-            node = node[key]
-        if value is None:
-            node.pop(keys[-1], None)
-        else:
-            node[keys[-1]] = value
-        return {"json": {"config": now["config"], "revision": now["revision"]}}
-    return sent
+def changed(bench, path: str, value) -> dict:
+    """What the page sends to save a change of the configuration."""
+    now = loaded(bench)
+    node, *keys = now["config"], *path.split(".")
+    for key in keys[:-1]:
+        node = node[key]
+    if value is None:
+        node.pop(keys[-1], None)
+    else:
+        node[keys[-1]] = value
+    return {"config": now["config"], "revision": now["revision"]}
 
 
-def file_of(side) -> str:
-    return os.path.join(side.place.folder, "etc", "config-0.json")
-
-
-def same_file(bench) -> None:
-    """The two files are the same, but for what is each side's own."""
-    python, go = (bench._here(side, open(file_of(side), encoding="utf-8").read()) for side in bench.sides)
-    assert _alike(python) == _alike(go)
-
-
-def _alike(text: str) -> str:
-    return re.sub(r'"(dsn|hostname|api_port)": [^\n]*', r'"\1": …', text)
+def kept(bench, name: str = "config-0.json") -> dict:
+    """The file, or a version of it, as the server has it: nothing masked."""
+    with open(os.path.join(bench.place.folder, "etc", name), encoding="utf-8") as file:
+        return json.load(file)
 
 
 def test_what_is_known_of_each_parameter(bench):
@@ -49,57 +38,75 @@ def test_what_is_known_of_each_parameter(bench):
 
 
 def test_the_configuration_as_the_page_has_it(bench):
-    config = bench.get("/api/config", own=OWN).json()
+    config = loaded(bench)
     assert config["config"]["reporting"]["api_key"] == config["config"]["postgresql"]["dsn"] == "********"
     assert "admin.not_known" in [one["path"] for one in config["unknown"]]
-    bench.get("/api/config/history")
-    bench.get("/api/config/backups")
+    assert bench.get("/api/config/history").json() == bench.get("/api/config/backups").json() == {"items": []}
 
 
-@pytest.mark.parametrize("path, value", (
-    ("reporting.disk_warning_free_percent", 20), ("reporting.disk_warning_free_percent", 101), ("admin.session_idle_minutes", 2),
-    ("admin.ai_agent", {"enabled": True, "model": "none"}), ("admin.mcp", {"shadow_rules": 1}), ("trade.config.signal_polling.service_url", "http://elsewhere"),
-    ("trade.config.signal_sources", {"us100": "tradingview"}), ("trade.config.price_recorder", {"enabled": True, "max_instruments": 0}), ("trade.rules", []),
-    ("trade.rules", "none"), ("postgresql.dsn", "postgresql://elsewhere"), ("reporting.api_key", "********"), ("reporting.another_password", "********"),
+NOBODY_LIVE = "us100 would take the TA engine's signals and no rule is live on it"
+
+
+@pytest.mark.parametrize("path, value, services, warned", (
+    ("reporting.disk_warning_free_percent", 20, [], True), ("trade.config.signal_sources", {"us100": "tradingview"}, ["web_server", "ta_engine"], False),
+    ("postgresql.dsn", "postgresql://elsewhere", None, True), ("reporting.api_key", "********", None, True),
 ))
-def test_a_change_before_it_is_saved(bench, path, value):
-    bench.ask("POST", "/api/config/validate", each=lambda side: {"json": {"config": changed(path, value)(side)["json"]["config"]}})
+def test_a_change_before_it_is_saved(bench, path, value, services, warned):
+    """What it would change, whom it restarts, and what it would leave at odds. None: nothing of it, what a page may not change being left as it is."""
+    before = kept(bench)
+    said = bench.post("/api/config/validate", {"config": changed(bench, path, value)["config"]}).json()
+    assert [one["path"] for one in said["changes"]] == ([] if services is None else [path]) and said["impact"]["services"] == (services or []), said
+    assert [NOBODY_LIVE in one["message"] for one in said["warnings"]] == [True] * warned, said
+    assert kept(bench) == before
+
+
+@pytest.mark.parametrize("path, value, why", (
+    ("reporting.disk_warning_free_percent", 101, "between 1 and 50"), ("admin.session_idle_minutes", 2, "from 5 to 1440"),
+    ("admin.ai_agent", {"enabled": True, "model": "none"}, "admin.ai_agent.model' must be one of claude-"), ("admin.mcp", {"shadow_rules": 1}, "must be true or false"),
+    ("trade.config.signal_polling.service_url", "http://elsewhere", "can only be changed on the server"),
+    ("trade.config.price_recorder", {"enabled": True, "max_instruments": 0}, "at least 1"), ("trade.rules", [], "Missing required trading rules: allowed_indices"),
+    ("trade.rules", "none", "trade.rules must be a list"), ("reporting.another_password", "********", "sent masked but has no value on the server"),
+))
+def test_what_no_configuration_may_say(bench, path, value, why):
+    before, body = kept(bench), changed(bench, path, value)
+    for answer in (bench.post("/api/config/validate", {"config": body["config"]}, status=422), bench.ask("PUT", "/api/config", json=body, status=422)):
+        assert why in answer.json()["detail"], answer.text
+    assert kept(bench) == before
 
 
 def test_what_is_no_configuration(bench):
-    bench.post("/api/config/validate", {}, status=422)
-    bench.post("/api/config/validate", {"config": []}, status=422)
+    for body in ({}, {"config": []}):
+        bench.post("/api/config/validate", body, status=422)
     bench.ask("PUT", "/api/config", json={"config": {}}, status=422)
     bench.ask("PUT", "/api/config", json={"config": {}, "revision": "of another day"}, status=409)
 
 
 def test_a_save_and_an_older_version_put_back(bench):
-    before = [open(file_of(side), encoding="utf-8").read() for side in bench.sides]
-    saved = bench.ask("PUT", "/api/config", each=changed("reporting.signal_silence_minutes", 25), own=OWN, status=200).json()
-    assert saved["changes"][0]["after"] == 25 and saved["restart_required"]
-    same_file(bench)
-    bench.same_messages("telegram_channel", own=("message",))
-    bench.get("/api/config/history?limit=0", own=OWN)
-    bench.get("/api/config/backups", own=OWN)
-    bench.ask("PUT", "/api/config", each=lambda side: {"json": {**changed("reporting.signal_silence_minutes", 30)(side)["json"], "revision": "of another day"}}, status=409)
+    bench.queues.taken("telegram_channel")
+    before = kept(bench)
+    saved = bench.ask("PUT", "/api/config", json=changed(bench, SILENCE, 25), status=200).json()
+    assert saved["changes"] == [{"path": SILENCE, "before": None, "after": 25, "added": True, "removed": False}] and saved["restart_required"], saved
+    now = kept(bench)
+    assert now["reporting"].pop("signal_silence_minutes") == 25 and now == before  # that, and nothing else
+    [said] = bench.said()
+    assert SILENCE in said and "Applies at the next start of: Trader" in said and saved["backup"] in said, said
+    assert kept(bench, saved["backup"]) == before  # the version kept is the one replaced
+    assert [one["name"] for one in bench.get("/api/config/backups").json()["items"]] == [saved["backup"]]
+    bench.ask("PUT", "/api/config", json={**changed(bench, SILENCE, 30), "revision": "of another day"}, status=409)
 
-    kept = {side.name: side.browser.get("/api/config/backups").json()["items"][0]["name"] for side in bench.sides}
-    for side, was in zip(bench.sides, before):  # the version kept is the one replaced
-        with open(os.path.join(side.place.folder, "etc", kept[side.name]), encoding="utf-8") as backup:
-            assert backup.read() == was, side.name
-
-    def of_the_backup(method, path, own, **body):
-        answers = [side.browser.request(method, f"/api/config/backups/{kept[side.name]}{path}", **body.get(side.name, {})) for side in bench.sides]
-        bench._compared(path or "the backup", *(json.loads(bench._here(side, answer.text), parse_int=str, parse_float=str) for side, answer in zip(bench.sides, answers)), own=own)
-        return [answer.status_code for answer in answers]
-
-    assert of_the_backup("GET", "", OWN) == [200, 200]
-    assert of_the_backup("POST", "/restore", OWN, **{side.name: {"json": {"revision": "of another day"}} for side in bench.sides}) == [409, 409]
-    assert of_the_backup("POST", "/restore", (*OWN, "restored", "action"), **{side.name: {"json": {"revision": loaded(side)["revision"]}} for side in bench.sides}) == [200, 200]
-    same_file(bench)
-    bench.same_messages("telegram_channel", own=("message",))
-    bench.get("/api/audit", own=("detail",))
-    bench.get("/api/config/history", own=(*OWN, "action"))
+    path = f"/api/config/backups/{saved['backup']}"
+    version = bench.get(path).json()["config"]
+    assert version["reporting"]["api_key"] == "********" and "signal_silence_minutes" not in version["reporting"]
+    bench.post(f"{path}/restore", {"revision": "of another day"}, status=409)
+    restored = bench.post(f"{path}/restore", {"revision": loaded(bench)["revision"]}).json()
+    assert kept(bench) == before and [(one["path"], one["before"], one["after"]) for one in restored["changes"]] == [(SILENCE, 25, None)], restored
+    [said] = bench.said()
+    assert "configuration restored" in said and restored["backup"] in said, said
+    assert [line["action"] for line in bench.audited()] == ["configuration saved", "configuration restored"]
+    last, first = bench.get("/api/config/history").json()["items"]
+    assert last["revision_before"] == first["revision_after"] == saved["revision"] and last["revision_after"] == loaded(bench)["revision"], (last, first)
+    for limit in (0, 1):  # one at least
+        assert bench.get(f"/api/config/history?limit={limit}").json()["items"] == [last]
 
 
 def test_a_version_that_is_not_there(bench):

@@ -1,8 +1,7 @@
 """
 A stand-in for Telegram's Bot API, as WATA uses it: messages sent to a chat, and what is written to the bot.
 
-A program is led to it by ``WATA_TELEGRAM_API`` (``environment``), which the Go takes for an address of this machine
-alone, and which conformance/run_python.py reads for the Python.
+A program is led to it by ``WATA_TELEGRAM_API`` (``environment``), which it takes for an address of this machine alone.
 """
 
 import itertools

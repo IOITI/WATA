@@ -7,7 +7,6 @@ The queue has one name for everybody, so each test starts the service on an empt
 
 import json
 import re
-import signal
 import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -145,7 +144,7 @@ def test_nothing_is_dropped_while_the_bot_or_its_chat_is_wrong(queues, telegram,
     assert set(service.lines("WARNING", "ERROR")) == {f"root: Telegram refused a message ({wrong.status}): {wrong.body['description']}"}
 
 
-def test_without_a_bot_the_messages_wait_in_the_queue(runtime, place, queues, telegram, start):
+def test_without_a_bot_the_messages_wait_in_the_queue(place, queues, telegram, start):
     place.sql("ALTER TABLE credential RENAME TO credential_aside")
     try:
         place.tables()
@@ -155,7 +154,7 @@ def test_without_a_bot_the_messages_wait_in_the_queue(runtime, place, queues, te
         service.says(said)
         time.sleep(0.5)
         code, took = service.stop()
-        assert took < 3 and code == stopped(runtime)
+        assert took < 3 and code == 0
         assert (telegram.asked, queues.taken(QUEUE)) == ([], [(message("kept"), None)])
         assert service.lines("WARNING", "ERROR") == [f"root: {said}"]  # said again in ten minutes
     finally:
@@ -163,12 +162,12 @@ def test_without_a_bot_the_messages_wait_in_the_queue(runtime, place, queues, te
         place.sql("ALTER TABLE credential_aside RENAME TO credential")
 
 
-def test_a_database_that_cannot_be_read_yet_is_waited_for(runtime, queues, telegram, start):
+def test_a_database_that_cannot_be_read_yet_is_waited_for(queues, telegram, start):
     queues.put(QUEUE, message("kept"))
     service = start({"postgresql.dsn": "postgresql://wata:made-up@127.0.0.1:9/wata"})
     service.says("trying again in 2 s")
     code, took = service.stop()
-    assert took < 5 and code == stopped(runtime)
+    assert took < 5 and code == 0
     assert (telegram.asked, queues.taken(QUEUE)) == ([], [(message("kept"), None)])
     assert "WATA telegram sender is running" not in service.log
 
@@ -187,32 +186,25 @@ def test_no_log_holds_the_bots_token(queues, telegram, start):
 # ── its stop ──
 
 
-def stopped(runtime) -> int:
-    """The exit code of a stop. The Python listens to none and is killed by it, at once; the Go ends what it does."""
-    return 0 if runtime.name == "go" else -signal.SIGTERM
-
-
-def test_it_stops_at_once_when_nothing_is_in_hand(runtime, queues, start):
+def test_it_stops_at_once_when_nothing_is_in_hand(queues, start):
     service = start({"reporting.telegram_commands": True})
     until(lambda: queues.readers(QUEUE) == 1, 20)
     code, took = service.stop()
-    assert code == stopped(runtime) and took < 3
+    assert code == 0 and took < 3
     until(lambda: queues.readers(QUEUE) == 0)
 
 
-def test_a_stop_loses_no_message(runtime, queues, telegram, start):
+def test_a_stop_loses_no_message(queues, telegram, start):
     telegram.answers("sendMessage", Answer(200, {"ok": True}, after=2))
     queues.put(QUEUE, message("in hand"), message("behind it"))
     service = start()
     until(lambda: telegram.of("sendMessage"), 20)
     code, took = service.stop()
-    assert code == stopped(runtime) and took < 10  # Docker's patience
+    assert code == 0 and took < 10  # Docker's patience
     start()
     until(lambda: "behind it" in telegram.sent, 20)
     asked = [request.json["text"] for request in telegram.of("sendMessage")]
-    if runtime.name == "go":  # the Python, killed as it sent one, sends it again
-        assert asked == ["in hand", "behind it"]
-    assert set(asked) == {"in hand", "behind it"} and queues.taken(QUEUE) == []
+    assert asked == ["in hand", "behind it"] and queues.taken(QUEUE) == []
 
 
 # ── the bot's commands ──

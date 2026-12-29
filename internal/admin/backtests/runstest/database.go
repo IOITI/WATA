@@ -20,7 +20,7 @@ import (
 )
 
 // database stands for WATA's, as a step fills it: what each reading finds, or that it is down for it. What it is asked is
-// heard. conformance/reference/console_requests.py is the same in Python.
+// heard.
 type database struct {
 	life *Living
 	of   *pyjson.Object

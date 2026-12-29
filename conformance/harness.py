@@ -1,6 +1,6 @@
 """
 A made-up WATA server for one group of tests: its configuration, its keys, its folders and its tables, on which any
-service is run as a process, in Python or in Go, and looked at from outside.
+service is run as a process and looked at from outside.
 """
 
 import asyncio
@@ -13,7 +13,6 @@ import re
 import signal
 import socket
 import subprocess
-import sys
 import time
 import urllib.parse
 import uuid
@@ -24,28 +23,8 @@ from conformance.fakes.relay import Relay
 from conformance.here import held_here
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# The entry of each role in each language: what src/start_python_script.sh starts.
-PYTHON = {
-    "web_server": "src/web_server/__init__.py",
-    "telegram": "src/mq_telegram/__init__.py",
-    "scheduler": "src/scheduler/__init__.py",
-    "watchlist_manager": "src/watchlist_manager/__init__.py",
-    "service_control": "src/service_control/__init__.py",
-    "price_recorder": "src/price_recorder/__init__.py",
-    "capital_feed": "src/capital_feed/__init__.py",
-    "ta_engine": "src/ta_engine/__init__.py",
-    "trader": "src/trader/__init__.py",
-    "position_monitor": "src/position_monitor/__init__.py",
-    "admin": "src/admin/__init__.py",
-    # No service, but what the services ask of Saxo, one thing at a time.
-    "saxo": "conformance/drivers/saxo.py",
-}
-
-
-# The name of a role's log, where it is not that of its Go program.
+# The name of a role's log, where it is not that of its program.
 LOGS = {"web_server": "wata-api", "trader": "wata-trader-async"}
-# Those who write in a Python service's log beside it: its clients of RabbitMQ.
-BESIDE = ("pika", "aio_pika", "aiormq")
 
 
 def go_program(role: str) -> str:
@@ -53,21 +32,13 @@ def go_program(role: str) -> str:
 
 
 @dataclasses.dataclass(frozen=True)
-class Runtime:
-    """The language the services are run in, and where the Go programs were built."""
+class Programs:
+    """The folder that WATA's programs were built into."""
 
-    name: str
-    programs: str = ""
+    folder: str
 
-    def has(self, role: str) -> bool:
-        return self.name == "python" or os.path.exists(os.path.join(self.programs, go_program(role)))
-
-    def command(self, role: str, port: int) -> list[str]:
-        if self.name == "python":
-            return [sys.executable, "-u", "-m", "conformance.run_python", os.path.join(ROOT, PYTHON[role]), str(port)]
-        if self.name == "front":  # the Go console in front of the Python one, which it starts (WATA_TEST_ADMIN_PYTHON)
-            return [os.path.join(self.programs, go_program(role)), "-both", "-listen", f"127.0.0.1:{port}"]
-        return [os.path.join(self.programs, go_program(role)), "-listen", f"127.0.0.1:{port}"]
+    def of(self, role: str) -> str:
+        return os.path.join(self.folder, go_program(role))
 
 
 def free_port() -> int:
@@ -78,8 +49,7 @@ def free_port() -> int:
 
 # What a wait may look shorter by to the one that is asked: the request before it was some time on its way.
 HAIR = 0.02
-# A connection for each request. Python's server closes the one it answered an error of its own on, and a client that asks on
-# with it is cut off, by a hair.
+# A connection for each request: none is asked on that its server is about to close.
 ONE_EACH = httpx.Limits(max_keepalive_connections=0)
 
 
@@ -124,7 +94,7 @@ class Service:
     def written(self) -> list[tuple[str, str, str]]:
         """Each line of it: the second it was written at, its level, and ``logger: words``; the first line of what has several."""
         found = re.findall(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d{3} - (\w+) - ([\w.]+) - (.*)$", self.log, re.MULTILINE)
-        return [(moment, level, f"{name}: {words}") for moment, level, name, words in found if name.partition(".")[0] not in BESIDE]
+        return [(moment, level, f"{name}: {words}") for moment, level, name, words in found]
 
     def lines(self, *levels: str) -> list[str]:
         """Those of these levels."""
@@ -167,10 +137,10 @@ class Service:
 class Place:
     """The server: ``folder`` stands for /app, ``schema`` for its database."""
 
-    def __init__(self, runtime: Runtime, folder: str, postgres: str, rabbitmq: str = ""):
+    def __init__(self, programs: Programs, folder: str, postgres: str, rabbitmq: str = ""):
         from src.vault import keys
 
-        self.runtime, self.folder, self._postgres = runtime, str(folder), postgres
+        self.programs, self.folder, self._postgres = programs, str(folder), postgres
         self.schema = f"wata_conformance_{uuid.uuid4().hex[:12]}"
         self.services: list[Service] = []
         self.keys = os.path.join(self.folder, "keys")
@@ -179,8 +149,9 @@ class Place:
             os.makedirs(os.path.join(self.folder, path))
         with open(os.path.join(ROOT, "etc", "config_example.json"), encoding="utf-8") as example:
             self.config = self._here(json.load(example))
-        # A statement asked a sixth time may be planned otherwise, and rows asked in no order then come in another.
-        self.config["postgresql"]["dsn"] = f"{postgres}{'&' if '?' in postgres else '?'}search_path={self.schema}&plan_cache_mode=force_custom_plan"
+        # A statement asked a sixth time may be planned otherwise, and rows asked in no order then come in another. The database's
+        # day is UTC's, as in its image: one installed on a machine takes that of the machine.
+        self.config["postgresql"]["dsn"] = f"{postgres}{'&' if '?' in postgres else '?'}search_path={self.schema}&plan_cache_mode=force_custom_plan&timezone=UTC"
         if rabbitmq:
             login, _, host = rabbitmq.rpartition("@")
             user, _, password = login.partition(":")
@@ -215,11 +186,11 @@ class Place:
         return config
 
     def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None, program: str = "",
-              runtime: Runtime | None = None, within: str = ROOT, port: int = 0) -> Service:
+              programs: Programs | None = None, within: str = ROOT, port: int = 0) -> Service:
         """
         The service, started on the configuration with ``changes``. ``program`` runs another one in its place, with its role
-        and its key; ``runtime`` in another language than the others; ``within`` a folder, where it finds what it looks for
-        in its image's /app without a setting that names it; ``port`` what it listens on, a free one unless said.
+        and its key; ``programs`` are others than the server's; ``within`` a folder, where it finds what it looks for in its
+        image's /app without a setting that names it; ``port`` what it listens on, a free one unless said.
         """
         number, config = len(self.services), self.configured(changes or {})
         config_path = os.path.join(self.folder, "etc", f"config-{number}.json")
@@ -233,19 +204,18 @@ class Place:
         os.makedirs(own)
         os.symlink(os.path.join(self.keys, role), os.path.join(own, "own"))
         os.symlink(os.path.join(self.keys, "public"), os.path.join(own, "public"))
-        if (runtime or self.runtime).name == "front" and role == "admin":  # what the front starts behind it
-            environment = {"WATA_TEST_ADMIN_PYTHON": "\n".join(Runtime("python").command("admin", "{port}")), **(environment or {})}
         # Its container's environment, and nothing of this process's: no TZ (UTC there), no locale.
         around = {
-            "PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1",
+            "PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC",
             "WATA_APP_ROLE": role, "WATA_CONFIG_PATH": config_path, "WATA_KEYS_DIR": own, **(environment or {}),
         }
-        # Where CI's Python finds its own library, and where a Go built to be measured says what it ran (GOFLAGS=-cover) or what
-        # two of its goroutines touch at once (GOFLAGS=-race).
-        around |= {name: os.environ[name] for name in ("LD_LIBRARY_PATH", "GOCOVERDIR", "GORACE") if name in os.environ}
+        # Where a program built to be measured says what it ran (GOFLAGS=-cover) or what two of its goroutines touch at once
+        # (GOFLAGS=-race).
+        around |= {name: os.environ[name] for name in ("GOCOVERDIR", "GORACE") if name in os.environ}
         with open(output, "wb") as written:
             service.process = subprocess.Popen(
-                held_here((runtime or self.runtime).command(program or role, port)), cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
+                held_here([(programs or self.programs).of(program or role), "-listen", f"127.0.0.1:{port}"]),
+                cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
             )
         self.services.append(service)
         return service
@@ -277,11 +247,10 @@ class Place:
 
     def tables(self) -> None:
         """Every table of WATA's, as the services make theirs when they start."""
-        from src.database import postgres
-
         async def make(connection):
-            for statements in (postgres.SCHEMA_SQL, postgres.PRICE_HISTORY_SCHEMA_SQL, postgres.CAPITAL_SCHEMA_SQL, postgres.TA_SCHEMA_SQL):
-                await connection.execute(statements)
+            for name in ("vault", "trading", "prices", "capital", "engine"):
+                with open(os.path.join(ROOT, "internal", "postgres", "schema", f"{name}.sql"), encoding="utf-8") as statements:
+                    await connection.execute(statements.read())
 
         self.on_a_connection(make)
 

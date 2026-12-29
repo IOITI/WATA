@@ -6,9 +6,8 @@ Automated trading assistant for Saxo Bank Knock-out warrants (Turbos). Go 1.27.5
 
 The backend is `cmd/` and `internal/`, what every container of the server runs since 24 December 2026, and all that its image holds
 since v1.2.0. **New work is written there, and there alone**: calendars, tables, lists of settings and texts included. The Python it was
-ported from stays in `src/`, frozen: the reference of what the Go does (`docs/go-port/ledger.csv` says which packages each file became).
-A fix is made in the Python too only when the operator asks for it. Tables, files, messages and settings keep a format that the release
-before reads: a rollback puts it back on them.
+ported from stays in `src/`, where nothing tests it any more (`go.md`): never changed, but at the operator's word. Tables, files, messages
+and settings keep a format that the release before reads: a rollback puts it back on them.
 
 ## Service map
 
@@ -40,7 +39,7 @@ Read, `cat`, `head`, `tail`, `sed -n` or `grep` (`.claude/rules/notes` leads the
 
 | Note | What is in it |
 |------|---------------|
-| `docs/notes/go.md` | Writing and testing the Go: its layout, numbers and texts as Python writes them, goroutines, faults, tables, the tests from outside, the frozen Python |
+| `docs/notes/go.md` | Writing and testing the Go: its layout, numbers and texts as Python writes them, goroutines, faults, tables, the tests from outside, what is left of the Python |
 | `docs/notes/trading.md` | From a signal to an order: the web server, the trader's checks, guards and breakers, the order's size, refusals, the rehearsal between signals |
 | `docs/notes/market-hours.md` | Trading hours and their clock, holidays, US releases, the Market calendar page |
 | `docs/notes/positions.md` | The position monitor: Saxo's stream, when a position is sold, exits on the index between quotes, a sale followed to its end, Saxo's limits |
@@ -109,7 +108,8 @@ What you learn goes there as well: in the note of its topic, in place of what it
 # The backend's tests (Go 1.27.5; the PATH's or ~/sdk/go1.27.5's)
 go vet ./... && go test -race ./...                 # one package: go test ./internal/rules/ -run Entry
 go vet -tags conformance ./... && GOOS=linux go vet ./...                    # as the outside tests build it; as the server runs it
-WATA_TEST_POSTGRES_DSN=... WATA_TEST_RABBITMQ=user:password@host pytest conformance/ --runtime go   # the services from outside (conformance/README.md)
+WATA_TEST_POSTGRES_DSN=... WATA_TEST_RABBITMQ=user:password@host pytest conformance/   # the programs from outside (conformance/README.md)
+pytest tests/                                       # what the files of a deploy and the workflows say of one another
 
 # Admin interface (in admin_ui/)
 npm run lint && npm run guide && npm run doctor && npm run typecheck && npm test && npm run build
@@ -119,4 +119,4 @@ npm run lint && npm run guide && npm run doctor && npm run typecheck && npm test
 ```
 
 Those of a topic are at the end of its note: `admin-ui.md` (the console over a made-up WATA), `ta-engine.md`, `backtests.md`, `prices.md`,
-`deploy.md`, `server.md`, `go.md` (the frozen Python's).
+`deploy.md`, `server.md`.

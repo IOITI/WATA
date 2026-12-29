@@ -11,5 +11,5 @@ def test_a_rule_does_not_go_live(bench):
     rules = Rules(bench)
     said = rules.switch("ready", "live", status=409, body={"force": True}).json()["detail"]
     assert "feed is off" in said, said
-    bench.get("/api/ta/rules", status=200)
+    assert rules.kept("ready")["mode"] == "shadow"
     bench.get("/api/ta/history?epic=US100&timeframe=1", status=404)

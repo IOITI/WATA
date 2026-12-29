@@ -3,9 +3,8 @@ A stand-in for LuxAlgo: its MCP server, the development admin's made-up Library 
 the MCP SDK itself, and the authorisation server the admin signs in to. Which token a call bears says whether it is signed
 in.
 
-A program is led to it by ``WATA_LUXALGO_API``: the Python by conformance/run_python.py, and the Go when it is built with
-the tag ``conformance``. A Go program as it is shipped does not read it. The metadata names LuxAlgo's own addresses, which
-both sides hold what they are told to.
+A program is led to it by ``WATA_LUXALGO_API`` when it is built with the tag ``conformance``: as it is shipped, it does not read
+it. The metadata names LuxAlgo's own addresses, to which a program holds what it is told.
 """
 
 import base64

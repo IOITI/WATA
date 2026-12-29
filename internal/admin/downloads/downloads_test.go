@@ -1,11 +1,15 @@
 package downloads
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/providers"
@@ -93,4 +97,21 @@ func TestTheKeeperStopsWithTheConsole(t *testing.T) {
 		t.Fatal("days that are no number")
 	}
 	d.LookOnce()
+}
+
+// It looks a minute after it began and each minute from there: what cannot be read is said at each look.
+func TestTheKeeperLooksEachMinute(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var log bytes.Buffer
+		d := &Downloads{History: providers.NewHistory(t.TempDir()), Log: slog.New(slog.NewTextHandler(&log, nil))}
+		if err := errors.Join(os.MkdirAll(d.folder(), 0o700), os.WriteFile(d.file("keep.json"), []byte(`{"days": "many"}`), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+		ctx, stop := context.WithTimeout(t.Context(), 3*keepTick+keepTick/2)
+		defer stop()
+		d.Keep(ctx)
+		if looks := strings.Count(log.String(), "Could not keep the prices up to date"); looks != 3 {
+			t.Errorf("%d looks in three minutes and a half", looks)
+		}
+	})
 }

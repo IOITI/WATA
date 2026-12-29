@@ -1,14 +1,10 @@
 """
-Backtests made up from a seed: a run's folder as the admin's service prepares it, and the recorded prices it is run on.
-Each is run by the Python (``src.backtest.run``) and by the Go (``wata-backtest``), and every file they leave must be the
-same (``conformance/programs/test_backtest.py``).
-
-    python -m conformance.backtests <folder> --count 40 --seed 7 --go bin/wata-backtest      many more of them, by hand
+Backtests made up from a seed: a run's folder as the console prepares it, and the recorded prices it is run on, which
+``wata-backtest`` then runs.
 
 Nothing here was recorded: the repository is public.
 """
 
-import argparse
 import concurrent.futures
 import csv
 import dataclasses
@@ -20,20 +16,14 @@ import random
 import re
 import shutil
 import subprocess
-import sys
-import time
 from datetime import date, datetime, timedelta, timezone
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [path for path in (ROOT, os.path.join(ROOT, "src")) if path not in sys.path]
-
-from conformance import calendars, markets  # noqa: E402
-from conformance.here import held_here  # noqa: E402
-from src.admin.go_beside import without_its_maker  # noqa: E402
+from conformance import markets
+from conformance.here import held_here
+from conformance.kept import fingerprint
 
 EPIC, INDEX = "US100", 1
 KINDS = ("journal", "raised", "sweep", "stress", "noise", "modelled", "model_check", "measured", "long", "long_sweep", "pine", "pine_sweep")
-# What a run says of itself and not of its days: who made it, and how long the scripts took.
 
 SCRIPT = '''//@version=6
 indicator("Crosses", overlay = true)
@@ -285,13 +275,87 @@ def calibration_of(draw, days: list[markets.Day]) -> dict:
     }
 
 
+# ── its settings ──
+
+
+def a_percent(draw, low, high):
+    """A percentage as the configuration has them: whole, or not."""
+    return draw.choice((draw.randint(int(low), int(high)), float(draw.randint(int(low), int(high))), round(draw.uniform(low, high), 2)))
+
+
+def some_settings(draw):
+    """The settings of a run, those the rules read drawn, their kinds as config.json writes them."""
+    from src.backtest.settings import BacktestSettings, ConfidenceBand, TimePeriod
+
+    minutes = sorted(draw.sample(range(0, 1441, 15), 4))
+    return dataclasses.replace(
+        BacktestSettings(),
+        timezone=draw.choice(("Europe/Paris", "Europe/Paris", "America/New_York", "UTC")),
+        market_timezone=draw.choice(("trading", "trading", "America/New_York", "Europe/Paris")),
+        max_signal_age_seconds=draw.choice((1, 60, 3600)),
+        trading_start_hour=draw.randint(0, 9), trading_end_hour=draw.randint(15, 24),
+        risky_start_hour=draw.randint(14, 23), risky_start_minute=draw.randint(0, 59),
+        closed_dates=tuple(draw.sample(("26/11/2026", "24/12/2026", "05/11/2026", "2026-12-24"), draw.randint(0, 2))),
+        allowed_indices=draw.choice((("us100",), ("us100", "dax"), ())),
+        cooldown_after_loss_minutes=draw.choice((0, 0, 15, 30, 12.5)), max_trades_per_day=draw.choice((0, 0, 3, 5, 4.0)),
+        max_consecutive_losses=draw.choice((0, 0, 2, 3)), max_drawdown_from_day_best_percent=draw.choice((0, 0.0, 5, 7.5)),
+        pause_below_balance_eur=draw.choice((0, 0.0, 500, 812.55)), pause_after_drawdown_percent=draw.choice((0, 0.0, 20, 33.3)),
+        min_confidence=draw.choice((0.0, 0.5, 0.75, 1)),
+        news_window=draw.random() < 0.5, news_minutes_before=draw.randint(0, 60), news_minutes_after=draw.randint(1, 60),
+        news_minutes_after_fomc=draw.randint(1, 90), news_flatten_minutes_before=draw.choice((0, 0, 5, 45)),
+        news_fomc=draw.random() < 0.8, news_cpi=draw.random() < 0.8, news_nfp=draw.random() < 0.5, news_pce=draw.random() < 0.5,
+        news_ppi=draw.random() < 0.3, news_retail=draw.random() < 0.3, news_gdp=draw.random() < 0.3, news_jolts=draw.random() < 0.3,
+        no_entry_above_day_profit=a_percent(draw, 0, 5), max_day_loss=a_percent(draw, -30, -1), day_profit_target=a_percent(draw, 0, 6),
+        stoploss_percent=a_percent(draw, -20, -3), max_profit_percent=a_percent(draw, 5, 60),
+        trailing_enabled=draw.random() < 0.6, trailing_activation_percent=a_percent(draw, 1, 10), trailing_drawdown_percent=a_percent(draw, 1, 10),
+        funds_percent=a_percent(draw, 0, 100), reserve_cash_percent=draw.choice((0, 0, 0.0, 10, 33.3)), safety_units=draw.choice((0, 1, 2, 1.0, 0.5)),
+        time_scaling_enabled=draw.random() < 0.6,
+        time_periods=tuple(TimePeriod(first, last, a_percent(draw, 0, 100), "a period") for first, last in zip(minutes, minutes[1:])),
+        confidence_enabled=draw.random() < 0.6, default_confidence=draw.choice((1.0, 0.7, 0)),
+        confidence_bands=tuple(draw.sample((ConfidenceBand(0.0, 0.5, 50, "low"), ConfidenceBand(0.5, 0.8, 75.5, "fair"),
+                                            ConfidenceBand(0.8, 1.01, 100, "high")), draw.randint(0, 3))),
+    )
+
+
+def trading_settings(draw):
+    """The settings of a run that has something to do: the hours wide, the exits near, everything switched on by turns."""
+    settings = some_settings(draw)
+    calm = draw.random() < 0.8
+    return dataclasses.replace(
+        settings,
+        **({"trading_start_hour": 0, "trading_end_hour": 24, "risky_start_hour": 23, "risky_start_minute": 50, "closed_dates": (),
+            "allowed_indices": ("us100",), "max_signal_age_seconds": 3600, "min_confidence": draw.choice((0.0, 0.0, 0.5)), "max_day_loss": -60, "no_entry_above_day_profit": draw.choice((4, 40)), "max_trades_per_day": 0,
+            "cooldown_after_loss_minutes": draw.choice((0, 0, 3)), "max_consecutive_losses": draw.choice((0, 0, 0, 3)),
+            "pause_below_balance_eur": draw.choice((0, 0, 0, 40.0)), "pause_after_drawdown_percent": draw.choice((0, 0, 0, 35)),
+            "max_drawdown_from_day_best_percent": 0} if calm else {}),
+        stoploss_percent=draw.choice((-2, -5, -7.5, -15)), max_profit_percent=draw.choice((3, 8.5, 60)), day_profit_target=draw.choice((2.5, 8, 90)),
+        funds_percent=draw.choice((100, 100, 98.5, 40)), reserve_cash_percent=draw.choice((0, 0, 0, 5, 30)),
+        wait_for_fresh_quote=draw.random() < 0.6, index_between_quotes=draw.random() < 0.6, index_epic=draw.choice(("US100", "US100", "")),
+        close_on_refused_entry=draw.random() < 0.6, turbo_min_price=draw.choice((0, 0, 1, 4)), turbo_max_price=draw.choice((9, 15.0, 30)),
+        max_spread_percent=draw.choice((0.0, 0.0, 1, 0.35)), funds_retry_percent=draw.choice((0.0, 4, 1.5)), funds_retries=draw.choice((0, 2, 3)),
+        capital=draw.choice((9.5, 21.82, 60.0, 100, 1000.0, 25_000.0)), execution=draw.choice(("fixed", "fixed", "measured")),
+        signal_delay_seconds=draw.choice((0.0, 0.3, 3)), order_seconds=draw.choice((0.0, 0.3, 1, 12.5)), close_wait_seconds=draw.choice((0, 0.5, 7.0)),
+        stop_fill=draw.choice(("worst", "level")), fill_price=draw.choice(("standing", "next", "next")), slippage=draw.choice((0.0, 0.0, 0.01, 0.024)),
+        exit_slippage_percent=draw.choice((0.0, 0.1, 1)), fill_noise_percent=draw.choice((0.0, 0.0, 0.0, 0.5)), fill_noise_seed=draw.randint(1, 4),
+        commission_per_order=draw.choice((0.0, 0.0, 1, 0.35)), commission_percent=draw.choice((0.0, 0.0, 0.08)),
+    )
+
+
+def some_samples(draw):
+    """What WATA's own orders would have taken and cost: with and without the measures against the quote at the fill."""
+    prices = lambda low, high, count: [draw.choice((0, 0.0, round(draw.uniform(low, high), 4))) for _ in range(count)]  # noqa: E731
+    samples = {"order_seconds": prices(-0.2, 9, draw.randint(10, 30)), "slippage_buy": prices(-0.1, 0.2, 12), "slippage_sell": prices(-0.1, 0.2, 11)}
+    if draw.random() < 0.7:
+        few = draw.choice((0, 3, 12))
+        samples |= {"slippage_buy_next": prices(-0.02, 0.04, 14), "slippage_sell_next": prices(-0.02, 0.05, 12 - few + 10), "slippage_exit": prices(-0.01, 0.03, few)}
+    return samples
+
+
 # ── a run ──
 
 
-def make(draw, folder: str, kind: str) -> Backtest:
-    """Draw a run of a kind: its folder, and the prices it is run on."""
-    from conformance.reference.accounts import some_samples, trading_settings
-
+def make(draw, folder: str, kind: str, program: str) -> Backtest:
+    """Draw a run of a kind: its folder, and the prices it is run on. A check of a model needs ``program``, for the run it judges."""
     run, files = os.path.join(folder, "run"), os.path.join(folder, "files")
     os.makedirs(os.path.join(run, "sources"))
     script, brief = kind.startswith("pine"), kind.startswith("long")
@@ -366,166 +430,50 @@ def make(draw, folder: str, kind: str) -> Backtest:
     if kind == "model_check":
         recorded = Backtest("journal", os.path.join(folder, "recorded"), ["--data", f"files:{files}"])
         shutil.copytree(run, os.path.join(recorded.folder, "run"))
-        by_python([recorded])
-        shutil.copy(os.path.join(recorded.folder, "python", "trades.json"), os.path.join(run, "recorded_trades.json"))
+        shutil.copy(os.path.join(ran(program, recorded), "trades.json"), os.path.join(run, "recorded_trades.json"))
         shutil.rmtree(recorded.folder)
     return Backtest(kind, folder, [*arguments, "--prices", os.path.join(folder, "prices")])
 
 
-# ── both languages ──
+# ── run ──
 
 
-def by_python(runs: list[Backtest]) -> None:
-    """Python's run of each, in ``python`` beside it: its files, its exit code and what it said. One program for them all."""
-    asked = [{"config": one.config, "arguments": ["--run", copied(one, "python"), *one.arguments]} for one in runs]
-    # As in the containers: a clock in UTC, and no configuration but what a run is given.
-    around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
-    subprocess.run(held_here([sys.executable, "-m", "conformance.backtests", "--python"]), input=json.dumps(asked), text=True, cwd=ROOT, check=True,
-                   env={**around, "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))})
-
-
-def _python(asked: list[dict]) -> None:
-    import contextlib
-    import io
-
-    from src.backtest import run
-
-    calendars.read_the_gos()
-    for one in asked:
-        os.environ.pop("WATA_CONFIG_PATH", None)
-        if one["config"]:
-            os.environ["WATA_CONFIG_PATH"] = one["config"]
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = run.main(one["arguments"])
-        _said(one["arguments"][1], code, out.getvalue(), err.getvalue())
-
-
-def by_go(program: str, runs: list[Backtest]) -> None:
-    """The Go's run of each, in ``go`` beside it."""
-    for one in runs:
-        folder, around = copied(one, "go"), {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
-        if one.config:
-            around["WATA_CONFIG_PATH"] = one.config
-        done = subprocess.run(held_here([program, "--run", folder, *one.arguments]), capture_output=True, text=True, env={**around, "TZ": "UTC"})
-        _said(folder, done.returncode, done.stdout, done.stderr)
-
-
-def copied(one: Backtest, name: str) -> str:
-    folder = os.path.join(one.folder, name)
+def ran(program: str, one: Backtest) -> str:
+    """The run made, in ``made`` beside it: its files, and how it ended in ``said.json``."""
+    folder = os.path.join(one.folder, "made")
     shutil.rmtree(folder, ignore_errors=True)
     shutil.copytree(os.path.join(one.folder, "run"), folder)
+    around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"} | ({"WATA_CONFIG_PATH": one.config} if one.config else {})
+    done = subprocess.run(held_here([program, "--run", folder, *one.arguments]), capture_output=True, text=True, env={**around, "TZ": "UTC"})
+    with open(os.path.join(folder, "said.json"), "w", encoding="utf-8") as out_file:
+        json.dump({"code": done.returncode, "out": done.stdout, "err": done.stderr}, out_file)
     return folder
 
 
-def _said(folder: str, code: int, out: str, err: str) -> None:
-    with open(os.path.join(folder, "said.json"), "w", encoding="utf-8") as out_file:
-        json.dump({"code": code, "out": out, "err": err}, out_file)
+#: What a run says of who made it, with which calendars, and of how long that took, in the files that say it: its own at each making.
+#: What the runner took of memory is known on Linux alone.
+ITS_OWN = {"summary.json": r'"(version|code|milliseconds|pinets|node|digest|until)":\s*("[^"]*"|[0-9.]+)', "progress.json": r'"(runner_peak_mb)":\s*(null|[0-9.]+)'}
 
 
-#: How a run of the journal ends in Python when none of the positions it is set beside says what it made, at the last moment and
-#: with all its work lost, and what the Go says of them instead (docs/go-port/README.md).
-NOTHING_MADE, SAID_OF_IT = "unsupported format string passed to NoneType.__format__", "none of these positions says what it made"
-
-
-def differences(one: Backtest) -> list[str]:
-    """Where the two runs of a backtest differ, but for the fault that the Go does not have."""
-    found = _differences(one)
-    if not _holds(one, "python/said.json", NOTHING_MADE):
-        return found
-    return [line for line in found if not line.startswith(("summary.json is only Go's", "progress.json,", "said.json,"))] + (
-        [] if _holds(one, "go/summary.json", SAID_OF_IT) else ["the Go does not say that no position says what it made"])
-
-
-def _holds(one: Backtest, name: str, words: str) -> bool:
-    path = os.path.join(one.folder, name)
-    if not os.path.exists(path):
-        return False
-    with open(path, encoding="utf-8") as in_file:
-        return words in in_file.read()
-
-
-def _differences(one: Backtest) -> list[str]:
-    """A file missing, or the first place where the contents part."""
-    folders = [os.path.join(one.folder, name) for name in ("python", "go")]
-    names = [set(os.listdir(folder)) for folder in folders]
-    found = [f"{name} is only {'Python' if name in names[0] else 'Go'}'s" for name in sorted(names[0] ^ names[1])]
-    for name in sorted(names[0] & names[1]):
-        paths = [os.path.join(folder, name) for folder in folders]
-        if os.path.isdir(paths[0]):
-            continue
-        texts = []
-        for path in paths:
+def left(folder: str) -> dict:
+    """What a run left, to be kept: how it ended, the figures of its summary, and each of its files by its fingerprint."""
+    files = {}
+    for name in sorted(os.listdir(folder)):
+        if os.path.isfile(path := os.path.join(folder, name)):
             with open(path, encoding="utf-8") as in_file:
-                texts.append(in_file.read())
-        if name == "summary.json":
-            texts = [without_its_maker(text) for text in texts]
-        if name == "progress.json":  # what the runner held, which Linux alone says, is its own at each run
-            texts = [re.sub(r'"runner_peak_mb":[0-9.]+', '"runner_peak_mb":<some>', text) for text in texts]
-        if name == "said.json":
-            texts = [_as_said(text).replace(folder, "/run") for text, folder in zip(texts, folders)]
-        if texts[0] != texts[1]:
-            at = next((place for place, pair in enumerate(zip(*texts)) if pair[0] != pair[1]), min(map(len, texts)))
-            theirs, ours = (text[max(0, at - 160):at + 60] for text in texts)
-            found.append(f"{name}, from character {at}:\n  Python …{theirs}…\n  Go     …{ours}…")
-    return found
+                text = in_file.read().replace(folder, "<run>")
+            files[name] = re.sub(ITS_OWN[name], r'"\1":"its own"', text) if name in ITS_OWN else text
+    said, summary = json.loads(files.pop("said.json")), json.loads(files.get("summary.json", "{}"))
+    return {
+        "code": said["code"], "out": said["out"].splitlines(), "err": said["err"].strip().splitlines()[-1:] if said["code"] else [],
+        "figures": {name: value for name, value in summary.items() if len(json.dumps(value)) < 700}, "files": {name: fingerprint(text) for name, text in files.items()},
+    }
 
 
-def _as_said(text: str) -> str:
-    """A run's end as its caller reads it: its code, and the last line it said when it failed."""
-    said = json.loads(text)
-    return json.dumps([said["code"], said["out"], said["err"].strip().splitlines()[-1:] if said["code"] else []], ensure_ascii=False)
+def _made(folder: str, seed: int, number: int, kind: str, program: str) -> Backtest:
+    return make(random.Random(f"{seed}:{number}:{kind}"), os.path.join(folder, f"{number:03d}-{kind}"), kind, program)
 
 
-def _numbered(folder: str, seed: int, number: int, kind: str) -> Backtest:
-    return make(random.Random(f"{seed}:{number}:{kind}"), os.path.join(folder, f"{number:03d}-{kind}"), kind)
-
-
-def made(folder: str, seed: int, count: int, kinds: tuple[str, ...] = KINDS, at_once: int = 3) -> list[Backtest]:
+def made(folder: str, seed: int, count: int, kinds: tuple[str, ...], program: str, at_once: int = 3) -> list[Backtest]:
     with concurrent.futures.ProcessPoolExecutor(at_once) as pool:
-        return list(pool.map(_numbered, *zip(*((folder, seed, number, kinds[number % len(kinds)]) for number in range(count)))))
-
-
-def compared(program: str, runs: list[Backtest], at_once: int = 3) -> dict[str, list[str]]:
-    """Both languages' runs of each, by their folder: where they differ."""
-    shares = [runs[place::at_once] for place in range(at_once) if runs[place::at_once]]
-    with concurrent.futures.ThreadPoolExecutor(at_once) as pool:
-        list(pool.map(by_python, shares))
-        list(pool.map(lambda share: by_go(program, share), shares))
-    return {one.folder: differences(one) for one in runs}
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="python -m conformance.backtests")
-    parser.add_argument("folder", nargs="?")
-    parser.add_argument("--python", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--go", help="the program wata-backtest; without it, the runs are only made, and run by Python")
-    parser.add_argument("--count", type=int, default=len(KINDS))
-    parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--kinds", nargs="+", choices=KINDS, default=KINDS)
-    asked = parser.parse_args()
-    if asked.python:
-        _python(json.load(sys.stdin))
-        return 0
-    began = time.monotonic()
-    runs = made(asked.folder, asked.seed, asked.count, tuple(asked.kinds))
-    print(f"{len(runs)} runs made in {time.monotonic() - began:.0f} s")
-    if not asked.go:
-        with concurrent.futures.ThreadPoolExecutor(3) as pool:
-            list(pool.map(by_python, [runs[place::3] for place in range(3)]))
-        for one in runs:
-            with open(os.path.join(one.folder, "python", "said.json"), encoding="utf-8") as in_file:
-                said = json.load(in_file)
-            print(one.folder, said["code"], said["err"].strip().splitlines()[-1:])
-        return 0
-    different = 0
-    for folder, found in compared(asked.go, runs).items():
-        if found:
-            different += 1
-            print(folder, *found, sep="\n")
-    print(f"{different} of {len(runs)} differ, in {time.monotonic() - began:.0f} s")
-    return 1 if different else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+        return list(pool.map(_made, *zip(*((folder, seed, number, kinds[number % len(kinds)], program) for number in range(count)))))

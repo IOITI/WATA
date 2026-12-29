@@ -37,14 +37,4 @@ func TestAnswersThatAChangeContradictsAreForgottenOnlyWhenAsked(t *testing.T) {
 	if kept, err := os.ReadFile(path); err != nil || string(kept) != left || !slices.Equal(read, []int{2, 7}) {
 		t.Errorf("read as %v, what is left is %q, %v", read, kept, err)
 	}
-	// What a run made of its own is nobody's to change.
-	folder := t.TempDir()
-	t.Setenv("WATA_REFERENCE", folder)
-	t.Chdir(t.TempDir())
-	for name, content := range map[string]string{"go.mod": "module a\n", filepath.Join(folder, "sums.jsonl"): `{"a": 1, "sum": 2}` + "\n"} {
-		if err := os.WriteFile(name, []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	Each(t, "sums", twice)
 }

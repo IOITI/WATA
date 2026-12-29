@@ -11,8 +11,7 @@ import (
 	"github.com/IOITI/wata/internal/pytime"
 )
 
-// The lives of the service, as Python lived them: conformance/reference/console_runs.py, console_lives.py and
-// console_requests.py.
+// The lives of the service, as Python lived them.
 func TestTheServiceLivesAsPythons(t *testing.T) {
 	of := runstest.WorldOf(t)
 	for _, subject := range []string{

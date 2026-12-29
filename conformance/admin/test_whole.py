@@ -16,9 +16,13 @@ LEFT: dict[str, str] = {}
 
 
 def routes() -> dict[str, re.Pattern]:
-    """Each route of the Python console, and the paths it answers, in the order they are tried."""
-    with open(os.path.join(ROOT, "internal", "admin", "testdata", "python", "doors.jsonl"), encoding="utf-8") as doors:
-        listed = [json.loads(line)["route"] for line in doors]
+    """
+    Each route of the console, and the paths it answers, in the order they are tried: those that internal/admin/doors_test.go
+    asks, its answers' and the newer ones that it lists itself.
+    """
+    console = os.path.join(ROOT, "internal", "admin")
+    with open(os.path.join(console, "testdata", "python", "doors.jsonl"), encoding="utf-8") as doors, open(os.path.join(console, "doors_test.go"), encoding="utf-8") as test:
+        listed = [json.loads(line)["route"] for line in doors] + re.findall(r'^\t"([A-Z]+ /api/[^"]+)": +\{', test.read(), re.MULTILINE)
     return {route: re.compile(re.sub(r"\{[^}]+\}", "[^/]+", route)) for route in listed}
 
 

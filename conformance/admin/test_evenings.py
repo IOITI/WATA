@@ -1,27 +1,28 @@
 """
-What is judged once the market is closed, asked of both admins: Edge Watch and its guard, a rule's live check and
-protections, and the forward checks. Everything is made up, once, by the Python's own backtests service, then copied to
-each side.
+What is judged once the market is closed: Edge Watch and its guard, a rule's live check and protections, and the forward checks.
+The runs they rest on are made up here, as a console of before left them.
 """
 
-import asyncio
+import collections
 import datetime
+import functools
+import itertools
 import json
+import math
 import os
 import random
-import shutil
-import sys
-import tempfile
 
-from conformance.admin import world
+import pytest
+
+from conformance.admin import runs, world
 from conformance.fakes.scripted import Answer
-from conformance.harness import ROOT, until
+from conformance.harness import until
 
 RULE_ID = "a1b2c3d4e5f6"
 OTHER_RULE = "0f1e2d3c4b5a"
 MARKET = "trade.rules.market_hours"
 # A market open an hour alone, the night's first, or one of the day for tests that begin in that one: what waits for the close is
-# done at once, on both sides alike.
+# done at once.
 _OPENS = 0 if world.NOW.astimezone(world.PARIS).hour else 12
 SETTINGS = {
     f"{MARKET}.trading_start_hour": _OPENS, f"{MARKET}.trading_end_hour": _OPENS + 1,
@@ -32,7 +33,6 @@ SETTINGS = {
 # The edge guard's line and the sign-in's come there in either order.
 NOT_ASKED = ("/api/audit",)
 TODAY = world.TODAY
-_MADE: dict = {}
 
 
 def _weekdays(end: datetime.date, count: int) -> list[datetime.date]:
@@ -47,6 +47,7 @@ def _weekdays(end: datetime.date, count: int) -> list[datetime.date]:
 DAYS = _weekdays(TODAY - datetime.timedelta(days=1), 60)
 LAST = DAYS[-1]
 REFERENCE_DAYS, AFTER = DAYS[:40], DAYS[40:]  # the reference's tested days, and those since
+SINCE = REFERENCE_DAYS[-1] + datetime.timedelta(days=1)  # what is judged begins then, were it a Saturday
 
 
 def _at(day: datetime.date, hour: int, minute: int = 0, second: int = 0) -> datetime.datetime:
@@ -80,8 +81,8 @@ def _trade(number: int, day: datetime.date, hour: int, result: float, ask: float
             "min_performance_percent": min(result, 0.0), "units": 3, "flags": []}
 
 
-def _finish(root: str, service, run_id: str, days: list, results: dict, *, baseline=None) -> None:
-    folder = os.path.join(root, "backtests", "runs", run_id)
+def _left(days: list, results: dict, baseline: dict | None) -> dict[str, object]:
+    """What a run of those days left in its folder, by the files' names."""
     signals, trades, number = [], [], 0
     for day in days:
         for slot, result in enumerate(results.get(day, [])):
@@ -91,18 +92,13 @@ def _finish(root: str, service, run_id: str, days: list, results: dict, *, basel
     if trades:  # and one the account could not pay
         signals.append(_signal(number + 1, days[-1], 15, fate="refused", rule="funds_refused",
                                candidates=[{"ask": 700.0, "chosen": True}]))
-    files = {
+    return {
         "days.json": [{"day": day.isoformat(), "status": "tested", "day_percent": 0.0} for day in days],
         "signals.json": signals, "trades.json": trades,
-        "summary.json": {"made_with": {"code": service.code, "version": "0.99.0"}, "figures": {}},
+        "summary.json": {"made_with": {"code": runs.CODE, "version": "0.99.0"}, "figures": {}},
         "status.json": {"state": "done", "created_at": _text(world.NOW)},
+        **({"baseline.json": baseline} if baseline else {}),
     }
-    if baseline is not None:
-        files["baseline.json"] = baseline
-    for name, content in files.items():
-        with open(os.path.join(folder, name), "w", encoding="utf-8") as written:
-            json.dump(content, written)
-    service._waiting.clear()
 
 
 def _results(days: list, seed: int, mean: float, spread: float) -> dict:
@@ -110,112 +106,83 @@ def _results(days: list, seed: int, mean: float, spread: float) -> dict:
     return {day: [round(draw.gauss(mean, spread), 3) for _ in range(draw.choice([1, 2, 2, 3]))] for day in days}
 
 
-def _made_once() -> dict:
-    if _MADE:
-        return _MADE
-    sys.path.insert(0, ROOT)
-    from src.admin.backtests import BacktestService
-    from src.admin.paper import last_finished_day
-    from src.admin.ta_rules import RuleStore
-    from src.admin.ta_scripts import ScriptStore
-    from src.research.experiments import ExperimentJournal
-    from tests.test_admin_backtests import BANDS, MATHS, STRATEGY, FakeLauncher, pine
+REFERENCE, LINKED, OTHER_STRATEGY = (f"20261001-100000-{number:06x}" for number in (1, 2, 3))
+KEPT, LOOKING, STILL = "e4426d", "8f8a42", "c9d751"  # the experiments
+CHECK = "f0000000a"
 
-    root = tempfile.mkdtemp(prefix="evenings-")
-    # The runs are made under the bench's own market hours: the guard acts only on a reference of the live settings.
-    with open(os.path.join(ROOT, "etc", "config_example.json"), encoding="utf-8") as example:
-        config = json.load(example)
-    for rule in config["trade"]["rules"]:
-        if rule["rule_type"] == "market_hours":
-            rule["rule_config"].update({path.rpartition(".")[2]: value for path, value in SETTINGS.items() if path.startswith(MARKET)})
-    with open(os.path.join(root, "config.json"), "w", encoding="utf-8") as written:
-        json.dump(config, written)
-    scripts = ScriptStore(os.path.join(root, "admin", "ta"))
-    for name, text in (("Maths", MATHS), ("Bands", BANDS), ("Cross", STRATEGY)):
-        scripts.create(name, text)
-    service = BacktestService(
-        root=os.path.join(root, "backtests"), prices_root=os.path.join(root, "prices"),
-        config_path=os.path.join(root, "config.json"), scripts=scripts, launcher=FakeLauncher(),
-        clock=lambda: world.NOW.timestamp(),
-    )
-    numbers = iter(range(1, 1000))
-    service._new_run_id = lambda: f"20261001-100000-{next(numbers):06x}"
 
-    def run(days, results, *, name, baseline=None, **changes):
-        made = service.create(pine(scripts, name=name, **{"from": days[0].isoformat(), "to": days[-1].isoformat()},
-                                   **changes))["id"]
-        _finish(root, service, made, days, results, baseline=baseline)
+@functools.cache
+def _kept() -> dict[str, object]:
+    """What the console finds under /app/var/lib as it starts, by the files' paths."""
+    numbers, files, told = itertools.count(1), {}, runs.told_files("reference")
+    asked, settings = told["request.json"], told["settings.json"]
+    # Under the bench's own market hours: the guard acts only on a reference of the live settings.
+    live = {**settings["settings"], **{setting: SETTINGS[f"{MARKET}.{name}"] for setting, name in (
+        ("trading_start_hour", "trading_start_hour"), ("trading_end_hour", "trading_end_hour"), ("risky_start_hour", "risky_trading_start_hour"),
+        ("risky_start_minute", "risky_trading_start_minute"))}}
+    ran = {**asked["source"]["rule"], "inputs": [{"id": "in_0", "var": "fast", "title": "Fast", "value": 12}],
+           "alerts": [{"title": "Enter Long", "action": "long"}, {"title": "Exit", "action": "close-position"}]}
+
+    def run(name: str, days: list, results: dict, *, baseline: dict | None = None, changes: dict | None = None, side: str = "bid", **more) -> str:
+        made, changes = f"20261001-100000-{next(numbers):06x}", changes or {}
+        folder = {name: content for name, content in told.items() if name.startswith("sources/")}
+        folder["request.json"] = {
+            **asked, "name": name, "from": days[0].isoformat(), "to": days[-1].isoformat(), "changes": changes, "chart": {**asked["chart"], "side": side},
+            "source": {"kind": "pine", "rule": {**ran, "side": side}, "from_rule": None}, "baseline": {"repetitions": 100, "seed": 1}, "asked_at": _text(world.NOW), **more,
+        }
+        folder["settings.json"] = {"settings": {**live, **changes}, "changed": changes, "live_before": {setting: live[setting] for setting in changes}}
+        folder.update(_left(days, results, baseline))
+        files.update({f"backtests/runs/{made}/{file}": content for file, content in folder.items()})
         return made
 
-    random_entries = {"totals": [((0.985 ** 60) - 1) * 100] * 20, "trades": [60] * 20, "repetitions": 20, "seed": 1}
-    reference = run(REFERENCE_DAYS, _results(REFERENCE_DAYS, 1, 1.5, 3.0), name="Reference", baseline=random_entries)
-    linked = run(DAYS, _results(DAYS, 2, 1.0, 3.0), name="Linked", baseline=random_entries,
-                 changes={"stoploss_percent": -9})
-    other = run(AFTER, {}, name="Other strategy", source={**pine(scripts)["source"], "side": "ask"})
-    papers = {}
-    for index, day in enumerate(AFTER):
-        papers[day] = run([day], _results([day], 100 + index, -3.0, 1.0), name=f"Paper {day}", tags=["paper"])
+    at_random = {"totals": [((0.985 ** 60) - 1) * 100] * 20, "trades": [60] * 20, "repetitions": 20, "seed": 1}
+    assert run("Reference", REFERENCE_DAYS, _results(REFERENCE_DAYS, 1, 1.5, 3.0), baseline=at_random) == REFERENCE
+    assert run("Linked", DAYS, _results(DAYS, 2, 1.0, 3.0), baseline=at_random, changes={"stoploss_percent": -9}) == LINKED
+    assert run("Other strategy", AFTER, {}, side="ask") == OTHER_STRATEGY
+    papers = {day: run(f"Paper {day}", [day], _results([day], 100 + index, -3.0, 1.0), tags=["paper"]) for index, day in enumerate(AFTER)}
     # A run of the family up to today: a forward check's days begin after it, so that it asks for none here.
-    newest = run(_weekdays(TODAY, 2), {}, name="Newest")
-    # Every day has been traded on paper and no report is due: the Python's paper trading, a part of its own, asks nothing.
+    newest = run("Newest", _weekdays(TODAY, 2), {})
+    # And one that a check asked for, whose trades lost.
+    ran_forward = run("Forward · Cross holds still", AFTER, _results(AFTER, 3, -3.0, 1.0), baseline=None, forward={"check": CHECK}, forward_of=REFERENCE)
+    files[f"backtests/runs/{ran_forward}/request.json"]["baseline"] = {"repetitions": 0, "seed": 1}
+
+    # Every day has been traded on paper and no report is due: paper trading, a part of its own, asks for nothing.
+    last = TODAY - datetime.timedelta(days=1)
     everywhere = {(TODAY - datetime.timedelta(days=back)).isoformat(): "" for back in range(90)}
-    paper_folder = os.path.join(root, "backtests", "paper")
-    os.makedirs(paper_folder, exist_ok=True)
-    for name, content in {
-        "index.json": {RULE_ID: {**everywhere, **{day.isoformat(): run_id for day, run_id in papers.items()}},
-                       OTHER_RULE: everywhere, "live": everywhere},
-        "reports.json": {owner: {"runs": [], "nothing_to": last_finished_day(TODAY).isoformat()}
-                         for owner in (RULE_ID, OTHER_RULE, "live")},
-        "references.json": {RULE_ID: reference},
-    }.items():
-        with open(os.path.join(paper_folder, name), "w", encoding="utf-8") as written:
-            json.dump(content, written)
+    files["backtests/paper/index.json"] = {RULE_ID: {**everywhere, **{day.isoformat(): run for day, run in papers.items()}}, OTHER_RULE: everywhere, "live": everywhere}
+    files["backtests/paper/reports.json"] = {owner: {"runs": [], "nothing_to": _weekdays(last, 1)[0].isoformat()} for owner in (RULE_ID, OTHER_RULE, "live")}
+    files["backtests/paper/references.json"] = {RULE_ID: REFERENCE}
 
-    ran = service.request_of(linked)["source"]["rule"]
-    rule = {key: ran[key] for key in ("asset", "side", "bars", "script", "libraries", "inputs", "alerts", "alert_calls")}
     created = _at(DAYS[0], 8).isoformat()
-    rule.update(id=RULE_ID, name="Cross R60", mode="live", indice="us100", created_at=created, mode_changed_at=created,
-                run_changed_at=created, history_days=service.settings_of(linked)["history_days"])
-    shadow = {**rule, "id": OTHER_RULE, "name": "Quiet", "mode": "shadow", "indice": "dax"}
-    with open(RuleStore(scripts).path, "w", encoding="utf-8") as written:
-        json.dump({"rules": [rule, shadow]}, written)
+    rule = {**{key: ran[key] for key in ("asset", "side", "bars", "script", "libraries", "inputs", "alerts", "alert_calls")}, "id": RULE_ID, "name": "Cross R60", "mode": "live",
+            "indice": "us100", "created_at": created, "mode_changed_at": created, "run_changed_at": created, "history_days": live["history_days"]}
+    files["admin/ta/rules.json"] = {"rules": [rule, {**rule, "id": OTHER_RULE, "name": "Quiet", "mode": "shadow", "indice": "dax"}]}
 
-    research = os.path.join(root, "backtests", "_research")
-    os.makedirs(research, exist_ok=True)
-    journal = ExperimentJournal(os.path.join(research, "experiments.jsonl"), os.path.join(research, "lockbox.json"))
-    kept = journal.new("Cross holds", "it beats random entries", "cross", made_by="claude", made_via="mac")["experiment"]
-    open_one = journal.new("Still looking", "it may", "other-family", made_by="claude")["experiment"]
-    journal.record_run(kept, reference, kind="run", trials=1)
-    journal.record_run(kept, newest, kind="run", trials=1)
-    journal.conclude(kept, "kept", "it does", candidate=reference)
+    lines, now = [], {"at": _text(world.NOW)}
+    for experiment, title, hypothesis, family, ran_for in ((KEPT, "Cross holds", "it beats random entries", "cross", (REFERENCE, newest)), (LOOKING, "Still looking", "it may", "other-family", ()),
+                                                           (STILL, "Cross holds still", "it goes on beating them", "cross-again", (REFERENCE,))):
+        lines.append({"event": "opened", "experiment": experiment, "title": title, "hypothesis": hypothesis, "family": family, "made_by": "claude", "made_via": "mac", **now})
+        lines += [{"event": "run", "experiment": experiment, "run": one, "kind": "run", "trials": 1, "lockbox": False, "note": "", **now} for one in ran_for]
+        if ran_for:
+            lines.append({"event": "concluded", "experiment": experiment, "verdict": "kept", "notes": "it does", "candidate": REFERENCE, **now})
+    files["backtests/_research/experiments.jsonl"] = "".join(json.dumps(line) + "\n" for line in lines)
     # A check whose run ended with losses and was never settled: the console judges it as it starts.
-    second = journal.new("Cross holds still", "it goes on beating them", "cross-again", made_by="claude",
-                         made_via="mac")["experiment"]
-    journal.record_run(second, reference, kind="run", trials=1)
-    journal.conclude(second, "kept", "it does", candidate=reference)
-    ran_forward = service.extend(reference, AFTER[0], AFTER[-1], name="Forward · Cross holds still",
-                                 forward={"check": "f0000000a"})["id"]
-    _finish(root, service, ran_forward, AFTER, _results(AFTER, 3, -3.0, 1.0))
-    os.makedirs(os.path.join(research, "forward"), exist_ok=True)
-    with open(os.path.join(research, "forward", "checks.json"), "w", encoding="utf-8") as written:
-        json.dump({"checks": {"f0000000a": {
-            "id": "f0000000a", "experiment": second, "title": "Cross holds still", "family": "cross-again",
-            "made_via": "mac", "candidate": reference, "first_candidate": reference, "start": AFTER[0].isoformat(),
-            "state": "active", "started_at": _text(_at(AFTER[0], 8)), "by": None, "ended_at": None, "why": None,
-            "last": {"to": AFTER[-1].isoformat(), "run": ran_forward, "asked_at": _text(_at(LAST, 23)), "error": None,
-                     "settled": False},
-            "judgement": None, "path": [], "days": [], "said": None, "history": [],
-        }}}, written, indent=2)
-    _MADE.update(root=root, service=service, rule=rule, reference=reference, linked=linked, other=other, papers=papers,
-                 configuration=service.configuration_of(linked), elsewhere=service.configuration_of(other),
-                 experiment=kept, open_one=open_one)
-    return _MADE
+    files["backtests/_research/forward/checks.json"] = {"checks": {CHECK: {
+        "id": CHECK, "experiment": STILL, "title": "Cross holds still", "family": "cross-again", "made_via": "mac", "candidate": REFERENCE, "first_candidate": REFERENCE,
+        "start": AFTER[0].isoformat(), "state": "active", "started_at": _text(_at(AFTER[0], 8)), "by": None, "ended_at": None, "why": None,
+        "last": {"to": AFTER[-1].isoformat(), "run": ran_forward, "asked_at": _text(_at(LAST, 23)), "error": None, "settled": False},
+        "judgement": None, "path": [], "days": [], "said": None, "history": [],
+    }}}
+    return files
 
 
 def made(place) -> None:
-    fixture = _made_once()
-    for name in ("backtests", os.path.join("admin", "ta")):
-        shutil.copytree(os.path.join(fixture["root"], name), os.path.join(place.folder, "var", "lib", name), dirs_exist_ok=True)
+    runs.scripts(place)
+    for name, content in _kept().items():
+        path = os.path.join(place.folder, "var", "lib", name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(content if isinstance(content, str) else json.dumps(content))
     place.sql("INSERT INTO account_balance_history (date_day, total_value, recorded_at) VALUES ($1, 1234.56, $2)", LAST, world.NOW)
     # The real trades since the reference's last day: each a signal of the rule, sent, executed, and sold at a loss.
     draw = random.Random("the real trades")
@@ -247,180 +214,219 @@ def made(place) -> None:
     place.sql("INSERT INTO ta_engine_tick (tick_at, ended_at, milliseconds, figures) VALUES ($1, $1, 5, '{\"first\": true}'::jsonb)", _at(AFTER[0], 6))
 
 
-def _audited(side) -> list[dict]:
-    path = os.path.join(side.place.folder, "var", "log", "wata-admin", "audit.jsonl")
-    if not os.path.exists(path):
-        return []
-    with open(path, encoding="utf-8") as lines:
-        return [json.loads(line) for line in lines]
+def _read(bench, name: str):
+    return bench.files(f"/app/var/lib/backtests/{os.path.dirname(name)}")[os.path.basename(name)]
 
 
 def test_the_edge_guard_pauses_what_is_broken(bench):
-    until(lambda: all(side.place.sql("SELECT key FROM trade_risk_state") for side in bench.sides), 60)
-    rows = bench.same_rows("SELECT key FROM trade_risk_state ORDER BY key")
+    rows = until(lambda: bench.place.sql("SELECT key FROM trade_risk_state ORDER BY key"), 60)
     assert [row["key"] for row in rows] == ["entries_paused_by_edge_guard", "entries_paused_since"]
-    for side in bench.sides:  # the protections say it to the minute, and each paused at its own moment
-        since = side.place.sql("SELECT value_time FROM trade_risk_state WHERE key = 'entries_paused_since'")[0]["value_time"]
-        side.own["paused"] = since.astimezone(world.PARIS).strftime("%d %b %H:%M")
-    until(lambda: all(any("edge guard" in line.get("action", "") for line in _audited(side)) for side in bench.sides), 30)
-    python, go = ([{key: line[key] for key in line if key != "at" and key != "ts" and key != "time"}
-                   for line in _audited(side) if "edge" in line.get("action", "")] for side in bench.sides)
-    assert python == go
-    # What is said of the guard and of the check are sent side by side, on either side: in no order.
-    said = [[], []]
-
-    def all_said():
-        for held, side in zip(said, bench.sides):
-            held += side.sent("telegram_channel")
-        return min(map(len, said)) >= 3
-
-    until(all_said, 30)
-    python, go = (sorted(str(message.get("message")) for message in held) for held in said)
-    assert python == go
-    bench.same_files("/app/var/lib/backtests/edge_watch", own=("at",))
+    real = f"the real trades of rule 'Cross R60' since {SINCE}: 40 trade(s), -68.41 %; its trades look like random entries' rather than its reference's"
+    [line] = until(lambda: [line for line in bench.audited() if "edge guard" in line["action"]])
+    assert (line["ip"], line["action"]) == ("edge-guard", "new entries paused by the edge guard") and line["detail"].startswith(real), line
+    # What is said of the guard, of the rule and of the check left unsettled is sent side by side, in no order; the sign-in's too.
+    said = bench.said(6)
+    for begins in ("⏸️ WATA: new entries paused by the edge guard. T" + real[1:], "📐 WATA Edge Watch, rule 'Cross R60' on paper: Broken after 42 trade(s), -71.77 %.",
+                   "📐 WATA Edge Watch, the real trades of rule 'Cross R60': Broken after 40 trade(s), -68.41 %.",
+                   "Forward check of 'Cross holds still': broken after 42 trade(s), -74.91 % — ", "Forward check of 'Cross holds still' ended (judged broken): ", "🛠 WATA Admin: login"):
+        assert sum(one.startswith(begins) for one in said) == 1, (begins, said)
+    assert len(said) == 6, said
 
 
 def test_a_check_left_unsettled_is_judged_at_the_start(bench):
-    kept = "var/lib/backtests/_research/forward/checks.json"
+    kept = until(lambda: (one := _read(bench, "_research/forward/checks.json")["checks"][CHECK])["state"] == "ended" and one, 60)
+    assert (kept["why"], kept["last"]["settled"], kept["said"]) == ("broken", True, "broken"), kept
+    judged = kept["judgement"]
+    assert [judged[key] for key in ("verdict", "n", "cumulative", "streak", "run_id", "settings_differ")] == ["broken", 42, -74.91, 42, REFERENCE, []], judged
+    # The trades of its run, one after the other, and what they come to.
+    trades = _kept()[f"backtests/runs/{kept['last']['run']}/trades.json"]
+    assert [step["result"] for step in kept["path"]] == [trade["performance_percent"] for trade in trades]
+    held = math.prod(1 + trade["performance_percent"] / 100 for trade in trades)
+    assert kept["path"][-1]["cumulative"] == round((held - 1) * 100, 2) == judged["cumulative"]
+    assert sorted(day for day, *_ in kept["days"]) == [day.isoformat() for day in AFTER], kept["days"]
+    shown = bench.get(f"/api/research/forward/{CHECK}").json()
+    assert shown.items() >= {key: kept[key] for key in ("id", "state", "why", "judgement", "path", "days")}.items(), shown
 
-    def ended(side):
-        with open(os.path.join(side.place.folder, kept), encoding="utf-8") as found:
-            return json.load(found)["checks"]["f0000000a"]["state"] == "ended"
 
-    until(lambda: all(ended(side) for side in bench.sides), 60)
-    bench.same_files("/app/var/lib/backtests/_research/forward", own=("at", "ended_at"))
-    bench.get("/api/research/forward/f0000000a", own=("at", "ended_at"))
-
-
-def test_health_says_what_the_guard_cannot_do(bench):
-    found = []
-    for side in bench.sides:
-        health = side.browser.get("/api/system/health").json()
-        entries = health.get("services", health) if isinstance(health, dict) else health
-        found.append([entry for entry in (entries.values() if isinstance(entries, dict) else entries)
-                      if isinstance(entry, dict) and entry.get("id") == "edge_watch"])
-    assert found[0] == found[1] and found[0], found
+def test_health_says_what_the_guard_acted_on(bench):
+    [entry] = [one for one in bench.get("/api/system/health").json()["services"] if one["id"] == "edge_watch"]
+    assert entry["status"] == "warning" and entry["detail"].startswith("The real trades of rule 'Cross R60': broken after 40 trades: "), entry
 
 
 def test_edge_watch(bench):
-    bench.get("/api/edge-watch", own=("judged_at",))
-    bench.get(f"/api/edge-watch/{RULE_ID}", own=("judged_at",))
+    everything = bench.get("/api/edge-watch").json()
+    assert everything["live"] is None and list(everything["rules"]) == [RULE_ID], everything
+    for shown in (everything["rules"][RULE_ID], bench.get(f"/api/edge-watch/{RULE_ID}").json()):
+        assert (shown["verdict"], shown["main"], shown["since"]) == ("broken", "real", SINCE.isoformat()), shown
+        assert shown["reference"].items() >= {"run_id": REFERENCE, "days": 40, "first_day": REFERENCE_DAYS[0].isoformat(), "last_day": REFERENCE_DAYS[-1].isoformat(), "stale": False}.items()
+        assert {name: (track["verdict"], track["n"], track["cumulative"]) for name, track in shown["tracks"].items()} == {"paper": ("broken", 42, -71.77), "real": ("broken", 40, -68.41)}
+        trades = _kept()[f"backtests/runs/{REFERENCE}/trades.json"]
+        assert shown["model"]["reference"]["trades"] == len(trades) == 85 and shown["model"]["usable"], shown["model"]
+    # The cone the page draws: at each trade, the levels of the results it could have come to, from the worst to the best.
+    cone = shown["cone"]
+    assert len(cone["n"]) == len(cone["cumulative"]) and all(row == sorted(row) and len(row) == len(cone["levels"]) for row in cone["cumulative"]), cone
     for unknown in ("live", OTHER_RULE, "nothing"):
         bench.get(f"/api/edge-watch/{unknown}", status=404)
 
 
+def _checked(bench, rule: str) -> dict[str, dict]:
+    said = bench.get(f"/api/ta/rules/{rule}/protections").json()
+    assert said["rule"] == rule
+    return {check["id"]: check for check in said["checks"]}
+
+
 def test_protections(bench):
-    for rule in (RULE_ID, OTHER_RULE):
-        bench.get(f"/api/ta/rules/{rule}/protections", own=("read_at",))
+    """What protects the account from a rule: each said to be on, off, or to see to, with why and where it is set."""
+    its, others = _checked(bench, RULE_ID), _checked(bench, OTHER_RULE)
+    assert {name: check["state"] for name, check in its.items()} == {
+        "signal_source": "pass", "saxo": "pass", "paused": "fail", "funds": "fail", "day_limits": "pass", "breakers": "open", "account_guard": "open", "edge_guard": "pass",
+        "release_window": "open", "telegram": "fail"}, its
+    assert {name: check["state"] for name, check in others.items() if check["state"] != its[name]["state"]} == {"signal_source": "fail", "funds": "open", "edge_guard": "fail"}, others
+    for check, begins in (
+        (its["signal_source"], "The web server takes us100's signals from WATA's engine"), (others["signal_source"], "The web server takes dax's signals from TradingView's alerts: going live is refused"),
+        (its["paused"], "Paused by the edge guard since "), (its["day_limits"], "No new entry once the day is at -25 %; 8 trades a day at most; 10 min without an entry after a stop-loss."),
+        (its["funds"], "At 1,234.56 €, an order at full scale buys a turbo of 617.28 € at most: 42 of the 62 entries"), (others["funds"], "At 1,234.56 €, an order at full scale buys a turbo of 617.28 € at most. No entry"),
+        (its["edge_guard"], "On: a broken verdict on its real trades against Reference, with 20 real trades or more, pauses new entries. 40 of the 20"), (others["edge_guard"], "No reference run of the rule"),
+        (its["release_window"], "Off: entries are taken through FOMC, CPI, NFP and PCE releases"), (its["telegram"], "No Telegram bot"),
+    ):
+        assert check["detail"].startswith(begins) and check["link"], check
     bench.get("/api/ta/rules/ffffffffffff/protections", status=404)
     bench.get("/api/ta/rules/nothing/protections", status=404)
 
 
 def test_a_protection_whose_facts_cannot_be_read_says_so(bench):
-    path = f"/api/ta/rules/{RULE_ID}/protections"
-    for side in (bench.python, bench.go):
-        side.web_server.answers("webhook", Answer(500, {"detail": "broken"}))
-    bench.get(path, own=("read_at",))
+    before = _checked(bench, RULE_ID)
+    bench.web_server.answers("webhook", Answer(500, {"detail": "broken"}))
+    since = _checked(bench, RULE_ID)
+    assert since["signal_source"]["detail"].startswith("Not read: web_server: ") and since["signal_source"]["state"] == "open", since["signal_source"]
     tables = ("trade_risk_state", "account_balance_history")
     for table in tables:
-        for side in bench.sides:
-            side.place.sql(f"ALTER TABLE {table} RENAME TO gone_{table}")
+        bench.place.sql(f"ALTER TABLE {table} RENAME TO gone_{table}")
     try:
-        said = bench.get(path, own=("read_at",)).json()
+        since = _checked(bench, RULE_ID)
     finally:
         for table in tables:
-            for side in bench.sides:
-                side.place.sql(f"ALTER TABLE gone_{table} RENAME TO {table}")
-    unread = [check["id"] for check in said["checks"] if check["detail"].startswith("Not read: ")]
-    assert "paused" in unread, said
+            bench.place.sql(f"ALTER TABLE gone_{table} RENAME TO {table}")
+    assert [name for name, check in since.items() if check["detail"].startswith("Not read: ")] == ["paused"], since
+    assert since["funds"]["detail"] == "The account's value is not known yet: no daily report recorded it.", since["funds"]
+    assert _checked(bench, RULE_ID) == before
+
+
+def _sum(results) -> dict:
+    results = list(results)
+    return {"trades": len(results), "sum": pytest.approx(sum(results), abs=0.002)}
+
+
+def _holds_together(day: dict) -> None:
+    """The bridge from one track to the next adds up: from the result of the one, through each reason, to the other's."""
+    for bridge in filter(None, day["bridge"].values()):
+        start, end = bridge["start"]["sum"], bridge["end"]["sum"]
+        assert (start, end) == (day["figures"][bridge["from"]]["sum"], day["figures"][bridge["to"]]["sum"]), day
+        assert sum(one["points"] for one in bridge["buckets"]) == pytest.approx(end - start, abs=0.01), bridge
 
 
 def test_the_live_check(bench):
-    fixture = _MADE
     base = f"/api/ta/rules/{RULE_ID}/live-check"
-    bench.get(base)
-    bench.get(f"{base}/days/{LAST.isoformat()}")
-    bench.get(f"{base}/candidates")
-    bench.get(base, params={"from": AFTER[0].isoformat(), "to": AFTER[-1].isoformat()})
-    bench.get(base, params={"from": LAST.isoformat(), "to": AFTER[0].isoformat()}, status=422)
-    bench.get(base, params={"from": "2020-01-01"}, status=422)
-    bench.get(base, params={"from": "yesterday"}, status=422)
-    bench.get(f"{base}/days/2000-01-03", status=409)
-    bench.get(f"{base}/days/2100-01-04", status=409)
-    bench.get(f"{base}/days/soon", status=422)
-    for path in ("/api/ta/rules/ffffffffffff/live-check", "/api/ta/rules/ffffffffffff/live-check/candidates",
-                 f"/api/ta/rules/ffffffffffff/live-check/days/{LAST.isoformat()}"):
-        bench.get(path, status=404)
-    link = f"{base}/backtest"
-    for body, status in (({}, 422), ({"configuration": 5}, 422), ({"configuration": "nothing"}, 404),
-                         ({"configuration": "0" * 12}, 404), ({"configuration": fixture["elsewhere"]}, 409),
-                         ({"configuration": fixture["configuration"]}, 200)):
-        bench.ask("PUT", link, json=body, status=status, own=("set_at",))
+    whole = bench.get(base).json()
+    assert (whole["link"], whole["rule"]["mode"], [day["day"] for day in whole["days"]]) == (None, "live", [day.isoformat() for day in reversed(AFTER)]), whole
+    papers = {day: run for day, run in _kept()["backtests/paper/index.json"][RULE_ID].items() if run}
+    real = {str(row["day"]): row["results"] for row in bench.place.sql(
+        "SELECT (execution_time_open AT TIME ZONE 'Europe/Paris')::date AS day, array_agg(position_total_performance_percent) AS results FROM turbo_data_position GROUP BY 1")}
+    for day in whole["days"]:
+        assert day["present"] == ["paper", "live"] and day["runs"]["paper"] == papers[day["day"]], day
+        traded = [trade["performance_percent"] for trade in _kept()[f"backtests/runs/{papers[day['day']]}/trades.json"]]
+        assert day["figures"]["paper"].items() >= _sum(traded).items() and day["figures"]["live"].items() >= _sum(real[day["day"]]).items(), day
+        _holds_together(day)
+    shown = bench.get(f"{base}/days/{LAST}").json()
+    assert shown["figures"] == whole["days"][0]["figures"] and [one["at"][11:16] for one in shown["signals"]] == ["09:00", "10:00", "11:00", "15:00"], shown
+    assert [(bool(one["paper"]), bool(one["live"])) for one in shown["signals"]] == [(True, True), (True, False), (False, True), (True, False)], shown["signals"]
+    assert [day["day"] for day in bench.get(base, params={"from": AFTER[3].isoformat(), "to": AFTER[5].isoformat()}).json()["days"]] == [day.isoformat() for day in (AFTER[5], AFTER[4], AFTER[3])]
+    for period in ({"from": LAST.isoformat(), "to": AFTER[0].isoformat()}, {"from": "2020-01-01"}, {"from": "yesterday"}):
+        bench.get(base, params=period, status=422)
+    for day, status in (("2000-01-03", 409), ("2100-01-04", 409), ("soon", 422)):
+        bench.get(f"{base}/days/{day}", status=status)
+    for path in ("", "/candidates", f"/days/{LAST}"):
+        bench.get(f"/api/ta/rules/ffffffffffff/live-check{path}", status=404)
+    assert bench.get(f"/api/ta/rules/{OTHER_RULE}/live-check").json()["days"] == []
+
+
+def test_a_backtest_set_beside_the_real_trades(bench):
+    """A configuration linked to the rule: only one that plays it. Its newest run is made again in the evening with what WATA measured."""
+    base = f"/api/ta/rules/{RULE_ID}/live-check"
+    link, its = f"{base}/backtest", {run: bench.get(f"{runs.RUNS}/{run}").json()["configuration"] for run in (LINKED, OTHER_STRATEGY)}
+    offered = {one["configuration"]: one["run"] for one in bench.get(f"{base}/candidates").json()["items"]}
+    assert offered[its[LINKED]] == LINKED and its[OTHER_STRATEGY] not in offered, offered
+    for body, status in (({}, 422), ({"configuration": 5}, 422), ({"configuration": "nothing"}, 404), ({"configuration": "0" * 12}, 404), ({"configuration": its[OTHER_STRATEGY]}, 409)):
+        bench.ask("PUT", link, json=body, status=status)
     bench.ask("PUT", "/api/ta/rules/ffffffffffff/live-check/backtest", json={"configuration": "0" * 12}, status=404)
-    bench.get(f"/api/ta/rules/{OTHER_RULE}/live-check")
-    # The evening's calibration, once linked: nothing measured differs.
-    kept = "var/lib/backtests/live_check/calibrated.json"
-    until(lambda: all(os.path.exists(os.path.join(side.place.folder, kept)) for side in bench.sides), 30)
+    said = bench.ask("PUT", link, json={"configuration": its[LINKED]}, status=200).json()
+    assert said["strategy"]["same"] and {check["state"] for check in said["strategy"]["checks"]} == {"pass"}, said
+    asked = until(lambda: (one := runs.folder(bench, "live_check").get("calibrated.json", {}).get(RULE_ID)) and one["settled"] and one, 90)
+    assert (asked["template"], asked["values"], asked["error"]) == (LINKED, {"capital": 1234.56}, None), asked  # nothing else could be measured
+    made = runs.left(bench, asked["run"])
+    assert made["status.json"]["state"] == "done" and made["request.json"]["calibrated_of"] == LINKED and made["settings.json"]["settings"]["capital"] == 1234.56, made["request.json"]
+    [line] = runs.folder(bench, "live_check")[f"{RULE_ID}/calibration.jsonl"]
+    assert line["run"] == asked["run"] and line["said"][0] == "The signal's delay keeps the backtest's 3.0 s: 0 of 10 live entries measured", line
 
-    def settled(side):
-        with open(os.path.join(side.place.folder, kept), encoding="utf-8") as found:
-            return all(entry["settled"] for entry in json.load(found).values())
-
-    until(lambda: all(settled(side) for side in bench.sides), 90)
-    bench.same_files("/app/var/lib/backtests/live_check", own=("asked_at", "at", "set_at", "run"))
-    bench.get(base, own=("at", "calibrated", "run"))
-    bench.get(f"{base}/days/{AFTER[-1].isoformat()}", own=("calibrated", "run"))
-    bench.get(f"/api/ta/rules/{RULE_ID}/protections", own=("read_at",))
-    bench.ask("DELETE", link, status=200)
-    bench.ask("DELETE", link, status=200)
+    whole = bench.get(base).json()
+    assert (whole["link"]["configuration"], whole["template"]["id"], whole["calibrated"]["run"]) == (its[LINKED], LINKED, asked["run"]), whole
+    traded = collections.defaultdict(list)
+    for trade in _kept()[f"backtests/runs/{LINKED}/trades.json"]:
+        traded[trade["day"]].append(trade["performance_percent"])
+    for day in whole["days"]:
+        assert day["figures"].get("backtest", {}).items() >= (_sum(traded[day["day"]]).items() if day["day"] in traded else set()), day
+        _holds_together(day)
+    assert bench.get(f"{base}/days/{AFTER[-1]}").json()["present"][:1] == ["backtest"]
+    assert _checked(bench, RULE_ID)["funds"]["state"] == "fail"
+    for _ in range(2):
+        bench.ask("DELETE", link, status=200)
     bench.ask("DELETE", "/api/ta/rules/ffffffffffff/live-check/backtest", status=404)
-    bench.get(base, own=("at", "run"))
+    assert bench.get(base).json()["link"] is None and not runs.folder(bench, "live_check")["links.json"]
 
 
 def test_forward_checks(bench):
-    fixture = _MADE
     base = "/api/research/forward"
-    own = ("started_at", "id", "ended_at", "at", "asked_at", "run")
-    bench.get(base, own=own)
+    before = bench.get(base).json()
+    assert [(check["id"], check["state"], check["days_tested"]) for check in before["checks"]] == [(CHECK, "ended", 20)] and (before["active"], before["most"]) == (0, 10), before
     bench.get(f"{base}/f00000000", status=404)
     bench.post(f"{base}/f00000000/stop", status=404)
-    for body, status in (({}, 422), ({"experiment": "", "candidate": ""}, 422),
-                         ({"experiment": "x" * 41, "candidate": "y"}, 422),
-                         ({"experiment": "e999999", "candidate": fixture["reference"]}, 409),
-                         ({"experiment": fixture["open_one"], "candidate": fixture["reference"]}, 409),
-                         ({"experiment": fixture["experiment"], "candidate": "20261001-100000-ffffff"}, 409),
-                         ({"experiment": fixture["experiment"], "candidate": fixture["linked"]}, 409),
-                         ({"experiment": fixture["experiment"], "candidate": next(iter(fixture["papers"].values()))}, 409)):
-        bench.post(base, body, status=status)
-    made_of = {side.name: None for side in bench.sides}
-    bench.post(base, {"experiment": fixture["experiment"], "candidate": fixture["reference"]}, own=own)
-    for side in bench.sides:
-        made_of[side.name] = side.browser.get(base).json()["checks"][0]["id"]
-    bench.post(base, {"experiment": fixture["experiment"], "candidate": fixture["reference"]}, status=409)
-    bench.get(base, own=own)
-    for verb, path in (("GET", ""), ("POST", "/stop"), ("POST", "/stop")):
-        answers = [side.browser.request(verb, f"{base}/{made_of[side.name]}{path}") for side in bench.sides]
-        assert answers[0].status_code == answers[1].status_code, [answer.text for answer in answers]
-        from conformance.admin import compare
-
-        found = compare.differences(*(compare.read(answer.text) for answer in answers), own=own)
-        assert not found, found[:30]
-    bench.get(base, own=own)
-
+    paper = next(run for run in _kept()["backtests/paper/index.json"][RULE_ID].values() if run)
+    for body in ({}, {"experiment": "", "candidate": ""}, {"experiment": "x" * 41, "candidate": "y"}):
+        bench.post(base, body, status=422)
+    for experiment, candidate, why in (("e999999", REFERENCE, "No experiment e999999"), (LOOKING, REFERENCE, "Only a concluded experiment's candidate is judged"),
+                                       (KEPT, "20261001-100000-ffffff", "No backtest 20261001-100000-ffffff"), (KEPT, LINKED, "is not one of experiment"), (KEPT, paper, "is not one of experiment")):
+        said = bench.post(base, {"experiment": experiment, "candidate": candidate}, status=409).json()["detail"]
+        assert why in said, (why, said)
+    asked = {"experiment": KEPT, "candidate": REFERENCE}
+    made = bench.post(base, asked).json()
+    assert (made["state"], made["by"], made["candidate"]) == ("active", "operator", REFERENCE), made
+    assert datetime.date.fromisoformat(made["start"]) > TODAY, made  # after the newest day a run of its family had
+    assert bench.post(base, asked, status=409).json()["detail"] == f"Experiment {KEPT}'s candidate is being judged already"
+    assert bench.get(base).json()["active"] == 1
+    shown = bench.get(f"{base}/{made['id']}").json()
+    assert shown.items() >= made.items() and shown["model"]["usable"], shown
+    bench.post(f"{base}/{made['id']}/stop")
+    assert bench.post(f"{base}/{made['id']}/stop", status=409).json()["detail"] == "This forward check has ended already"
+    kept = _read(bench, "_research/forward/checks.json")["checks"][made["id"]]
+    assert (kept["state"], kept["why"], kept["by"]) == ("ended", "stopped", "operator"), kept
 
 
 def test_the_experiments_and_the_lock_box(bench):
     """The journal after its forward checks: each experiment, the families, how the conclusions kept held on later days."""
-    page, box, own = "/api/research/experiments", "/api/research/lockbox", ("id", "check", "at", "started_at", "ended_at", "set_at")
-    bench.get(page, own=own)
-    for body, status in (({"end": "2027-01-05"}, 422), ({"start": "2027-01-10", "end": "2027-01-05"}, 422), ({"start": "soon"}, 422),
-                         ({"start": "2027-01-10", "end": "2027-01-20"}, 200), ({"start": "2027-01-10"}, 200)):
-        bench.ask("PUT", box, json=body, status=status, own=own)
-        bench.get(page, own=own)
-    kept = []
-    for side in bench.sides:
-        with open(os.path.join(side.place.folder, "var/lib/backtests/_research/lockbox.json"), encoding="utf-8") as file:
-            kept.append({**json.load(file), "set_at": None})
-    assert kept[0] == kept[1] and kept[0]["set_by"] == "operator", kept
-    bench.ask("PUT", box, json={}, status=200)
-    bench.get(page, own=own)
+    page, box = "/api/research/experiments", "/api/research/lockbox"
+    said = bench.get(page).json()
+    assert {one["id"]: (one["title"], one["verdict"], one["trials"]) for one in said["experiments"]} == {
+        KEPT: ("Cross holds", "kept", 2), LOOKING: ("Still looking", None, 0), STILL: ("Cross holds still", "kept", 1)}, said["experiments"]
+    [judged] = [one for one in said["experiments"] if one["id"] == STILL]
+    assert [judged["forward_check"][key] for key in ("id", "verdict", "trades", "cumulative", "days_tested")] == [CHECK, "broken", 42, -74.91, 20], judged
+    assert said["families"] == {"cross": 2, "cross-again": 1, "other-family": 0}, said["families"]
+    # Of the families whose conclusions were kept, how they held on the days after.
+    assert {one["family"]: one["forward"] for one in said["track_record"]["families"]}["cross-again"]["broken"] == 1, said["track_record"]
+    for body in ({"end": "2027-01-05"}, {"start": "2027-01-10", "end": "2027-01-05"}, {"start": "soon"}):
+        bench.ask("PUT", box, json=body, status=422)
+        assert bench.get(page).json()["lockbox"] is None
+    for body, ends in (({"start": "2027-01-10", "end": "2027-01-20"}, "2027-01-20"), ({"start": "2027-01-10"}, None)):
+        said = bench.ask("PUT", box, json=body, status=200).json()["lockbox"]
+        assert (said["from"], said["to"], said["set_by"]) == ("2027-01-10", ends, "operator"), said
+        assert _read(bench, "_research/lockbox.json") == bench.get(page).json()["lockbox"] == said
+    assert bench.ask("PUT", box, json={}, status=200).json() == {"lockbox": None} and bench.get(page).json()["lockbox"] is None

@@ -1,0 +1,2122 @@
+{
+ "test_the_same_from_a_database": [
+  [
+   0,
+   {
+    "ok": true,
+    "rule": {"name": "Cross v1", "asset": "capital/US100", "side": "bid", "bars": "1"},
+    "from": "2026-10-14",
+    "to": "2026-10-14",
+    "bars": 589,
+    "warmup_bars": 607,
+    "milliseconds": 0,
+    "plots": {
+     "Mid": {
+      "bars": 589,
+      "na_share": 0.0,
+      "min": 24421.65,
+      "max": 26092.35,
+      "mean": 25176.826485568763,
+      "first": 25031.2,
+      "last": 26062.65,
+      "points": [
+       ["2026-10-14T06:00:00Z", 25031.2],
+       ["2026-10-14T08:10:00Z", 25392.1],
+       ["2026-10-14T10:26:00Z", 25191.3],
+       ["2026-10-14T12:29:00Z", 24487.05],
+       ["2026-10-14T14:51:00Z", 25462.55],
+       ["2026-10-14T16:59:00Z", 26062.65]
+      ]
+     },
+     "Strength": {
+      "bars": 589,
+      "na_share": 0.0,
+      "min": 11.452973982,
+      "max": 96.1545989677,
+      "mean": 53.90761200506604,
+      "first": 41.8616408288,
+      "last": 56.3991081148,
+      "points": [
+       ["2026-10-14T06:00:00Z", 41.8616408288],
+       ["2026-10-14T08:10:00Z", 62.9695137646],
+       ["2026-10-14T10:26:00Z", 52.4898209193],
+       ["2026-10-14T12:29:00Z", 43.9901827802],
+       ["2026-10-14T14:51:00Z", 49.8661569465],
+       ["2026-10-14T16:59:00Z", 56.3991081148]
+      ]
+     }
+    },
+    "alerts_by_title": {"Enter Long": 54, "Exit": 53},
+    "alerts": "17439 characters, 72bd9faab4b1fb60",
+    "alerts_listed_of": 107,
+    "alerts_total": 107,
+    "warnings": [],
+    "runtime_warnings": []
+   }
+  ],
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": "Cross v1",
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "1 min",
+     "day": "2026-10-14",
+     "timezone": "Europe/Paris",
+     "from": "11:00",
+     "to": "17:00",
+     "engine_day": {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "history_days": 1},
+     "bars_shown": 313,
+     "a_row": "2 min",
+     "rows": 163,
+     "alerts": {"Enter Long": "long", "Exit": "close-position"}
+    },
+    "day": {
+     "open": 25579.0,
+     "high": 25579.0,
+     "high_at": "11:00",
+     "low": 24362.9,
+     "low_at": "14:59",
+     "close": 25427.0,
+     "range_percent": 4.754,
+     "move_percent": -0.594,
+     "previous_close": 25013.0,
+     "levels": {"before_high": 25602.1, "before_low": 24970.5, "us_open": 24889.2, "us_open_at": "15:30", "first_hour_high": 25136.7, "first_hour_low": 24867.8},
+     "regime": {
+      "weekday": "Wednesday",
+      "news": ["CPI"],
+      "bars": 3355,
+      "gap_percent": -0.036,
+      "range_percent": 7.195,
+      "volatility_percent": 3.457,
+      "efficiency": 0.6,
+      "us_open_move_percent": 0.325
+     },
+     "swings": [
+      {"at": "11:00", "kind": "high", "price": 25579.0, "move_percent": 0.0},
+      {"at": "11:02", "kind": "low", "price": 25317.6, "move_percent": -1.022},
+      {"at": "11:05", "kind": "high", "price": 25506.2, "move_percent": 0.745},
+      {"at": "11:50", "kind": "low", "price": 25031.0, "move_percent": -1.863},
+      {"at": "12:20", "kind": "high", "price": 25316.5, "move_percent": 1.141},
+      {"at": "12:36", "kind": "low", "price": 24961.0, "move_percent": -1.404},
+      {"at": "12:43", "kind": "high", "price": 25220.0, "move_percent": 1.038},
+      {"at": "12:54", "kind": "low", "price": 24992.0, "move_percent": -0.904},
+      {"at": "13:24", "kind": "high", "price": 25178.0, "move_percent": 0.744},
+      {"at": "13:31", "kind": "low", "price": 24969.0, "move_percent": -0.83},
+      {"at": "13:33", "kind": "high", "price": 25176.5, "move_percent": 0.831},
+      {"at": "14:38", "kind": "low", "price": 24409.4, "move_percent": -3.047},
+      {"at": "14:56", "kind": "high", "price": 24622.0, "move_percent": 0.871},
+      {"at": "14:59", "kind": "low", "price": 24362.9, "move_percent": -1.052},
+      {"at": "16:47", "kind": "high", "price": 25531.0, "move_percent": 4.795}
+     ]
+    },
+    "plots": [
+     {"name": "Mid", "pane": "price", "na_share": 0.0, "min": 24421.65, "max": 25523.65, "last": 25411.95},
+     {"name": "Strength", "pane": "own", "na_share": 0.0, "min": 11.452973982, "max": 88.9054912044, "last": 54.5853386223}
+    ],
+    "plots_total": 2,
+    "tabulated": ["Mid", "Strength"],
+    "alerts": {
+     "by_title": {
+      "Exit": {
+       "count": 29,
+       "action": "close-position",
+       "signed": false,
+       "after_bp": {
+        "5": {"mean": -8.9, "up": 0.27, "of": 26},
+        "15": {"mean": -11.7, "up": 0.38, "of": 26},
+        "30": {"mean": -13.7, "up": 0.34, "of": 29},
+        "60": {"mean": -16.4, "up": 0.4, "of": 25}
+       },
+       "best_30m_median": 23.0,
+       "worst_30m_median": -54.2
+      },
+      "Enter Long": {
+       "count": 29,
+       "action": "long",
+       "signed": true,
+       "after_bp": {
+        "5": {"mean": -9.9, "its_way": 0.3, "of": 27},
+        "15": {"mean": -12.9, "its_way": 0.43, "of": 23},
+        "30": {"mean": -13.3, "its_way": 0.33, "of": 27},
+        "60": {"mean": 5.7, "its_way": 0.52, "of": 27}
+       },
+       "best_30m_median": 26.3,
+       "worst_30m_median": -54.7
+      }
+     },
+     "listed": "9863 characters, cfe2fa70b3733233",
+     "listed_of": 58
+    },
+    "trades": [],
+    "table": {"columns": ["time", "open", "high", "low", "close", "bars", "Mid", "Strength", "alerts", "trades"], "csv": "9845 characters, e980e087ccc5c42d"},
+    "cut": null,
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": 0
+   }
+  ],
+  [1, {"ok": false, "error": {"message": "No bar of saxo/999 in the hours asked: its feed recorded nothing then"}}]
+ ],
+ "test_what_a_study_answers[check a library]": [
+  [
+   0,
+   {
+    "ok": true,
+    "kind": "library",
+    "title": "Library check",
+    "inputs": [],
+    "plots": ["#0"],
+    "alerts_on_made_up_bars": {},
+    "warnings": [],
+    "runtime_warnings": [],
+    "tradingview_rules": [],
+    "rule_check": {
+     "check": {
+      "version": 1,
+      "kind": "library",
+      "pineVersion": 6,
+      "alerts": [],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": null,
+      "findings": [
+       {
+        "places": [],
+        "count": 1,
+        "excerpt": null,
+        "through": null,
+        "id": "library",
+        "area": "wata",
+        "level": "blocks",
+        "message": "A library: a rule runs an indicator or a strategy that imports it.",
+        "fix": null
+       }
+      ],
+      "verdict": "blocked"
+     },
+     "tradingview_rules": []
+    },
+    "milliseconds": 0,
+    "runner": {"pinets": "its own", "node": "its own"},
+    "note": "Made-up bars: what the alerts do on real ones is pine_run's"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[check a missing script]": [[1, {"ok": false, "error": {"message": "No script '000000000000'"}}]],
+ "test_what_a_study_answers[check a saved script]": [
+  [
+   0,
+   {
+    "ok": true,
+    "kind": "indicator",
+    "title": "Cross",
+    "inputs": [{"id": "in_0", "title": "Fast", "type": "int", "defval": 9}],
+    "plots": ["Mid", "Strength"],
+    "alerts_on_made_up_bars": {"Enter Long": 125, "Exit": 125},
+    "warnings": [],
+    "runtime_warnings": [],
+    "tradingview_rules": [],
+    "rule_check": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [{"title": "Enter Long", "message": "{\"action\": \"long\"}", "line": 7}, {"title": "Exit", "message": "{\"action\": \"close-position\"}", "line": 8}],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": ["Mid", "Strength"],
+      "wholeBecause": null,
+      "findings": [],
+      "verdict": "ready"
+     },
+     "tradingview_rules": []
+    },
+    "milliseconds": 0,
+    "runner": {"pinets": "its own", "node": "its own"},
+    "note": "Made-up bars: what the alerts do on real ones is pine_run's"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[check a ticker WATA has not]": [
+  [
+   1,
+   {
+    "ok": false,
+    "error": {"message": "No such asset in WATA: 'AAPL'", "file": null, "line": null, "column": null},
+    "tradingview_rules": [
+     {
+      "line": 3,
+      "column": 6,
+      "length": 16,
+      "severity": "warning",
+      "message": "[S1] Possible repainting: request.security() without a historical offset. Reading the current, still-forming higher-timeframe bar. Use close[1] or pass lookahead=barmerge.lookahead_off explicitly.",
+      "source": "TradingView rules"
+     },
+     {
+      "line": 3,
+      "column": 23,
+      "length": 13,
+      "severity": "warning",
+      "message": "[S10] Hard-coded external feed without ignore_invalid_symbol — halts if the viewer cannot read it. \"NASDAQ:AAPL\" is read from the viewer's plan at runtime; a feed it cannot read halts the script with \"Permission denied for symbol\". Pass ignore_invalid_symbol=true to degrade to na, or state the hard stop with // pine-ignore: S10.",
+      "source": "TradingView rules"
+     },
+     {
+      "line": 3,
+      "column": 23,
+      "length": 13,
+      "severity": "error",
+      "message": "\"NASDAQ:AAPL\" is not one of WATA's assets: name one as CAPITAL_US100, DUKASCOPY_US100 or SAXO_<id> (with .ASK for the ask, .R60 for range bars)",
+      "source": "WATA"
+     }
+    ],
+    "rule_check": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": "its script reads request.security",
+      "findings": [
+       {
+        "places": [{"file": null, "line": 3, "column": 6}],
+        "count": 1,
+        "excerpt": "plot(request.security(\"NASDAQ:AAPL\", \"5\", close))",
+        "through": null,
+        "id": "other-series",
+        "level": "note",
+        "area": "repaint",
+        "message": "Reads request.security for its drawings only: its alerts do not depend on it.",
+        "fix": null
+       },
+       {
+        "places": [{"file": null, "line": 3, "column": 6}],
+        "count": 1,
+        "excerpt": "plot(request.security(\"NASDAQ:AAPL\", \"5\", close))",
+        "through": null,
+        "id": "ticker",
+        "area": "wata",
+        "level": "blocks",
+        "message": "Reads \"NASDAQ:AAPL\", none of WATA's assets: the rule would fail.",
+        "fix": "Name one of WATA's assets: CAPITAL_US100, with .ASK for the ask, .R60 for range bars."
+       },
+       {
+        "places": [],
+        "count": 1,
+        "excerpt": null,
+        "through": null,
+        "id": "no-alerts",
+        "area": "alerts",
+        "level": "blocks",
+        "message": "Nothing in it can become a signal: it has no alertcondition() and no alert().",
+        "fix": "Add an alertcondition() on each event a rule should act on."
+       },
+       {
+        "places": [],
+        "count": 1,
+        "excerpt": null,
+        "through": null,
+        "id": "whole-runs",
+        "area": "wata",
+        "level": "note",
+        "message": "Each new bar runs it whole: its script reads request.security. That is slower than going on from the bar before; the run test measures what a run costs.",
+        "fix": null
+       }
+      ],
+      "verdict": "blocked"
+     },
+     "tradingview_rules": [
+      {
+       "line": 3,
+       "column": 6,
+       "length": 16,
+       "severity": "warning",
+       "message": "[S1] Possible repainting: request.security() without a historical offset. Reading the current, still-forming higher-timeframe bar. Use close[1] or pass lookahead=barmerge.lookahead_off explicitly.",
+       "source": "TradingView rules"
+      },
+      {
+       "line": 3,
+       "column": 23,
+       "length": 13,
+       "severity": "warning",
+       "message": "[S10] Hard-coded external feed without ignore_invalid_symbol — halts if the viewer cannot read it. \"NASDAQ:AAPL\" is read from the viewer's plan at runtime; a feed it cannot read halts the script with \"Permission denied for symbol\". Pass ignore_invalid_symbol=true to degrade to na, or state the hard stop with // pine-ignore: S10.",
+       "source": "TradingView rules"
+      },
+      {
+       "line": 3,
+       "column": 23,
+       "length": 13,
+       "severity": "error",
+       "message": "\"NASDAQ:AAPL\" is not one of WATA's assets: name one as CAPITAL_US100, DUKASCOPY_US100 or SAXO_<id> (with .ASK for the ask, .R60 for range bars)",
+       "source": "WATA"
+      }
+     ]
+    }
+   }
+  ]
+ ],
+ "test_what_a_study_answers[check another series]": [
+  [
+   0,
+   {
+    "ok": true,
+    "kind": "indicator",
+    "title": "x",
+    "inputs": [],
+    "plots": [],
+    "alerts_on_made_up_bars": {"Up": 170},
+    "warnings": [],
+    "runtime_warnings": [],
+    "tradingview_rules": [
+     {
+      "line": 3,
+      "column": 5,
+      "length": 16,
+      "severity": "warning",
+      "message": "[S1] Possible repainting: request.security() without a historical offset. Reading the current, still-forming higher-timeframe bar. Use close[1] or pass lookahead=barmerge.lookahead_off explicitly.",
+      "source": "TradingView rules"
+     }
+    ],
+    "rule_check": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [{"title": "Up", "message": "Up", "line": 4}],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": "its script reads request.security",
+      "findings": [
+       {
+        "places": [{"file": null, "line": 3, "column": 5}],
+        "count": 1,
+        "excerpt": "h = request.security(\"CAPITAL_US100\", \"5\", close)",
+        "through": ["h"],
+        "id": "other-series",
+        "level": "risk",
+        "area": "repaint",
+        "message": "Its alerts read another series (request.security): live, it holds only bars that are over, so a bar of a longer timeframe still open is missing (na), where a backtest has the whole day's.",
+        "fix": "Hold its last value, `fixnan(request.security(sym, tf, expr))`: live and a backtest then read the same. The run test on recorded bars says whether its alerts differ."
+       },
+       {
+        "places": [],
+        "count": 1,
+        "excerpt": null,
+        "through": null,
+        "id": "whole-runs",
+        "area": "wata",
+        "level": "note",
+        "message": "Each new bar runs it whole: its script reads request.security. That is slower than going on from the bar before; the run test measures what a run costs.",
+        "fix": null
+       }
+      ],
+      "verdict": "may_repaint"
+     },
+     "tradingview_rules": [
+      {
+       "line": 3,
+       "column": 5,
+       "length": 16,
+       "severity": "warning",
+       "message": "[S1] Possible repainting: request.security() without a historical offset. Reading the current, still-forming higher-timeframe bar. Use close[1] or pass lookahead=barmerge.lookahead_off explicitly.",
+       "source": "TradingView rules"
+      }
+     ]
+    },
+    "milliseconds": 0,
+    "runner": {"pinets": "its own", "node": "its own"},
+    "note": "Made-up bars: what the alerts do on real ones is pine_run's"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[check no script]": [[1, {"ok": false, "error": {"message": "No script None"}}]],
+ "test_what_a_study_answers[check that fails to compile]": [
+  [
+   1,
+   {
+    "ok": false,
+    "error": {"message": "Failed to transpile Pine Script version 6: Unexpected token RPAREN ')' at 3:14", "file": "script", "line": 3, "column": 14},
+    "tradingview_rules": [],
+    "rule_check": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": null,
+      "findings": [
+       {
+        "places": [],
+        "count": 1,
+        "excerpt": null,
+        "through": null,
+        "id": "no-alerts",
+        "area": "alerts",
+        "level": "blocks",
+        "message": "Nothing in it can become a signal: it has no alertcondition() and no alert().",
+        "fix": "Add an alertcondition() on each event a rule should act on."
+       }
+      ],
+      "verdict": "needs_alerts"
+     },
+     "tradingview_rules": []
+    }
+   }
+  ]
+ ],
+ "test_what_a_study_answers[picture of a script]": [
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": "Cross v1",
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "1 min",
+     "day": "2026-10-14",
+     "timezone": "Europe/Paris",
+     "from": "11:00",
+     "to": "17:00",
+     "engine_day": {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "history_days": 1},
+     "bars_shown": 313,
+     "a_row": "2 min",
+     "rows": 163,
+     "alerts": {"Enter Long": "long", "Exit": "close-position"}
+    },
+    "day": {
+     "open": 25579.0,
+     "high": 25579.0,
+     "high_at": "11:00",
+     "low": 24362.9,
+     "low_at": "14:59",
+     "close": 25427.0,
+     "range_percent": 4.754,
+     "move_percent": -0.594,
+     "previous_close": 25013.0,
+     "levels": {"before_high": 25602.1, "before_low": 24970.5, "us_open": 24889.2, "us_open_at": "15:30", "first_hour_high": 25136.7, "first_hour_low": 24867.8},
+     "regime": {
+      "weekday": "Wednesday",
+      "news": ["CPI"],
+      "bars": 3355,
+      "gap_percent": -0.036,
+      "range_percent": 7.195,
+      "volatility_percent": 3.457,
+      "efficiency": 0.6,
+      "us_open_move_percent": 0.325
+     },
+     "swings": [
+      {"at": "11:00", "kind": "high", "price": 25579.0, "move_percent": 0.0},
+      {"at": "11:02", "kind": "low", "price": 25317.6, "move_percent": -1.022},
+      {"at": "11:05", "kind": "high", "price": 25506.2, "move_percent": 0.745},
+      {"at": "11:50", "kind": "low", "price": 25031.0, "move_percent": -1.863},
+      {"at": "12:20", "kind": "high", "price": 25316.5, "move_percent": 1.141},
+      {"at": "12:36", "kind": "low", "price": 24961.0, "move_percent": -1.404},
+      {"at": "12:43", "kind": "high", "price": 25220.0, "move_percent": 1.038},
+      {"at": "12:54", "kind": "low", "price": 24992.0, "move_percent": -0.904},
+      {"at": "13:24", "kind": "high", "price": 25178.0, "move_percent": 0.744},
+      {"at": "13:31", "kind": "low", "price": 24969.0, "move_percent": -0.83},
+      {"at": "13:33", "kind": "high", "price": 25176.5, "move_percent": 0.831},
+      {"at": "14:38", "kind": "low", "price": 24409.4, "move_percent": -3.047},
+      {"at": "14:56", "kind": "high", "price": 24622.0, "move_percent": 0.871},
+      {"at": "14:59", "kind": "low", "price": 24362.9, "move_percent": -1.052},
+      {"at": "16:47", "kind": "high", "price": 25531.0, "move_percent": 4.795}
+     ]
+    },
+    "plots": [
+     {"name": "Mid", "pane": "price", "na_share": 0.0, "min": 24421.65, "max": 25523.65, "last": 25411.95},
+     {"name": "Strength", "pane": "own", "na_share": 0.0, "min": 11.452973982, "max": 88.9054912044, "last": 54.5853386223}
+    ],
+    "plots_total": 2,
+    "tabulated": ["Mid", "Strength"],
+    "alerts": {
+     "by_title": {
+      "Exit": {
+       "count": 29,
+       "action": "close-position",
+       "signed": false,
+       "after_bp": {
+        "5": {"mean": -8.9, "up": 0.27, "of": 26},
+        "15": {"mean": -11.7, "up": 0.38, "of": 26},
+        "30": {"mean": -13.7, "up": 0.34, "of": 29},
+        "60": {"mean": -16.4, "up": 0.4, "of": 25}
+       },
+       "best_30m_median": 23.0,
+       "worst_30m_median": -54.2
+      },
+      "Enter Long": {
+       "count": 29,
+       "action": "long",
+       "signed": true,
+       "after_bp": {
+        "5": {"mean": -9.9, "its_way": 0.3, "of": 27},
+        "15": {"mean": -12.9, "its_way": 0.43, "of": 23},
+        "30": {"mean": -13.3, "its_way": 0.33, "of": 27},
+        "60": {"mean": 5.7, "its_way": 0.52, "of": 27}
+       },
+       "best_30m_median": 26.3,
+       "worst_30m_median": -54.7
+      }
+     },
+     "listed": "9863 characters, cfe2fa70b3733233",
+     "listed_of": 58
+    },
+    "trades": [
+     {
+      "id": 1,
+      "direction": "long",
+      "in": "2026-10-14T10:00:05Z",
+      "out": "2026-10-14T10:31:00Z",
+      "asset_in": 25200.0,
+      "asset_out": 25231.5,
+      "result_percent": 1.25,
+      "best_percent": 2.0,
+      "worst_percent": -1.0,
+      "exit_reason": "Stop",
+      "signal_id": "abc"
+     },
+     {
+      "id": 2,
+      "direction": "short",
+      "in": "2026-10-14T10:40:00Z",
+      "out": "2026-10-14T10:52:30Z",
+      "asset_in": 25150.0,
+      "asset_out": 25100.25,
+      "result_percent": -0.84,
+      "best_percent": 2.0,
+      "worst_percent": -1.0,
+      "exit_reason": "Stop",
+      "signal_id": "abc"
+     }
+    ],
+    "table": {"columns": ["time", "open", "high", "low", "close", "bars", "Mid", "Strength", "alerts", "trades"], "csv": "9892 characters, 44a808af4617a927"},
+    "cut": null,
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": 0,
+    "picture": {
+     "png": [
+      "...gg....g...g..g.g....gg.g.....................................................",
+      "g.g..g.....g.....g.gg....g.g....................................................",
+      "bbgoog.g..g............................................uu..d......ww.g..........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "d.....g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "d.....g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "dd....g......g.....g.....g.....g.....g.....g......g.....g.....g.....g..ud.......",
+      "ddgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggudbgggg..",
+      "dudubbbdbu...g.....g.....g.....g.....g.....g......g.....g.....g.....g.uudub.....",
+      "dudu..u.gu...g.....g.....g.....g.....g.....g......g.....g.....g.....g.ubduu.....",
+      ".duuggg..u.ggguuud.g.....g.....g.....g.....g......g.....g.....g.....g.ub........",
+      ".duu.gg...b..gududdg.d...g.....g.....g.....g......g.....g.....g.....guu.........",
+      "......g...bbbwubuduwwuu..g.....g.....g.....g......g.....g.....g.....guu.........",
+      "......g...d.dwuwududuud..g....ugd....g.....g......g.....g.....g.....gub.........",
+      "......g...d..ub.gdddudbd.g....dud....g.....g......g.....g.....g....uuu..........",
+      "......g...d.gg..gdddbddbdddd.uuudb...g.....g......g.....g.....g....uuu..........",
+      "......g...d..g...uuud.ddbubdduuudb...g.....g......g..u..g.....guud.ub...........",
+      "gggggggggggggggggguguggduggggugudbgggggggggggggggggggugggggggguuubbugggggggggg..",
+      "......g......g.....gd...ug.....udub..g.....g......g.uubbg..udbbbu.dug...........",
+      "......g......g.....gd....g.....ud.b..g.....g......g.uudbbbbbbbg....ug...........",
+      "......g......g.....g.....g.....g..b..g.....g......g.ubbuuuduu.g.....g...........",
+      "......g......g.....g.....g.....g..bb.g.....g......g.ub..g.....g.....g...........",
+      "......g......g.....g.....g.....g..db.g.....g......g.ub..g.....g.....g...........",
+      "......g......g.....g.....g.....g..db.g.....g......guu...g.....g.....g...........",
+      "......g......g.....g.....g.....g..duddd.u..g.....ddub...g.....g.....g...........",
+      "......g......g.....g.....g.....g..dudddudd.g.....ddub...g.....g.....g...........",
+      "......g......g.....g.....g.....g..dudddudd.g.....duu....g.....g.....g...........",
+      "gggggggggggggggggggggggggggggggggggguguuddbggggubdubgggggggggggggggggggggggggg..",
+      "......g......g.....g.....g.....g....ugduuududbdubduu....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g..uu.uduub.du.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g...u.g.uu..du.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "g.....g......g.....g.....g.....g.....g.....g......g.....g.....g.....g......g....",
+      "g.....g......g.....g.....g....og.....g.....g....oog.oo..g.....g.....gooo...g....",
+      "......g......g.....g.....g....og.....g.....g...ooog.ooo.g....ooo...ogoooo.......",
+      "......g......g.....g.....g...oog.....g.....g...o.ogoo.o.g..ooogoo..oo.ooo.......",
+      "......g......goo...g.oo..go..oooo....g.....g...o.ooo..oooo.ooog.o..og...o.......",
+      ".o.oo.go.o...gooooogooo..oo..oooo....g.oo..g...o.ooo....goooo.g.o..og...ooo.....",
+      ".ooooooooo...gooooooo.o.ooooooooo....goooooo..oo.oo.....goo...g.oooog...o.......",
+      ".oo...goooo..go..oooo.o.og.oo.oooo...ooooooooooo.og.....g.....g..ooog...........",
+      "oo....g..ooooo...oogo.ooog.....o.o.ooo.o.o.goo....g.....g.....g...oog...........",
+      "......g...oo.g.....g.....g.....g.oooog.....g......g.....g.....g.....g...........",
+      "......g...oo.g.....g.....g.....g..o..g.....g......g.....g.....g.....g...........",
+      "......g...o..g.....g.....g.....g.....g.....g......g.....g.....g.....g.......g...",
+      ".g.....g....ggg...ggg....gg....gg.....g.....g....ggg...ggg....gg....gg.........."
+     ],
+     "width": 1280,
+     "height": 720,
+     "plots": ["Mid", "Strength"],
+     "title": "Cross v1 · capital/US100 bid · 1 min · Wed 14 Oct 2026, 11:00-17:00"
+    }
+   }
+  ]
+ ],
+ "test_what_a_study_answers[picture of prices]": [
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": null,
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "15 min",
+     "day": "2026-10-14",
+     "timezone": "Europe/Paris",
+     "from": "11:00",
+     "to": "17:00",
+     "engine_day": {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "history_days": 1},
+     "bars_shown": 24,
+     "a_row": "a bar",
+     "rows": 24,
+     "alerts": null
+    },
+    "day": {
+     "open": 25579.0,
+     "high": 25579.0,
+     "high_at": "11:00",
+     "low": 24362.9,
+     "low_at": "14:59",
+     "close": 25427.0,
+     "range_percent": 4.754,
+     "move_percent": -0.594,
+     "previous_close": 25013.0,
+     "levels": {"before_high": 25602.1, "before_low": 24970.5, "us_open": 24889.2, "us_open_at": "15:30", "first_hour_high": 25136.7, "first_hour_low": 24867.8},
+     "regime": {
+      "weekday": "Wednesday",
+      "news": ["CPI"],
+      "bars": 3355,
+      "gap_percent": -0.036,
+      "range_percent": 7.195,
+      "volatility_percent": 3.457,
+      "efficiency": 0.6,
+      "us_open_move_percent": 0.325
+     },
+     "swings": [
+      {"at": "11:00", "kind": "high", "price": 25579.0, "move_percent": 0.0},
+      {"at": "11:02", "kind": "low", "price": 25317.6, "move_percent": -1.022},
+      {"at": "11:05", "kind": "high", "price": 25506.2, "move_percent": 0.745},
+      {"at": "11:50", "kind": "low", "price": 25031.0, "move_percent": -1.863},
+      {"at": "12:20", "kind": "high", "price": 25316.5, "move_percent": 1.141},
+      {"at": "12:36", "kind": "low", "price": 24961.0, "move_percent": -1.404},
+      {"at": "12:43", "kind": "high", "price": 25220.0, "move_percent": 1.038},
+      {"at": "12:54", "kind": "low", "price": 24992.0, "move_percent": -0.904},
+      {"at": "13:24", "kind": "high", "price": 25178.0, "move_percent": 0.744},
+      {"at": "13:31", "kind": "low", "price": 24969.0, "move_percent": -0.83},
+      {"at": "13:33", "kind": "high", "price": 25176.5, "move_percent": 0.831},
+      {"at": "14:38", "kind": "low", "price": 24409.4, "move_percent": -3.047},
+      {"at": "14:56", "kind": "high", "price": 24622.0, "move_percent": 0.871},
+      {"at": "14:59", "kind": "low", "price": 24362.9, "move_percent": -1.052},
+      {"at": "16:47", "kind": "high", "price": 25531.0, "move_percent": 4.795}
+     ]
+    },
+    "plots": [],
+    "plots_total": 0,
+    "tabulated": [],
+    "alerts": {"by_title": {}, "listed": [], "listed_of": 0},
+    "trades": [],
+    "table": {
+     "columns": ["time", "open", "high", "low", "close", "bars", "alerts", "trades"],
+     "csv": "time,open,high,low,close,bars,alerts,trades\n11:00,25584.8,25619.6,25280.3,25447.9,1,,\n11:15,25447.9,25451.2,25417.8,25442.5,1,,\n11:30,25442.5,25454.8,25398.5,25440.7,1,,\n11:45,25136.6,25193.3,25004.1,25184.8,1,,\n12:00,25184.8,25322.8,25170.4,25255.6,1,,\n12:15,25255.6,25333.6,25053.7,25062.9,1,,\n12:30,25062.9,25271.9,24907.8,25150.1,1,,\n12:45,25150.1,25205.0,24988.4,25037.8,1,,\n13:00,25037.8,25100.1,25025.7,25030.8,1,,\n13:15,25030.8,25200.0,24950.6,24980.3,1,,\n13:30,24980.3,25191.3,24677.6,24685.6,1,,\n13:45,24685.6,24787.0,24446.0,24582.4,1,,\n14:00,24582.4,24663.3,24448.5,24508.7,1,,\n14:15,24508.7,24612.3,24413.2,24483.9,1,,\n14:30,24483.9,24488.0,24404.4,24422.2,1,,\n14:45,24422.2,24630.3,24354.7,24410.8,1,,\n15:00,24410.8,24892.9,24347.3,24892.9,1,,\n15:15,24892.9,25038.5,24852.1,24895.1,1,,\n15:30,24895.1,24902.9,24861.9,24872.7,1,,\n15:45,24900.3,24975.9,24894.2,24975.9,1,,\n16:00,24975.9,25045.5,24972.3,24980.3,1,,\n16:15,24975.4,25157.9,24933.0,25120.3,1,,\n16:30,25120.3,25506.1,25086.7,25505.6,1,,\n16:45,25505.6,25542.4,25388.1,25427.0,1,,\n"
+    },
+    "cut": null,
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": null,
+    "picture": {
+     "png": [
+      "........g...g..g.gg....g..g.....................................................",
+      "................................................................................",
+      ".......................................................uu..d......ww.g..........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "..d...g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      ".ddd..g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      ".ddd..g......g.....g.....g.....g.....g.....g......g.....g.....g.....g....d......",
+      "gdddggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggguuuddd.gg..",
+      ".ddd.dg.d....g.....g.....g.....g.....g.....g......g.....g.....g.....uuuuddd.....",
+      ".ddddddddd...g.....g.....g.....g.....g.....g......g.....g.....g.....uuuuddd.....",
+      "..d...g.d....g.....g.....g.....g.....g.....g......g.....g.....g.....uuuu.d......",
+      "..d...g......g.....g.....g.....g.....g.....g......g.....g.....g.....uuuu........",
+      "..d...g......gu..d.g.....g.....g.....g.....g......g.....g.....g.....uuuu........",
+      "..d...g......gu..d.g.....g.....g.....g.....g......g.....g.....g.....uuuu........",
+      "......g......uuudddgu....g.....g.....g.....g......g.....g.....g.....uuuu........",
+      "......g......uuudddgu..d.g.....g.....g.....g......g.....g.....g.....uuuu........",
+      "......g...uuuuuudddgu..d.g...d.g.d...g.....g......g.....g.....g.....uuuu........",
+      "......g...uuug..ddduuudddg...d.g.d...g.....g......g.....g.....g...u.uuuu........",
+      "......g....u.g..ddduuudddgd..d.g.d...g.....g......g.....g.....g..uuuuuuu........",
+      "......g....u.g..ddduuudddgd..d.g.d...g.....g......g.....g.....g..uuug.u.........",
+      "......g....u.g...d.gu.dddgdddddg.d...g.....g......g...u.g.....gu.uuug...........",
+      "gggggggggggggggggggguggdggggddddgdggggggggggggggggggggugggggggguguuuggggggg.gg..",
+      "......g......g.....gu....g..ddddddd..g.....g......g...u.g..uuuguuuuug...........",
+      "......g......g.....gu....g...d.dddd..g.....g......g...u.g..uuug...u.g...........",
+      "......g......g.....gu....g.....dddd..g.....g......uuuuuuddduuug.....g...........",
+      "......g......g.....g.....g.....dddd..g.....g......uuu.u.ddd...g.....g...........",
+      "......g......g.....g.....g.....dddd..g.....g......uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....dddd.dg.....g......uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....dddd.dg.....g......uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....dddd.dg.....g......uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....gdddddd.....g......uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....g...ddd.d...g......uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....g...ddd.d..dg....d.uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....g...dddddd.dg....d.uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....g....dgddd.dg....d.uuu...g.....g.....g...........",
+      "ggggggggggggggggggggggggggggggggggggdgddddddggggdguuugggggggggggggggggggggg.gg..",
+      "......g......g.....g.....g.....g....dg.d.dddddd.d.uuu...g.....g.....g...........",
+      "......g......g.....g.....g.....g....dg.d..dgdddddduuu...g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g....dg.d.ddduuu...g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g....d.gu....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      ".g.....g.....gg.....g....gg.....g.....g.....g.....gg.....g....gg.....g.........."
+     ],
+     "width": 1280,
+     "height": 720,
+     "plots": [],
+     "title": "Prices · capital/US100 bid · 15 min · Wed 14 Oct 2026, 11:00-17:00"
+    }
+   }
+  ]
+ ],
+ "test_what_a_study_answers[picture zoomed with a pane]": [
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": "Cross v1",
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "1 min",
+     "day": "2026-10-14",
+     "timezone": "Europe/Paris",
+     "from": "12:00",
+     "to": "13:00",
+     "engine_day": {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "history_days": 1},
+     "bars_shown": 60,
+     "a_row": "a bar",
+     "rows": 60,
+     "alerts": {"Enter Long": "long", "Exit": "close-position"}
+    },
+    "day": {
+     "open": 25186.3,
+     "high": 25316.5,
+     "high_at": "12:20",
+     "low": 24961.0,
+     "low_at": "12:36",
+     "close": 25037.8,
+     "range_percent": 1.411,
+     "move_percent": -0.59,
+     "previous_close": 25013.0,
+     "levels": {"before_high": 25602.1, "before_low": 24970.5, "us_open": 24889.2, "us_open_at": "15:30", "first_hour_high": 25136.7, "first_hour_low": 24867.8},
+     "regime": {
+      "weekday": "Wednesday",
+      "news": ["CPI"],
+      "bars": 3355,
+      "gap_percent": -0.036,
+      "range_percent": 7.195,
+      "volatility_percent": 3.457,
+      "efficiency": 0.6,
+      "us_open_move_percent": 0.325
+     },
+     "swings": [
+      {"at": "12:07", "kind": "low", "price": 25180.6, "move_percent": -0.023},
+      {"at": "12:10", "kind": "high", "price": 25313.8, "move_percent": 0.529},
+      {"at": "12:15", "kind": "low", "price": 25235.1, "move_percent": -0.311},
+      {"at": "12:20", "kind": "high", "price": 25316.5, "move_percent": 0.323},
+      {"at": "12:24", "kind": "low", "price": 25094.7, "move_percent": -0.876},
+      {"at": "12:24", "kind": "high", "price": 25173.4, "move_percent": 0.314},
+      {"at": "12:25", "kind": "low", "price": 25120.6, "move_percent": -0.21},
+      {"at": "12:27", "kind": "high", "price": 25256.1, "move_percent": 0.539},
+      {"at": "12:29", "kind": "low", "price": 25060.8, "move_percent": -0.773},
+      {"at": "12:31", "kind": "high", "price": 25201.2, "move_percent": 0.56},
+      {"at": "12:35", "kind": "low", "price": 24989.2, "move_percent": -0.841},
+      {"at": "12:35", "kind": "high", "price": 25046.6, "move_percent": 0.23},
+      {"at": "12:36", "kind": "low", "price": 24961.0, "move_percent": -0.342},
+      {"at": "12:39", "kind": "high", "price": 25216.6, "move_percent": 1.024},
+      {"at": "12:40", "kind": "low", "price": 25156.8, "move_percent": -0.237},
+      {"at": "12:43", "kind": "high", "price": 25220.0, "move_percent": 0.251},
+      {"at": "12:45", "kind": "low", "price": 25107.1, "move_percent": -0.448},
+      {"at": "12:46", "kind": "high", "price": 25165.7, "move_percent": 0.233},
+      {"at": "12:54", "kind": "low", "price": 24992.0, "move_percent": -0.69}
+     ]
+    },
+    "plots": [
+     {"name": "Mid", "pane": "price", "na_share": 0.0, "min": 25002.95, "max": 25274.6, "last": 25017},
+     {"name": "Strength", "pane": "own", "na_share": 0.0, "min": 21.571706105, "max": 62.5072010574, "last": 45.4664975325}
+    ],
+    "plots_total": 2,
+    "tabulated": ["Mid", "Strength"],
+    "alerts": {
+     "by_title": {
+      "Enter Long": {
+       "count": 6,
+       "action": "long",
+       "signed": true,
+       "after_bp": {
+        "5": {"mean": -5.7, "its_way": 0.5, "of": 6},
+        "15": {"mean": -15.7, "its_way": 0.5, "of": 6},
+        "30": {"mean": -38.6, "its_way": 0.17, "of": 6},
+        "60": {"mean": -80.6, "its_way": 0.0, "of": 6}
+       },
+       "best_30m_median": 27.2,
+       "worst_30m_median": -69.5
+      },
+      "Exit": {
+       "count": 5,
+       "action": "close-position",
+       "signed": false,
+       "after_bp": {
+        "5": {"mean": -28.4, "up": 0.2, "of": 5},
+        "15": {"mean": -33.2, "up": 0.4, "of": 5},
+        "30": {"mean": -56.1, "up": 0.0, "of": 5},
+        "60": {"mean": -86.5, "up": 0.0, "of": 5}
+       },
+       "best_30m_median": 20.7,
+       "worst_30m_median": -82.2
+      }
+     },
+     "listed": "1925 characters, e196fc13a0e6eca5",
+     "listed_of": 11
+    },
+    "trades": [
+     {
+      "id": 1,
+      "direction": "long",
+      "in": "2026-10-14T10:00:05Z",
+      "out": "2026-10-14T10:31:00Z",
+      "asset_in": 25200.0,
+      "asset_out": 25231.5,
+      "result_percent": 1.25,
+      "best_percent": 2.0,
+      "worst_percent": -1.0,
+      "exit_reason": "Stop",
+      "signal_id": "abc"
+     },
+     {
+      "id": 2,
+      "direction": "short",
+      "in": "2026-10-14T10:40:00Z",
+      "out": "2026-10-14T10:52:30Z",
+      "asset_in": 25150.0,
+      "asset_out": 25100.25,
+      "result_percent": -0.84,
+      "best_percent": 2.0,
+      "worst_percent": -1.0,
+      "exit_reason": "Stop",
+      "signal_id": "abc"
+     }
+    ],
+    "table": {"columns": ["time", "open", "high", "low", "close", "bars", "Mid", "Strength", "alerts", "trades"], "csv": "3645 characters, 098c8feb696eec5f"},
+    "cut": null,
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": 0,
+    "picture": {
+     "png": [
+      "................................................................................",
+      ".....g..............g...........................................................",
+      "bb.oog.g...............................................uu..d......ww............",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "......g.....ug...u.g....ud..u..g.....g.....g......g.....g.....g.....g...........",
+      "ggggggggggggudgggudgggggugggugggggggggggggggggggggggggggggggggggggggggggggg.g...",
+      "......g.....udduuudd.duuudddu..g..d..g.....g......g.....g.....g.....g...........",
+      "......g.....uduuuuddbuuuudddu..g.ud..g.....g.....dg.....g.....g.....g...........",
+      ".bbb..g...uuugubbbdudduuugdbb..g.ud..g.....g.....dg...u.g.....g.....g...........",
+      ".bbbb.g...uubbbbb.dg.duuugddbd.guudd.gwwuu.g.....dgd.uudg.....g.....g...........",
+      "u..bb.g..uuu.g....wgwwuwwwddudduuuddwgwduu.g.....dgd.uudg.....g.....g...........",
+      "wwggbggguuuugggggggggggggggdudduuuddgggdgggggggggdgdguudggggggggggggggggggg.....",
+      "wudubuuubu.u.g.....g.....g.dudbuubdb.gud...g....uddduuudg.d...g.....g...........",
+      "....bugb.u...g.....g.....g.dudduu.dubdudd..g..uuuddduuudbbbb..g.....g...........",
+      "....b.b......g.....g.....g.d.dduu.duddudbbbg..uuuddduuududdb..g.....g...........",
+      "....b.b......g.....g.....g...dduu.duddudd.bg..uuuddd.u.buddud.g.....g...........",
+      "....bbb......g.....g.....g...duuu.dudduddd.b..uuu.gd.ubbg.dud.g.....g...........",
+      "gggggggggggggggggggggggggggggduuugggddugdddgbguugbbbbbgggggudbbbbgddggggggg.....",
+      "......g......g.....g.....g...duuu...ddu.ddddbbuubbbb....g..ud.g.bbddg...........",
+      "......g......g.....g.....g....ugu...ddu.dddduduu..g.....g..ud.g..bbbbb..........",
+      "......g......g.....g.....g.....gu...ddu.dddduduu..g.....g...d.g.....gb..........",
+      "......g......g.....g.....g.....gu....gu.gddduduu..g.....g...d.g.....gb..uud.....",
+      "......g......g.....g.....g.....g..g..g...ddduduu..g.....g...d.g.....gbbuuu......",
+      "......g......g.....g.....g.....g.....g...ddduduu.gg.....g...duddddduuudubbb.....",
+      "ggggggggggggggggggggggggggggggggggggggggggggudgg..ggggggggggggggddduugggggg.....",
+      "......g......g.....g.....g.....g.....g.....dud....g.....g.....g.....g.u.g.......",
+      "......g......g.....g.....g.....g.....g.....gud....g.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g.d....g.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g.d....g.....g.....g.....g...........",
+      "......g......g.....g.....g.....g.....g.....g.d....g.....g.....g.....g...........",
+      "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg.....",
+      "g.....g......g.....g.....g.....g.....g.....g......g.....g.....g.....g...........",
+      "g.....g....oog.ooo.g.....g.....g.....g.....g......g..oo.g.....g.....g...........",
+      "......g....o.ooo.oog..ooog.....g.....g.....g...oooooooo.g.....g.....g...........",
+      "......g...oo.g....og.ooo.o.....goo...g.....g..oo..goo.oooo....g.....g...........",
+      "......g...o..g....oooo...go....gooo..g.....g..o...g....ogooo..g.....g...o.......",
+      "......g..oo..g.....g.o...go....o..o..goo...g..o...g.....g..o..g.....g..oooo.....",
+      "......g.oo...g.....g.....gooo..o..oooooooo.g.oo...g.....g..o..g.....g.oo........",
+      ".oooooooo....g.....g.....g.oo..o....oo...oogoo....g.....g..oo.g....oooo.........",
+      "......g......g.....g.....g..oooo....oo....oooo....g.....g...o.g...oogoo.........",
+      "......g......g.....g.....g...oog.....g.....g......g.....g...ooooooo.g...........",
+      "......g......g.....g.....g...oog.....g.....g......g.....g.....g.....g.......g...",
+      "......g......g.....g.....g...o.g.....g.....g......g.....g.....g.....g...........",
+      "......................................g.....g..................................."
+     ],
+     "width": 1280,
+     "height": 720,
+     "plots": ["Mid", "Strength"],
+     "title": "Cross v1 · capital/US100 bid · 1 min · Wed 14 Oct 2026, 12:00-13:00"
+    }
+   }
+  ]
+ ],
+ "test_what_a_study_answers[rule of a missing library]": [[1, {"ok": false, "error": {"message": "No library \"Nowhere\": 'Draft' imports it"}}]],
+ "test_what_a_study_answers[rule of a rule]": [
+  [
+   0,
+   {
+    "ok": true,
+    "format": 1,
+    "static": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [{"title": "Enter Long", "message": "{\"action\": \"long\"}", "line": 7}, {"title": "Exit", "message": "{\"action\": \"close-position\"}", "line": 8}],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": ["Mid", "Strength"],
+      "wholeBecause": null,
+      "findings": [],
+      "verdict": "ready"
+     },
+     "tradingview_rules": []
+    },
+    "tested": {
+     "format": 1,
+     "settings": {"rule": "<Crosses>", "asset": "capital/US100", "side": "bid", "bars": {"type": "time", "timeframe": "1"}, "inputs": {"in_0": 12}, "history_days": 0},
+     "days": [{"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 589, "alerts": 83, "milliseconds": 0}],
+     "alerts": [
+      {"title": "Exit", "count": 42, "repeats": 0, "longest": 1, "share": 0.0713},
+      {"title": "Enter Long", "count": 41, "repeats": 0, "longest": 1, "share": 0.0696}
+     ],
+     "same_bar": [],
+     "candidates": [],
+     "checkpoints": {
+      "planned": 2,
+      "run": 2,
+      "skipped": 0,
+      "stopped": false,
+      "with_alerts": 1,
+      "probed": 0,
+      "at_the_bar": [],
+      "earlier": [],
+      "plots_differ": [],
+      "live_titles": []
+     },
+     "history": {"history_days": 1, "compared": 83, "differing": 5},
+     "na_plots": [],
+     "runtime_warnings": [],
+     "failure": null,
+     "spoken": "14 Oct",
+     "seconds": 0
+    },
+    "findings": [
+     {
+      "id": "same-live-and-backtest",
+      "area": "repaint",
+      "level": "note",
+      "message": "At the 2 bars tested on 14 Oct, its alerts were the same live and in a backtest.",
+      "fix": null,
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null
+     },
+     {
+      "id": "history-sensitive",
+      "area": "wata",
+      "level": "note",
+      "message": "With 1 day of history instead of 0, 5 of its 83 alerts on 14 Oct change: it needs more warm-up, and TradingView, with years of history, may show others.",
+      "fix": "Give the rule 1 days of history or more.",
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null
+     }
+    ],
+    "verdict": "ready"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[rule of a version that fails]": [
+  [
+   0,
+   {
+    "ok": true,
+    "format": 1,
+    "static": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [{"title": "A", "message": "A", "line": 5}],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": null,
+      "findings": [],
+      "verdict": "ready"
+     },
+     "tradingview_rules": []
+    },
+    "tested": {
+     "format": 1,
+     "settings": {"rule": null, "asset": "capital/US100", "side": "bid", "bars": {"type": "time", "timeframe": "1"}, "inputs": {}, "history_days": 1},
+     "days": [],
+     "alerts": [],
+     "same_bar": [],
+     "candidates": [],
+     "checkpoints": {
+      "planned": 0,
+      "run": 0,
+      "skipped": 0,
+      "stopped": false,
+      "with_alerts": 0,
+      "probed": 0,
+      "at_the_bar": [],
+      "earlier": [],
+      "plots_differ": [],
+      "live_titles": []
+     },
+     "history": null,
+     "na_plots": [],
+     "runtime_warnings": [],
+     "failure": {"message": "Index 0 is out of bounds, array size is 0.", "file": null, "line": null},
+     "seconds": 0
+    },
+    "findings": [
+     {
+      "id": "fails-on-bars",
+      "area": "wata",
+      "level": "blocks",
+      "message": "It fails on WATA's bars: Index 0 is out of bounds, array size is 0..",
+      "fix": null,
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null
+     }
+    ],
+    "verdict": "blocked"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[rule of an older version of Pine]": [[1, {"ok": false, "error": {"message": "Pine Script version 4 is not supported: versions 5 and 6 are"}}]],
+ "test_what_a_study_answers[rule that is ready]": [
+  [
+   0,
+   {
+    "ok": true,
+    "format": 1,
+    "static": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [{"title": "Long", "message": "Long", "line": 5}, {"title": "Short", "message": "Short", "line": 6}],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": null,
+      "findings": [],
+      "verdict": "ready"
+     },
+     "tradingview_rules": []
+    },
+    "tested": {
+     "format": 1,
+     "settings": {"rule": null, "asset": "capital/US100", "side": "bid", "bars": {"type": "time", "timeframe": "1"}, "inputs": {}, "history_days": 1},
+     "days": [
+      {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 607, "alerts": 22, "milliseconds": 0},
+      {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 589, "alerts": 17, "milliseconds": 0}
+     ],
+     "alerts": [{"title": "Long", "count": 20, "repeats": 0, "longest": 1, "share": 0.0167}, {"title": "Short", "count": 19, "repeats": 0, "longest": 1, "share": 0.0159}],
+     "same_bar": [],
+     "candidates": [],
+     "checkpoints": {
+      "planned": 4,
+      "run": 4,
+      "skipped": 0,
+      "stopped": false,
+      "with_alerts": 2,
+      "probed": 0,
+      "at_the_bar": [],
+      "earlier": [],
+      "plots_differ": [],
+      "live_titles": []
+     },
+     "history": {"history_days": 2, "compared": 39, "differing": 0},
+     "na_plots": [],
+     "runtime_warnings": [],
+     "failure": null,
+     "spoken": "13 and 14 Oct",
+     "seconds": 0
+    },
+    "findings": [
+     {
+      "id": "same-live-and-backtest",
+      "area": "repaint",
+      "level": "note",
+      "message": "At the 4 bars tested on 13 and 14 Oct, its alerts were the same live and in a backtest.",
+      "fix": null,
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null
+     }
+    ],
+    "verdict": "ready"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[rule that only draws]": [
+  [
+   0,
+   {
+    "ok": true,
+    "format": 1,
+    "static": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [],
+      "alertCalls": [],
+      "candidates": [{"title": "Up", "condition": "up", "call": "plotshape", "line": 4, "at": {"line": 4, "where": "after"}, "risks": []}],
+      "plots": ["Up", "C"],
+      "wholeBecause": null,
+      "findings": [
+       {
+        "places": [],
+        "count": 1,
+        "excerpt": null,
+        "through": null,
+        "id": "no-alerts",
+        "area": "alerts",
+        "level": "blocks",
+        "message": "Nothing in it can become a signal: it has no alertcondition() and no alert(). It draws 1 event an alert could be raised on: “Up”.",
+        "fix": "Add an alertcondition() on each event a rule should act on."
+       }
+      ],
+      "verdict": "needs_alerts"
+     },
+     "tradingview_rules": []
+    },
+    "tested": {
+     "format": 1,
+     "settings": {"rule": null, "asset": "capital/US100", "side": "bid", "bars": {"type": "time", "timeframe": "1"}, "inputs": {}, "history_days": 1},
+     "days": [
+      {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 607, "alerts": 0, "milliseconds": 0},
+      {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 589, "alerts": 0, "milliseconds": 0}
+     ],
+     "alerts": [],
+     "same_bar": [],
+     "candidates": [{"title": "Up", "marked": 20}],
+     "checkpoints": {
+      "planned": 4,
+      "run": 4,
+      "skipped": 0,
+      "stopped": false,
+      "with_alerts": 1,
+      "probed": 0,
+      "at_the_bar": [],
+      "earlier": [],
+      "plots_differ": [],
+      "live_titles": []
+     },
+     "history": {"history_days": 2, "compared": 0, "differing": 0},
+     "na_plots": [],
+     "runtime_warnings": [],
+     "failure": null,
+     "spoken": "13 and 14 Oct",
+     "seconds": 0
+    },
+    "findings": [
+     {
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null,
+      "id": "no-alerts",
+      "area": "alerts",
+      "level": "blocks",
+      "message": "Nothing in it can become a signal: it has no alertcondition() and no alert(). It draws 1 event an alert could be raised on: “Up”.",
+      "fix": "Add an alertcondition() on each event a rule should act on."
+     },
+     {
+      "id": "same-live-and-backtest",
+      "area": "repaint",
+      "level": "note",
+      "message": "At the 4 bars tested on 13 and 14 Oct, its alerts were the same live and in a backtest.",
+      "fix": null,
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null
+     },
+     {
+      "id": "candidates-marked",
+      "area": "alerts",
+      "level": "note",
+      "message": "As alerts, the events it draws would have fired: “Up” 20 times, on 13 and 14 Oct.",
+      "fix": null,
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null
+     }
+    ],
+    "verdict": "needs_alerts"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[rule that repaints]": [
+  [
+   0,
+   {
+    "ok": true,
+    "format": 1,
+    "static": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [{"title": "Now", "message": "Now", "line": 3}],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": "its script reads barstate.isrealtime",
+      "findings": [
+       {
+        "places": [{"file": null, "line": 3, "column": 16}],
+        "count": 1,
+        "excerpt": "alertcondition(barstate.isrealtime and close > open, \"Now\", \"Now\")",
+        "through": null,
+        "id": "bar-state",
+        "level": "risk",
+        "area": "repaint",
+        "message": "Its alerts read barstate.isrealtime, which a run gives otherwise at its last bar: live, each new bar is the last of its run; in a backtest, only the engine day's last bar is.",
+        "fix": "Keep it for drawings; the run test on recorded bars says whether its alerts differ."
+       },
+       {
+        "places": [],
+        "count": 1,
+        "excerpt": null,
+        "through": null,
+        "id": "whole-runs",
+        "area": "wata",
+        "level": "note",
+        "message": "Each new bar runs it whole: its script reads barstate.isrealtime. That is slower than going on from the bar before; the run test measures what a run costs.",
+        "fix": null
+       }
+      ],
+      "verdict": "may_repaint"
+     },
+     "tradingview_rules": []
+    },
+    "tested": {
+     "format": 1,
+     "settings": {"rule": null, "asset": "capital/US100", "side": "bid", "bars": {"type": "time", "timeframe": "1"}, "inputs": {}, "history_days": 1},
+     "days": [
+      {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 607, "alerts": 0, "milliseconds": 0},
+      {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 589, "alerts": 0, "milliseconds": 0}
+     ],
+     "alerts": [],
+     "same_bar": [],
+     "candidates": [],
+     "checkpoints": {
+      "planned": 26,
+      "run": 26,
+      "skipped": 0,
+      "stopped": false,
+      "with_alerts": 15,
+      "probed": 602,
+      "at_the_bar": [
+       {"bar_time": "2026-10-13T06:42:00Z", "said": "“Now” at 13 Oct 06:42 UTC only live"},
+       {"bar_time": "2026-10-13T06:51:00Z", "said": "“Now” at 13 Oct 06:51 UTC only live"},
+       {"bar_time": "2026-10-13T08:44:00Z", "said": "“Now” at 13 Oct 08:44 UTC only live"},
+       {"bar_time": "2026-10-13T10:13:00Z", "said": "“Now” at 13 Oct 10:13 UTC only live"},
+       {"bar_time": "2026-10-13T12:03:00Z", "said": "“Now” at 13 Oct 12:03 UTC only live"},
+       {"bar_time": "2026-10-13T13:43:00Z", "said": "“Now” at 13 Oct 13:43 UTC only live"},
+       {"bar_time": "2026-10-13T15:58:00Z", "said": "“Now” at 13 Oct 15:58 UTC only live"},
+       {"bar_time": "2026-10-14T06:58:00Z", "said": "“Now” at 14 Oct 06:58 UTC only live"},
+       {"bar_time": "2026-10-14T08:45:00Z", "said": "“Now” at 14 Oct 08:45 UTC only live"},
+       {"bar_time": "2026-10-14T10:38:00Z", "said": "“Now” at 14 Oct 10:38 UTC only live"}
+      ],
+      "earlier": [],
+      "plots_differ": [],
+      "live_titles": ["Now"]
+     },
+     "history": {"history_days": 2, "compared": 0, "differing": 0},
+     "na_plots": [],
+     "runtime_warnings": [],
+     "failure": null,
+     "spoken": "13 and 14 Oct",
+     "seconds": 0
+    },
+    "findings": "1581 characters, 0944c31e6c9d0adc",
+    "verdict": "repaints"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[rule with no day to take]": [
+  [
+   0,
+   {
+    "ok": true,
+    "format": 1,
+    "static": {
+     "check": {
+      "version": 1,
+      "kind": "indicator",
+      "pineVersion": 6,
+      "alerts": [{"title": "Long", "message": "Long", "line": 5}, {"title": "Short", "message": "Short", "line": 6}],
+      "alertCalls": [],
+      "candidates": [],
+      "plots": [],
+      "wholeBecause": null,
+      "findings": [],
+      "verdict": "ready"
+     },
+     "tradingview_rules": []
+    },
+    "tested": {
+     "format": 1,
+     "settings": {"rule": null, "asset": "capital/US100", "side": "bid", "bars": {"type": "time", "timeframe": "1"}, "inputs": {}, "history_days": 1},
+     "days": [],
+     "alerts": [],
+     "same_bar": [],
+     "candidates": [],
+     "checkpoints": {
+      "planned": 0,
+      "run": 0,
+      "skipped": 0,
+      "stopped": false,
+      "with_alerts": 0,
+      "probed": 0,
+      "at_the_bar": [],
+      "earlier": [],
+      "plots_differ": [],
+      "live_titles": []
+     },
+     "history": null,
+     "na_plots": [],
+     "runtime_warnings": [],
+     "failure": null,
+     "spoken": "no day",
+     "seconds": 0
+    },
+    "findings": [
+     {
+      "id": "no-bars",
+      "area": "wata",
+      "level": "note",
+      "message": "No recorded bars on those days: nothing was run.",
+      "fix": null,
+      "places": [],
+      "count": 1,
+      "excerpt": null,
+      "through": null
+     }
+    ],
+    "verdict": "ready"
+   }
+  ]
+ ],
+ "test_what_a_study_answers[run a day without bars]": [
+  [
+   0,
+   {
+    "ok": true,
+    "rule": {"name": "Cross v1", "asset": "capital/US100", "side": "bid", "bars": "1"},
+    "from": "2026-10-18",
+    "to": "2026-10-18",
+    "bars": 0,
+    "warmup_bars": 0,
+    "milliseconds": null,
+    "plots": {},
+    "alerts_by_title": {},
+    "alerts": [],
+    "alerts_listed_of": 0,
+    "alerts_total": 0,
+    "warnings": [],
+    "runtime_warnings": []
+   }
+  ]
+ ],
+ "test_what_a_study_answers[run a draft in range bars]": [
+  [
+   0,
+   {
+    "ok": true,
+    "rule": {"name": "Draft two (draft)", "asset": "capital/US100", "side": "ask", "bars": "R100"},
+    "from": "2026-10-14",
+    "to": "2026-10-14",
+    "bars": 8521,
+    "warmup_bars": 9205,
+    "milliseconds": 0,
+    "plots": {
+     "Mid": {
+      "bars": 8521,
+      "na_share": 0.0,
+      "min": 24368.75,
+      "max": 26186.5,
+      "mean": 25193.463102922193,
+      "first": 25019.2,
+      "last": 26117.45,
+      "points": "10385 characters, dc5e289132536818"
+     }
+    },
+    "alerts_by_title": {"Enter Long": 636, "Exit": 639},
+    "alerts": [
+     {
+      "bar_time": "2026-10-14T06:02:50Z",
+      "closed_at": "2026-10-14T06:03:00Z",
+      "type": "alertcondition",
+      "title": "Exit",
+      "message": "{\"action\": \"close-position\"}"
+     },
+     {
+      "bar_time": "2026-10-14T06:04:30Z",
+      "closed_at": "2026-10-14T06:04:50Z",
+      "type": "alertcondition",
+      "title": "Exit",
+      "message": "{\"action\": \"close-position\"}"
+     },
+     {
+      "bar_time": "2026-10-14T06:07:11Z",
+      "closed_at": "2026-10-14T06:07:30Z",
+      "type": "alertcondition",
+      "title": "Exit",
+      "message": "{\"action\": \"close-position\"}"
+     }
+    ],
+    "alerts_listed_of": 639,
+    "alerts_total": 1275,
+    "warnings": [],
+    "runtime_warnings": []
+   }
+  ]
+ ],
+ "test_what_a_study_answers[run an input that is none]": [[1, {"ok": false, "error": {"message": "The inputs are given by their id: {\"in_0\": 9}"}}]],
+ "test_what_a_study_answers[run an unknown side]": [[1, {"ok": false, "error": {"message": "The side is bid or ask"}}]],
+ "test_what_a_study_answers[run that fails]": [[1, {"ok": false, "error": {"message": "Index 0 is out of bounds, array size is 0.", "file": null, "line": null, "column": null}}]],
+ "test_what_a_study_answers[run too many bars]": [[1, {"ok": false, "error": {"message": "More than 50000 bars: fewer days, fewer days of warm-up, or longer bars"}}]],
+ "test_what_a_study_answers[run without days]": [[1, {"ok": false, "error": {"message": "The days are \"from\" and \"to\", YYYY-MM-DD"}}]],
+ "test_what_a_study_answers[run]": [
+  [
+   0,
+   {
+    "ok": true,
+    "rule": {"name": "Cross v1", "asset": "capital/US100", "side": "bid", "bars": "1"},
+    "from": "2026-10-13",
+    "to": "2026-10-14",
+    "bars": 1196,
+    "warmup_bars": 0,
+    "milliseconds": 0,
+    "plots": {
+     "Mid": {
+      "bars": 1196,
+      "na_share": 0.0109,
+      "min": 24421.65,
+      "max": 26054.6,
+      "mean": 25160.243829247676,
+      "first": 24947.95,
+      "last": 26043.4,
+      "points": [
+       ["2026-10-13T06:00:00Z", null],
+       ["2026-10-13T08:57:00Z", 24849.25],
+       ["2026-10-13T11:48:00Z", 25414.7],
+       ["2026-10-13T14:56:00Z", 24941.15],
+       ["2026-10-14T07:23:00Z", 25235.9],
+       ["2026-10-14T10:38:00Z", 25129.3],
+       ["2026-10-14T13:40:00Z", 24885.5],
+       ["2026-10-14T16:59:00Z", 26043.4]
+      ]
+     },
+     "Strength": {
+      "bars": 1196,
+      "na_share": 0.0117,
+      "min": 11.7633151868,
+      "max": 91.7973111809,
+      "mean": 51.572257565515734,
+      "first": 41.5513126492,
+      "last": 57.9634429295,
+      "points": [
+       ["2026-10-13T06:00:00Z", null],
+       ["2026-10-13T08:57:00Z", 56.5953916386],
+       ["2026-10-13T11:48:00Z", 37.2567446018],
+       ["2026-10-13T14:56:00Z", 27.3882655634],
+       ["2026-10-14T07:23:00Z", 80.7308675788],
+       ["2026-10-14T10:38:00Z", 50.8922405475],
+       ["2026-10-14T13:40:00Z", 56.7088246345],
+       ["2026-10-14T16:59:00Z", 57.9634429295]
+      ]
+     }
+    },
+    "alerts_by_title": {"Enter Long": 77, "Exit": 76},
+    "alerts": "24937 characters, 307e31a801432090",
+    "alerts_listed_of": 153,
+    "alerts_total": 153,
+    "warnings": [],
+    "runtime_warnings": []
+   }
+  ]
+ ],
+ "test_what_a_study_answers[signals of a day without bars]": [
+  [
+   0,
+   {
+    "ok": true,
+    "rule": {"name": "Cross v1", "asset": "capital/US100", "indice": "us100", "alerts": {"Enter Long": "long", "Exit": "close-position"}},
+    "engine": {"history_days": 1, "restart_time": "21:15"},
+    "from": "2026-10-24",
+    "to": "2026-10-25",
+    "days": [
+     {"from": "2026-10-23T21:15:00Z", "to": "2026-10-24T21:15:00Z", "bars": 0, "alerts": 0, "signals": 0, "milliseconds": null},
+     {"from": "2026-10-24T21:15:00Z", "to": "2026-10-25T21:15:00Z", "bars": 0, "alerts": 0, "signals": 0, "milliseconds": null},
+     {"from": "2026-10-25T21:15:00Z", "to": "2026-10-26T21:15:00Z", "bars": 0, "alerts": 0, "signals": 0, "milliseconds": null}
+    ],
+    "signals_by_action": {},
+    "signals": [],
+    "signals_total": 0,
+    "warnings": [],
+    "windows_run": 0,
+    "windows_read_back": 0
+   }
+  ]
+ ],
+ "test_what_a_study_answers[signals of a library]": [[1, {"ok": false, "error": {"message": "A library does not run on its own: pine_check checks it through an indicator"}}]],
+ "test_what_a_study_answers[signals of no alert]": [
+  [
+   0,
+   {
+    "ok": true,
+    "rule": {"name": "Cross v1", "asset": "capital/US100", "indice": "us100", "alerts": {"Nowhere": "long"}},
+    "engine": {"history_days": 1, "restart_time": "21:15"},
+    "from": "2026-10-14",
+    "to": "2026-10-14",
+    "days": [
+     {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 1196, "alerts": 107, "signals": 0, "milliseconds": 0},
+     {"from": "2026-10-14T21:15:00Z", "to": "2026-10-15T21:15:00Z", "bars": 589, "alerts": 0, "signals": 0, "milliseconds": 0}
+    ],
+    "signals_by_action": {},
+    "signals": [],
+    "signals_total": 0,
+    "warnings": [],
+    "windows_run": 2,
+    "windows_read_back": 0
+   }
+  ]
+ ],
+ "test_what_a_study_answers[signals]": [
+  [
+   0,
+   {
+    "ok": true,
+    "rule": {"name": "Cross v1", "asset": "capital/US100", "indice": "us100", "alerts": {"Enter Long": "long", "Exit": "close-position"}},
+    "engine": {"history_days": 0, "restart_time": "22:00"},
+    "from": "2026-10-13",
+    "to": "2026-10-14",
+    "days": [
+     {"from": "2026-10-12T22:00:00Z", "to": "2026-10-13T22:00:00Z", "bars": 607, "alerts": 124, "signals": 124, "milliseconds": 0},
+     {"from": "2026-10-13T22:00:00Z", "to": "2026-10-14T22:00:00Z", "bars": 589, "alerts": 104, "signals": 104, "milliseconds": 0}
+    ],
+    "signals_by_action": {"long": 114, "close-position": 114},
+    "signals": "31464 characters, 4fb0be248fa50144",
+    "signals_total": 228,
+    "warnings": [],
+    "windows_run": 2,
+    "windows_read_back": 0
+   }
+  ]
+ ],
+ "test_what_a_study_answers[view a day without bars]": [[1, {"ok": false, "error": {"message": "No bar of capital/US100 in the hours asked: its feed recorded nothing then"}}]],
+ "test_what_a_study_answers[view bar by bar]": [
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": "Cross v1",
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "1 min",
+     "day": "2026-10-14",
+     "timezone": "America/New_York",
+     "from": "05:00",
+     "to": "05:15",
+     "engine_day": {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "history_days": 1},
+     "bars_shown": 15,
+     "a_row": "a bar",
+     "rows": 15,
+     "alerts": {"Enter Long": "long", "Exit": "close-position"}
+    },
+    "day": {
+     "open": 25579.0,
+     "high": 25579.0,
+     "high_at": "05:00",
+     "low": 25317.6,
+     "low_at": "05:02",
+     "close": 25447.9,
+     "range_percent": 1.022,
+     "move_percent": -0.513,
+     "previous_close": 25013.0,
+     "levels": {"before_high": 25602.1, "before_low": 24970.5, "us_open": 24889.2, "us_open_at": "09:30", "first_hour_high": 25136.7, "first_hour_low": 24867.8},
+     "regime": {
+      "weekday": "Wednesday",
+      "news": ["CPI"],
+      "bars": 1189,
+      "gap_percent": -2.58,
+      "range_percent": 7.366,
+      "volatility_percent": 2.396,
+      "efficiency": 0.96,
+      "us_open_move_percent": 0.325
+     },
+     "swings": [
+      {"at": "05:00", "kind": "high", "price": 25579.0, "move_percent": 0.0},
+      {"at": "05:02", "kind": "low", "price": 25317.6, "move_percent": -1.022},
+      {"at": "05:05", "kind": "high", "price": 25506.2, "move_percent": 0.745},
+      {"at": "05:05", "kind": "low", "price": 25408.5, "move_percent": -0.383},
+      {"at": "05:06", "kind": "high", "price": 25471.7, "move_percent": 0.249},
+      {"at": "05:08", "kind": "low", "price": 25350.8, "move_percent": -0.475},
+      {"at": "05:10", "kind": "high", "price": 25461.6, "move_percent": 0.437},
+      {"at": "05:11", "kind": "low", "price": 25372.0, "move_percent": -0.352},
+      {"at": "05:12", "kind": "high", "price": 25454.0, "move_percent": 0.323}
+     ]
+    },
+    "plots": [
+     {"name": "Mid", "pane": "price", "na_share": 0.0, "min": 25412.15, "max": 25523.65, "last": 25412.15},
+     {"name": "Strength", "pane": "own", "na_share": 0.0, "min": 30.1074219392, "max": 53.7376006827, "last": 50.6449676525}
+    ],
+    "plots_total": 2,
+    "tabulated": ["Strength", "Mid"],
+    "alerts": {
+     "by_title": {
+      "Exit": {
+       "count": 3,
+       "action": "close-position",
+       "signed": false,
+       "after_bp": {
+        "5": {"mean": -5.6, "up": 0.33, "of": 3},
+        "15": {"mean": -9.2, "up": 0.0, "of": 2},
+        "30": {"mean": -3.6, "up": 0.33, "of": 3},
+        "60": {"mean": -84.2, "up": 0.0, "of": 3}
+       },
+       "best_30m_median": 13.1,
+       "worst_30m_median": -34.4
+      },
+      "Enter Long": {
+       "count": 3,
+       "action": "long",
+       "signed": true,
+       "after_bp": {
+        "5": {"mean": -6.9, "its_way": 0.33, "of": 3},
+        "15": {"mean": -23.1, "its_way": 0.0, "of": 1},
+        "30": {"mean": -17.4, "its_way": 0.0, "of": 3},
+        "60": {"mean": -82.0, "its_way": 0.0, "of": 3}
+       },
+       "best_30m_median": 3.8,
+       "worst_30m_median": -27.9
+      }
+     },
+     "listed": [
+      {
+       "at": "05:01:00",
+       "title": "Exit",
+       "action": "close-position",
+       "price": 25489.8,
+       "after_bp": {"5": -20.2, "15": -16.8, "30": -18.5, "60": -118.5},
+       "best": 6.4,
+       "worst": -67.6
+      },
+      {
+       "at": "05:05:00",
+       "title": "Enter Long",
+       "action": "long",
+       "price": 25496.6,
+       "after_bp": {"5": -21.1, "15": -23.1, "30": -24.9, "60": -118.8},
+       "best": 3.8,
+       "worst": -57.2
+      },
+      {
+       "at": "05:06:00",
+       "title": "Exit",
+       "action": "close-position",
+       "price": 25438.4,
+       "after_bp": {"5": -26.1, "15": -1.7, "30": -8.9, "60": -94.9},
+       "best": 13.1,
+       "worst": -34.4
+      },
+      {
+       "at": "05:10:00",
+       "title": "Enter Long",
+       "action": "long",
+       "price": 25442.9,
+       "after_bp": {"5": 2.0, "30": -6.9, "60": -56.2},
+       "best": 7.3,
+       "worst": -27.9
+      },
+      {
+       "at": "05:11:00",
+       "title": "Exit",
+       "action": "close-position",
+       "price": 25372.0,
+       "after_bp": {"5": 29.6, "30": 16.7, "60": -39.2},
+       "best": 32.3,
+       "worst": 14.2
+      },
+      {
+       "at": "05:12:00",
+       "title": "Enter Long",
+       "action": "long",
+       "price": 25453.0,
+       "after_bp": {"5": -1.7, "30": -20.5, "60": -70.9},
+       "best": 0.4,
+       "worst": -20.5
+      }
+     ],
+     "listed_of": 6
+    },
+    "trades": [],
+    "table": {
+     "columns": ["time", "open", "high", "low", "close", "bars", "Strength", "Mid", "alerts", "trades"],
+     "csv": "time,open,high,low,close,bars,Strength,Mid,alerts,trades\n05:00,25584.8,25619.6,25489.8,25489.8,1,47.8702,25523.7,Exit,\n05:01,25489.8,25534.7,25361.2,25387.7,1,32.9854,25491.6,,\n05:02,25387.7,25418.2,25280.3,25359.8,1,30.1074,25477.7,,\n05:03,25359.8,25429.5,25300.5,25429.5,1,43.871,25477.7,,\n05:04,25429.5,25503.8,25417.8,25496.6,1,53.7376,25477.7,Enter Long,\n05:05,25496.6,25537.3,25373.7,25438.4,1,45.8697,25477.7,Exit,\n05:06,25438.4,25511.3,25377.5,25440.8,1,46.2349,25477.7,,\n05:07,25440.8,25494.2,25345.5,25371.3,1,37.9039,25472.3,,\n05:08,25371.3,25436.2,25297.7,25420.5,1,45.6966,25428.2,,\n05:09,25420.5,25475.9,25383.5,25442.9,1,48.9762,25428.2,Enter Long,\n05:10,25442.9,25464.4,25348.2,25372.0,1,40.3078,25428.2,Exit,\n05:11,25372.0,25453.9,25338.8,25453.0,1,51.3702,25434,Enter Long,\n05:12,25453.0,25456.0,25452.1,25452.3,1,51.2778,25434,,\n05:13,25452.3,25453.7,25447.1,25447.1,1,50.5185,25412.2,,\n05:14,25447.1,25449.0,25443.0,25447.9,1,50.645,25412.2,,\n"
+    },
+    "cut": null,
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": 0
+   }
+  ]
+ ],
+ "test_what_a_study_answers[view of a run's own parts]": [
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": "Kept v1",
+     "asset": "capital/US100",
+     "side": "ask",
+     "bars": "R200",
+     "day": "2026-10-14",
+     "timezone": "Europe/Paris",
+     "from": "11:00",
+     "to": "17:00",
+     "engine_day": {"from": "2026-10-14T08:00:00Z", "to": "2026-10-14T15:00:00Z", "history_days": 0},
+     "bars_shown": 2195,
+     "a_row": "2 min",
+     "rows": 146,
+     "alerts": {"Enter Long": "long", "Exit": "close-position"}
+    },
+    "day": {
+     "open": 25580.4,
+     "high": 25580.4,
+     "high_at": "11:00",
+     "low": 24364.3,
+     "low_at": "14:59",
+     "close": 25428.4,
+     "range_percent": 4.754,
+     "move_percent": -0.594,
+     "previous_close": 25014.4,
+     "levels": {"before_high": 25603.5, "before_low": 25389.2, "us_open": 24890.6, "us_open_at": "15:30", "first_hour_high": 25138.1, "first_hour_low": 24869.2},
+     "regime": {"weekday": "Wednesday", "bars": 3},
+     "swings": [
+      {"at": "11:00", "kind": "high", "price": 25580.4, "move_percent": 0.0},
+      {"at": "11:02", "kind": "low", "price": 25319.0, "move_percent": -1.022},
+      {"at": "11:05", "kind": "high", "price": 25507.6, "move_percent": 0.745},
+      {"at": "11:50", "kind": "low", "price": 25032.4, "move_percent": -1.863},
+      {"at": "12:20", "kind": "high", "price": 25317.9, "move_percent": 1.141},
+      {"at": "12:36", "kind": "low", "price": 24962.4, "move_percent": -1.404},
+      {"at": "12:43", "kind": "high", "price": 25221.4, "move_percent": 1.038},
+      {"at": "12:54", "kind": "low", "price": 24993.4, "move_percent": -0.904},
+      {"at": "13:24", "kind": "high", "price": 25179.4, "move_percent": 0.744},
+      {"at": "13:31", "kind": "low", "price": 24970.4, "move_percent": -0.83},
+      {"at": "13:33", "kind": "high", "price": 25177.9, "move_percent": 0.831},
+      {"at": "14:38", "kind": "low", "price": 24410.8, "move_percent": -3.047},
+      {"at": "14:56", "kind": "high", "price": 24623.4, "move_percent": 0.871},
+      {"at": "14:59", "kind": "low", "price": 24364.3, "move_percent": -1.052},
+      {"at": "16:47", "kind": "high", "price": 25532.4, "move_percent": 4.794}
+     ]
+    },
+    "plots": [
+     {"name": "Mid", "pane": "price", "na_share": 0.0, "min": 24398.35, "max": 25591.1, "last": 25463.85},
+     {"name": "Strength", "pane": "own", "na_share": 0.0, "min": 23.3449452727, "max": 76.6197461234, "last": 45.9912937561}
+    ],
+    "plots_total": 2,
+    "tabulated": ["Mid", "Strength"],
+    "alerts": {
+     "by_title": {
+      "Enter Long": {
+       "count": 140,
+       "action": "long",
+       "signed": true,
+       "after_bp": {
+        "5": {"mean": -0.4, "its_way": 0.43, "of": 129},
+        "15": {"mean": -3.7, "its_way": 0.35, "of": 129},
+        "30": {"mean": -29.9, "its_way": 0.27, "of": 129},
+        "60": {"mean": -35.1, "its_way": 0.32, "of": 111}
+       },
+       "best_30m_median": 29.5,
+       "worst_30m_median": -60.7
+      },
+      "Exit": {
+       "count": 140,
+       "action": "close-position",
+       "signed": false,
+       "after_bp": {
+        "5": {"mean": 0.5, "up": 0.45, "of": 131},
+        "15": {"mean": -2.8, "up": 0.36, "of": 127},
+        "30": {"mean": -27.7, "up": 0.26, "of": 129},
+        "60": {"mean": -38.1, "up": 0.33, "of": 110}
+       },
+       "best_30m_median": 29.1,
+       "worst_30m_median": -59.9
+      }
+     },
+     "listed": "3364 characters, c01d5baaf18d7cbc",
+     "listed_of": 280
+    },
+    "trades": [],
+    "table": {"columns": ["time", "open", "high", "low", "close", "bars", "Mid", "Strength", "alerts", "trades"], "csv": "9711 characters, cfc9c4eb96967656"},
+    "cut": ["the alerts listed one by one"],
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": 0
+   }
+  ]
+ ],
+ "test_what_a_study_answers[view outside the day]": [[1, {"ok": false, "error": {"message": "The hours asked are outside the engine day (23:15 the day before to 23:15): the script ran on nothing then"}}]],
+ "test_what_a_study_answers[view prices alone]": [
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": null,
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "5 min",
+     "day": "2026-10-14",
+     "timezone": "Europe/Paris",
+     "from": "11:00",
+     "to": "17:00",
+     "engine_day": {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "history_days": 1},
+     "bars_shown": 70,
+     "a_row": "10 min",
+     "rows": 36,
+     "alerts": null
+    },
+    "day": {
+     "open": 25579.0,
+     "high": 25579.0,
+     "high_at": "11:00",
+     "low": 24362.9,
+     "low_at": "14:59",
+     "close": 25427.0,
+     "range_percent": 4.754,
+     "move_percent": -0.594,
+     "previous_close": 25013.0,
+     "levels": {"before_high": 25602.1, "before_low": 24970.5, "us_open": 24889.2, "us_open_at": "15:30", "first_hour_high": 25136.7, "first_hour_low": 24867.8},
+     "regime": {
+      "weekday": "Wednesday",
+      "news": ["CPI"],
+      "bars": 3355,
+      "gap_percent": -0.036,
+      "range_percent": 7.195,
+      "volatility_percent": 3.457,
+      "efficiency": 0.6,
+      "us_open_move_percent": 0.325
+     },
+     "swings": [
+      {"at": "11:00", "kind": "high", "price": 25579.0, "move_percent": 0.0},
+      {"at": "11:02", "kind": "low", "price": 25317.6, "move_percent": -1.022},
+      {"at": "11:05", "kind": "high", "price": 25506.2, "move_percent": 0.745},
+      {"at": "11:50", "kind": "low", "price": 25031.0, "move_percent": -1.863},
+      {"at": "12:20", "kind": "high", "price": 25316.5, "move_percent": 1.141},
+      {"at": "12:36", "kind": "low", "price": 24961.0, "move_percent": -1.404},
+      {"at": "12:43", "kind": "high", "price": 25220.0, "move_percent": 1.038},
+      {"at": "12:54", "kind": "low", "price": 24992.0, "move_percent": -0.904},
+      {"at": "13:24", "kind": "high", "price": 25178.0, "move_percent": 0.744},
+      {"at": "13:31", "kind": "low", "price": 24969.0, "move_percent": -0.83},
+      {"at": "13:33", "kind": "high", "price": 25176.5, "move_percent": 0.831},
+      {"at": "14:38", "kind": "low", "price": 24409.4, "move_percent": -3.047},
+      {"at": "14:56", "kind": "high", "price": 24622.0, "move_percent": 0.871},
+      {"at": "14:59", "kind": "low", "price": 24362.9, "move_percent": -1.052},
+      {"at": "16:47", "kind": "high", "price": 25531.0, "move_percent": 4.795}
+     ]
+    },
+    "plots": [],
+    "plots_total": 0,
+    "tabulated": [],
+    "alerts": {"by_title": {}, "listed": [], "listed_of": 0},
+    "trades": [],
+    "table": {"columns": ["time", "open", "high", "low", "close", "bars", "alerts", "trades"], "csv": "1556 characters, 179bd01e706325d2"},
+    "cut": null,
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": null
+   }
+  ]
+ ],
+ "test_what_a_study_answers[view too many rows]": [[1, {"ok": false, "error": {"message": "rows is 20 to 400"}}]],
+ "test_what_a_study_answers[view]": [
+  [
+   0,
+   {
+    "ok": true,
+    "view": {
+     "script": "Cross v1",
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "1 min",
+     "day": "2026-10-14",
+     "timezone": "Europe/Paris",
+     "from": "11:00",
+     "to": "17:00",
+     "engine_day": {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "history_days": 1},
+     "bars_shown": 313,
+     "a_row": "2 min",
+     "rows": 163,
+     "alerts": {"Enter Long": "long", "Exit": "close-position"}
+    },
+    "day": {
+     "open": 25579.0,
+     "high": 25579.0,
+     "high_at": "11:00",
+     "low": 24362.9,
+     "low_at": "14:59",
+     "close": 25427.0,
+     "range_percent": 4.754,
+     "move_percent": -0.594,
+     "previous_close": 25013.0,
+     "levels": {"before_high": 25602.1, "before_low": 24970.5, "us_open": 24889.2, "us_open_at": "15:30", "first_hour_high": 25136.7, "first_hour_low": 24867.8},
+     "regime": {
+      "weekday": "Wednesday",
+      "news": ["CPI"],
+      "bars": 3355,
+      "gap_percent": -0.036,
+      "range_percent": 7.195,
+      "volatility_percent": 3.457,
+      "efficiency": 0.6,
+      "us_open_move_percent": 0.325
+     },
+     "swings": [
+      {"at": "11:00", "kind": "high", "price": 25579.0, "move_percent": 0.0},
+      {"at": "11:02", "kind": "low", "price": 25317.6, "move_percent": -1.022},
+      {"at": "11:05", "kind": "high", "price": 25506.2, "move_percent": 0.745},
+      {"at": "11:50", "kind": "low", "price": 25031.0, "move_percent": -1.863},
+      {"at": "12:20", "kind": "high", "price": 25316.5, "move_percent": 1.141},
+      {"at": "12:36", "kind": "low", "price": 24961.0, "move_percent": -1.404},
+      {"at": "12:43", "kind": "high", "price": 25220.0, "move_percent": 1.038},
+      {"at": "12:54", "kind": "low", "price": 24992.0, "move_percent": -0.904},
+      {"at": "13:24", "kind": "high", "price": 25178.0, "move_percent": 0.744},
+      {"at": "13:31", "kind": "low", "price": 24969.0, "move_percent": -0.83},
+      {"at": "13:33", "kind": "high", "price": 25176.5, "move_percent": 0.831},
+      {"at": "14:38", "kind": "low", "price": 24409.4, "move_percent": -3.047},
+      {"at": "14:56", "kind": "high", "price": 24622.0, "move_percent": 0.871},
+      {"at": "14:59", "kind": "low", "price": 24362.9, "move_percent": -1.052},
+      {"at": "16:47", "kind": "high", "price": 25531.0, "move_percent": 4.795}
+     ]
+    },
+    "plots": [
+     {"name": "Mid", "pane": "price", "na_share": 0.0, "min": 24421.65, "max": 25523.65, "last": 25411.95},
+     {"name": "Strength", "pane": "own", "na_share": 0.0, "min": 11.452973982, "max": 88.9054912044, "last": 54.5853386223}
+    ],
+    "plots_total": 2,
+    "tabulated": ["Mid", "Strength"],
+    "alerts": {
+     "by_title": {
+      "Exit": {
+       "count": 29,
+       "action": "close-position",
+       "signed": false,
+       "after_bp": {
+        "5": {"mean": -8.9, "up": 0.27, "of": 26},
+        "15": {"mean": -11.7, "up": 0.38, "of": 26},
+        "30": {"mean": -13.7, "up": 0.34, "of": 29},
+        "60": {"mean": -16.4, "up": 0.4, "of": 25}
+       },
+       "best_30m_median": 23.0,
+       "worst_30m_median": -54.2
+      },
+      "Enter Long": {
+       "count": 29,
+       "action": "long",
+       "signed": true,
+       "after_bp": {
+        "5": {"mean": -9.9, "its_way": 0.3, "of": 27},
+        "15": {"mean": -12.9, "its_way": 0.43, "of": 23},
+        "30": {"mean": -13.3, "its_way": 0.33, "of": 27},
+        "60": {"mean": 5.7, "its_way": 0.52, "of": 27}
+       },
+       "best_30m_median": 26.3,
+       "worst_30m_median": -54.7
+      }
+     },
+     "listed": "9863 characters, cfe2fa70b3733233",
+     "listed_of": 58
+    },
+    "trades": [
+     {
+      "id": 1,
+      "direction": "long",
+      "in": "2026-10-14T10:00:05Z",
+      "out": "2026-10-14T10:31:00Z",
+      "asset_in": 25200.0,
+      "asset_out": 25231.5,
+      "result_percent": 1.25,
+      "best_percent": 2.0,
+      "worst_percent": -1.0,
+      "exit_reason": "Stop",
+      "signal_id": "abc"
+     },
+     {
+      "id": 2,
+      "direction": "short",
+      "in": "2026-10-14T10:40:00Z",
+      "out": "2026-10-14T10:52:30Z",
+      "asset_in": 25150.0,
+      "asset_out": 25100.25,
+      "result_percent": -0.84,
+      "best_percent": 2.0,
+      "worst_percent": -1.0,
+      "exit_reason": "Stop",
+      "signal_id": "abc"
+     }
+    ],
+    "signals": {"by_fate": {"refused": 1}, "not_traded": [{"at": "13:00:00", "action": "long", "fate": "refused", "rule": "x", "reason": "no"}]},
+    "table": {"columns": ["time", "open", "high", "low", "close", "bars", "Mid", "Strength", "alerts", "trades"], "csv": "9892 characters, 44a808af4617a927"},
+    "cut": null,
+    "warnings": [],
+    "runtime_warnings": [],
+    "milliseconds": 0
+   }
+  ]
+ ],
+ "test_what_is_no_study[no data]": [[1, {"ok": false, "error": {"message": "--data is database or files:<folder>"}}]],
+ "test_what_is_no_study[no mode]": [[2, null]],
+ "test_what_is_no_study[no number]": [[2, null]],
+ "test_what_is_no_study[no request]": [[1, null]],
+ "test_what_is_no_study[not JSON]": [[1, null]]
+}

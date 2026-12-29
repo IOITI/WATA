@@ -14,7 +14,7 @@ import (
 
 var compact = pyjson.Style{Compact: true}
 
-// table is one the rows of a question come from (conformance/reference/execution.py).
+// table is one the rows of a question come from.
 type table struct {
 	name, sql string
 	columns   []string

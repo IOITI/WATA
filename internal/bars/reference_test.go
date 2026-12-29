@@ -270,7 +270,7 @@ func TestWhatPythonRefusesToMakeIsRefusedInItsWords(t *testing.T) {
 	})
 }
 
-// longWalk makes the rows both languages count for themselves (long_walk in conformance/reference/bars.py).
+// longWalk makes the rows that Python counted for itself too: there are too many of them to be kept.
 func longWalk(count int, seed int64) Rows {
 	var rows Rows
 	price, state := int64(230_000), seed

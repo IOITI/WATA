@@ -1,0 +1,1969 @@
+{
+ "test_a_folder_without_a_run_is_refused": [
+  {
+   "code": 2,
+   "out": [],
+   "err": ["The run's folder cannot be read: [Errno 2] No such file or directory: '<run>/settings.json'"],
+   "figures": {},
+   "files": {
+    "day_kinds.json": "439 characters, 0dbe659444ca5837",
+    "journal.json": "13977 characters, 28404e46c9f97ebe",
+    "positions.json": "5167 characters, 34df988c02d923c0",
+    "request.json": "398 characters, 21678741c5a92086"
+   }
+  }
+ ],
+ "test_the_turbos_are_measured[ask]": [
+  [
+   0,
+   "long: 0.008224 € a point, level -7.5 points from the knock-out, levels every 200 points; 18 turbos, R² 0.9878, median error 0.1179 € (3.32 %)\nshort: 0.008383 € a point, level +12.5 points from the knock-out, levels every 825 points; 12 turbos, R² 0.9951, median error 0.1588 € (2.4 %)\n5 days; quoted 08:00 to 11:20\n",
+   [],
+   {
+    "format": 1,
+    "indice": "us100",
+    "underlying": {"provider": "capital", "key": "US100", "side": "ask"},
+    "timezone": "America/New_York",
+    "days": ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"],
+    "directions": {
+     "long": {"factor": 0.00822409, "offset": -7.47, "spacing": 200.0, "turbos": 18, "bars": 12466, "r2": 0.9878, "error_eur": 0.1179, "error_percent": 3.32},
+     "short": {"factor": 0.00838274, "offset": 12.49, "spacing": 825.0, "turbos": 12, "bars": 8819, "r2": 0.9951, "error_eur": 0.1588, "error_percent": 2.4}
+    },
+    "spread_by_hour": {"8": 0.01, "9": 0.02, "10": 0.02, "11": 0.02},
+    "quoting": {"first_minute": 480, "last_minute": 680},
+    "decimals": 2,
+    "issuer": "Issuer A",
+    "few_days": false
+   }
+  ]
+ ],
+ "test_the_turbos_are_measured[bid]": [
+  [
+   0,
+   "long: 0.008224 € a point, level -8.9 points from the knock-out, levels every 200 points; 18 turbos, R² 0.9878, median error 0.1179 € (3.32 %)\nshort: 0.008383 € a point, level +11.1 points from the knock-out, levels every 825 points; 12 turbos, R² 0.9951, median error 0.1588 € (2.41 %)\n5 days; quoted 14:00 to 17:20\n",
+   [],
+   {
+    "format": 1,
+    "indice": "us100",
+    "underlying": {"provider": "capital", "key": "US100", "side": "bid"},
+    "timezone": "Europe/Paris",
+    "days": ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"],
+    "directions": {
+     "long": {"factor": 0.00822403, "offset": -8.87, "spacing": 200.0, "turbos": 18, "bars": 12466, "r2": 0.9878, "error_eur": 0.1179, "error_percent": 3.32},
+     "short": {"factor": 0.00838263, "offset": 11.07, "spacing": 825.0, "turbos": 12, "bars": 8819, "r2": 0.9951, "error_eur": 0.1588, "error_percent": 2.41}
+    },
+    "spread_by_hour": {"14": 0.01, "15": 0.02, "16": 0.02, "17": 0.02},
+    "quoting": {"first_minute": 840, "last_minute": 1040},
+    "decimals": 2,
+    "issuer": "Issuer A",
+    "few_days": false
+   }
+  ]
+ ],
+ "test_the_turbos_are_measured[no day]": [[2, "", ["turbo model: Invalid isoformat string: 'yesterday'"], null]],
+ "test_the_turbos_are_measured[no turbo]": [[2, "", ["turbo model: No recorded long turbo could be measured against the index on those days"], null]],
+ "test_the_turbos_are_measured[nothing of the index]": [[2, "", ["turbo model: No recorded long turbo could be measured against the index on those days"], null]],
+ "test_what_a_run_leaves[journal]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 8, "tested": 6, "by_status": {"tested": 6, "closed": 1, "no_recorded_turbos": 1}, "with_an_entry": 4},
+    "signals": {
+     "total": 42,
+     "by_fate": {"ignored": 22, "executed": 12, "failed": 5, "unpriced": 2, "closed": 1},
+     "by_source": {"journal": 35, "schedule": 7},
+     "refusals": {},
+     "failures": {"funds_refused": 3, "no_turbo_within_spread": 2, "no_recorded_turbo": 2}
+    },
+    "money": {
+     "capital": 1000.0,
+     "final": 758.91,
+     "profit_loss": -241.09,
+     "return_percent": -24.11,
+     "worst_drawdown": -316.19,
+     "worst_drawdown_percent": -31.62,
+     "average_stake": 744.19,
+     "average_scale_percent": 100.0,
+     "commissions": 24.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2027-01-04", "percent": -31.87, "cumulative": -31.87, "profit_loss": -316.19, "equity": 683.81},
+     {"day": "2027-01-05", "percent": 3.91, "cumulative": -29.21, "profit_loss": 15.89, "equity": 699.7},
+     {"day": "2027-01-06", "percent": 6.95, "cumulative": -24.29, "profit_loss": 40.91, "equity": 740.61},
+     {"day": "2027-01-07", "percent": 0.0, "cumulative": -24.29, "profit_loss": 0.0, "equity": 740.61},
+     {"day": "2027-01-08", "percent": 0.0, "cumulative": -24.29, "profit_loss": 0.0, "equity": 740.61},
+     {"day": "2027-01-09", "percent": 2.82, "cumulative": -22.15, "profit_loss": 18.3, "equity": 758.91}
+    ],
+    "rests_on": {
+     "trades": 12,
+     "flags": {"hole": 1},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 3,
+     "funds_retried": 0,
+     "partial_days": ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"]
+    },
+    "against_random": null,
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -31.87, "worst_5_percent": -64.86, "actual": -31.87},
+     "without_best_days": [{"removed": 1, "total_percent": -27.21}, {"removed": 2, "total_percent": -29.95}, {"removed": 3, "total_percent": -31.87}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "days.json": "4893 characters, d53b6b5089107c32",
+    "edge.json": "7649 characters, 43312f00122b6b45",
+    "journal.json": "15855 characters, 8bfde6ccbfd586c2",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "423 characters, 306a3407ed32fe78",
+    "settings.json": "2181 characters, 694f9e086d4252d0",
+    "signals.json": "22507 characters, a98b0fe45762a8d1",
+    "summary.json": "3428 characters, 858c3cf718a8a1dc",
+    "trades.json": "23576 characters, eb892c67be49a2e8"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 0,
+      "days": 5
+     }
+    },
+    "days": {"asked": 8, "tested": 5, "by_status": {"tested": 5, "closed": 2, "no_recorded_turbos": 1}, "with_an_entry": 1},
+    "signals": {
+     "total": 42,
+     "by_fate": {"ignored": 22, "refused": 8, "executed": 6, "unpriced": 5, "failed": 1},
+     "by_source": {"journal": 34, "schedule": 8},
+     "refusals": {"closed_date": 7, "cooldown": 1},
+     "failures": {"no_recorded_turbo": 5, "no_turbo_in_range": 1}
+    },
+    "money": {
+     "capital": 1000.0,
+     "final": 763.68,
+     "profit_loss": -236.32,
+     "return_percent": -23.63,
+     "worst_drawdown": -236.32,
+     "worst_drawdown_percent": -23.63,
+     "average_stake": 323.44,
+     "average_scale_percent": 90.2,
+     "commissions": 14.92,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-11-23", "percent": 0.0, "cumulative": 0.0, "profit_loss": 0.0, "equity": 1000.0},
+     {"day": "2026-11-24", "percent": -50.59, "cumulative": -50.59, "profit_loss": -236.32, "equity": 763.68},
+     {"day": "2026-11-25", "percent": 0.0, "cumulative": -50.59, "profit_loss": 0.0, "equity": 763.68},
+     {"day": "2026-11-26", "percent": 0.0, "cumulative": -50.59, "profit_loss": 0.0, "equity": 763.68},
+     {"day": "2026-11-27", "percent": 0.0, "cumulative": -50.59, "profit_loss": 0.0, "equity": 763.68}
+    ],
+    "rests_on": {
+     "trades": 6,
+     "flags": {},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"]
+    },
+    "against_random": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -50.59, "worst_5_percent": -75.59, "actual": -50.59},
+     "without_best_days": [{"removed": 1, "total_percent": -50.59}, {"removed": 2, "total_percent": -50.59}, {"removed": 3, "total_percent": -50.59}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "436 characters, 3aa99fc5a084ae61",
+    "days.json": "5009 characters, 550b7bf9c8bfaffd",
+    "edge.json": "7731 characters, edce7d76956c27cc",
+    "journal.json": "13756 characters, 9ff2b68c8902d2f1",
+    "positions.json": "3886 characters, 7b3955e65152c072",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "reconciliation.json": "2439 characters, a543ab549a8a9af5",
+    "request.json": "423 characters, 4dc51490de9a5252",
+    "settings.json": "2181 characters, 9b9b2a43d9ab7abc",
+    "signals.json": "18960 characters, 577f051a1253abab",
+    "summary.json": "4035 characters, 6fb689be6ed240ef",
+    "trades.json": "7468 characters, 7bb958761b54e891"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[long]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 28, "tested": 21, "by_status": {"no_recorded_turbos": 4, "tested": 21, "closed": 3}, "with_an_entry": 9},
+    "signals": {
+     "total": 211,
+     "by_fate": {"ignored": 114, "unpriced": 52, "failed": 17, "refused": 16, "executed": 10, "closed": 2},
+     "by_source": {"journal": 183, "schedule": 28},
+     "refusals": {"day_profit": 12, "cooldown": 3, "duplicate": 1},
+     "failures": {"no_recorded_turbo": 41, "recording_gap": 11, "insufficient_funds": 10, "no_market": 6, "no_turbo_in_range": 1}
+    },
+    "money": {
+     "capital": 100,
+     "final": 81.49,
+     "profit_loss": -18.51,
+     "return_percent": -18.51,
+     "worst_drawdown": -18.51,
+     "worst_drawdown_percent": -18.51,
+     "average_stake": 3.65,
+     "average_scale_percent": 10.8,
+     "commissions": 20.0,
+     "unfunded": 10
+    },
+    "rests_on": {
+     "trades": 10,
+     "flags": {},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": [
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27"
+     ]
+    },
+    "against_random": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -21.49, "worst_5_percent": -47.21, "actual": -32.42},
+     "without_best_days": [{"removed": 1, "total_percent": -10.7}, {"removed": 2, "total_percent": -23.21}, {"removed": 3, "total_percent": -28.62}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "2 characters, 4f53cda18c2baa0c",
+    "days.json": "16900 characters, e97c1e8f6bf57506",
+    "edge.json": "16940 characters, 0eac069c2e0c4d91",
+    "journal.json": "82211 characters, 62b65c25f4f28b15",
+    "positions.json": "30221 characters, 4fb5d96f325787f8",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "reconciliation.json": "10859 characters, 84796f3423f3258c",
+    "request.json": "424 characters, c7995a94cb69b7bf",
+    "settings.json": "2168 characters, 00c1911ab173824a",
+    "signals.json": "102555 characters, 1e338aa372adb219",
+    "summary.json": "5694 characters, 66bc93c1dc8e4a76",
+    "trades.json": "12813 characters, 7c93f6073eaff719"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 7,
+      "days": 22
+     }
+    },
+    "days": {"asked": 28, "tested": 22, "by_status": {"tested": 22, "closed": 3, "no_recorded_turbos": 3}, "with_an_entry": 10},
+    "signals": {
+     "total": 165,
+     "by_fate": {"ignored": 70, "unpriced": 39, "refused": 18, "executed": 17, "failed": 14, "closed": 7},
+     "by_source": {"journal": 137, "schedule": 28},
+     "refusals": {"duplicate": 9, "day_profit": 6, "risky_hours": 3},
+     "failures": {"no_recorded_turbo": 31, "recording_gap": 8, "no_turbo_in_range": 6, "no_market": 5, "order_rejected": 3}
+    },
+    "money": {
+     "capital": 100,
+     "final": 87.93,
+     "profit_loss": -12.07,
+     "return_percent": -12.07,
+     "worst_drawdown": -35.69,
+     "worst_drawdown_percent": -35.69,
+     "average_stake": 30.91,
+     "average_scale_percent": 48.0,
+     "commissions": 0.83,
+     "unfunded": 0
+    },
+    "rests_on": {
+     "trades": 17,
+     "flags": {"carried": 2, "hole": 2, "sold_after_hole": 4},
+     "trades_priced_off_quotes": 4,
+     "share_percent": 23.5,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": [
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24"
+     ]
+    },
+    "against_random": {"repetitions": 7, "seed": 3, "entries": 77, "beaten": 14.3, "median": -4.72, "low": -33.96, "high": 29.69, "level": 90, "worst": -36.44, "best": 38.98},
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -33.96, "worst_5_percent": -64.04, "actual": -32.89},
+     "without_best_days": [{"removed": 1, "total_percent": -39.04}, {"removed": 2, "total_percent": -40.82}, {"removed": 3, "total_percent": -40.82}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "baseline.json": "1026 characters, c34e1f08b543a2b8",
+    "day_kinds.json": "1851 characters, 9b974477e3c2c6e2",
+    "days.json": "18199 characters, 9b404b7f06fdda63",
+    "edge.json": "17871 characters, dedaf0ce0973045b",
+    "journal.json": "64869 characters, e0f1f70d7c6a5f66",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "424 characters, e525dbe60146362f",
+    "settings.json": "2319 characters, e73700f5dbb568f4",
+    "signals.json": "80375 characters, d99c6951aceda040",
+    "summary.json": "5412 characters, 15d17fb5bda94d61",
+    "trades.json": "24114 characters, 2472255d154e1767"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[long_sweep]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 36, "tested": 29, "by_status": {"tested": 29, "no_recorded_turbos": 5, "closed": 2}},
+    "cells": 8,
+    "pbo": {
+     "probability": 0.671,
+     "splits": 8,
+     "combinations": 70,
+     "sentence": "Choosing the best on half of the days chose one that did worse than the middle on the other half 67 % of the 70 ways of halving them: the choice is mostly fitting."
+    },
+    "deflated_sharpe": {
+     "probability": 0.006,
+     "sharpe_daily": -0.2785,
+     "expected_max_sharpe_daily": 0.2723,
+     "trials": 8,
+     "days": 23,
+     "sentence": "With 8 configurations tried, the chance that this one's Sharpe ratio is above zero is 1 %: it may well be luck."
+    },
+    "warnings": ["The macro calendar knows RETAIL from 2026-11-17 on: the days before keep no window around them"]
+   },
+   "files": {
+    "day_kinds.json": "2 characters, 4f53cda18c2baa0c",
+    "days.json": "21673 characters, 591fe704134d225a",
+    "journal.json": "114750 characters, 98e9d4141b245486",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "563 characters, f548e132dbb7aab4",
+    "settings.json": "2168 characters, 81b0e0f1b824a339",
+    "summary.json": "4054 characters, c21bdecc7e110e22",
+    "sweep.json": "28004 characters, 26e944cf177585c5"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 36, "tested": 27, "by_status": {"tested": 27, "no_recorded_turbos": 7, "closed": 2}},
+    "cells": 2,
+    "pbo": {
+     "probability": 1.0,
+     "splits": 8,
+     "combinations": 70,
+     "sentence": "Choosing the best on half of the days chose one that did worse than the middle on the other half 100 % of the 70 ways of halving them: the choice is mostly fitting."
+    },
+    "deflated_sharpe": {
+     "probability": 0.01,
+     "sharpe_daily": -0.2427,
+     "expected_max_sharpe_daily": 0.0,
+     "trials": 32,
+     "days": 22,
+     "sentence": "With 32 configurations tried, the chance that this one's Sharpe ratio is above zero is 1 %: it may well be luck."
+    },
+    "warnings": ["The macro calendar ends on 2026-12-01: later days have no news marked"]
+   },
+   "files": {
+    "day_kinds.json": "2 characters, 4f53cda18c2baa0c",
+    "days.json": "21806 characters, f88c530e3c46b407",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "640 characters, 69219be32b9527b9",
+    "settings.json": "2260 characters, 4f13417c38497bb4",
+    "summary.json": "3757 characters, 1731434ef863d533",
+    "sweep.json": "7140 characters, b6765ca209ec02ca",
+    "ta_signals.json": "71609 characters, 6facc3d14d3f2d8a"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[measured]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {
+      "kind": "measured",
+      "from": "2026-09-20",
+      "to": "2026-12-20",
+      "orders": 16,
+      "fills": {"slippage_buy": 12, "slippage_sell": 11},
+      "priced_at": "fill",
+      "beyond_fill": {"slippage_buy_next": 14, "slippage_sell_next": 10, "slippage_exit": 12}
+     },
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 3, "tested": 1, "by_status": {"tested": 1, "no_recorded_turbos": 2}, "with_an_entry": 0},
+    "signals": {"total": 12, "by_fate": {"ignored": 11, "unpriced": 1}, "by_source": {"journal": 9, "schedule": 3}, "refusals": {}, "failures": {"no_recorded_turbo": 1}},
+    "money": {
+     "capital": 1000.0,
+     "final": 1000.0,
+     "profit_loss": 0.0,
+     "return_percent": 0.0,
+     "worst_drawdown": 0.0,
+     "worst_drawdown_percent": 0.0,
+     "average_stake": null,
+     "average_scale_percent": null,
+     "commissions": 0,
+     "unfunded": 0
+    },
+    "curve": [{"day": "2026-12-07", "percent": 0.0, "cumulative": 0.0, "profit_loss": 0.0, "equity": 1000.0}],
+    "rests_on": {"trades": 0, "flags": {}, "trades_priced_off_quotes": 0, "share_percent": null, "funds_refused": 0, "funds_retried": 0, "partial_days": ["2026-12-07"]},
+    "against_random": null,
+    "reconciliation": {
+     "paired": 0,
+     "backtest_only": 0,
+     "live_only": 3,
+     "backtest_only_live_outcomes": {},
+     "live_only_backtest_fates": {"not_replayed": 2, "ignored": 1},
+     "mean_result_difference": null,
+     "median_result_difference": null,
+     "correlation": null,
+     "same_exit_percent": null,
+     "same_turbo_percent": null,
+     "median_entry_seconds": null,
+     "median_exit_seconds": null,
+     "median_entry_price_percent": null,
+     "median_exit_price_percent": null,
+     "backtest_total_percent": null,
+     "real_total_percent": null,
+     "sentence": "No backtest trade could be set beside a real position of the same signal."
+    },
+    "model_check": null,
+    "stress": {"monte_carlo": null, "without_best_days": []},
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "2 characters, 4f53cda18c2baa0c",
+    "days.json": "1780 characters, 3afc66852eff3d41",
+    "edge.json": "2386 characters, 0beae24ba64767e1",
+    "execution.json": "581 characters, 32a9c0e3571ca752",
+    "journal.json": "3577 characters, cfdf037b6bb8a23b",
+    "positions.json": "899 characters, f353ea2586c8ac69",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "reconciliation.json": "766 characters, f3e46a420097fefe",
+    "request.json": "423 characters, 2026ffee102e417b",
+    "settings.json": "2119 characters, 39e63f8a222b2e79",
+    "signals.json": "5039 characters, 7a811a0c31bca74d",
+    "summary.json": "3098 characters, 444fb4f7d888c2e1",
+    "trades.json": "2 characters, 4f53cda18c2baa0c"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {
+      "kind": "measured",
+      "from": "2026-09-20",
+      "to": "2026-12-20",
+      "orders": 14,
+      "fills": {"slippage_buy": 12, "slippage_sell": 11},
+      "priced_at": "fill",
+      "beyond_fill": {"slippage_buy_next": 14, "slippage_sell_next": 19, "slippage_exit": 3}
+     },
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 1,
+      "days": 1
+     }
+    },
+    "days": {"asked": 1, "tested": 1, "by_status": {"tested": 1}, "with_an_entry": 1},
+    "signals": {"total": 7, "by_fate": {"ignored": 5, "executed": 2}, "by_source": {"journal": 6, "schedule": 1}, "refusals": {}, "failures": {}},
+    "money": {
+     "capital": 1000.0,
+     "final": 1056.06,
+     "profit_loss": 56.06,
+     "return_percent": 5.61,
+     "worst_drawdown": 0.0,
+     "worst_drawdown_percent": 0.0,
+     "average_stake": 639.61,
+     "average_scale_percent": 75.0,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [{"day": "2026-12-07", "percent": 2.42, "cumulative": 2.42, "profit_loss": 56.06, "equity": 1056.06}],
+    "rests_on": {"trades": 2, "flags": {}, "trades_priced_off_quotes": 0, "share_percent": 0.0, "funds_refused": 0, "funds_retried": 0, "partial_days": ["2026-12-07"]},
+    "against_random": null,
+    "reconciliation": {
+     "paired": 0,
+     "backtest_only": 2,
+     "live_only": 2,
+     "backtest_only_live_outcomes": {"failed": 2},
+     "live_only_backtest_fates": {"ignored": 2},
+     "mean_result_difference": null,
+     "median_result_difference": null,
+     "correlation": null,
+     "same_exit_percent": null,
+     "same_turbo_percent": null,
+     "median_entry_seconds": null,
+     "median_exit_seconds": null,
+     "median_entry_price_percent": null,
+     "median_exit_price_percent": null,
+     "backtest_total_percent": null,
+     "real_total_percent": null,
+     "sentence": "No backtest trade could be set beside a real position of the same signal."
+    },
+    "model_check": null,
+    "stress": {"monte_carlo": null, "without_best_days": []},
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "249 characters, 74dca09dc157f39e",
+    "days.json": "690 characters, 55e285ee4c4fca86",
+    "edge.json": "3312 characters, 05262c0460c5bed8",
+    "execution.json": "561 characters, ab2e289083378187",
+    "journal.json": "1967 characters, 94c7baf4f34a7aa1",
+    "positions.json": "580 characters, 75e6ce8c9cd4a477",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "reconciliation.json": "799 characters, 542b664c3f365c4b",
+    "request.json": "397 characters, 0e8d6a53e56490e7",
+    "settings.json": "2229 characters, ac9f40b9b5bb88a9",
+    "signals.json": "3039 characters, 4f2588fd8f8bd12e",
+    "summary.json": "3294 characters, ca2037c2b3444483",
+    "trades.json": "5099 characters, eb222026e2700699"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[model_check]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {
+      "kind": "modelled",
+      "made_at": "2026-12-01T00:00:00Z",
+      "underlying": {"provider": "capital", "key": "US100", "side": "bid"},
+      "days": 1,
+      "few_days": true,
+      "error_percent": {"long": 1.52, "short": 1.52}
+     },
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 0,
+      "days": 1
+     }
+    },
+    "days": {"asked": 1, "tested": 1, "by_status": {"tested": 1}, "with_an_entry": 1},
+    "signals": {
+     "total": 11,
+     "by_fate": {"ignored": 7, "refused": 3, "executed": 1},
+     "by_source": {"journal": 10, "schedule": 1},
+     "refusals": {"day_profit": 3},
+     "failures": {}
+    },
+    "money": {
+     "capital": 1000.0,
+     "final": 1041.76,
+     "profit_loss": 41.76,
+     "return_percent": 4.18,
+     "worst_drawdown": 0.0,
+     "worst_drawdown_percent": 0.0,
+     "average_stake": 412.96,
+     "average_scale_percent": 100.0,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [{"day": "2027-01-04", "percent": 10.11, "cumulative": 10.11, "profit_loss": 41.76, "equity": 1041.76}],
+    "rests_on": {"trades": 1, "flags": {}, "trades_priced_off_quotes": 0, "share_percent": 0.0, "funds_refused": 0, "funds_retried": 0, "partial_days": ["2027-01-04"]},
+    "against_random": null,
+    "reconciliation": null,
+    "model_check": {
+     "recorded_trades": 2,
+     "modelled_trades": 1,
+     "paired": 1,
+     "mean_difference_percent": 14.37,
+     "median_absolute_difference_percent": 14.37,
+     "correlation": null,
+     "same_exit_percent": 0.0,
+     "median_entry_price": {"recorded": 1.41, "modelled": 0.89},
+     "recorded_total_percent": -4.26,
+     "modelled_total_percent": 10.11
+    },
+    "stress": {"monte_carlo": null, "without_best_days": []},
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "243 characters, 81b39af056ccf984",
+    "days.json": "680 characters, 52ecbea60b21df1f",
+    "edge.json": "3968 characters, 8084b81d2b28ebfc",
+    "journal.json": "5879 characters, bd0ff5b0d3c3851a",
+    "model_check.json": "287 characters, dbccc4930344ba7f",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "recorded_trades.json": "3881 characters, 31abd8af024dcfee",
+    "request.json": "467 characters, 9cd27d86bbc5a1c6",
+    "settings.json": "2170 characters, 571a173aa3d0e848",
+    "signals.json": "5221 characters, b0655fc0f0fdb6ec",
+    "summary.json": "3009 characters, f2e3ea54676ef330",
+    "trades.json": "3944 characters, 689f627f7251d179"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {
+      "kind": "modelled",
+      "made_at": "2026-12-01T00:00:00Z",
+      "underlying": {"provider": "capital", "key": "US100", "side": "ask"},
+      "days": 1,
+      "few_days": false,
+      "error_percent": {"long": null, "short": null}
+     },
+     "day_kinds": null
+    },
+    "days": {"asked": 6, "tested": 5, "by_status": {"tested": 5, "no_recorded_turbos": 1}, "with_an_entry": 3},
+    "signals": {
+     "total": 24,
+     "by_fate": {"ignored": 13, "executed": 5, "unpriced": 3, "failed": 3},
+     "by_source": {"journal": 18, "schedule": 6},
+     "refusals": {},
+     "failures": {"recording_gap": 2, "funds_refused": 2, "order_rejected": 1, "no_recorded_turbo": 1}
+    },
+    "money": {
+     "capital": 100,
+     "final": 95.72,
+     "profit_loss": -4.28,
+     "return_percent": -4.28,
+     "worst_drawdown": -24.47,
+     "worst_drawdown_percent": -23.3,
+     "average_stake": 71.35,
+     "average_scale_percent": 90.2,
+     "commissions": 10.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-12-07", "percent": 11.85, "cumulative": 11.85, "profit_loss": 5.03, "equity": 105.03},
+     {"day": "2026-12-08", "percent": 0.0, "cumulative": 11.85, "profit_loss": 0.0, "equity": 105.03},
+     {"day": "2026-12-09", "percent": 0.0, "cumulative": 11.85, "profit_loss": 0.0, "equity": 105.03},
+     {"day": "2026-12-10", "percent": -37.5, "cumulative": -30.09, "profit_loss": -24.47, "equity": 80.56},
+     {"day": "2026-12-12", "percent": 22.29, "cumulative": -14.51, "profit_loss": 15.16, "equity": 95.72}
+    ],
+    "rests_on": {
+     "trades": 5,
+     "flags": {},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 2,
+     "funds_retried": 0,
+     "partial_days": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-12"]
+    },
+    "against_random": null,
+    "reconciliation": null,
+    "model_check": {
+     "recorded_trades": 7,
+     "modelled_trades": 5,
+     "paired": 4,
+     "mean_difference_percent": -10.812,
+     "median_absolute_difference_percent": 9.32,
+     "correlation": 0.886,
+     "same_exit_percent": 0.0,
+     "median_entry_price": {"recorded": 3.26, "modelled": 0.29},
+     "recorded_total_percent": 13.13,
+     "modelled_total_percent": -30.12
+    },
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -37.5, "worst_5_percent": -72.69, "actual": -37.5},
+     "without_best_days": [{"removed": 1, "total_percent": -30.09}, {"removed": 2, "total_percent": -37.5}, {"removed": 3, "total_percent": -37.5}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "days.json": "3702 characters, 9c63ab2b3b1996ca",
+    "edge.json": "5922 characters, e572fc003f11fe30",
+    "journal.json": "9938 characters, 41e378906a5403d8",
+    "model_check.json": "290 characters, 266f7573e2eacb9d",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "recorded_trades.json": "9631 characters, 95b97264a292875a",
+    "request.json": "467 characters, 52733d3a050f651f",
+    "settings.json": "2233 characters, 0454e576eb651883",
+    "signals.json": "18855 characters, cbe98fcd0ae76d27",
+    "summary.json": "3689 characters, 6c495883fc4ba313",
+    "trades.json": "19492 characters, ab3353700502e022"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[modelled]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {
+      "kind": "modelled",
+      "made_at": "2026-12-01T00:00:00Z",
+      "underlying": {"provider": "capital", "key": "US100", "side": "ask"},
+      "days": 1,
+      "few_days": false,
+      "error_percent": {"long": null, "short": null}
+     },
+     "day_kinds": null
+    },
+    "days": {"asked": 8, "tested": 6, "by_status": {"tested": 6, "closed": 1, "no_recorded_turbos": 1}, "with_an_entry": 1},
+    "signals": {
+     "total": 19,
+     "by_fate": {"ignored": 8, "unpriced": 4, "executed": 4, "refused": 3},
+     "by_source": {"journal": 12, "schedule": 7},
+     "refusals": {"duplicate": 2, "cooldown": 1},
+     "failures": {"recording_gap": 4}
+    },
+    "money": {
+     "capital": 100,
+     "final": 90.64,
+     "profit_loss": -9.36,
+     "return_percent": -9.36,
+     "worst_drawdown": -9.36,
+     "worst_drawdown_percent": -9.36,
+     "average_stake": 16.14,
+     "average_scale_percent": 19.4,
+     "commissions": 0.1,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-11-23", "percent": -41.43, "cumulative": -41.43, "profit_loss": -9.36, "equity": 90.64},
+     {"day": "2026-11-24", "percent": 0.0, "cumulative": -41.43, "profit_loss": 0.0, "equity": 90.64},
+     {"day": "2026-11-25", "percent": 0.0, "cumulative": -41.43, "profit_loss": 0.0, "equity": 90.64},
+     {"day": "2026-11-26", "percent": 0.0, "cumulative": -41.43, "profit_loss": 0.0, "equity": 90.64},
+     {"day": "2026-11-27", "percent": 0.0, "cumulative": -41.43, "profit_loss": 0.0, "equity": 90.64},
+     {"day": "2026-11-28", "percent": 0.0, "cumulative": -41.43, "profit_loss": 0.0, "equity": 90.64}
+    ],
+    "rests_on": {
+     "trades": 4,
+     "flags": {"hole": 2},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"]
+    },
+    "against_random": {"repetitions": 7, "seed": 3, "entries": 11, "beaten": 71.4, "median": -65.71, "low": -91.51, "high": 5.34, "level": 90, "worst": -100.0, "best": 5.84},
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -41.43, "worst_5_percent": -79.91, "actual": -41.43},
+     "without_best_days": [{"removed": 1, "total_percent": -41.43}, {"removed": 2, "total_percent": -41.43}, {"removed": 3, "total_percent": -41.43}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "baseline.json": "1049 characters, ce6f44ba1a4e3f2b",
+    "day_kinds.json": "11 characters, 13d7bdc8548a1b80",
+    "days.json": "4831 characters, e9cf6fb9d016dec9",
+    "edge.json": "4981 characters, 01d3b4fb1bc32505",
+    "journal.json": "7202 characters, af6d45cbb390fe17",
+    "positions.json": "1787 characters, 43f8846de0870991",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "reconciliation.json": "1615 characters, 8af8a75e0082ae55",
+    "request.json": "423 characters, f9d86cb94a427c98",
+    "settings.json": "2312 characters, 0aadd24688764b20",
+    "signals.json": "8032 characters, b4d4fde8f4eded69",
+    "summary.json": "4299 characters, bf8d154ea8c5c85c",
+    "trades.json": "15698 characters, 35ea0a1880896296"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {
+      "kind": "modelled",
+      "made_at": "2026-12-01T00:00:00Z",
+      "underlying": {"provider": "capital", "key": "US100", "side": "ask"},
+      "days": 6,
+      "few_days": false,
+      "error_percent": {"long": 1.52, "short": 1.52}
+     },
+     "day_kinds": null
+    },
+    "days": {"asked": 8, "tested": 6, "by_status": {"tested": 6, "closed": 1, "no_recorded_turbos": 1}, "with_an_entry": 5},
+    "signals": {
+     "total": 52,
+     "by_fate": {"ignored": 29, "executed": 16, "unpriced": 3, "failed": 2, "refused": 2},
+     "by_source": {"journal": 44, "schedule": 8},
+     "refusals": {"duplicate": 2},
+     "failures": {"recording_gap": 3, "no_ask": 1, "order_rejected": 1}
+    },
+    "money": {
+     "capital": 100,
+     "final": 89.15,
+     "profit_loss": -10.85,
+     "return_percent": -10.85,
+     "worst_drawdown": -14.0,
+     "worst_drawdown_percent": -13.57,
+     "average_stake": 23.36,
+     "average_scale_percent": 38.4,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-11-02", "percent": 6.15, "cumulative": 6.15, "profit_loss": 2.07, "equity": 102.07},
+     {"day": "2026-11-03", "percent": 26.04, "cumulative": 33.79, "profit_loss": 1.08, "equity": 103.15},
+     {"day": "2026-11-04", "percent": -1.85, "cumulative": 31.32, "profit_loss": -1.75, "equity": 101.4},
+     {"day": "2026-11-05", "percent": -25.13, "cumulative": -1.68, "profit_loss": -6.76, "equity": 94.64},
+     {"day": "2026-11-06", "percent": -16.49, "cumulative": -17.9, "profit_loss": -5.49, "equity": 89.15},
+     {"day": "2026-11-07", "percent": 0.0, "cumulative": -17.9, "profit_loss": 0.0, "equity": 89.15}
+    ],
+    "rests_on": {
+     "trades": 16,
+     "flags": {"hole": 2},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"]
+    },
+    "against_random": {"repetitions": 7, "seed": 3, "entries": 23, "beaten": 57.1, "median": -26.0, "low": -59.45, "high": 219.09, "level": 90, "worst": -64.01, "best": 294.65},
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -33.63, "worst_5_percent": -59.27, "actual": -38.63},
+     "without_best_days": [{"removed": 1, "total_percent": -34.86}, {"removed": 2, "total_percent": -38.63}, {"removed": 3, "total_percent": -38.63}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "baseline.json": "1053 characters, 535365191564445c",
+    "days.json": "4848 characters, ac70bc3335a61c8d",
+    "edge.json": "7908 characters, 0871a3377aed8bbd",
+    "journal.json": "21165 characters, 51dcf69d84b848be",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "423 characters, 7ed05cff88671272",
+    "settings.json": "2185 characters, 499266132902503a",
+    "signals.json": "28559 characters, 28467d3b82242b64",
+    "summary.json": "3674 characters, 63e5c2e4bb116b18",
+    "trades.json": "62929 characters, 893d35d82a560d52"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[noise]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 0,
+      "days": 1
+     }
+    },
+    "days": {"asked": 3, "tested": 1, "by_status": {"tested": 1, "no_recorded_turbos": 2}},
+    "cells": 6,
+    "noise": [{"percent": 0.25, "draws": 3, "lowest": 0.0, "highest": 0.0, "median": 0.0}, {"percent": 1, "draws": 3, "lowest": 0.0, "highest": 0.0, "median": 0.0}],
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "240 characters, 558e926d2def181b",
+    "days.json": "1842 characters, b203a7e849aacd2e",
+    "journal.json": "272 characters, 6798a15f80f4888b",
+    "positions.json": "2 characters, 4f53cda18c2baa0c",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "643 characters, 145fd70ad0924322",
+    "settings.json": "2171 characters, 45b13fea1ac8d8cd",
+    "summary.json": "642 characters, 7f2791a7f0ce7a8e",
+    "sweep.json": "10163 characters, f2f5828a74b1d3a1"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 1, "tested": 1, "by_status": {"tested": 1}},
+    "cells": 6,
+    "noise": [{"percent": 0.25, "draws": 3, "lowest": 0.0, "highest": 0.0, "median": 0.0}, {"percent": 1, "draws": 3, "lowest": 0.0, "highest": 0.0, "median": 0.0}],
+    "warnings": []
+   },
+   "files": {
+    "days.json": "610 characters, 1fe7a9c98d27adf2",
+    "journal.json": "272 characters, 8698c4627ef84f15",
+    "positions.json": "2 characters, 4f53cda18c2baa0c",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "643 characters, a9ec3a97828171df",
+    "settings.json": "2235 characters, 364a32f1203e4fa9",
+    "summary.json": "474 characters, e79ccabce12eae95",
+    "sweep.json": "10025 characters, a9ffea4d3ae9070c"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[pine]": [
+  {
+   "code": 0,
+   "out": ["Signals of input set 1: 5 days run, 0 read back"],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": {"runner": {"pinets": "its own", "node": "its own"}, "milliseconds": "its own", "history_days": 1, "restart_time": "21:15"},
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 2,
+      "days": 4
+     }
+    },
+    "days": {"asked": 4, "tested": 4, "by_status": {"tested": 4}, "with_an_entry": 2},
+    "signals": {
+     "total": 36,
+     "by_fate": {"unpriced": 13, "failed": 12, "ignored": 6, "refused": 3, "executed": 2},
+     "by_source": {"pine": 32, "schedule": 4},
+     "refusals": {"day_profit": 3},
+     "failures": {"no_recorded_turbo": 13, "no_turbo_in_range": 11, "no_market": 1}
+    },
+    "money": {
+     "capital": 100,
+     "final": 97.23,
+     "profit_loss": -2.77,
+     "return_percent": -2.77,
+     "worst_drawdown": -8.18,
+     "worst_drawdown_percent": -7.76,
+     "average_stake": 37.22,
+     "average_scale_percent": 50.0,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-12-07", "percent": 16.17, "cumulative": 16.17, "profit_loss": 5.41, "equity": 105.41},
+     {"day": "2026-12-08", "percent": -19.95, "cumulative": -7.01, "profit_loss": -8.18, "equity": 97.23},
+     {"day": "2026-12-09", "percent": 0.0, "cumulative": -7.01, "profit_loss": 0.0, "equity": 97.23},
+     {"day": "2026-12-10", "percent": 0.0, "cumulative": -7.01, "profit_loss": 0.0, "equity": 97.23}
+    ],
+    "rests_on": {
+     "trades": 2,
+     "flags": {},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"]
+    },
+    "against_random": {"repetitions": 4, "seed": 1, "entries": 30, "beaten": 75.0, "median": -16.16, "low": -22.88, "high": 4.05, "level": 90, "worst": -22.96, "best": 6.51},
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": null,
+     "without_best_days": [{"removed": 1, "total_percent": -19.95}, {"removed": 2, "total_percent": -19.95}, {"removed": 3, "total_percent": -19.95}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "baseline.json": "994 characters, e5d941ca4c1ffdfc",
+    "day_kinds.json": "441 characters, c52bd350e1876a5a",
+    "days.json": "2701 characters, 96724b460a676e1d",
+    "edge.json": "12973 characters, efba636128772b0f",
+    "progress.json": "120 characters, a45e6cbe0e8e2626",
+    "request.json": "1012 characters, 7a739e3bb7ded20f",
+    "settings.json": "2299 characters, 0a9daf94b9047909",
+    "signals.json": "22254 characters, fa489d3bfe3c08d0",
+    "summary.json": "3348 characters, b985622ccfa28a4c",
+    "trades.json": "3034 characters, 35c0b634ca775090"
+   }
+  },
+  {
+   "code": 0,
+   "out": ["Signals of input set 1: 4 days run, 0 read back"],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": {"runner": {"pinets": "its own", "node": "its own"}, "milliseconds": "its own", "history_days": 0, "restart_time": "21:15"},
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 2,
+      "days": 3
+     }
+    },
+    "days": {"asked": 4, "tested": 3, "by_status": {"tested": 3, "no_recorded_turbos": 1}, "with_an_entry": 3},
+    "signals": {
+     "total": 59,
+     "by_fate": {"refused": 17, "ignored": 17, "unpriced": 10, "closed": 7, "executed": 4, "failed": 3, "not_a_signal": 1},
+     "by_source": {"pine": 55, "schedule": 4},
+     "refusals": {"day_profit": 9, "duplicate": 7, "cooldown": 1},
+     "failures": {"no_recorded_turbo": 10, "no_market": 3}
+    },
+    "money": {
+     "capital": 1000.0,
+     "final": 891.21,
+     "profit_loss": -108.79,
+     "return_percent": -10.88,
+     "worst_drawdown": -291.28,
+     "worst_drawdown_percent": -28.77,
+     "average_stake": 147.21,
+     "average_scale_percent": 15.4,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-11-02", "percent": 64.15, "cumulative": 64.15, "profit_loss": 12.58, "equity": 1012.58},
+     {"day": "2026-11-03", "percent": -2.41, "cumulative": 60.19, "profit_loss": -291.28, "equity": 721.3},
+     {"day": "2026-11-05", "percent": -40.91, "cumulative": -5.34, "profit_loss": 169.91, "equity": 891.21}
+    ],
+    "rests_on": {
+     "trades": 4,
+     "flags": {"carried": 1, "sold_after_hole": 1},
+     "trades_priced_off_quotes": 1,
+     "share_percent": 25.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-11-02", "2026-11-03", "2026-11-05"]
+    },
+    "against_random": {"repetitions": 7, "seed": 3, "entries": 25, "beaten": 14.3, "median": 51.32, "low": -2.85, "high": 345.52, "level": 90, "worst": -18.63, "best": 441.05},
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {"monte_carlo": null, "without_best_days": [{"removed": 1, "total_percent": -42.33}, {"removed": 2, "total_percent": -40.91}]},
+    "warnings": ["The macro calendar knows PPI from 2026-11-13 on: the days before keep no window around them"]
+   },
+   "files": {
+    "baseline.json": "1043 characters, 5c529ad59552c1f1",
+    "day_kinds.json": "523 characters, 7b8bfc1c459bca7e",
+    "days.json": "2702 characters, 191bc0540fccc676",
+    "edge.json": "11398 characters, 1378b520fce470d3",
+    "progress.json": "120 characters, f801e30268a65548",
+    "request.json": "959 characters, 4a578079491ce35b",
+    "settings.json": "2172 characters, 1d82cad805eb241e",
+    "signals.json": "29378 characters, 0f17b87140efc1b8",
+    "summary.json": "3437 characters, 38701e5624c99f0f",
+    "trades.json": "5891 characters, 519bc1f9b68ad5bb"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[pine_sweep]": [
+  {
+   "code": 0,
+   "out": ["Signals of input set 1: 2 days run, 0 read back", "Signals of input set 2: 2 days run, 0 read back"],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": {"runner": {"pinets": "its own", "node": "its own"}, "milliseconds": "its own", "history_days": 1, "restart_time": "21:15"},
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 0,
+      "days": 0
+     }
+    },
+    "days": {"asked": 3, "tested": 0, "by_status": {"no_recorded_turbos": 3}},
+    "cells": 4,
+    "pbo": null,
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "253 characters, e383033e374cfccd",
+    "days.json": "1828 characters, 1cb6aa3b5c8a886f",
+    "progress.json": "120 characters, 4dae7dbee98f7386",
+    "request.json": "1143 characters, a81a246f5657deda",
+    "settings.json": "2113 characters, 9f15017e06bc355d",
+    "summary.json": "610 characters, ef255c9b010c7921",
+    "sweep.json": "1881 characters, 06b5824c352db327"
+   }
+  },
+  {
+   "code": 0,
+   "out": ["Signals of input set 1: 4 days run, 0 read back", "Signals of input set 2: 4 days run, 0 read back"],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": {"runner": {"pinets": "its own", "node": "its own"}, "milliseconds": "its own", "history_days": 0, "restart_time": "21:15"},
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 6, "tested": 4, "by_status": {"tested": 4, "no_recorded_turbos": 1, "closed": 1}},
+    "cells": 6,
+    "pbo": null,
+    "deflated_sharpe": null,
+    "warnings": ["The macro calendar ends on 2026-12-01: later days have no news marked"]
+   },
+   "files": {
+    "days.json": "3600 characters, 8da9745d42daa854",
+    "progress.json": "119 characters, f0622eaf64f61d7e",
+    "request.json": "1145 characters, 03f354d42e4bcd25",
+    "settings.json": "2156 characters, 834b5087789da169",
+    "summary.json": "581 characters, 1b8b87c7d9c60c70",
+    "sweep.json": "15577 characters, daa1d08b75b5e552"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[raised]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 2,
+      "days": 3
+     }
+    },
+    "days": {"asked": 6, "tested": 3, "by_status": {"tested": 3, "no_recorded_turbos": 2, "closed": 1}, "with_an_entry": 1},
+    "signals": {
+     "total": 30,
+     "by_fate": {"unpriced": 9, "ignored": 8, "failed": 8, "refused": 4, "executed": 1},
+     "by_source": {"pine": 25, "schedule": 5},
+     "refusals": {"day_profit": 4},
+     "failures": {"no_recorded_turbo": 9, "insufficient_funds": 8}
+    },
+    "money": {
+     "capital": 100,
+     "final": 100.45,
+     "profit_loss": 0.45,
+     "return_percent": 0.45,
+     "worst_drawdown": 0.0,
+     "worst_drawdown_percent": 0.0,
+     "average_stake": 5.04,
+     "average_scale_percent": 6.0,
+     "commissions": 0.0,
+     "unfunded": 8
+    },
+    "curve": [
+     {"day": "2026-12-07", "percent": 8.93, "cumulative": 8.93, "profit_loss": 0.45, "equity": 100.45},
+     {"day": "2026-12-09", "percent": 0.0, "cumulative": 8.93, "profit_loss": 0.0, "equity": 100.45},
+     {"day": "2026-12-10", "percent": 0.0, "cumulative": 8.93, "profit_loss": 0.0, "equity": 100.45}
+    ],
+    "rests_on": {
+     "trades": 1,
+     "flags": {},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-12-07", "2026-12-09", "2026-12-10"]
+    },
+    "against_random": null,
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {"monte_carlo": null, "without_best_days": [{"removed": 1, "total_percent": 0.0}, {"removed": 2, "total_percent": 0.0}]},
+    "warnings": ["The macro calendar ends on 2026-12-01: later days have no news marked"]
+   },
+   "files": {
+    "day_kinds.json": "447 characters, 61cd7305ca2608de",
+    "days.json": "3815 characters, ea3982639f9f6a84",
+    "edge.json": "9210 characters, f6b2bb409fddfe76",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "473 characters, f785526c8e223081",
+    "settings.json": "2301 characters, cbc77fae784002f6",
+    "signals.json": "22916 characters, 0d0b4391c8a854de",
+    "summary.json": "2993 characters, a1268e1fc67f9768",
+    "ta_signals.json": "7538 characters, c3146c57070e9dfb",
+    "trades.json": "2304 characters, 45894c40941738e3"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 4, "tested": 3, "by_status": {"tested": 3, "no_recorded_turbos": 1}, "with_an_entry": 2},
+    "signals": {
+     "total": 34,
+     "by_fate": {"refused": 22, "ignored": 10, "executed": 2},
+     "by_source": {"pine": 30, "schedule": 4},
+     "refusals": {"day_profit": 14, "closed_date": 7, "duplicate": 1},
+     "failures": {}
+    },
+    "money": {
+     "capital": 1000.0,
+     "final": 1162.74,
+     "profit_loss": 162.74,
+     "return_percent": 16.27,
+     "worst_drawdown": 0.0,
+     "worst_drawdown_percent": 0.0,
+     "average_stake": 513.87,
+     "average_scale_percent": 71.0,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-11-23", "percent": 24.82, "cumulative": 24.82, "profit_loss": 124.27, "equity": 1124.27},
+     {"day": "2026-11-24", "percent": 7.3, "cumulative": 33.93, "profit_loss": 38.47, "equity": 1162.74},
+     {"day": "2026-11-26", "percent": 0.0, "cumulative": 33.93, "profit_loss": 0.0, "equity": 1162.74}
+    ],
+    "rests_on": {
+     "trades": 2,
+     "flags": {},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-11-23", "2026-11-24", "2026-11-26"]
+    },
+    "against_random": {"repetitions": 7, "seed": 3, "entries": 24, "beaten": 100.0, "median": -33.12, "low": -69.52, "high": 8.72, "level": 90, "worst": -76.47, "best": 9.14},
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {"monte_carlo": null, "without_best_days": [{"removed": 1, "total_percent": 7.3}, {"removed": 2, "total_percent": 0.0}]},
+    "warnings": []
+   },
+   "files": {
+    "baseline.json": "1034 characters, a18ccadb3bd1006e",
+    "days.json": "2432 characters, 5be47afc274b54c6",
+    "edge.json": "8101 characters, 53c618a6797b0345",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "473 characters, 1dc33da8047d018d",
+    "settings.json": "2123 characters, 52d4f8d71cf0ca5a",
+    "signals.json": "17831 characters, 4d6fda27054aef13",
+    "summary.json": "2882 characters, 20fb9e6e6487b072",
+    "ta_signals.json": "8417 characters, 03c69b7bf57140fe",
+    "trades.json": "2607 characters, 003623d18e5450d0"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[stress]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 1,
+      "days": 2
+     }
+    },
+    "days": {"asked": 4, "tested": 2, "by_status": {"no_recorded_turbos": 1, "tested": 2, "closed": 1}},
+    "cells": 6,
+    "warnings": ["The macro calendar knows JOLTS from 2026-11-03 on: the days before keep no window around them"]
+   },
+   "files": {
+    "day_kinds.json": "528 characters, 55b8f97e96fbf5ac",
+    "days.json": "2687 characters, 286f98dcd5d54426",
+    "journal.json": "9896 characters, 0be96da53790fb22",
+    "positions.json": "3016 characters, 0191e248f3533f41",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "643 characters, 728c11bc2f53ed0d",
+    "settings.json": "2306 characters, d7cc49f02f291bdf",
+    "summary.json": "607 characters, 44594e6251895a7b",
+    "sweep.json": "16419 characters, e543524c24f91664"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 1,
+      "days": 6
+     }
+    },
+    "days": {"asked": 6, "tested": 6, "by_status": {"tested": 6}},
+    "cells": 6,
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "610 characters, 4a57d90cd9078348",
+    "days.json": "4014 characters, b2f805bb13b693a7",
+    "journal.json": "18702 characters, c10f27f2518d456e",
+    "positions.json": "5699 characters, 7c735c89d64d5c0f",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "636 characters, b83ce699d46edeb4",
+    "settings.json": "2181 characters, cc7a4d47f3ac4cc9",
+    "summary.json": "478 characters, 97fbe75f2a79d532",
+    "sweep.json": "17146 characters, 85e9efad10fbda38"
+   }
+  }
+ ],
+ "test_what_a_run_leaves[sweep]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 6, "tested": 5, "by_status": {"tested": 5, "no_recorded_turbos": 1}},
+    "cells": 4,
+    "pbo": null,
+    "deflated_sharpe": null,
+    "warnings": []
+   },
+   "files": {
+    "days.json": "3627 characters, f1cf14e443d60adb",
+    "journal.json": "18946 characters, 093f6ebda303aa77",
+    "positions.json": "7834 characters, 2b502340d226537b",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "528 characters, bee1dd1f13166b50",
+    "settings.json": "2224 characters, 128e5cc85b3da80e",
+    "summary.json": "390 characters, a08e9603c733b19a",
+    "sweep.json": "10986 characters, 1428e248cac94509"
+   }
+  },
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 1,
+      "days": 1
+     }
+    },
+    "days": {"asked": 1, "tested": 1, "by_status": {"tested": 1}},
+    "cells": 4,
+    "walk_forward": null,
+    "pbo": null,
+    "deflated_sharpe": null,
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "249 characters, 3828d71b47f43ad2",
+    "days.json": "702 characters, c973af70cedcaa6b",
+    "journal.json": "5837 characters, d0391fa108f1f589",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "688 characters, 35f9a70587c98d8c",
+    "settings.json": "2234 characters, b522ec8259b87413",
+    "summary.json": "532 characters, 4ea293049374b105",
+    "sweep.json": "7734 characters, 561d1ba3c993aa7d"
+   }
+  }
+ ],
+ "test_what_a_run_leaves_from_a_database[journal]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 8, "tested": 6, "by_status": {"tested": 6, "closed": 1, "no_recorded_turbos": 1}, "with_an_entry": 3},
+    "signals": {
+     "total": 37,
+     "by_fate": {"ignored": 21, "executed": 10, "unpriced": 4, "refused": 2},
+     "by_source": {"journal": 30, "schedule": 7},
+     "refusals": {"duplicate": 2},
+     "failures": {"no_recorded_turbo": 4}
+    },
+    "money": {
+     "capital": 1000.0,
+     "final": 437.96,
+     "profit_loss": -562.04,
+     "return_percent": -56.2,
+     "worst_drawdown": -562.04,
+     "worst_drawdown_percent": -56.2,
+     "average_stake": 650.93,
+     "average_scale_percent": 81.0,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2027-01-04", "percent": -5.16, "cumulative": -5.16, "profit_loss": -42.55, "equity": 957.45},
+     {"day": "2027-01-05", "percent": 0.0, "cumulative": -5.16, "profit_loss": 0.0, "equity": 957.45},
+     {"day": "2027-01-06", "percent": -56.79, "cumulative": -59.02, "profit_loss": -494.41, "equity": 463.04},
+     {"day": "2027-01-07", "percent": 0.0, "cumulative": -59.02, "profit_loss": 0.0, "equity": 463.04},
+     {"day": "2027-01-08", "percent": -6.51, "cumulative": -61.69, "profit_loss": -25.08, "equity": 437.96},
+     {"day": "2027-01-09", "percent": 0.0, "cumulative": -61.69, "profit_loss": 0.0, "equity": 437.96}
+    ],
+    "rests_on": {
+     "trades": 10,
+     "flags": {},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"]
+    },
+    "against_random": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -61.13, "worst_5_percent": -92.35, "actual": -61.69},
+     "without_best_days": [{"removed": 1, "total_percent": -61.69}, {"removed": 2, "total_percent": -61.69}, {"removed": 3, "total_percent": -61.69}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "days.json": "4839 characters, 8359e80a942153f5",
+    "edge.json": "5030 characters, 79c94b2c2ac2c000",
+    "journal.json": "13971 characters, c36f9ae407c3694e",
+    "positions.json": "5649 characters, a9d0959c4feb943f",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "reconciliation.json": "4758 characters, 4a0c693d5719446d",
+    "request.json": "398 characters, 7e3537b60b937b77",
+    "settings.json": "2248 characters, c62e3ba165c921a8",
+    "signals.json": "16032 characters, 29eb71b5273f3bf1",
+    "summary.json": "3961 characters, d3769028b3d658c8",
+    "trades.json": "13194 characters, 451375ce48516547"
+   }
+  }
+ ],
+ "test_what_a_run_leaves_from_a_database[modelled]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {
+      "kind": "modelled",
+      "made_at": "2026-12-01T00:00:00Z",
+      "underlying": {"provider": "capital", "key": "US100", "side": "bid"},
+      "days": 6,
+      "few_days": true,
+      "error_percent": {"long": 1.52, "short": null}
+     },
+     "day_kinds": {
+      "asset": "capital/US100",
+      "window": {"from": "09:30", "to": "16:00"},
+      "thresholds": {"range": [0.8, 1.4]},
+      "made_at": "2026-12-20T21:00:00Z",
+      "typed": 2,
+      "days": 6
+     }
+    },
+    "days": {"asked": 6, "tested": 6, "by_status": {"tested": 6}, "with_an_entry": 4},
+    "signals": {
+     "total": 38,
+     "by_fate": {"ignored": 23, "executed": 9, "unpriced": 4, "refused": 2},
+     "by_source": {"journal": 32, "schedule": 6},
+     "refusals": {"duplicate": 1, "day_profit": 1},
+     "failures": {"recording_gap": 4}
+    },
+    "money": {
+     "capital": 100,
+     "final": 104.48,
+     "profit_loss": 4.48,
+     "return_percent": 4.48,
+     "worst_drawdown": -8.27,
+     "worst_drawdown_percent": -8.27,
+     "average_stake": 43.13,
+     "average_scale_percent": 48.7,
+     "commissions": 0.0,
+     "unfunded": 0
+    },
+    "curve": [
+     {"day": "2026-12-07", "percent": -5.14, "cumulative": -5.14, "profit_loss": -1.67, "equity": 98.33},
+     {"day": "2026-12-08", "percent": 0.0, "cumulative": -5.14, "profit_loss": 0.0, "equity": 98.33},
+     {"day": "2026-12-09", "percent": -17.8, "cumulative": -22.03, "profit_loss": -6.6, "equity": 91.73},
+     {"day": "2026-12-10", "percent": 0.0, "cumulative": -22.03, "profit_loss": 0.0, "equity": 91.73},
+     {"day": "2026-12-11", "percent": 60.89, "cumulative": 25.45, "profit_loss": 19.28, "equity": 111.02},
+     {"day": "2026-12-12", "percent": -11.93, "cumulative": 10.49, "profit_loss": -6.54, "equity": 104.48}
+    ],
+    "rests_on": {
+     "trades": 9,
+     "flags": {"hole": 2},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"]
+    },
+    "against_random": null,
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {
+     "monte_carlo": {"draws": 1000, "median": -27.61, "worst_5_percent": -50.29, "actual": -22.03},
+     "without_best_days": [{"removed": 1, "total_percent": -31.33}, {"removed": 2, "total_percent": -31.33}, {"removed": 3, "total_percent": -31.33}]
+    },
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "534 characters, c1a0b755b508a86a",
+    "days.json": "3989 characters, 7ba159a8b07bcd61",
+    "edge.json": "7307 characters, eda1b6e48951ec50",
+    "journal.json": "17820 characters, f33914bb1d26be56",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "423 characters, 54d76cd3b849140c",
+    "settings.json": "2305 characters, 09e8bee70eb4cd02",
+    "signals.json": "16872 characters, 86093788a7386cfa",
+    "summary.json": "3617 characters, 708b1e675a0a4053",
+    "trades.json": "35470 characters, 3cc465e84724c863"
+   }
+  }
+ ],
+ "test_what_a_run_leaves_from_a_database[pine]": [
+  {
+   "code": 0,
+   "out": ["Signals of input set 1: 2 days run, 0 read back"],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": {"runner": {"pinets": "its own", "node": "its own"}, "milliseconds": "its own", "history_days": 1, "restart_time": "21:15"},
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 1, "tested": 1, "by_status": {"tested": 1}, "with_an_entry": 1},
+    "signals": {
+     "total": 13,
+     "by_fate": {"executed": 8, "ignored": 2, "not_a_signal": 1, "closed": 1, "refused": 1},
+     "by_source": {"pine": 13},
+     "refusals": {"cooldown": 1},
+     "failures": {}
+    },
+    "money": {
+     "capital": 100,
+     "final": 86.42,
+     "profit_loss": -13.58,
+     "return_percent": -13.58,
+     "worst_drawdown": -13.58,
+     "worst_drawdown_percent": -13.58,
+     "average_stake": 49.75,
+     "average_scale_percent": 91.2,
+     "commissions": 16.63,
+     "unfunded": 0
+    },
+    "curve": [{"day": "2026-11-02", "percent": 5.26, "cumulative": 5.26, "profit_loss": -13.58, "equity": 86.42}],
+    "rests_on": {
+     "trades": 8,
+     "flags": {"hole": 1},
+     "trades_priced_off_quotes": 0,
+     "share_percent": 0.0,
+     "funds_refused": 0,
+     "funds_retried": 0,
+     "partial_days": ["2026-11-02"]
+    },
+    "against_random": {"repetitions": 7, "seed": 3, "entries": 9, "beaten": 71.4, "median": -1.64, "low": -77.9, "high": 23.76, "level": 90, "worst": -100.0, "best": 30.29},
+    "reconciliation": null,
+    "model_check": null,
+    "stress": {"monte_carlo": null, "without_best_days": []},
+    "warnings": []
+   },
+   "files": {
+    "baseline.json": "1036 characters, 6e8c5d1a673e1eb2",
+    "days.json": "610 characters, 6503c021ddc41c0a",
+    "edge.json": "4623 characters, 7c66692261220778",
+    "progress.json": "119 characters, aeda02d3b80a9525",
+    "request.json": "1023 characters, 941fafb127630e7b",
+    "settings.json": "2315 characters, 52c2077931df3b27",
+    "signals.json": "6483 characters, f6aa121e45ec2446",
+    "summary.json": "2737 characters, 16133f28b4425309",
+    "trades.json": "12696 characters, 62497f849991ceea"
+   }
+  }
+ ],
+ "test_what_a_run_leaves_from_a_database[sweep]": [
+  {
+   "code": 0,
+   "out": [],
+   "err": [],
+   "figures": {
+    "made_with": {
+     "format": 1,
+     "version": "its own",
+     "code": null,
+     "engine": null,
+     "calendar": {"digest": "its own", "until": "its own"},
+     "market_calendar": {"digest": "its own", "until": "its own"},
+     "execution": {"kind": "fixed"},
+     "turbos": {"kind": "recorded"},
+     "day_kinds": null
+    },
+    "days": {"asked": 8, "tested": 4, "by_status": {"tested": 4, "no_recorded_turbos": 3, "closed": 1}},
+    "cells": 3,
+    "walk_forward": {
+     "train_days": 1,
+     "test_days": 2,
+     "windows": [
+      {
+       "train": ["2026-12-07", "2026-12-07"],
+       "test": ["2026-12-08", "2026-12-10"],
+       "cell": 0,
+       "values": [3],
+       "train_percent": 0.0,
+       "test_percent": 0.0,
+       "test_rank": 1,
+       "cells": 3
+      },
+      {
+       "train": ["2026-12-10", "2026-12-10"],
+       "test": ["2026-12-12", "2026-12-12"],
+       "cell": 0,
+       "values": [3],
+       "train_percent": 0.0,
+       "test_percent": 0.0,
+       "test_rank": 1,
+       "cells": 3
+      }
+     ],
+     "days": 3,
+     "total_percent": 0.0,
+     "worst_day": 0.0,
+     "worst_drawdown": 0.0,
+     "changes": 0,
+     "best_in_hindsight_percent": 0.0,
+     "curve": [["2026-12-08", 0.0], ["2026-12-10", 0.0], ["2026-12-12", 0.0]]
+    },
+    "pbo": null,
+    "deflated_sharpe": null,
+    "warnings": []
+   },
+   "files": {
+    "day_kinds.json": "11 characters, 13d7bdc8548a1b80",
+    "days.json": "4729 characters, b2725228ffc953a3",
+    "journal.json": "15456 characters, 38dff1cb51e2f060",
+    "positions.json": "4861 characters, 0cd746512bdbf4df",
+    "progress.json": "46 characters, 39854cdb27130996",
+    "request.json": "490 characters, 913da9210c905cef",
+    "settings.json": "2298 characters, e7fccf86b3ede8a6",
+    "summary.json": "952 characters, e9a8612a6ffcf483",
+    "sweep.json": "7325 characters, 16fee17df21b059e"
+   }
+  }
+ ],
+ "test_what_is_no_run_is_refused[arguments0---data is database, files:<folder> or model:<calibration.json>]": [
+  {
+   "code": 2,
+   "out": [],
+   "err": ["--data is database, files:<folder> or model:<calibration.json>"],
+   "figures": {},
+   "files": {
+    "journal.json": "16560 characters, 437752ab772fd1f7",
+    "request.json": "318 characters, 2668a91b66f31822",
+    "settings.json": "2230 characters, 545a93bf78700c12"
+   }
+  }
+ ],
+ "test_what_is_no_run_is_refused[arguments1-No database to read the recorded turbos from (WATA_CONFIG_PATH)]": [
+  {
+   "code": 2,
+   "out": [],
+   "err": ["No database to read the recorded turbos from (WATA_CONFIG_PATH)"],
+   "figures": {},
+   "files": {
+    "journal.json": "16560 characters, 437752ab772fd1f7",
+    "request.json": "318 characters, 2668a91b66f31822",
+    "settings.json": "2230 characters, 545a93bf78700c12"
+   }
+  }
+ ],
+ "test_what_is_no_run_is_refused[arguments2-None]": [
+  {
+   "code": 2,
+   "out": [],
+   "err": ["No measure of the turbos at /no/such/file: measure them first"],
+   "figures": {},
+   "files": {
+    "journal.json": "16560 characters, 437752ab772fd1f7",
+    "request.json": "318 characters, 2668a91b66f31822",
+    "settings.json": "2230 characters, 545a93bf78700c12"
+   }
+  }
+ ]
+}

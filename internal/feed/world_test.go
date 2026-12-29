@@ -32,8 +32,8 @@ import (
 	"github.com/IOITI/wata/internal/reference"
 )
 
-// script is what happens around the feed, as conformance/reference/feed.py writes it. Its moments are in seconds from
-// the feed's start, itself so many after the start of a test's clock.
+// script is what happens around the feed. Its moments are in seconds from the feed's start, itself so many after the start of
+// a test's clock.
 type script struct {
 	How           string
 	Starts, Lasts reference.Float
@@ -450,7 +450,7 @@ func digest(content []byte) string {
 	return hex.EncodeToString(sum[:])[:16]
 }
 
-// told are the notes of someone in the order of their moments, as conformance/reference/feed.py tells them.
+// told are the notes of someone in the order of their moments, as they are kept.
 func (w *world) told(whom, how string) []string {
 	w.mu.Lock()
 	defer w.mu.Unlock()

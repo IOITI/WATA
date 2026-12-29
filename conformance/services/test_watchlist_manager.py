@@ -5,7 +5,6 @@ stream or the database fail it.
 
 import json
 import re
-import signal
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,7 +13,7 @@ import pytest
 
 from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo
 from conformance.fakes.scripted import Answer
-from conformance.harness import Runtime, until
+from conformance.harness import until
 from conformance.services.test_saxo import Login
 
 ROLE = "watchlist_manager"
@@ -22,7 +21,6 @@ INDEX = 1909050
 SEARCH, PRICES = "GET /openapi/ref/v1/instruments/?", "GET /openapi/trade/v1/infoprices/list"
 FOLLOW, LEAVE = "POST /openapi/trade/v1/infoprices/subscriptions", "DELETE /openapi/trade/v1/infoprices/subscriptions"
 KEPT = "trade.config.watchlist_manager."
-STOPPED = (0, -signal.SIGTERM)  # uvicorn, once it has stopped, ends by the signal it was given
 
 
 def a_market() -> Saxo:
@@ -87,8 +85,8 @@ def starting(server, saxo):
     login.forget()
     login.put(saxo.login())
 
-    def start(changes: dict | None = None, runtime: Runtime | None = None):
-        services.append(server.start(ROLE, changes=changes, environment=saxo.environment, runtime=runtime))
+    def start(changes: dict | None = None):
+        services.append(server.start(ROLE, changes=changes, environment=saxo.environment))
         return services[-1]
 
     yield start
@@ -279,7 +277,7 @@ def test_an_account_saxo_does_not_give_ends_it(starting, saxo):
 
 def test_it_stops_at_once_and_follows_nothing_more(watched, saxo):
     code, took = watched.service.stop()
-    assert code in STOPPED and took < 5
+    assert code == 0 and took < 5
     assert saxo.references("infoprices") == [] and not saxo.connected()
     said = [line for line in watched.service.lines("INFO") if line.startswith("__main__: ")]
     assert said == ["__main__: --- Starting WATA Watchlist Manager v" + said[0].rpartition("v")[2], "__main__: --- Shutting down WATA Watchlist Manager ---"]
@@ -287,7 +285,7 @@ def test_it_stops_at_once_and_follows_nothing_more(watched, saxo):
         assert hidden not in watched.service.log and hidden not in watched.service.output()
 
 
-# ── both languages side by side ───────────────────────────────────
+# ── a whole day ───────────────────────────────────────────────────
 
 
 def a_day(service, saxo: Saxo) -> list:
@@ -317,27 +315,22 @@ def a_day(service, saxo: Saxo) -> list:
     return answered
 
 
-def test_a_day_is_the_same_in_both_languages(server, runtime):
+def test_a_day_is_what_it_was(server, kept):
     """Every answer, every request but for the order of those sent at once, every line but for their order too."""
-    if runtime.name == "python":
-        pytest.skip("the other language is Go's")
-    seen = []
-    for language in (Runtime("python"), None):
-        login = Login(server)
-        login.forget()
-        with a_market() as saxo:
-            login.put(saxo.login())
-            service = server.start(ROLE, changes={KEPT + "refresh_interval_seconds": 4}, environment=saxo.environment, runtime=language)
-            answered = a_day(service, saxo)
-            assert service.stop()[0] in STOPPED
-            asked = sorted(_plain(f"{one.method} {one.path} {one.body.decode()}") for one in saxo.asked)
-            seen.append([[_plain(json.dumps(one, indent=1)) for one in answered], asked, sorted({_plain(line) for line in service.lines("INFO", "WARNING", "ERROR", "CRITICAL")})])
-    for name, python, go in zip(("answered", "asked", "said"), *seen):
-        assert go == python, f"what is {name}"
+    login = Login(server)
+    login.forget()
+    with a_market() as saxo:
+        login.put(saxo.login())
+        service = server.start(ROLE, changes={KEPT + "refresh_interval_seconds": 4}, environment=saxo.environment)
+        answered = a_day(service, saxo)
+        assert service.stop()[0] == 0
+        asked = sorted(_plain(f"{one.method} {one.path} {one.body.decode()}") for one in saxo.asked)
+    kept(json.loads(_plain(json.dumps(answered))))
+    kept(asked)
+    kept(sorted({_plain(line) for line in service.lines("INFO", "WARNING", "ERROR", "CRITICAL")}))
 
 
 def _plain(text: str) -> str:
-    """A text without what is new each time."""
-    text = re.sub(r"ctx-[0-9a-f]{12}", "ctx-<it>", text)
-    text = re.sub(r"'AccountKey': '[^']*', ", "", text)  # which the Python says of a search that found nothing, and the Go does not
+    """A text without what is new each time, WATA's version among it."""
+    text = re.sub(r"ctx-[0-9a-f]{12}", "ctx-<it>", re.sub(r"(Manager v)\S+", r"\1<it>", text))
     return re.sub(r"\d+(\.\d+)? ?(s\b|seconds)", "<n> s", text)
