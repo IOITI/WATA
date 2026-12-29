@@ -12,7 +12,14 @@
 - **What it does not do**: hold what is sold far past its stop, a turbo knocked out or jumping between two quotes. The day's profit target goes on counting each trade as the whole stake: after a loss, a smaller winning trade can close the day at its target with the account still under its start. When what the account was worth as the day began is not known (the trader started again with a position held, and no daily report ever recorded), nothing is bought.
 - **Going back to v1.4.0** with the setting on starts and trades as before: that release does not know it, and the limit is gone.
 
-**On the live path:** the trader. With the setting off, which it is until you switch it on, an order is what it was.
+**A backtest spent most of its time running its script over the days.**
+
+- **The live script now takes less than half that time**: fifteen recorded days in 9.4 s instead of 22.5, on a Mac, and half the processor. A shorter script gains less: a seventh to a quarter of the processor, on four of them. A backtest gains it, each combination of a sweep's inputs, a study, a rule's check.
+- **The results are the same**, whatever the script: what it computes is untouched. Everything a run leaves, every variable at every bar, was compared with what it left before, on made-up scripts that read most of Pine, on thousands written at random and on real ones over whole days; 300 made-up backtests left the same files. The runs made until now stay up to date.
+- **How**: the script is handed to Node in pieces small enough for its best compiler, and four places of PineTS that cost far more than what they do no longer do ([docs/notes](docs/notes/pine-scripts.md)).
+- **The first run over days already run makes them once more**: the answers that were kept are the former runner's.
+
+**On the live path:** the trader. With the setting off, which it is until you switch it on, an order is what it was. And the TA engine, whose scripts run in the same program as the backtests': the same signals, a new bar as fast as before, its check of itself in less than half the time.
 
 ## v1.4.0 - Backtests on the server that waits
 
