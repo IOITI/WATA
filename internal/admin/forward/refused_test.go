@@ -54,7 +54,7 @@ func TestAForwardCheckIsRefusedInWords(t *testing.T) {
 	checks, write, ids := concluded(t)
 	refused := func(experiment, words string) {
 		t.Helper()
-		if _, err := checks.Start(experiment, candidate, nil); err == nil || !strings.Contains(err.Error(), words) {
+		if _, err := checks.Start(t.Context(), experiment, candidate, nil); err == nil || !strings.Contains(err.Error(), words) {
 			t.Errorf("refused %v, want %q", err, words)
 		}
 	}
@@ -65,7 +65,7 @@ func TestAForwardCheckIsRefusedInWords(t *testing.T) {
 	write("_research/forward/checks.json", filler(MaxActive))
 	refused(ids[0], "10 forward checks run already")
 	write("_research/forward/checks.json", filler(0))
-	if _, err := checks.Start(ids[0], candidate, nil); err != nil {
+	if _, err := checks.Start(t.Context(), ids[0], candidate, nil); err != nil {
 		t.Fatal(err)
 	}
 	refused(ids[0], "judged already")
@@ -82,7 +82,7 @@ func TestACheckStartsAfterTheCandidatesLastTestedDay(t *testing.T) {
 		days = append(days, fmt.Sprintf(`{"day": "2026-10-%02d", "status": "tested"}`, day))
 	}
 	write("runs/"+candidate+"/days.json", "["+strings.Join(days, ",")+"]")
-	entry, err := checks.Start(ids[0], candidate, nil)
+	entry, err := checks.Start(t.Context(), ids[0], candidate, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

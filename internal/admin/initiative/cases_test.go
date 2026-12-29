@@ -165,3 +165,38 @@ func TestADossierIsAskedOnceAndOnlyWhileOn(t *testing.T) {
 		}
 	}
 }
+
+// A portfolio kept is reviewed as one, and the verdict set on it is the review's.
+func TestAPortfolioKeptIsReviewedAsOne(t *testing.T) {
+	at := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC) // a Saturday
+	jobs, asked := made(t, &at)
+	jobs.Settings.Skeptic.On = true
+	journal := experiments.Open(filepath.Join(jobs.Folder, "journal.jsonl"), filepath.Join(jobs.Folder, "lockbox.json"), jobs.Now)
+	opened, err := journal.New(experiments.Opening{Title: "Together", Hypothesis: "They lose on different days", Family: "together"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := opened.Text("experiment")
+	if _, err := journal.Conclude(id, "kept", "It held.", "p0123abcd", nil); err != nil {
+		t.Fatal(err)
+	}
+	skeptic := NewSkeptic(jobs, journal, func(*pyjson.Object) string { return "review" }, slog.New(slog.DiscardHandler))
+	conversation, err := skeptic.CatchUp(t.Context())
+	if err != nil || conversation == "" {
+		t.Fatal(conversation, err)
+	}
+	if subject := asked.asked[0].(*pyjson.Object).In("subject"); subject.Get("kind") != "portfolio" || subject.Get("id") != "p0123abcd" {
+		t.Errorf("%v", subject)
+	}
+	set := `{"portfolio:p0123abcd": {"conversation": "` + conversation + `", "tone": "negative", "line": "Two sessions."}}`
+	if err := os.WriteFile(filepath.Join(jobs.Folder, "verdicts.json"), []byte(set), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	asked.conversations[conversation] = pyjson.Obj("status", "done")
+	if _, err := skeptic.Settle(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if found, err := journal.Get(id); err != nil || found.Review.Get("tone") != "negative" {
+		t.Errorf("%v, %v", found.Review, err)
+	}
+}

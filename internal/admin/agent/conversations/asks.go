@@ -36,13 +36,14 @@ const (
 	kindLuxAlgo  = "luxalgo"
 	kindCause    = "cause" // of a strategy's sessions: <strategy>/<cause>
 	kindSizes    = "sizes" // a run beside itself on other bar sizes, by the id of any of them
+	kindTogether = "portfolio"
 	kindFile     = "file"
 )
 
 var (
 	subjectKinds = []string{kindRun, kindScript, kindPosition, kindSignal, kindDay, kindIncident, kindBriefing, kindRule,
-		kindChange, kindDraft, kindLuxAlgo, kindCause, kindSizes}
-	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo, kindCause, kindSizes}
+		kindChange, kindDraft, kindLuxAlgo, kindCause, kindSizes, kindTogether}
+	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo, kindCause, kindSizes, kindTogether}
 )
 
 // As Python's patterns read them, \d being any digit, but for a last line end, which its $ lets through.
@@ -136,6 +137,15 @@ func (a *Agent) subject(ctx context.Context, subject *pyjson.Object) (*pyjson.Ob
 			return nil, err
 		}
 		return run.Set("kind", kindSizes).Set("label", "Bar sizes, "+pytext.Str(run.Get("label"))), nil
+	case kindTogether:
+		if a.PortfolioName == nil {
+			return nil, refuse.NotPossiblef("The portfolios cannot be read here")
+		}
+		name, err := a.PortfolioName(id)
+		if err != nil {
+			return nil, err
+		}
+		return pyjson.Obj("kind", kindTogether, "id", id, "label", name), nil
 	case kindRun, kindScript, kindRule:
 		stored, err := a.storedSubject(kind, id, subject.Get("version"))
 		if err == nil && kind == kindRun && subject.Get("day") != nil {
@@ -931,12 +941,12 @@ func (a *Agent) Feedback(id string, request int, value any) error {
 }
 
 // Settle applies a proposal, or puts it aside.
-func (a *Agent) Settle(id, proposal string, apply bool, by string) (*pyjson.Object, error) {
-	settle := a.Proposals.Dismiss
+func (a *Agent) Settle(ctx context.Context, id, proposal string, apply bool, by string) (settled *pyjson.Object, err error) {
 	if apply {
-		settle = a.Proposals.Apply
+		settled, err = a.Proposals.Apply(ctx, id, proposal, by)
+	} else {
+		settled, err = a.Proposals.Dismiss(id, proposal, by)
 	}
-	settled, err := settle(id, proposal, by)
 	if err != nil {
 		return nil, err
 	}

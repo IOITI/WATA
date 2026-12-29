@@ -131,7 +131,7 @@ type forwards struct {
 	refused error
 }
 
-func (f *forwards) Start(experiment, candidate string, _ any) (*pyjson.Object, error) {
+func (f *forwards) Start(_ context.Context, experiment, candidate string, _ any) (*pyjson.Object, error) {
 	if f.refused != nil {
 		return nil, f.refused
 	}

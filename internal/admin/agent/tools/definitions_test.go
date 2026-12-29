@@ -12,6 +12,9 @@ import (
 	"github.com/IOITI/wata/internal/reference"
 )
 
+// since are the tools that the Python never had.
+var since = []string{"portfolio", "portfolio_save", "propose_portfolio"}
+
 // What each state of the admin offers; the words of the definitions go on.
 func TestWhichToolsAStateOffersIsPythons(t *testing.T) {
 	reference.Each(t, "definitions", func(c struct {
@@ -29,6 +32,9 @@ func TestWhichToolsAStateOffersIsPythons(t *testing.T) {
 		var names, read, review []string
 		for _, one := range made.Definitions() {
 			name := one.Text("name")
+			if slices.Contains(since, name) {
+				continue
+			}
 			names = append(names, name)
 			if made.IsRead(name) {
 				read = append(read, name)
@@ -47,6 +53,23 @@ func TestWhichToolsAStateOffersIsPythons(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// A review that only reads may read a portfolio: it keeps none, and proposes none.
+func TestAReviewReadsPortfoliosAndKeepsNone(t *testing.T) {
+	made, _ := build(t, &world{replies: &pyjson.Object{}}, &pyjson.Object{}, t.TempDir())
+	may := map[string]bool{"portfolio": true, "portfolio_save": false, "propose_portfolio": false}
+	for _, one := range made.Definitions() {
+		if name := one.Text("name"); slices.Contains(since, name) {
+			if made.IsRead(name) != may[name] || made.ReviewsMay(name) != may[name] {
+				t.Errorf("%s: read %v, in a review %v", name, made.IsRead(name), made.ReviewsMay(name))
+			}
+			delete(may, name)
+		}
+	}
+	if len(may) != 0 {
+		t.Errorf("not offered: %v", may)
+	}
 }
 
 // Each tool as the API takes it: the endpoint's without what is Claude Code's alone, in the agent's own words where it has some.

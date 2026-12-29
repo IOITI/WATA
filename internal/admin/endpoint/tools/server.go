@@ -64,6 +64,7 @@ type Research struct {
 	LiveChecks LiveChecks // nil while backtests are off
 	Sizes      Sizes      // nil while backtests are off
 	Twins      Twins      // as Sizes
+	Portfolios Portfolios // as Sizes
 	Readiness  Readiness  // nil without the rule checks
 	Memory     Memory
 	MarketDays MarketDays // nil when the admin has none
@@ -106,7 +107,7 @@ func NewServer(research *Research, runner *endpoint.Runner) *Server {
 	s := &Server{research: research, runner: runner, tools: map[string]endpoint.Tool{}}
 	for _, family := range [][]endpoint.Tool{s.research.data(), s.research.pineTools(), s.research.backtestTools(), s.research.taskTools(),
 		s.research.experimentTools(), s.research.ruleTools(), s.research.memoryTools(),
-		s.research.dayMapTools(), s.research.marketTools(), s.statusTools()} {
+		s.research.dayMapTools(), s.research.marketTools(), s.research.portfolioTools(), s.statusTools()} {
 		for _, tool := range family {
 			s.tools[tool.Name] = tool
 		}

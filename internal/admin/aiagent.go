@@ -86,7 +86,7 @@ func (c *console) aiAgent(around *routines.Routines, kept *memory.Store) (*conve
 		Publish: c.hub.Publish, Log: c.as("agent.service"), LoopLog: c.as("agent.loop"),
 	}
 	if c.BacktestsOn {
-		config.Backtests, config.Experiments = c.runs, c.experimentObjects
+		config.Backtests, config.Experiments, config.PortfolioName = c.runs, c.experimentObjects, c.portfolios.Name
 	}
 	if c.AI.Memory {
 		config.Memory = kept

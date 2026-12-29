@@ -21,6 +21,19 @@ var LimitFill = Model{
 		"order would have paid no more than the limit: at once, or at a later quote recorded while it waited.",
 }
 
+// MadeUpTurbos are the turbos of a run on days that nobody recorded.
+var MadeUpTurbos = Model{
+	"made_up_turbos", "Made-up turbos",
+	"One of its members was read on turbos made up from the index, not on those that were recorded.",
+}
+
+// SharedLimit is a day limit put on several runs that each ran without it.
+var SharedLimit = Model{
+	"shared_limit", "One day limit for all of them",
+	"Each member ran alone, with its own limits. Here the trades opened after the account's day reached the shared limit are left " +
+		"out, and nothing else moves: the sizes, and the signals each would then have taken, are not made again.",
+}
+
 // Object is the model as a page and a tool have it.
 func (m Model) Object() *pyjson.Object { return pyjson.Obj("id", m.ID, "name", m.Name, "said", m.Said) }
 

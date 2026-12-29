@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/IOITI/wata/internal/admin/endpoint"
+	"github.com/IOITI/wata/internal/admin/portfolios"
 	"github.com/IOITI/wata/internal/admin/record"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/verdict"
@@ -20,7 +21,7 @@ import (
 // Forward are the forward checks as the tools use them: one started for a kept conclusion, read, and their board against
 // the live configuration.
 type Forward interface {
-	Start(experiment, candidate string, by any) (*pyjson.Object, error)
+	Start(ctx context.Context, experiment, candidate string, by any) (*pyjson.Object, error)
 	OfExperiments() *pyjson.Object
 	Board() []any
 }
@@ -197,7 +198,10 @@ func (r *Research) expTrials(_ context.Context, a *pyjson.Object) (any, error) {
 
 // candidateChecks are what a conclusion keeps of its candidate: the bar, the experiment's criteria, and what its family
 // and its motivating days say of it.
-func (r *Research) candidateChecks(found *experiments.Experiment, candidate string) (*pyjson.Object, error) {
+func (r *Research) candidateChecks(ctx context.Context, found *experiments.Experiment, candidate string) (*pyjson.Object, error) {
+	if portfolios.IsID(candidate) {
+		return r.portfolioChecks(ctx, found, candidate)
+	}
 	runs, err := r.runs()
 	if err != nil {
 		return nil, err
@@ -249,7 +253,7 @@ func (r *Research) expConclude(ctx context.Context, a *pyjson.Object) (any, erro
 	}
 	var checks *pyjson.Object
 	if candidate != "" {
-		if checks, err = r.candidateChecks(found, candidate); err != nil {
+		if checks, err = r.candidateChecks(ctx, found, candidate); err != nil {
 			return nil, err
 		}
 	}
@@ -266,7 +270,7 @@ func (r *Research) expConclude(ctx context.Context, a *pyjson.Object) (any, erro
 		if via := madeVia(ctx); via != "" {
 			by = via
 		}
-		started, err := r.Forward.Start(id, candidate, by)
+		started, err := r.Forward.Start(ctx, id, candidate, by)
 		if refused, is := errors.AsType[*refuse.Error](err); is && refused.Kind == refuse.NotPossible {
 			answer.Set("forward", pyjson.Obj("refused", refused.Said))
 		} else if err != nil {

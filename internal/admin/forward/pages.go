@@ -60,7 +60,7 @@ func (p *Pages) one(_ *http.Request, in *struct {
 	return found, unknown(err)
 }
 
-func (p *Pages) start(_ *http.Request, in *struct {
+func (p *Pages) start(r *http.Request, in *struct {
 	Body struct {
 		Experiment string `json:"experiment" min_length:"1" max_length:"40"`
 		Candidate  string `json:"candidate" min_length:"1" max_length:"40"`
@@ -70,7 +70,7 @@ func (p *Pages) start(_ *http.Request, in *struct {
 	if err := p.on(); err != nil {
 		return nil, err
 	}
-	return p.Checks.Start(in.Body.Experiment, in.Body.Candidate, "operator")
+	return p.Checks.Start(r.Context(), in.Body.Experiment, in.Body.Candidate, "operator")
 }
 
 func (p *Pages) stop(_ *http.Request, in *struct {

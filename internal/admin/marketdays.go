@@ -3,6 +3,7 @@ package admin
 import (
 	"cmp"
 	"context"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/catalog"
 	"github.com/IOITI/wata/internal/admin/causes"
 	"github.com/IOITI/wata/internal/admin/marketdays"
+	"github.com/IOITI/wata/internal/admin/portfolios"
 	"github.com/IOITI/wata/internal/admin/rulehistory"
 	"github.com/IOITI/wata/internal/admin/twins"
 	"github.com/IOITI/wata/internal/backtest/settings"
@@ -68,6 +70,15 @@ func (c *console) marketDays() {
 	c.add(barsizes.Pages{Sizes: c.sizes, On: c.BacktestsOn})
 	c.twins = &twins.Service{Runs: c.runs, Journal: c.journal}
 	c.add(twins.Pages{Twins: c.twins, On: c.BacktestsOn})
+	c.portfolios = &portfolios.Service{
+		Folder: filepath.Join(c.Backtests, "portfolios"), Runs: c.runs, Journal: c.journal, Strategies: service.Strategies,
+		Kinds: service.KindsBetween, Now: time.Now,
+		Cause: func(ctx context.Context, about, cause string) (*pyjson.Object, error) {
+			return service.Cause(ctx, marketdays.CausesAsked{Strategy: about}, cause)
+		},
+	}
+	c.add(portfolios.Pages{Portfolios: c.portfolios, On: c.BacktestsOn})
+	c.forward.Portfolios = c.portfolios
 }
 
 // feedLabel is what the Capital.com feed keeps an instrument's files under, "" for one it does not follow.

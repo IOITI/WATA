@@ -1142,6 +1142,155 @@
   }
  },
  {
+  "name": "portfolio",
+  "title": "Several configurations on one account",
+  "description": "Portfolios: two to four backtest configurations on one account, each with its share, read from the runs they left\n(no run is made). A day is each member's result of that day in percent of its account, times its share, summed; the\nshares are put back each morning; on the sessions every member tested, lock-box days left out.\npart list: those kept, by whom, with what each made beside its best member alone.\npart one (portfolio_id): one read whole. part try (members, capital, loss_percent, target_percent): the same of a\ncombination that is not kept. Read judged first (how far it can be believed), then portfolio beside each member alone,\nagainst_best (sessions better and worse, a sign test, a range of the difference from whole days drawn again), pairs (the\ndays each made of those the other lost, the correlation, the share of entries that are the same, the minutes held the\nsame way and opposite ways), by_shape, by_day. shared_limit, with loss_percent or target_percent (of the account):\nthe trades opened after the portfolio's day reached it left out, an approximation.\npart partners (base: a configuration; or about: rule:<id>, configuration:<id> or script:<id>): every other\nconfiguration with 15 sessions in common or more, ranked by what it made of the sessions the base did not win; with\ncause (one of day_map's), of the sessions noted with it alone. Copies of the base are set apart. nobody: no candidate\nwins there. made_up: those read on made-up turbos too.\nA pair chosen because it looked complementary is fitted to those days: say how many were screened, read the later\nsessions, and test it as an experiment's candidate.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "part": {
+     "default": "list",
+     "title": "Part",
+     "type": "string"
+    },
+    "portfolio_id": {
+     "default": "",
+     "title": "Portfolio Id",
+     "type": "string"
+    },
+    "members": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Members"
+    },
+    "capital": {
+     "default": 0.0,
+     "title": "Capital",
+     "type": "number"
+    },
+    "loss_percent": {
+     "default": 0.0,
+     "title": "Loss Percent",
+     "type": "number"
+    },
+    "target_percent": {
+     "default": 0.0,
+     "title": "Target Percent",
+     "type": "number"
+    },
+    "experiment_id": {
+     "default": "",
+     "title": "Experiment Id",
+     "type": "string"
+    },
+    "base": {
+     "default": "",
+     "title": "Base",
+     "type": "string"
+    },
+    "about": {
+     "default": "",
+     "title": "About",
+     "type": "string"
+    },
+    "cause": {
+     "default": "",
+     "title": "Cause",
+     "type": "string"
+    },
+    "made_up": {
+     "default": false,
+     "title": "Made Up",
+     "type": "boolean"
+    }
+   },
+   "title": "portfolioArguments"
+  },
+  "annotations": {
+   "title": "Several configurations on one account",
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "portfolio_save",
+  "title": "Keep a portfolio, or remove one of Claude's",
+  "description": "Keep a portfolio of Claude's: a name, its members (\"<configuration>:<share in percent>\" each, or the configurations\nalone for even shares; 100 % together at most, the rest stays in cash), for an open experiment, whose family it counts as\na try of: as many as screened, the candidates it was chosen among (portfolio part partners gives it). capital, loss_percent\nand target_percent as portfolio's. Its members and shares never change: other shares are another portfolio, and another\ntry. remove: the id of one of Claude's to remove instead (never the operator's). Nothing of it trades.\nexp_conclude takes its id as the candidate: a forward check then judges it, five days at least, against the member that\nhad done best alone.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "default": "",
+     "title": "Name",
+     "type": "string"
+    },
+    "members": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Members"
+    },
+    "experiment_id": {
+     "default": "",
+     "title": "Experiment Id",
+     "type": "string"
+    },
+    "screened": {
+     "default": 0,
+     "title": "Screened",
+     "type": "integer"
+    },
+    "capital": {
+     "default": 0.0,
+     "title": "Capital",
+     "type": "number"
+    },
+    "loss_percent": {
+     "default": 0.0,
+     "title": "Loss Percent",
+     "type": "number"
+    },
+    "target_percent": {
+     "default": 0.0,
+     "title": "Target Percent",
+     "type": "number"
+    },
+    "remove": {
+     "default": "",
+     "title": "Remove",
+     "type": "string"
+    }
+   },
+   "title": "portfolio_saveArguments"
+  },
+  "annotations": {
+   "title": "Keep a portfolio, or remove one of Claude's",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "exp_new",
   "title": "Open an experiment",
   "description": "Open an experiment before running anything: a title, a hypothesis the data can refute, and its family\n(the idea it belongs to: experiments of one idea share a family, and every run's figures are corrected with\nevery trial of the family). A name like an existing family's is refused unless new_family is true. plan: what\nwill be run. motivated_by: the days the idea came from (YYYY-MM-DD): every run says its result without them,\nand one that needs them is not believed. criteria: what it must show, set now, before any run, each\n{figure, bound: at_least|at_most, value}, figure one of total_percent, trades, days, win_rate, profit_factor,\nworst_drawdown, sharpe (from 20 days), beaten, edge_t, family_deflated; or a sweep's held_out_percent,\nwalk_forward_percent, pbo, deflated_sharpe, which a run has when it was made from one of its combinations\n(backtest_derive kind cell). Checked on the candidate at exp_conclude. cause: what it means to correct, one of the\ncauses the days are noted for (day_map part causes), and about: the strategy whose days those are (rule:<id>,\nconfiguration:<id> or script:<id>). task_id: the research task Claude works\non that it belongs to (its end then names it). Gives the experiment's id, which every backtest_start and\nbacktest_derive names, and its family's record so far.",
@@ -1291,7 +1440,7 @@
  {
   "name": "exp_conclude",
   "title": "Conclude an experiment",
-  "description": "Conclude an experiment: verdict kept, rejected or inconclusive, and in notes what it rests on (days and\ntrades it saw, random entries beaten, held-out and walk-forward results, neighbours, stress). Recorded turbos\nonly start on 2026-10-13: say on how few days it rests. candidate: the run it keeps (one of its runs), needed\nfor kept: its checks against the bar and the experiment's criteria are recorded with the conclusion (met null:\nit has no such figure), and a forward check starts, which judges it each evening on the days after it, which\nno run had seen (exp_get).",
+  "description": "Conclude an experiment: verdict kept, rejected or inconclusive, and in notes what it rests on (days and\ntrades it saw, random entries beaten, held-out and walk-forward results, neighbours, stress). Recorded turbos\nonly start on 2026-10-13: say on how few days it rests. candidate: the run it keeps (one of its runs, or the\nid of a portfolio kept in it), needed for kept: its checks against the bar and the experiment's criteria are recorded with the conclusion (met null:\nit has no such figure), and a forward check starts, which judges it each evening on the days after it, which\nno run had seen (exp_get).",
   "inputSchema": {
    "type": "object",
    "properties": {

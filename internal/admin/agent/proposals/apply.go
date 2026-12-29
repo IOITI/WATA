@@ -1,6 +1,7 @@
 package proposals
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -73,8 +74,8 @@ func (p *Proposals) settle(conversation, id, status, by string,
 	return p.settled(conversation, all, one, status, by, result)
 }
 
-// Apply applies a proposal of a script or a rule, on the operator's click.
-func (p *Proposals) Apply(conversation, id, by string) (*pyjson.Object, error) {
+// Apply applies a proposal of a script, a rule or a portfolio, on the operator's click.
+func (p *Proposals) Apply(ctx context.Context, conversation, id, by string) (*pyjson.Object, error) {
 	return p.settle(conversation, id, Applied, by, func(all, one *pyjson.Object) (*pyjson.Object, error) {
 		switch one.Text("kind") {
 		case Settings:
@@ -87,6 +88,8 @@ func (p *Proposals) Apply(conversation, id, by string) (*pyjson.Object, error) {
 			return p.applyNewScript(one)
 		case NewRule:
 			return p.applyNewRule(all, one)
+		case Portfolio:
+			return p.applyPortfolio(ctx, one)
 		}
 		return p.applyRule(all, one)
 	})

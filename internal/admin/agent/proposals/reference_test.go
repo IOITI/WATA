@@ -1,6 +1,7 @@
 package proposals
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -215,8 +216,11 @@ func (s *story) step(do string, args *pyjson.Object) (any, error) {
 	case "action":
 		return made(p.ForAction(c, 2, args.In("arguments"), args.In("position")))
 	case "apply", "dismiss", "into_editor":
+		apply := func(conversation, id, by string) (*pyjson.Object, error) {
+			return p.Apply(context.Background(), conversation, id, by)
+		}
 		settle := map[string]func(string, string, string) (*pyjson.Object, error){
-			"apply": p.Apply, "dismiss": p.Dismiss, "into_editor": p.IntoEditor}[do]
+			"apply": apply, "dismiss": p.Dismiss, "into_editor": p.IntoEditor}[do]
 		settled, err := settle(c, id, by)
 		if err != nil {
 			return nil, err

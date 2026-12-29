@@ -93,7 +93,7 @@ func (s *Session) Call(ctx context.Context, name string, arguments any, request 
 		return s.describe(given)
 	case memorySave, memoryForget:
 		return s.remember(name, given, request)
-	case proposeScript, proposeRule, proposeSettings, proposeNewScript, proposeNewRule, proposeAction:
+	case proposeScript, proposeRule, proposeSettings, proposeNewScript, proposeNewRule, proposePortfolio, proposeAction:
 		return s.propose(ctx, name, given, request)
 	case opsHealth, opsLogs, opsTrading, opsChanges, opsEngine, opsRelease:
 		return s.ops(ctx, name, given)

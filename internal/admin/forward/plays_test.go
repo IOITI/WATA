@@ -373,7 +373,7 @@ func TestPythonPlaysTheSameChecks(t *testing.T) {
 		p.made()
 		for _, start := range c.Starts {
 			var refused any
-			entry, err := p.checks.Start(start[0], start[1], "operator")
+			entry, err := p.checks.Start(t.Context(), start[0], start[1], "operator")
 			if err != nil {
 				refused = err.Error()
 			} else {

@@ -67,7 +67,7 @@ func (s *Service) followed(ctx context.Context) ([]*strategy, error) {
 			return cmp.Compare(slices.Index(modes, a.rule.Text("mode")), slices.Index(modes, b.rule.Text("mode")))
 		})
 	}
-	candidates, err := s.strategies(ctx)
+	candidates, err := s.Strategies(ctx)
 	if err != nil {
 		return nil, err
 	}

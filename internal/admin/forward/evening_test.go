@@ -55,7 +55,7 @@ func anEvening(t *testing.T) *evening {
 		p.write(filepath.Join(p.root, "paper/index.json"), c.Paper)
 		p.made()
 		for _, start := range c.Starts {
-			if entry, err := p.checks.Start(start[0], start[1], nil); err == nil {
+			if entry, err := p.checks.Start(t.Context(), start[0], start[1], nil); err == nil {
 				e = &evening{playing: p, id: entry.Text("id"), template: start[1]}
 				break
 			}

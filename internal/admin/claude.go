@@ -87,7 +87,7 @@ func (c *console) reach() *tools.Research {
 	}
 	if c.BacktestsOn {
 		found.Backtests, found.Coverage, found.Forward = c.runs, c.requests, c.forward
-		found.EdgeWatch, found.LiveChecks, found.Sizes, found.Twins = c.watch, c.live, c.sizes, c.twins
+		found.EdgeWatch, found.LiveChecks, found.Sizes, found.Twins, found.Portfolios = c.watch, c.live, c.sizes, c.twins, c.portfolios
 	}
 	return found
 }

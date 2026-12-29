@@ -54,6 +54,7 @@ const (
 	proposeSettings  = "propose_settings_change"
 	proposeNewScript = "propose_new_script"
 	proposeNewRule   = "propose_new_rule"
+	proposePortfolio = "propose_portfolio"
 	proposeAction    = "propose_action"
 	taskDone         = "task_done"
 	askOperator      = "ask_operator"
@@ -139,10 +140,12 @@ type Config struct {
 	// Actions is admin.ai_agent.action_proposals.
 	Actions bool
 	// Runs, Rules and Scripts are what a verdict or a How it works is about; Details writes the latter.
-	Runs    Runs
-	Rules   Rules
-	Scripts Scripts
-	Details Details
+	Runs Runs
+	// PortfolioName names a portfolio, and refuses (refuse.NotFound) one that is not kept; nil while backtests are off.
+	PortfolioName func(id string) (string, error)
+	Rules         Rules
+	Scripts       Scripts
+	Details       Details
 	// Hypothesis checks a hypothesis a task leaves, as the research queue checks one.
 	Hypothesis func(fields *pyjson.Object, today pytime.Date) (*pyjson.Object, error)
 	// Redact is the admin's cleaning of secrets.

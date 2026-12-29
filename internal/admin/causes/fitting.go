@@ -5,25 +5,23 @@ import "github.com/IOITI/wata/internal/pyjson"
 // Test is something to try against a cause: a hypothesis, which an experiment refutes or keeps.
 type Test struct {
 	ID, Name, Said string
-	// Ready says that WATA has it: the others are named for what they will be.
-	Ready bool
 }
 
 // Object is the test as a page and a tool have it.
 func (t Test) Object() *pyjson.Object {
-	return pyjson.Obj("id", t.ID, "name", t.Name, "said", t.Said, "ready", t.Ready)
+	return pyjson.Obj("id", t.ID, "name", t.Name, "said", t.Said)
 }
 
 var (
-	limit = Test{"limit", "Entries with a limit", "Refuse the entry whose price ran away.", true}
-	parts = Test{"two_parts", "Exits in two parts", "Sell a first part at a first target, the rest protected.", true}
-	exits = Test{"exit_sweep", "A sweep of the exits", "The stop by the target, with days held out.", true}
-	sizes = Test{"bar_sizes", "Other bar sizes", "The same run on smaller and larger bars.", true}
-	other = Test{"partner", "A partner in a portfolio", "A configuration that made money on those sessions.", false}
-	caps  = Test{"caps_off", "The run without the day's caps", "What the entries are worth without the day's target and limits.", true}
+	limit = Test{"limit", "Entries with a limit", "Refuse the entry whose price ran away."}
+	parts = Test{"two_parts", "Exits in two parts", "Sell a first part at a first target, the rest protected."}
+	exits = Test{"exit_sweep", "A sweep of the exits", "The stop by the target, with days held out."}
+	sizes = Test{"bar_sizes", "Other bar sizes", "The same run on smaller and larger bars."}
+	other = Test{"partner", "A partner in a portfolio", "A configuration that made money on those sessions."}
+	caps  = Test{"caps_off", "The run without the day's caps", "What the entries are worth without the day's target and limits."}
 )
 
-func setting(id, name, said string) Test { return Test{id, name, said, true} }
+func setting(id, name, said string) Test { return Test{id, name, said} }
 
 // fitting are the tests to start with, by cause. Nothing applies one by itself, and a cause without any is one that says
 // nothing to correct.

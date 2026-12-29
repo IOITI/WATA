@@ -81,18 +81,13 @@ func (c *Checks) due(now time.Time) ([]*pyjson.Object, error) {
 		if !is {
 			continue
 		}
-		if last := entry.In("last"); last.Get("to") == end.String() {
-			run, _ := last.Get("run").(string)
-			switch c.stateOf(run) {
-			case backtests.Queued, backtests.Running, backtests.Failed, backtests.Cancelled, backtests.Done:
-				continue
+		if of := entry.In(portfolioKey); of != nil {
+			if c.toAsk(of, end) >= 0 {
+				found = append(found, entry)
 			}
-			if last.Get("run") == nil {
-				// Asked for these days already and refused: the next day's, or never.
-				continue
-			}
+		} else if !c.wasAsked(entry.In("last"), end) {
+			found = append(found, entry)
 		}
-		found = append(found, entry)
 	}
 	asked := func(entry *pyjson.Object) string {
 		at, _ := entry.In("last").Get("asked_at").(string)
@@ -100,6 +95,20 @@ func (c *Checks) due(now time.Time) ([]*pyjson.Object, error) {
 	}
 	slices.SortStableFunc(found, func(a, b *pyjson.Object) int { return cmp.Compare(asked(a), asked(b)) })
 	return found, nil
+}
+
+// wasAsked says whether the last run asked for covers the days up to end, or was refused for them.
+func (c *Checks) wasAsked(last *pyjson.Object, end pytime.Date) bool {
+	if last.Get("to") != end.String() {
+		return false
+	}
+	run, _ := last.Get("run").(string)
+	switch c.stateOf(run) {
+	case backtests.Queued, backtests.Running, backtests.Failed, backtests.Cancelled, backtests.Done:
+		return true
+	}
+	// Asked for these days already and refused: the next day's, or never.
+	return last.Get("run") == nil
 }
 
 // follow is the candidate a check judges now: the run that made it again on newer code, once done, else itself.
@@ -134,28 +143,15 @@ func (c *Checks) ask(ctx context.Context, entry *pyjson.Object, now time.Time) (
 	if !is {
 		return "", nil
 	}
+	if entry.In(portfolioKey) != nil {
+		return c.askMember(ctx, entry, config, first, last)
+	}
 	candidate, err := c.follow(entry)
 	if err != nil {
 		return "", err
 	}
 	id := text(entry, "id")
-	made, err := func() (*pyjson.Object, error) {
-		zone, err := hours.Zone(config)
-		if err != nil {
-			return nil, err
-		}
-		again, err := c.Again(ctx, candidate, first, last, zone)
-		if err != nil {
-			return nil, err
-		}
-		title, _ := entry.Get("title").(string)
-		if title == "" {
-			title = text(entry, "experiment")
-		}
-		again.Name = pytext.Head("Forward · "+title, 120)
-		again.Forward = pyjson.Obj("check", id)
-		return c.Runs.Extend(candidate, again)
-	}()
+	made, err := c.extended(ctx, entry, config, candidate, first, last)
 	switch {
 	case errors.Is(err, backtests.ErrLineFull):
 		return "", err
@@ -171,6 +167,25 @@ func (c *Checks) ask(ctx context.Context, entry *pyjson.Object, now time.Time) (
 	}
 	run := text(made, "id")
 	return run, c.keepLast(id, last, run, nil)
+}
+
+// extended asks a run again over a check's days.
+func (c *Checks) extended(ctx context.Context, entry, config *pyjson.Object, run string, first, last pytime.Date) (*pyjson.Object, error) {
+	zone, err := hours.Zone(config)
+	if err != nil {
+		return nil, err
+	}
+	again, err := c.Again(ctx, run, first, last, zone)
+	if err != nil {
+		return nil, err
+	}
+	title, _ := entry.Get("title").(string)
+	if title == "" {
+		title = text(entry, "experiment")
+	}
+	again.Name = pytext.Head("Forward · "+title, 120)
+	again.Forward = pyjson.Obj("check", text(entry, "id"))
+	return c.Runs.Extend(run, again)
 }
 
 // CatchUp settles what ended; then, the market closed, nothing at all in the backtests' line and no nightly run due, it
@@ -244,6 +259,14 @@ func (c *Checks) settle() (int, error) {
 			continue
 		}
 		id := text(entry, "id")
+		if entry.In(portfolioKey) != nil {
+			count, err := c.settlePortfolio(entry)
+			if err != nil {
+				c.Log.Warn("Forward check " + id + " could not be settled: " + err.Error())
+			}
+			settled += count
+			continue
+		}
 		if !c.Runs.Exists(text(entry, "candidate")) {
 			if _, err := c.end(id, endedGone); err != nil {
 				return settled, err

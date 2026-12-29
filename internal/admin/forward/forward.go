@@ -22,6 +22,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/edgeguard"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
+	"github.com/IOITI/wata/internal/admin/portfolios"
 	"github.com/IOITI/wata/internal/admin/record"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/jsonfile"
@@ -79,6 +80,8 @@ type Checks struct {
 	// Again reads what a candidate needs to be asked again over other days.
 	Again      func(ctx context.Context, template string, first, last pytime.Date, zone *time.Location) (*backtests.Again, error)
 	ConfigPath string
+	// Portfolios are those that a conclusion may keep in the place of a run; nil when there are none.
+	Portfolios Portfolios
 	// NightlyDue says whether a configuration's nightly run waits to be asked: those go first.
 	NightlyDue func(now time.Time) (bool, error)
 	// Notify says something on Telegram, Publish tells the pages.
@@ -222,6 +225,9 @@ func Results(trades []*pyjson.Object) ([]float64, []any, error) {
 
 // SaidLine is what a check says on Telegram: its turn to watch or broken, or, why given, its end; "" for nothing.
 func SaidLine(entry, judgement *pyjson.Object, why string) string {
+	if entry.In(portfolioKey) != nil {
+		return saidOfPortfolio(entry, why)
+	}
 	title, _ := entry.Get("title").(string)
 	if title == "" {
 		title, _ = entry.Get("experiment").(string)
@@ -326,7 +332,7 @@ func (c *Checks) CandidateRefusal(run string) string {
 // Start starts a forward check of a concluded experiment's candidate. It is refused in words when ten run already, the
 // experiment has one under way, the candidate is not one of its finished runs of one combination, its model cannot be
 // drawn from, or it makes no more than random entries. by may be nil.
-func (c *Checks) Start(experimentID, candidate string, by any) (*pyjson.Object, error) {
+func (c *Checks) Start(ctx context.Context, experimentID, candidate string, by any) (*pyjson.Object, error) {
 	c.prepare()
 	c.working.Lock()
 	defer c.working.Unlock()
@@ -340,24 +346,17 @@ func (c *Checks) Start(experimentID, candidate string, by any) (*pyjson.Object, 
 	if experiment.Verdict == "" {
 		return nil, refuse.NotPossiblef("Only a concluded experiment's candidate is judged on the days after it")
 	}
+	if portfolios.IsID(candidate) {
+		return c.startPortfolio(ctx, experiment, candidate, by)
+	}
 	if refusal := c.CandidateRefusal(candidate); refusal != "" {
 		return nil, refuse.NotPossiblef("%s", refusal)
 	}
 	if !c.belongs(experiment, candidate) {
 		return nil, refuse.NotPossiblef("Backtest %s is not one of experiment %s's runs", candidate, experimentID)
 	}
-	active := 0
-	for _, entry := range c.entries() {
-		if entry.Get("state") != Active {
-			continue
-		}
-		active++
-		if entry.Get("experiment") == experimentID {
-			return nil, refuse.NotPossiblef("Experiment %s's candidate is being judged already", experimentID)
-		}
-	}
-	if active >= MaxActive {
-		return nil, refuse.NotPossiblef("%d forward checks run already: one must end, or be stopped, first", MaxActive)
+	if err := c.room(experimentID); err != nil {
+		return nil, err
 	}
 	model, err := c.models.Of(candidate)
 	if err != nil {
@@ -390,6 +389,29 @@ func (c *Checks) Start(experimentID, candidate string, by any) (*pyjson.Object, 
 	if !has {
 		seen = pytime.DateOf(c.now().UTC())
 	}
+	return c.begin(experiment, candidate, seen, by, nil)
+}
+
+// room refuses a check when ten run already, or when the experiment has one under way.
+func (c *Checks) room(experiment string) error {
+	active := 0
+	for _, entry := range c.entries() {
+		if entry.Get("state") != Active {
+			continue
+		}
+		active++
+		if entry.Get("experiment") == experiment {
+			return refuse.NotPossiblef("Experiment %s's candidate is being judged already", experiment)
+		}
+	}
+	if active >= MaxActive {
+		return refuse.NotPossiblef("%d forward checks run already: one must end, or be stopped, first", MaxActive)
+	}
+	return nil
+}
+
+// begin writes a check down, from the weekday after the last day that was seen. of is the portfolio it judges, nil for a run.
+func (c *Checks) begin(experiment *experiments.Experiment, candidate string, seen pytime.Date, by any, of *pyjson.Object) (*pyjson.Object, error) {
 	start := nextWeekday(seen)
 	random := c.Random
 	if random == nil {
@@ -401,16 +423,19 @@ func (c *Checks) Start(experimentID, candidate string, by any) (*pyjson.Object, 
 	}
 	id := "f" + hex.EncodeToString(word)
 	entry := pyjson.Obj(
-		"id", id, "experiment", experimentID, "title", experiment.Title, "family", experiment.Family,
+		"id", id, "experiment", experiment.ID, "title", experiment.Title, "family", experiment.Family,
 		"made_via", experiment.MadeVia, "candidate", candidate, "first_candidate", candidate,
 		"start", start.String(), "state", Active, "started_at", c.stamp(), "by", by,
 		"ended_at", nil, "why", nil, "last", nil, "judgement", nil, "path", []any{}, "days", []any{}, "said", nil,
 		"history", []any{},
 	)
+	if of != nil {
+		entry.Set(portfolioKey, of)
+	}
 	if err := c.add(id, entry); err != nil {
 		return nil, err
 	}
-	if _, err := c.Journal.RecordForward(experimentID, id, "started",
+	if _, err := c.Journal.RecordForward(experiment.ID, id, "started",
 		pyjson.Obj("candidate", candidate, "start", start.String())); err != nil {
 		c.Log.Warn("The start of forward check " + id + " could not be written in the journal: " + err.Error())
 	}
@@ -529,6 +554,9 @@ func (c *Checks) All() []*pyjson.Object {
 		for _, key := range []string{"path", "history", "days", "champion"} {
 			short.Delete(key)
 		}
+		for _, member := range short.In(portfolioKey).Objects("members") {
+			member.Delete("days")
+		}
 		found = append(found, short.Set("days_tested", len(days)))
 	}
 	return c.newestFirst(found)
@@ -544,7 +572,10 @@ func (c *Checks) Check(id string) (*pyjson.Object, error) {
 	if entry == nil {
 		return nil, ErrUnknown
 	}
-	model := c.models.Kept(text(entry, "candidate"))
+	var model *edgewatch.Model
+	if entry.In(portfolioKey) == nil {
+		model = c.models.Kept(text(entry, "candidate"))
+	}
 	champion := championOf(entry)
 	whole := entry.Clone()
 	whole.Delete("champion")
@@ -552,16 +583,17 @@ func (c *Checks) Check(id string) (*pyjson.Object, error) {
 	if model != nil {
 		cone = model.Object().Get("cone")
 	}
-	if days := entry.List("days"); len(days) > 0 {
+	if days := entry.List("days"); len(days) > 0 && entry.In(portfolioKey) == nil {
 		against = record.Against(days, champion, record.Seed(id))
 	}
 	return whole.Set("model", edgeguard.Parts(model, "usable", "why_not", "reference", "test", "horizon")).
 		Set("cone", cone).Set("against_live", against), nil
 }
 
-// Board is each check with days judged beside the live configuration's paper days of the same days.
+// Board is each check with days judged beside the live configuration's paper days of the same days: a run's alone, a
+// portfolio's days being counted on the account and those on the turbo.
 func (c *Checks) Board() []any {
-	entries := c.newestFirst(c.entries())
+	entries := slices.DeleteFunc(c.newestFirst(c.entries()), func(entry *pyjson.Object) bool { return entry.In(portfolioKey) != nil })
 	for i, entry := range entries {
 		entries[i] = entry.Clone().Set("champion", championOf(entry))
 	}

@@ -711,7 +711,7 @@ func (p *Pages) apply(r *http.Request, in *struct {
 	case in.Body != nil && in.Body.IntoEditor:
 		return answered(agent.IntoEditor(in.ID, in.Proposal, p.Desk.Address(r)))
 	case in.Body == nil || in.Body.Revision == nil:
-		return answered(agent.Settle(in.ID, in.Proposal, true, p.Desk.Address(r)))
+		return answered(agent.Settle(r.Context(), in.ID, in.Proposal, true, p.Desk.Address(r)))
 	}
 	return p.saveSettings(r, agent, in.ID, in.Proposal, *in.Body.Revision)
 }
@@ -782,7 +782,7 @@ func (p *Pages) dismiss(r *http.Request, in *byProposal) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return answered(agent.Settle(in.ID, in.Proposal, false, p.Desk.Address(r)))
+	return answered(agent.Settle(r.Context(), in.ID, in.Proposal, false, p.Desk.Address(r)))
 }
 
 // stream is the events of one conversation: "changed" (read it again), "delta" (a piece of text, at its offset in its

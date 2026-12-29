@@ -52,6 +52,7 @@ const (
 	Settings  = "settings"
 	NewScript = "new_script"
 	NewRule   = "new_rule"
+	Portfolio = "portfolio"
 	Action    = "action"
 )
 
@@ -121,7 +122,9 @@ type Proposals struct {
 	// Backtests is nil while backtests are switched off, Origins when nothing keeps where scripts came from.
 	Backtests Backtests
 	Origins   Origins
-	Now       func() time.Time
+	// Portfolios are nil while backtests are switched off.
+	Portfolios Portfolios
+	Now        func() time.Time
 
 	// lock holds the reading and the writing of proposals.json as one.
 	lock sync.Mutex

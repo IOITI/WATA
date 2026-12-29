@@ -118,7 +118,7 @@ func TestTheSkillHasARuleForEachToolThatWrites(t *testing.T) {
 }
 
 func TestThePartsTheSkillReadsExist(t *testing.T) {
-	of := map[string][]string{"backtest_result": parts, "day_map": dayMapParts, "backtest_derive": derivedRuns,
+	of := map[string][]string{"backtest_result": parts, "day_map": dayMapParts, "backtest_derive": derivedRuns, "portfolio": portfolioParts,
 		"task_get": {"task", "notes", "requests", "brief"}}
 	read := 0
 	for name, text := range skill.Texts(t) {

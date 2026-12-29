@@ -38,6 +38,8 @@
   "market_days",
   "day_map",
   "day_map_note",
+  "portfolio",
+  "portfolio_save",
   "exp_new",
   "exp_get",
   "exp_trials",
@@ -400,6 +402,65 @@
    }
   },
   {
+   "name": "propose_portfolio",
+   "description": "Propose a portfolio of the operator's: two to four backtest configurations on one account, each with its share, which you read first with portfolio (part try, or one you kept with portfolio_save). The operator keeps it from a card under your answer, or not: it trades nothing. Say how many candidates it was chosen among, and what the sessions that chose nothing said of it.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Its name: one no portfolio has."
+     },
+     "members": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+       "type": "string"
+      },
+      "description": "\"<configuration>:<share in percent>\" each, or the configurations alone for even shares."
+     },
+     "capital": {
+      "type": "number",
+      "description": "What the account starts with, 1,000 € by default."
+     },
+     "loss_percent": {
+      "type": "number",
+      "description": "The loss limit of its shared day, in percent of the account; none by default."
+     },
+     "target_percent": {
+      "type": "number",
+      "description": "The target of its shared day, in percent of the account; none by default."
+     },
+     "screened": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many candidates it was chosen among."
+     },
+     "experiment_id": {
+      "type": "string",
+      "description": "The open experiment whose family it counts as a try of; left out when you kept it there already."
+     },
+     "title": {
+      "type": "string",
+      "description": "The proposal in a few words."
+     },
+     "rationale": {
+      "type": "string",
+      "description": "Why, and what it rests on: the sessions, and what each made of those the others lost."
+     }
+    },
+    "required": [
+     "name",
+     "members",
+     "title",
+     "rationale"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
    "name": "task_done",
    "description": "End the research task you were left to work on alone, once its goal is reached or cannot be with what is left: your conclusion, the runs worth keeping, what to do next. Then answer with the conclusion: no request follows. Only in a research task, never in a conversation with the operator.",
    "input_schema": {
@@ -701,14 +762,14 @@
  },
  "verdict": {
   "name": "set_verdict",
-  "description": "Say your conclusion on a backtest run, a signal rule, a trading day, a position or an indicator of LuxAlgo's Library in one line: the admin shows it on that thing's page beside a link to this conversation, until a later verdict replaces it. tone: positive (it holds, ready to go live, a day as it should be), mixed (in part, not yet), negative (it does not hold, not ready, something went wrong), neutral (nothing to judge). Set it once you concluded, on what you concluded about, and say it in your answer too.",
+  "description": "Say your conclusion on a backtest run, a portfolio, a signal rule, a trading day, a position or an indicator of LuxAlgo's Library in one line: the admin shows it on that thing's page beside a link to this conversation, until a later verdict replaces it. tone: positive (it holds, ready to go live, a day as it should be), mixed (in part, not yet), negative (it does not hold, not ready, something went wrong), neutral (nothing to judge). Set it once you concluded, on what you concluded about, and say it in your answer too.",
   "input_schema": {
    "type": "object",
    "properties": {
     "about": {
      "type": "string",
-     "pattern": "^(run|rule|day|position|luxalgo):([A-Za-z0-9_.-]{1,121})$",
-     "description": "run:<run id>, rule:<rule id>, day:<YYYY-MM-DD>, position:<position id>, or luxalgo:<indicator slug> while you have LuxAlgo's tools."
+     "pattern": "^(run|rule|day|position|luxalgo|portfolio):([A-Za-z0-9_.-]{1,121})$",
+     "description": "run:<run id>, rule:<rule id>, day:<YYYY-MM-DD>, position:<position id>, portfolio:<portfolio id>, or luxalgo:<indicator slug> while you have LuxAlgo's tools."
     },
     "tone": {
      "type": "string",

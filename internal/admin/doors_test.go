@@ -38,6 +38,13 @@ var newer = map[string][]string{
 	"GET /api/backtests/{run_id}/twins":           {"session"},
 	"POST /api/backtests/{run_id}/twins":          {"session"},
 	"GET /api/backtests/{run_id}/twins/{twin_id}": {"session"},
+	"GET /api/portfolios":                         {"session"},
+	"POST /api/portfolios":                        {"session"},
+	"GET /api/portfolios/try":                     {"session"},
+	"GET /api/portfolios/partners":                {"session"},
+	"GET /api/portfolios/{portfolio_id}":          {"session"},
+	"PATCH /api/portfolios/{portfolio_id}":        {"session"},
+	"DELETE /api/portfolios/{portfolio_id}":       {"session"},
 }
 
 // A browser may hold a session of the leader's, whose pages were shown at the address of the server that waits. Signed out there

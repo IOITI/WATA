@@ -85,7 +85,7 @@ type Tools interface {
 // Proposals are what the conversations proposed, applied or put aside by the operator.
 type Proposals interface {
 	proposed.Agent
-	Apply(conversation, id, by string) (*pyjson.Object, error)
+	Apply(ctx context.Context, conversation, id, by string) (*pyjson.Object, error)
 	Dismiss(conversation, id, by string) (*pyjson.Object, error)
 	IntoEditor(conversation, id, by string) (*pyjson.Object, error)
 	PendingSettings(conversation, id string) (*pyjson.Object, error)
@@ -137,6 +137,8 @@ type Config struct {
 	LuxAlgo func(ctx context.Context, slug string) (*pyjson.Object, error)
 	// StrategyName names a strategy whose days are noted, and refuses one that is not there.
 	StrategyName func(ctx context.Context, strategy string) (string, error)
+	// PortfolioName names a portfolio that is kept, and refuses one that is not; nil while backtests are switched off.
+	PortfolioName func(id string) (string, error)
 	// Brief is what a research task is told of the research so far, at its first request.
 	Brief func(ctx context.Context, meta *pyjson.Object) (string, error)
 	// Key opens the Claude API key, empty when none is set: asked, never kept.

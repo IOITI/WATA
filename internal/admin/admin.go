@@ -39,6 +39,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/nightly"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/paper"
+	"github.com/IOITI/wata/internal/admin/portfolios"
 	"github.com/IOITI/wata/internal/admin/proposed"
 	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
@@ -123,16 +124,17 @@ type console struct {
 	claude         *claude.Provider // the Claude API, made at its first use
 	forward        *forward.Checks
 
-	memory *memory.Store       // the AI agent's, which Claude reads and writes too
-	market *marketdays.Service // the Market days
-	sizes  *barsizes.Sizes     // a run on bars of other sizes
-	twins  *twins.Service      // a run with and without a rule of its own
-	checks *rulechecks.Checks  // the rule checks
-	watch  *edgeguard.Watch    // Edge Watch
-	live   *livechecks.Checks  // the live check
-	tokens *mcptokens.Store    // what opens /mcp
-	pause  *endpoint.Pause     // the operator's switch of /mcp
-	calls  *endpoint.Calls     // what was asked of /mcp
+	memory     *memory.Store       // the AI agent's, which Claude reads and writes too
+	market     *marketdays.Service // the Market days
+	sizes      *barsizes.Sizes     // a run on bars of other sizes
+	twins      *twins.Service      // a run with and without a rule of its own
+	portfolios *portfolios.Service // several configurations on one account
+	checks     *rulechecks.Checks  // the rule checks
+	watch      *edgeguard.Watch    // Edge Watch
+	live       *livechecks.Checks  // the live check
+	tokens     *mcptokens.Store    // what opens /mcp
+	pause      *endpoint.Pause     // the operator's switch of /mcp
+	calls      *endpoint.Calls     // what was asked of /mcp
 	// What Claude's tools reach, and the same tools as the AI agent calls them in this process.
 	claudesResearch *tools.Research
 	agentResearch   agenttools.Research

@@ -109,7 +109,7 @@ func (s *Service) Day(ctx context.Context, q DayAsked) (*pyjson.Object, error) {
 	locked := held.holds(name)
 	var candidates []*pyjson.Object
 	if q.Mapped {
-		candidates, err = s.strategies(ctx)
+		candidates, err = s.Strategies(ctx)
 	} else {
 		candidates, err = s.candidates(ctx)
 	}
@@ -279,7 +279,7 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 	seen := daykind.EarlyOf(a.pairs, name, a.skills)
 	var candidates []*pyjson.Object
 	if q.Mapped {
-		candidates, err = s.strategies(ctx)
+		candidates, err = s.Strategies(ctx)
 	} else {
 		candidates, err = s.candidates(ctx)
 	}
@@ -502,7 +502,7 @@ func (s *Service) ByKind(ctx context.Context, q KindAsked) (*pyjson.Object, erro
 			days = append(days, day)
 		}
 	}
-	candidates, err := s.strategies(ctx)
+	candidates, err := s.Strategies(ctx)
 	if err != nil {
 		return nil, err
 	}

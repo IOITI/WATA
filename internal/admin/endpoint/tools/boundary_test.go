@@ -25,7 +25,7 @@ var allowed = []string{
 	"admin/dayindicator", "admin/enginemonitor", "admin/ledger", "admin/signalrules", "admin/backtests",
 	"admin/autopsy", "admin/propfirm", "admin/verdict", "admin/record", "admin/memory", "admin/marketdays",
 	"admin/daynotes", "admin/edgeguard", "admin/livechecks", "admin/mcptokens", "admin/section", "admin/hours",
-	"admin/dayrisk", "bars", "research/study",
+	"admin/dayrisk", "admin/portfolios", "bars", "research/study",
 	"backtest/settings", "backtest/edge", "backtest/regimes",
 	// The throttle of refused tokens, the sign-in's own.
 	"admin/operator",

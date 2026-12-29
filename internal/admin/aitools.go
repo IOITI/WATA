@@ -31,7 +31,7 @@ func (c *console) agentProposals(kept *store.Store) *proposals.Proposals {
 		Store: kept, Scripts: c.scripts, Rules: c.rules, Origins: c.origins,
 	}
 	if c.BacktestsOn {
-		made.Backtests = liveRuns{c}
+		made.Backtests, made.Portfolios = liveRuns{c}, c.portfolios
 	}
 	return made
 }
@@ -63,7 +63,7 @@ func (c *console) agentTools(made *proposals.Proposals, kept *memory.Store) (*to
 		Hypothesis: queue.CheckedItem, Redact: c.log.Secrets.Redact,
 	}
 	if c.BacktestsOn {
-		config.Runs = c.runs
+		config.Runs, config.PortfolioName = c.runs, c.portfolios.Name
 	}
 	if kept != nil {
 		config.Memory = agentMemory{kept}

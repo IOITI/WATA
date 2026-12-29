@@ -197,6 +197,9 @@ func (a *Agent) shared(r reader, conversation string, subject *pyjson.Object) (s
 	case kindSizes:
 		text, err = r.read("backtest_result", pyjson.Obj("run_id", id, "part", "sizes"))
 		text = prompts.Subject("one backtest on bars of several sizes,", named, text)
+	case kindTogether:
+		text, err = r.read("portfolio", pyjson.Obj("part", "one", "portfolio_id", id))
+		text = prompts.Subject("a portfolio, several configurations on one account,", named, text)
 	case kindRule:
 		var listed *loop.Answer
 		if listed, err = r.call("rule_list", &pyjson.Object{}); err == nil {

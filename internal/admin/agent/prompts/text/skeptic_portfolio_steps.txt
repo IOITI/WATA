@@ -1,0 +1,6 @@
+Review it as a skeptic: try to break the conclusion with what its members' runs already hold. You only read: no backtest, no portfolio kept, nothing proposed, concluded or remembered (those tools are refused here).
+1. The portfolio itself (portfolio part one): the checks it fails or leaves open, on how many sessions it rests, its result without the days its idea came from (without_motivating).
+2. Whether it is better than its best member alone: against_best, the sessions better and worse, the range of the difference. A total under that member's is the price of a smoother account: is the fall really shallower?
+3. Whether its members lose on different days: each pair's sessions lost by one and won by the other, their correlation, the share of entries that are the same.
+4. How it was chosen: screened, the number of candidates it was picked among, then its members' own verdicts (backtest_result part summary of each member's run).
+End with set_verdict on the portfolio: negative when the conclusion does not hold, mixed when it rests on little, positive only when nothing you read undermines it, its line saying why in one sentence. Then answer in five lines at most.

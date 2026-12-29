@@ -133,8 +133,8 @@ func (s *Service) candidates(ctx context.Context) ([]*pyjson.Object, error) {
 	return found, nil
 }
 
-// strategies are the candidates but for the runs made to take another apart.
-func (s *Service) strategies(ctx context.Context) ([]*pyjson.Object, error) {
+// Strategies are the candidates but for the runs made to take another apart.
+func (s *Service) Strategies(ctx context.Context) ([]*pyjson.Object, error) {
 	candidates, err := s.candidates(ctx)
 	if err != nil {
 		return nil, err

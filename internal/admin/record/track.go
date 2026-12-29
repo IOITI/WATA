@@ -110,13 +110,14 @@ func (g *Group) count(experiment *experiments.Experiment, check *pyjson.Object) 
 	}
 	kind := nothingToJudge
 	switch check.Get("verdict") {
-	case "as_expected", "better_than_expected":
+	case "as_expected", "better_than_expected", "ahead":
 		kind = held
 	case "watch":
 		kind = watch
-	case "broken":
+	case "broken", "behind":
 		kind = broken
-	case nil, "too_early":
+	case nil, "too_early", "even":
+		// A portfolio no further from its best member alone than chance: its days said neither.
 		kind = tooEarly
 	}
 	g.forward[kind]++

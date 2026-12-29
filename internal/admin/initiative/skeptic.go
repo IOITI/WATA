@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/hours"
+	"github.com/IOITI/wata/internal/admin/portfolios"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -47,6 +48,14 @@ func (s *Skeptic) Keep(ctx context.Context) {
 		_, err := s.CatchUp(ctx)
 		return err
 	})
+}
+
+// kindOf is what a candidate is: a run, or a portfolio.
+func kindOf(candidate string) string {
+	if portfolios.IsID(candidate) {
+		return "portfolio"
+	}
+	return "run"
 }
 
 // CatchUp writes the reviews over in the journal, then asks one kept conclusion's review, the market closed: the
@@ -97,7 +106,7 @@ func (s *Skeptic) CatchUp(ctx context.Context) (string, error) {
 			title = experiment.ID
 		}
 		conversation, err := s.Agent.Create(ctx, Ask{
-			Subject: pyjson.Obj("kind", "run", "id", experiment.Candidate), Prompt: s.Prompt(experiment.Object()), By: "skeptic",
+			Subject: pyjson.Obj("kind", kindOf(candidate), "id", experiment.Candidate), Prompt: s.Prompt(experiment.Object()), By: "skeptic",
 			Model: pyjson.TextOrNull(s.Settings.Skeptic.Model), Effort: pyjson.TextOrNull(s.Settings.Skeptic.Effort),
 			Job: pyjson.Obj("kind", "skeptic", "experiment", experiment.ID, "read_only", true, "backtests", 0,
 				"max_usd", s.Settings.Skeptic.Dollars, "title", pytext.Head("Skeptic's review of "+title, maxTitle)),
@@ -111,7 +120,7 @@ func (s *Skeptic) CatchUp(ctx context.Context) (string, error) {
 		case refuse.Is(err, refuse.Invalid):
 			said, named = err.Error(), "InvalidRequest("+pytext.Repr(err.Error())+")"
 		case refuse.Is(err, refuse.NotFound):
-			said, named = "No backtest "+candidate, "UnknownRun("+pytext.Repr(candidate)+")"
+			said, named = "No "+map[string]string{"run": "backtest", "portfolio": "portfolio"}[kindOf(candidate)]+" "+candidate, "UnknownRun("+pytext.Repr(candidate)+")"
 		case err != nil:
 			return "", err
 		default:
@@ -150,7 +159,8 @@ func (s *Skeptic) Settle(ctx context.Context) (int, error) {
 		if err != nil {
 			verdicts = nil
 		}
-		verdict := verdicts.In("run:" + pytext.Str(entry.Get("candidate")))
+		candidate := pytext.Str(entry.Get("candidate"))
+		verdict := verdicts.In(kindOf(candidate) + ":" + candidate)
 		if verdict.Get("conversation") != any(conversation) {
 			verdict = nil
 		}

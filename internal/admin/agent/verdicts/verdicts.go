@@ -20,7 +20,7 @@ import (
 
 var (
 	// Kinds are what a verdict may be on.
-	Kinds = []string{"run", "rule", "day", "position", "luxalgo"}
+	Kinds = []string{"run", "rule", "day", "position", "luxalgo", "portfolio"}
 	// Tones are the ways one may lean.
 	Tones = []string{"positive", "mixed", "negative", "neutral"}
 )
@@ -33,7 +33,7 @@ const (
 )
 
 // A LuxAlgo indicator is named by its slug, up to 121 characters.
-var about = regexp.MustCompile(`^(run|rule|day|position|luxalgo):([A-Za-z0-9_.-]{1,121})$`)
+var about = regexp.MustCompile(`^(run|rule|day|position|luxalgo|portfolio):([A-Za-z0-9_.-]{1,121})$`)
 
 // IsAbout says whether a text names a thing a verdict may be on: run:<id>, rule:<id>, day:<date>...
 func IsAbout(text string) bool { return about.MatchString(text) }

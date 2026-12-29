@@ -128,6 +128,15 @@ func (s *Session) judged(ctx context.Context, about string) (why string, err err
 		if _, err := pytime.Strptime(thing, "%Y-%m-%d"); err != nil {
 			return "A day is day:YYYY-MM-DD", nil //nolint:nilerr // the refusal is the answer
 		}
+	case "portfolio":
+		if config.PortfolioName == nil {
+			return "Backtests are switched off: there is no portfolio to judge", nil
+		}
+		_, err := config.PortfolioName(thing)
+		if refuse.Is(err, refuse.NotFound) {
+			return "Nothing to judge: " + err.Error(), nil
+		}
+		return "", err
 	case "luxalgo":
 		if config.LuxAlgo == nil || config.LuxAlgo.Indicator == nil {
 			return "LuxAlgo's tools are switched off here: there is no indicator to judge", nil
@@ -149,7 +158,7 @@ func (s *Session) judged(ctx context.Context, about string) (why string, err err
 	return "", nil
 }
 
-// verdict sets the verdict on a thing that exists: a run, a rule, a day, an indicator, a position WATA knows.
+// verdict sets the verdict on a thing that exists: a run, a portfolio, a rule, a day, an indicator, a position WATA knows.
 func (s *Session) verdict(ctx context.Context, arguments *pyjson.Object, request int) (*loop.Answer, error) {
 	about := arguments.Text("about")
 	why, err := s.judged(ctx, about)
@@ -284,6 +293,11 @@ func (s *Session) propose(ctx context.Context, name string, arguments *pyjson.Ob
 		}
 		propose = func(conversation string, request int, arguments *pyjson.Object) (*pyjson.Object, error) {
 			return made.ForAction(conversation, request, arguments, position)
+		}
+	}
+	if name == proposePortfolio {
+		propose = func(conversation string, request int, arguments *pyjson.Object) (*pyjson.Object, error) {
+			return made.ForPortfolio(ctx, conversation, request, arguments)
 		}
 	}
 	proposal, err := propose(s.conversation, request, arguments)

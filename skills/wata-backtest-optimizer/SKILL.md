@@ -33,6 +33,7 @@ An explicit yes is the operator's, in this chat, for that one call. It does not 
 |---|---|
 | `exp_new`, `exp_trials`, `exp_conclude` | Free. One experiment per hypothesis, opened before its first run and always concluded. |
 | `backtest_start`, `backtest_derive` | Free within the brief and its budget, always with `experiment_id` and the task's `task_id`. `lockbox_final` only on an explicit yes. One run at a time, two at most when neither needs the other's result. |
+| `portfolio_save` | Free within the brief, always with `experiment_id` and `screened`, the number of candidates it was chosen among: choosing one is that many tries. Read it with `portfolio` part `try` first. Never `remove` one, even Claude's own. |
 | `pine_save` | Free for Claude's own scripts. The operator's script is never changed: save a copy under a new name. Say the script, its version and what changed. |
 | `task_new`, `task_note`, `task_done` | Free for the brief at hand. `tell` only when the operator asks for Telegram. |
 | `task_take` | Only for the task the operator named: the AI agent stops working on it. |
@@ -47,7 +48,7 @@ Nothing here trades. Going live, WATA's settings and its rules are the operator'
 ## Start of a session
 
 1. `status`: the server's version and UTC time, the data, the queue, the lock box, the limits. No `wata` tool answers: say the connector is off or the tunnel to the server is down, and stop there.
-2. `task_get`, `memory_write` or `day_map` missing: the server runs a WATA older than v0.114.0. Say what would not be kept (the task, the memory, the day notes) and ask whether to go on without. `day_map` part `causes` refused: older than v1.6.0; count the causes from part `notes` yourself, and leave out `about`, `answers` and `cause`.
+2. `task_get`, `memory_write` or `day_map` missing: the server runs a WATA older than v0.114.0. Say what would not be kept (the task, the memory, the day notes) and ask whether to go on without. `day_map` part `causes` refused: older than v1.6.0; count the causes from part `notes` yourself, and leave out `about`, `answers` and `cause`. `portfolio` missing: older than v1.9.0, there is no partner to look for.
 3. `task_get` without an id: the research tasks, and what one may ask (`a_task_may_ask`). A `question` waiting in one of them is the agent's to the operator: pass it on in one line. Refused because the AI agent is off: say so (Configuration › AI agent); without a task, count the backtests and keep the notes in the chat.
 4. `memory_list`, then `memory_read` each `preference`: its line does not say all it asks. When the newest `review.at` among the findings is more than a week old, or none has one and a finding, locked or not, claims something works, do the short review ([review.md](references/review.md)): a few lines at the top of your first message, never a reason to keep the brief waiting.
 
@@ -74,6 +75,8 @@ Read [intake.md](references/intake.md): the fields, the questions, the checks.
 **3. Hypothesis.** One refutable hypothesis, one experiment ([trial.md](references/trial.md) has its form). `exp_new` before any run: its `family` (the existing one when the idea is the same: a family spelt anew counts its trials from nothing), `motivated_by` the days it came from, `criteria` a result must meet, `cause` and `about` when it corrects a cause of a strategy, and in `plan` the brief's daily limits in figures with "no day that passed may fail". Prefer a general condition, one a trader could have written before those days: a regime filter, a time-of-day window, a volatility threshold, alert logic. Never a date.
 
 **4. Trial.** A run starts from today's live settings, not from the baseline's: [trial.md](references/trial.md) says how a request changes one thing only. Cheap before dear: `pine_check`, `pine_save`, then `chart_view` or `pine_signals` on failing and passing days, and only then `backtest_start`, `backtest_wait`, and the run against the baseline day by day (`backtest_compare`, `backtest_days`). Then name the trades the change altered: when there is none, the idea was not tested, whatever the total says. After each backtest, say how many are left and the hours to the deadline (the answer's `task`), and `task_note` what it did before the next one: a chat can end at any call.
+
+When a cause keeps coming back on one kind of session and no correction holds, stop correcting the strategy: `portfolio` part `partners` (`about` it, with the `cause`) says which configurations made money on those sessions, and `nobody` when none did ([robustness.md](references/robustness.md), Another strategy beside it).
 
 When most of the trial's days end on their first or second trade, the day's target hides what the entries do, drawdowns included. Then its `caps_off` comes next, before any other test, and the days it fell deepest are read trade by trade ([robustness.md](references/robustness.md)).
 
