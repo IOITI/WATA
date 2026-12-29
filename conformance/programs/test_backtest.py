@@ -17,7 +17,7 @@ from conformance import backtests, markets
 from conformance.harness import ROOT
 from conformance.here import held_here
 
-SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
+SEED = 26
 SCRIPTS = {"pine", "pine_sweep"}
 
 
@@ -25,20 +25,18 @@ def runs_scripts() -> bool:
     return bool(shutil.which("node")) and os.path.exists(os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs"))
 
 
-@pytest.fixture(scope="session")
-def programs(request, tmp_path_factory) -> str:
-    """The folder of the Go programs, in one that stands for WATA's: they find the Pine runner there."""
-    if given := request.config.getoption("--programs"):
-        return os.path.abspath(given)
+@pytest.fixture(scope="module")
+def built(tmp_path_factory) -> str:
+    """The folder of the programs, in one that stands for WATA's: they find the Pine runner there."""
     root = tmp_path_factory.mktemp("backtests")
     os.symlink(os.path.join(ROOT, "src"), root / "src")
     subprocess.run(["go", "build", "-buildvcs=false", "-o", f"{root}/bin/", "./cmd/wata-backtest", "./cmd/wata-turbo-model"], cwd=ROOT, check=True)
     return str(root / "bin")
 
 
-@pytest.fixture(scope="session")
-def program(programs) -> str:
-    return os.path.join(programs, "wata-backtest")
+@pytest.fixture(scope="module")
+def program(built) -> str:
+    return os.path.join(built, "wata-backtest")
 
 
 @pytest.fixture(scope="module")
@@ -101,14 +99,14 @@ def test_a_folder_without_a_run_is_refused(program, tmp_path, kept):
     ["--underlying", "capital/US100"], ["--underlying", "capital/US100", "--side", "ask", "--timezone", "America/New_York"],
     ["--underlying", "dukascopy/us100"], ["--underlying", "capital/US100", "--indice", "dax"], ["--underlying", "capital/US100", "--from", "yesterday"],
 ), ids=("bid", "ask", "nothing of the index", "no turbo", "no day"))
-def test_the_turbos_are_measured(programs, tmp_path, kept, more):
+def test_the_turbos_are_measured(built, tmp_path, kept, more):
     """How the recorded turbos follow the index, which turbos are made up from it by: the file and what is said."""
     draw, folder = random.Random(f"{SEED}:measured"), tmp_path / "files"
     days = markets.some_days(draw, date(2026, 11, 23), "Europe/Paris", 5, hour=14, minutes=200, level=25_000.0, turbos=12)
     backtests.keep_files(draw, days, str(folder))
     asked = ["calibrate", "--from", "2026-11-23", "--to", "2026-11-27", "--data", f"files:{folder}", "--prices", str(tmp_path / "none"), *more]
     around, out = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}, tmp_path / "calibration.json"
-    done = subprocess.run(held_here([os.path.join(programs, "wata-turbo-model"), *asked, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT,
+    done = subprocess.run(held_here([os.path.join(built, "wata-turbo-model"), *asked, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT,
                           timeout=60, env={**around, "TZ": "UTC"})
     measured = json.loads(out.read_text()) if out.exists() else None
     if measured:

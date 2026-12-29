@@ -1,0 +1,1258 @@
+{
+ "test_a_day_is_what_it_was": [
+  [
+   ["account", ["AbC|dE==", "cL+k/=="]],
+   ["login", {"refused": null, "lapses": "<moment>"}],
+   ["level", "OrdersOnly"],
+   ["full", null],
+   ["spending", 1000.0],
+   ["worth", 1000.0],
+   [
+    "instruments",
+    [
+     {
+      "AssetType": "MiniFuture",
+      "CurrencyCode": "EUR",
+      "Description": "NASDAQ100 MINI Long 23000 SG",
+      "ExchangeId": "CATS_SAXO",
+      "Identifier": 211,
+      "SummaryType": "Instrument",
+      "Symbol": "T211:xpar",
+      "TradableAs": ["MiniFuture"]
+     },
+     {
+      "AssetType": "MiniFuture",
+      "CurrencyCode": "EUR",
+      "Description": "NASDAQ100 MINI Long 22900 SG",
+      "ExchangeId": "CATS_SAXO",
+      "Identifier": 213,
+      "SummaryType": "Instrument",
+      "Symbol": "T213:xpar",
+      "TradableAs": ["MiniFuture"]
+     }
+    ]
+   ],
+   [
+    "quotes",
+    [
+     {
+      "AssetType": "MiniFuture",
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "LastUpdated": "<moment>",
+      "PriceSource": "SG",
+      "Quote": {
+       "Ask": 5.02,
+       "Bid": 5.0,
+       "DelayedByMinutes": 0,
+       "ErrorCode": "None",
+       "MarketState": "Open",
+       "Mid": 5.01,
+       "PriceTypeAsk": "Indicative",
+       "PriceTypeBid": "Indicative"
+      },
+      "Uic": 211
+     },
+     {
+      "AssetType": "MiniFuture",
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+      "LastUpdated": "<moment>",
+      "PriceSource": "SG",
+      "Quote": {
+       "Ask": 3.01,
+       "Bid": 3.0,
+       "DelayedByMinutes": 0,
+       "ErrorCode": "None",
+       "MarketState": "Open",
+       "Mid": 3.005,
+       "PriceTypeAsk": "Indicative",
+       "PriceTypeBid": "Indicative"
+      },
+      "Uic": 212
+     },
+     {
+      "AssetType": "MiniFuture",
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+      "LastUpdated": "<moment>",
+      "PriceSource": "SG",
+      "Quote": {
+       "Ask": 6.13,
+       "Bid": 6.1,
+       "DelayedByMinutes": 0,
+       "ErrorCode": "None",
+       "MarketState": "Open",
+       "Mid": 6.115,
+       "PriceTypeAsk": "Indicative",
+       "PriceTypeBid": "Indicative"
+      },
+      "Uic": 213
+     }
+    ]
+   ],
+   ["order", "5002"],
+   [
+    "positions",
+    [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.02, "Bid": 5.0, "CurrentPrice": 5.0, "MarketState": "Open", "ProfitLossOnTrade": -0.1}
+     }
+    ]
+   ],
+   ["stream", null],
+   {
+    "positions": [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.02, "Bid": 5.0, "CurrentPrice": 5.0, "MarketState": "Open", "ProfitLossOnTrade": -0.1}
+     }
+    ],
+    "prices": {},
+    "tells": 1,
+    "connected": true,
+    "subscriptions": [0, 0],
+    "ended": false
+   },
+   ["follow", null],
+   {
+    "positions": [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.02, "Bid": 5.0, "CurrentPrice": 5.0, "MarketState": "Open", "ProfitLossOnTrade": -0.1}
+     }
+    ],
+    "prices": {
+     "longs": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 5.02,
+        "Bid": 5.0,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 211
+      },
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 6.13,
+        "Bid": 6.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.115,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 213
+      }
+     ],
+     "shorts": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 3.01,
+        "Bid": 3.0,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 212
+      }
+     ]
+    },
+    "tells": 1,
+    "connected": true,
+    "subscriptions": [2, 2],
+    "ended": false
+   },
+   {
+    "positions": [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.27, "Bid": 5.25, "CurrentPrice": 5.25, "MarketState": "Open", "ProfitLossOnTrade": 1.15}
+     }
+    ],
+    "prices": {
+     "longs": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 5.27,
+        "Bid": 5.25,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 211
+      },
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 6.13,
+        "Bid": 6.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.115,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 213
+      }
+     ],
+     "shorts": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 3.01,
+        "Bid": 3.0,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 212
+      }
+     ]
+    },
+    "tells": 2,
+    "connected": true,
+    "subscriptions": [2, 2],
+    "ended": false
+   },
+   ["order", "5004"],
+   ["order", "raised OrderPlacementError: API error placing order (Status: 400) (Saxo: Instrument not found [InvalidUic]) (Order: Buy 1 units of 999)"],
+   ["order", "raised OrderPlacementError: API error placing order (Status: 400) (Saxo: Insufficient funds [InsufficientFunds]) (Order: Buy 10000 units of 211)"],
+   {
+    "positions": [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.27, "Bid": 5.25, "CurrentPrice": 5.25, "MarketState": "Open", "ProfitLossOnTrade": 1.15}
+     },
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+      "NetPositionId": "212__Share",
+      "PositionId": "5005",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 1.5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 3.01,
+       "SourceOrderId": "5004",
+       "Status": "Open",
+       "Uic": 212
+      },
+      "PositionView": {"Ask": 3.01, "Bid": 3.0, "CurrentPrice": 3.0, "MarketState": "Open", "ProfitLossOnTrade": -0.01}
+     }
+    ],
+    "prices": {
+     "longs": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 5.27,
+        "Bid": 5.25,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 211
+      },
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 6.13,
+        "Bid": 6.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.115,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 213
+      }
+     ],
+     "shorts": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 3.01,
+        "Bid": 3.0,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 212
+      }
+     ]
+    },
+    "tells": 3,
+    "connected": true,
+    "subscriptions": [2, 2],
+    "ended": false
+   },
+   ["spending", "raised SaxoApiError: Saxo API Error (500): no luck (Status: 500) (Saxo: no luck)"],
+   ["worth", "raised ApiRequestException: Unexpected request error: Server disconnected without sending a response., Endpoint: openapi/port/v1/balances"],
+   [
+    "spending",
+    "raised ApiRequestException: Unexpected request error: peer closed connection without sending complete message body (received 11 bytes, expected 23), Endpoint: openapi/port/v1/balances"
+   ],
+   ["worth", "raised SaxoApiError: Invalid balance response, missing TotalValue."],
+   ["positions", "raised SaxoApiError: Saxo API Error (429):  (Status: 429)"],
+   [
+    "positions",
+    [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.27, "Bid": 5.25, "CurrentPrice": 5.25, "MarketState": "Open", "ProfitLossOnTrade": 1.15}
+     },
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+      "NetPositionId": "212__Share",
+      "PositionId": "5005",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 1.5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 3.01,
+       "SourceOrderId": "5004",
+       "Status": "Open",
+       "Uic": 212
+      },
+      "PositionView": {"Ask": 3.01, "Bid": 3.0, "CurrentPrice": 3.0, "MarketState": "Open", "ProfitLossOnTrade": -0.01}
+     }
+    ]
+   ],
+   ["stop", "5006"],
+   ["working", [["5006", "Sell", 211]]],
+   ["cancel", null],
+   ["cancel", "not cancelled: SaxoApiError: Saxo API Error (404): Order not found (Status: 404) (Saxo: Order not found [OrderNotFound])"],
+   {
+    "positions": [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.27, "Bid": 5.25, "CurrentPrice": 5.25, "MarketState": "Open", "ProfitLossOnTrade": 1.15}
+     },
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+      "NetPositionId": "212__Share",
+      "PositionId": "5005",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 1.5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 3.01,
+       "SourceOrderId": "5004",
+       "Status": "Open",
+       "Uic": 212
+      },
+      "PositionView": {"Ask": 3.21, "Bid": 3.2, "CurrentPrice": 3.2, "MarketState": "Open", "ProfitLossOnTrade": 0.29}
+     }
+    ],
+    "prices": {
+     "longs": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 5.27,
+        "Bid": 5.25,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 211
+      },
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 6.13,
+        "Bid": 6.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.115,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 213
+      }
+     ],
+     "shorts": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 3.21,
+        "Bid": 3.2,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 212
+      }
+     ]
+    },
+    "tells": 4,
+    "connected": true,
+    "subscriptions": [2, 2],
+    "ended": false
+   },
+   {
+    "positions": [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+      "NetPositionId": "211__Share",
+      "PositionId": "5003",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 5.02,
+       "SourceOrderId": "5002",
+       "Status": "Open",
+       "Uic": 211
+      },
+      "PositionView": {"Ask": 5.27, "Bid": 5.25, "CurrentPrice": 5.25, "MarketState": "Open", "ProfitLossOnTrade": 1.15}
+     },
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+      "NetPositionId": "212__Share",
+      "PositionId": "5005",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 1.5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 3.01,
+       "SourceOrderId": "5004",
+       "Status": "Open",
+       "Uic": 212
+      },
+      "PositionView": {"Ask": 3.21, "Bid": 3.2, "CurrentPrice": 3.2, "MarketState": "Open", "ProfitLossOnTrade": 0.29}
+     }
+    ],
+    "prices": {
+     "longs": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 5.27,
+        "Bid": 5.25,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 211
+      },
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 6.13,
+        "Bid": 6.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.115,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 213
+      }
+     ],
+     "shorts": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 3.21,
+        "Bid": 3.2,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 212
+      }
+     ]
+    },
+    "tells": 4,
+    "connected": true,
+    "subscriptions": [2, 2],
+    "ended": false
+   },
+   {
+    "positions": [
+     {
+      "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+      "NetPositionId": "212__Share",
+      "PositionId": "5005",
+      "PositionBase": {
+       "AccountId": "1/2EUR",
+       "Amount": 1.5,
+       "AssetType": "MiniFuture",
+       "CanBeClosed": true,
+       "ClientId": "12",
+       "ExecutionTimeOpen": "<moment>",
+       "OpenPrice": 3.01,
+       "SourceOrderId": "5004",
+       "Status": "Open",
+       "Uic": 212
+      },
+      "PositionView": {"Ask": 3.21, "Bid": 3.2, "CurrentPrice": 3.2, "MarketState": "Open", "ProfitLossOnTrade": 0.29}
+     }
+    ],
+    "prices": {
+     "longs": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 5.27,
+        "Bid": 5.25,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 211
+      },
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 6.13,
+        "Bid": 6.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.115,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 213
+      }
+     ],
+     "shorts": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 3.21,
+        "Bid": 3.2,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 212
+      }
+     ]
+    },
+    "tells": 5,
+    "connected": true,
+    "subscriptions": [2, 2],
+    "ended": false
+   },
+   ["order", "5008"],
+   {
+    "positions": [],
+    "prices": {
+     "longs": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 23000 SG", "Format": "Normal", "Symbol": "T211:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 5.27,
+        "Bid": 5.25,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 5.01,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 211
+      },
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Long 22900 SG", "Format": "Normal", "Symbol": "T213:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 6.13,
+        "Bid": 6.1,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 6.115,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 213
+      }
+     ],
+     "shorts": [
+      {
+       "AssetType": "MiniFuture",
+       "DisplayAndFormat": {"Currency": "EUR", "Decimals": 2, "Description": "NASDAQ100 MINI Short 24000 SG", "Format": "Normal", "Symbol": "T212:xpar"},
+       "LastUpdated": "<moment>",
+       "PriceSource": "SG",
+       "Quote": {
+        "Ask": 3.21,
+        "Bid": 3.2,
+        "DelayedByMinutes": 0,
+        "ErrorCode": "None",
+        "MarketState": "Open",
+        "Mid": 3.005,
+        "PriceTypeAsk": "Indicative",
+        "PriceTypeBid": "Indicative"
+       },
+       "Uic": 212
+      }
+     ]
+    },
+    "tells": 6,
+    "connected": true,
+    "subscriptions": [2, 2],
+    "ended": false
+   },
+   ["closed", [["5005", 1.5, 3.01, 3.2, 0.29], ["5003", 5, 5.02, 5.25, 1.15]]],
+   ["follow", null],
+   ["end", null]
+  ],
+  [
+   [
+    "GET /openapi/port/v1/accounts/me",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/root/v1/sessions/capabilities/",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "PATCH /openapi/root/v1/sessions/capabilities/",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"36\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    "{\"TradeLevel\": \"FullTradingAndChat\"}"
+   ],
+   [
+    "GET /openapi/port/v1/balances?ClientKey=cL%2Bk%2F%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/port/v1/balances?ClientKey=cL%2Bk%2F%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/ref/v1/instruments/?%24top=60&AccountKey=AbC%7CdE%3D%3D&Keywords=long&UnderlyingUics=4910",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/trade/v1/infoprices/list?AccountKey=AbC%7CdE%3D%3D&Uics=211%2C212%2C213&AssetType=MiniFuture",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "POST /openapi/trade/v2/orders",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"214\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 1>\"",
+    "}",
+    "{\"Uic\": 211, \"AssetType\": \"MiniFuture\", \"Amount\": 5, \"BuySell\": \"Buy\", \"ManualOrder\": false, \"OrderType\": \"Market\", \"AmountType\": \"Quantity\", \"OrderDuration\": {\"DurationType\": \"DayOrder\"}, \"AccountKey\": \"AbC|dE==\"}"
+   ],
+   [
+    "GET /openapi/port/v1/positions/me?ClientKey=cL%2Bk%2F%3D%3D&AccountKey=AbC%7CdE%3D%3D&FieldGroups=PositionBase%2CPositionView%2CDisplayAndFormat%2CExchangeInfo",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   ["GET /oapi/streaming/ws/connect?authorization=BEARER+access-5001&contextId=<name 2>", "{", " \"user-agent\": \"Python/3.14 websockets/16.1.1\"", "}", ""],
+   [
+    "POST /openapi/port/v1/positions/subscriptions",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"269\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    "{\"Arguments\": {\"AccountKey\": \"AbC|dE==\", \"ClientKey\": \"cL+k/==\", \"FieldGroups\": [\"PositionBase\", \"PositionView\", \"DisplayAndFormat\", \"ExchangeInfo\"]}, \"ContextId\": \"<name 2>\", \"ReferenceId\": \"<name 3>\", \"RefreshRate\": 1000, \"Format\": \"application/json\"}"
+   ],
+   [
+    "POST /openapi/trade/v1/infoprices/subscriptions",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"221\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    "{\"Arguments\": {\"AccountKey\": \"AbC|dE==\", \"AssetType\": \"MiniFuture\", \"FieldGroups\": [\"Quote\"], \"Uics\": \"211,213\"}, \"ContextId\": \"<name 2>\", \"ReferenceId\": \"longs\", \"RefreshRate\": 1000, \"Format\": \"application/json\"}"
+   ],
+   [
+    "POST /openapi/trade/v1/infoprices/subscriptions",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"218\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    "{\"Arguments\": {\"AccountKey\": \"AbC|dE==\", \"AssetType\": \"MiniFuture\", \"FieldGroups\": [\"Quote\"], \"Uics\": \"212\"}, \"ContextId\": \"<name 2>\", \"ReferenceId\": \"shorts\", \"RefreshRate\": 1000, \"Format\": \"application/json\"}"
+   ],
+   [
+    "POST /openapi/trade/v2/orders",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"216\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 4>\"",
+    "}",
+    "{\"Uic\": 212, \"AssetType\": \"MiniFuture\", \"Amount\": 1.5, \"BuySell\": \"Buy\", \"ManualOrder\": false, \"OrderType\": \"Market\", \"AmountType\": \"Quantity\", \"OrderDuration\": {\"DurationType\": \"DayOrder\"}, \"AccountKey\": \"AbC|dE==\"}"
+   ],
+   [
+    "POST /openapi/trade/v2/orders",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"214\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 5>\"",
+    "}",
+    "{\"Uic\": 999, \"AssetType\": \"MiniFuture\", \"Amount\": 1, \"BuySell\": \"Buy\", \"ManualOrder\": false, \"OrderType\": \"Market\", \"AmountType\": \"Quantity\", \"OrderDuration\": {\"DurationType\": \"DayOrder\"}, \"AccountKey\": \"AbC|dE==\"}"
+   ],
+   [
+    "POST /openapi/trade/v2/orders",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"218\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 6>\"",
+    "}",
+    "{\"Uic\": 211, \"AssetType\": \"MiniFuture\", \"Amount\": 10000, \"BuySell\": \"Buy\", \"ManualOrder\": false, \"OrderType\": \"Market\", \"AmountType\": \"Quantity\", \"OrderDuration\": {\"DurationType\": \"DayOrder\"}, \"AccountKey\": \"AbC|dE==\"}"
+   ],
+   [
+    "GET /openapi/port/v1/balances?ClientKey=cL%2Bk%2F%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/port/v1/balances?ClientKey=cL%2Bk%2F%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/port/v1/balances?ClientKey=cL%2Bk%2F%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/port/v1/balances?ClientKey=cL%2Bk%2F%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/port/v1/positions/me?ClientKey=cL%2Bk%2F%3D%3D&AccountKey=AbC%7CdE%3D%3D&FieldGroups=PositionBase%2CPositionView%2CDisplayAndFormat%2CExchangeInfo",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/port/v1/positions/me?ClientKey=cL%2Bk%2F%3D%3D&AccountKey=AbC%7CdE%3D%3D&FieldGroups=PositionBase%2CPositionView%2CDisplayAndFormat%2CExchangeInfo",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "GET /openapi/port/v1/positions/me?ClientKey=cL%2Bk%2F%3D%3D&AccountKey=AbC%7CdE%3D%3D&FieldGroups=PositionBase%2CPositionView%2CDisplayAndFormat%2CExchangeInfo",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "POST /openapi/trade/v2/orders",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"256\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 7>\"",
+    "}",
+    "{\"PositionId\": \"5003\", \"Orders\": [{\"Uic\": 211, \"AssetType\": \"MiniFuture\", \"Amount\": 5, \"BuySell\": \"Sell\", \"OrderType\": \"StopIfTraded\", \"OrderPrice\": 4.0, \"OrderDuration\": {\"DurationType\": \"GoodTillCancel\"}, \"ManualOrder\": false, \"AccountKey\": \"AbC|dE==\"}]}"
+   ],
+   [
+    "GET /openapi/port/v1/orders/me/?ClientKey=cL%2Bk%2F%3D%3D&FieldGroups=DisplayAndFormat",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "DELETE /openapi/trade/v2/orders/5006?AccountKey=AbC%7CdE%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 8>\"",
+    "}",
+    ""
+   ],
+   [
+    "DELETE /openapi/trade/v2/orders/1,2?AccountKey=AbC%7CdE%3D%3D",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 9>\"",
+    "}",
+    ""
+   ],
+   [
+    "DELETE /openapi/trade/v1/infoprices/subscriptions/<name 2>/shorts",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "POST /openapi/trade/v1/infoprices/subscriptions",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"218\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    "{\"Arguments\": {\"AccountKey\": \"AbC|dE==\", \"AssetType\": \"MiniFuture\", \"FieldGroups\": [\"Quote\"], \"Uics\": \"212\"}, \"ContextId\": \"<name 2>\", \"ReferenceId\": \"shorts\", \"RefreshRate\": 1000, \"Format\": \"application/json\"}"
+   ],
+   [
+    "GET /oapi/streaming/ws/connect?authorization=BEARER+access-5001&contextId=<name 2>&messageid=6",
+    "{",
+    " \"user-agent\": \"Python/3.14 websockets/16.1.1\"",
+    "}",
+    ""
+   ],
+   [
+    "POST /openapi/trade/v2/orders",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"217\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 10>\"",
+    "}",
+    "{\"Uic\": 212, \"AssetType\": \"MiniFuture\", \"Amount\": 1.5, \"BuySell\": \"Sell\", \"ManualOrder\": false, \"OrderType\": \"Market\", \"AmountType\": \"Quantity\", \"OrderDuration\": {\"DurationType\": \"DayOrder\"}, \"AccountKey\": \"AbC|dE==\"}"
+   ],
+   [
+    "POST /openapi/trade/v2/orders",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"217\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\",",
+    " \"x-request-id\": \"<name 10>\"",
+    "}",
+    "{\"Uic\": 212, \"AssetType\": \"MiniFuture\", \"Amount\": 1.5, \"BuySell\": \"Sell\", \"ManualOrder\": false, \"OrderType\": \"Market\", \"AmountType\": \"Quantity\", \"OrderDuration\": {\"DurationType\": \"DayOrder\"}, \"AccountKey\": \"AbC|dE==\"}"
+   ],
+   [
+    "GET /openapi/port/v1/closedpositions/me?%24top=500&%24skip=0&AccountKey=AbC%7CdE%3D%3D&FieldGroups=ClosedPosition%2CClosedPositionDetails%2CDisplayAndFormat%2CExchangeInfo",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "DELETE /openapi/trade/v1/infoprices/subscriptions/<name 2>/longs",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "DELETE /openapi/trade/v1/infoprices/subscriptions/<name 2>/shorts",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "POST /openapi/trade/v1/infoprices/subscriptions",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"content-length\": \"217\",",
+    " \"content-type\": \"application/json\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    "{\"Arguments\": {\"AccountKey\": \"AbC|dE==\", \"AssetType\": \"MiniFuture\", \"FieldGroups\": [\"Quote\"], \"Uics\": \"211\"}, \"ContextId\": \"<name 2>\", \"ReferenceId\": \"longs\", \"RefreshRate\": 1000, \"Format\": \"application/json\"}"
+   ],
+   [
+    "DELETE /openapi/trade/v1/infoprices/subscriptions/<name 2>",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ],
+   [
+    "DELETE /openapi/port/v1/positions/subscriptions/<name 2>/",
+    "{",
+    " \"accept\": \"*/*\",",
+    " \"accept-encoding\": \"gzip, deflate\",",
+    " \"authorization\": \"Bearer access-5001\",",
+    " \"user-agent\": \"python-httpx/0.27.0\"",
+    "}",
+    ""
+   ]
+  ],
+  [
+   "INFO src.trade.async_services: AsyncSaxoApiClient: initializing AsyncAPI for env 'live'",
+   "INFO src.saxo_streaming.client: Connecting to Saxo WebSocket (contextId=<name 1>) …",
+   "INFO src.saxo_streaming.client: WebSocket connected.",
+   "INFO src.saxo_streaming.client: Position subscription created (refId=<name 2>). Snapshot: 1 positions.",
+   "ERROR src.saxo_openapi.async_client: AsyncAPI: POST http://<Saxo>/openapi/trade/v2/orders → 400 {\"ErrorInfo\": {\"ErrorCode\": \"InvalidUic\", \"Message\": \"Instrument not found\"}}",
+   "ERROR src.trade.async_services: Saxo API Error (async): Status=400, Code=InvalidUic, Msg=Instrument not found, Endpoint=Order",
+   "ERROR src.saxo_openapi.async_client: AsyncAPI: POST http://<Saxo>/openapi/trade/v2/orders → 400 {\"ErrorInfo\": {\"ErrorCode\": \"InsufficientFunds\", \"Message\": \"Insufficient funds\"}}",
+   "ERROR src.trade.async_services: Saxo API Error (async): Status=400, Code=InsufficientFunds, Msg=Insufficient funds, Endpoint=Order",
+   "ERROR src.saxo_openapi.async_client: AsyncAPI: GET http://<Saxo>/openapi/port/v1/balances → 500 {\"Message\": \"no luck\"}",
+   "ERROR src.trade.async_services: Saxo API Error (async): Status=500, Code=None, Msg=no luck, Endpoint=AccountBalances",
+   "ERROR src.saxo_openapi.async_client: AsyncAPI: request to http://<Saxo>/openapi/port/v1/balances failed: Server disconnected without sending a response.",
+   "ERROR src.trade.async_services: Unexpected error in async Saxo request: Server disconnected without sending a response.",
+   "ERROR src.saxo_openapi.async_client: AsyncAPI: request to http://<Saxo>/openapi/port/v1/balances failed: peer closed connection without sending complete message body (received 11 bytes, expected 23)",
+   "ERROR src.trade.async_services: Unexpected error in async Saxo request: peer closed connection without sending complete message body (received 11 bytes, expected 23)",
+   "WARNING src.saxo_openapi.async_client: Rate limit exceeded (429). Waiting 1 seconds…",
+   "ERROR src.saxo_openapi.async_client: AsyncAPI: GET http://<Saxo>/openapi/port/v1/positions/me → 429 ",
+   "ERROR src.trade.async_services: Saxo API Error (async): Status=429, Code=None, Msg=, Endpoint=PositionsMe",
+   "ERROR src.saxo_openapi.async_client: AsyncAPI: DELETE http://<Saxo>/openapi/trade/v2/orders/1,2 → 404 {\"ErrorInfo\": {\"ErrorCode\": \"OrderNotFound\", \"Message\": \"Order not found\"}}",
+   "ERROR src.trade.async_services: Saxo API Error (async): Status=404, Code=OrderNotFound, Msg=Order not found, Endpoint=CancelOrders",
+   "WARNING src.saxo_streaming.client: Resetting 1 info-price subscription(s).",
+   "INFO src.saxo_streaming.client: Reconnecting in 0.2s …",
+   "INFO src.saxo_streaming.client: Connecting to Saxo WebSocket (contextId=<name 1>) …",
+   "INFO src.saxo_streaming.client: WebSocket connected.",
+   "INFO src.saxo_streaming.client: Position 5003 removed from the stream: Saxo deleted it.",
+   "WARNING src.saxo_openapi.async_client: Rate limit exceeded (429). Waiting 1 seconds…",
+   "INFO src.saxo_streaming.client: Position 5005 removed from the stream: Saxo deleted it.",
+   "INFO src.saxo_streaming.client: InfoPrice subscriptions for context <name 1> removed.",
+   "INFO src.saxo_streaming.client: Position subscriptions for context <name 1> removed.",
+   "INFO src.saxo_streaming.client: WebSocket closed gracefully."
+  ]
+ ]
+}

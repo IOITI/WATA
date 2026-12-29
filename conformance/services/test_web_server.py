@@ -8,7 +8,6 @@ import json
 import re
 import threading
 import time
-import uuid
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -139,11 +138,11 @@ def test_a_body_that_is_no_json_is_an_error_of_the_server(web):
     assert answer.headers["content-type"].startswith("text/plain")
 
 
-def test_what_surrounds_a_timestamp_is_let_through_where_it_is_only_kept(web, runtime):
+def test_what_surrounds_a_timestamp_is_let_through_where_it_is_only_kept(web):
     assert alert(web, {**signal("around"), "alert_timestamp": "at 2026-12-23T10:00:00Z, sharp"}).status_code == 200
     assert kept(web, "around")[0]["alert_timestamp"] == "at 2026-12-23T10:00:00Z, sharp"
-    # Its signal_timestamp is read to be compared: there it is a failure of the Python's, refused by the Go; nothing is stored.
-    assert alert(web, {**signal("around-2"), "signal_timestamp": "at 2026-12-23T10:00:00Z, sharp"}).status_code == (500 if runtime.name == "python" else 400)
+    # Its signal_timestamp is read to be compared: there it is refused, and nothing is stored.
+    assert alert(web, {**signal("around-2"), "signal_timestamp": "at 2026-12-23T10:00:00Z, sharp"}).status_code == 400
     assert kept(web, "around-2") == []
 
 
@@ -232,9 +231,9 @@ def test_a_key_too_long_or_empty_is_none(web):
     assert len({sent(web, signal("no-key"), **{"X-WATA-Signal-Key": "k" * 200}).json()["signal_uuid"] for _ in range(2)}) == 1
 
 
-def test_a_key_whose_signal_was_not_stored_stands_for_nothing(web, runtime):
+def test_a_key_whose_signal_was_not_stored_stands_for_nothing(web):
     broken = {**signal("broken"), "signal_timestamp": "at 2026-12-23T10:00:00Z"}
-    assert sent(web, broken, **{"X-WATA-Signal-Key": "broken:1"}).status_code == (500 if runtime.name == "python" else 400)
+    assert sent(web, broken, **{"X-WATA-Signal-Key": "broken:1"}).status_code == 400
     assert "repeated" not in sent(web, signal("broken"), **{"X-WATA-Signal-Key": "broken:1"}).json()
 
 
@@ -343,7 +342,7 @@ def test_its_log_says_what_came_and_no_token(place, server, web):
     lines = log.splitlines()
     assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} - INFO - root - -{32} Started wata-api application", lines[0])
     assert " - INFO - root - WATA Web-server API is running" in log
-    [stored] = {line for line in lines if signal_uuid in line}  # Python writes each line twice: its entry loads itself again
+    [stored] = [line for line in lines if signal_uuid in line]
     [found] = kept(web, "logged")
     assert stored.split(" - ", 3)[1:] == ["INFO", "root", (
         f"Stored signal for indice=logged: {{'action': 'long', 'indice': 'logged', 'signal_uuid': '{signal_uuid}', "

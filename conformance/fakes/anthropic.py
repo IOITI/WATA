@@ -2,8 +2,8 @@
 A stand-in for the Claude API: it answers POST /v1/messages with what a test scripts, a stream as the API sends it,
 counts tokens and describes a model, all made up. It asks nothing of anyone and checks no key.
 
-A program is led to it by ``WATA_ANTHROPIC_API`` (the Go, built with the tag ``conformance``; a Go program as it is
-shipped does not read it) and by ``ANTHROPIC_BASE_URL``, which the Python's SDK reads: ``environment`` gives both.
+A program is led to it by ``WATA_ANTHROPIC_API`` (``environment``) when it is built with the tag ``conformance``: as it is
+shipped, it does not read it.
 """
 
 import collections
@@ -26,11 +26,10 @@ class Anthropic(Scripted):
         super().__init__(self._usual_answer, port)
         self._replies: collections.deque = collections.deque()
         self.count = 1000  # what a count of tokens answers
-        self.served: list[dict] = []  # the answers given, in order: another stand-in may be told to say the same
 
     @property
     def environment(self) -> dict[str, str]:
-        return {"WATA_ANTHROPIC_API": self.address, "ANTHROPIC_BASE_URL": self.address}
+        return {"WATA_ANTHROPIC_API": self.address}
 
     def says(self, replies) -> None:
         self._replies = collections.deque(replies)
@@ -48,6 +47,5 @@ class Anthropic(Scripted):
         if path != "/v1/messages" or not self._replies:
             return Answer(404, {"type": "error", "error": {"type": "not_found_error", "message": "Not found"}})
         reply = self._replies.popleft() if len(self._replies) > 1 else self._replies[0]
-        self.served.append(reply)
         kind = "text/event-stream" if reply["status"] == 200 else "application/json"
         return Answer(reply["status"], reply["body"], reply.get("after", 0.0), {"Content-Type": kind, "x-should-retry": "false"})

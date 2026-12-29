@@ -1,9 +1,8 @@
 """
 The clock of a service, led by a test: any hour of any day comes when it is wanted, and the service's code is as it is.
 
-A file says how many seconds ahead that clock is. In Python, the wrapper of its entry (``run_python.py``) adds them to
-what the standard library says. The Go program is built once more, for these tests alone, on a standard library whose
-``time.Now`` adds them. What lasts is left alone: a second that is waited for lasts a second.
+A file says how many seconds ahead that clock is. The program is built once more, for these tests alone, on a standard library
+whose ``time.Now`` adds them. What lasts is left alone: a second that is waited for lasts a second.
 """
 
 import json
@@ -33,28 +32,6 @@ class Clock:
         """What it shows, in seconds."""
         with open(self._path, encoding="ascii") as ahead:
             return time.time() + int(ahead.read())
-
-
-def lead(path: str) -> None:
-    """In the Python service, before anything else is imported."""
-    import datetime
-
-    machine, plain = time.time, datetime.datetime
-
-    def now() -> float:
-        with open(path, encoding="ascii") as ahead:
-            return machine() + int(ahead.read())
-
-    class Kind(type):
-        def __instancecheck__(cls, value) -> bool:  # those that a library written in C makes
-            return isinstance(value, plain)
-
-    class Datetime(plain, metaclass=Kind):
-        @classmethod
-        def now(cls, tz=None):  # which asks the machine itself
-            return cls.fromtimestamp(now(), tz)
-
-    time.time, time.time_ns, datetime.datetime = now, lambda: int(now() * 1e9), Datetime  # date.today() asks time.time()
 
 
 ASKED = "\tsec, nsec, mono := runtimeNow()\n"  # of the machine, by time.Now
@@ -91,7 +68,7 @@ func init() {{
 
 
 def build(root: str, program: str, folder: str) -> None:
-    """The Go program of that name, from ``root``'s cmd/, on a clock that is led: put in ``folder``."""
+    """The program of that name, from ``root``'s cmd/, on a clock that is led: put in ``folder``."""
     library = subprocess.run(["go", "env", "GOROOT"], cwd=root, check=True, capture_output=True, text=True).stdout.strip() + "/src/time/"
     with open(f"{library}time.go", encoding="utf-8") as file:
         code = file.read()
