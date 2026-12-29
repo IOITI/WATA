@@ -3,12 +3,16 @@ paths:
   - "internal/research/**"
   - "internal/admin/forward/**"
   - "internal/admin/autopsy/**"
+  - "internal/admin/assumed/**"
+  - "internal/admin/barsizes/**"
   - "internal/admin/queue/**"
   - "internal/admin/brief/**"
   - "internal/admin/record/**"
+  - "internal/admin/paired/**"
   - "internal/admin/researchpages/**"
   - "internal/admin/verdict/**"
   - "conformance/admin/test_research.py"
+  - "conformance/admin/test_sizes.py"
 ---
 
 # Research: experiments, forward checks, why a run wins
