@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// What the AI agent may never do, held by reading its code (tests/test_agent_boundary.py): it never changes a rule's
+// What the AI agent may never do, held by reading its code: it never changes a rule's
 // mode, never reaches what trades or speaks for the operator, and never imports the configuration's editor.
 
 const module = "github.com/IOITI/wata/internal/"

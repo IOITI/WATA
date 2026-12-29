@@ -25,7 +25,7 @@ from pathlib import Path
 
 from lab import paths
 
-# The tables pg_backup.sh check counts (tests/test_lab.py holds the two lists together).
+# The tables pg_backup.sh check counts: the same list.
 TRADING_TABLES = (
     "turbo_data_position", "turbo_data_order", "signal_journal", "order_request", "order_execution", "trade_risk_state",
 )

@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// The definitions of the tables, each made only when it is not there yet. The same text as in src/database/postgres.py.
+// The definitions of the tables, each made only when it is not there yet.
 var (
 	//go:embed schema/vault.sql
 	vaultSchema string

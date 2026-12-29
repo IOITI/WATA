@@ -1,8 +1,6 @@
 """
 What WATA's services do with Saxo, from outside: the login they share, their requests and their orders, the stream they
-follow. Two small programs do it on demand, one in each language (conformance/drivers), against a stand-in for Saxo.
-
-In Go, the services of a test that has several are in both languages, as they will be on the server while WATA moves.
+follow. A small program does it on demand (conformance/drivers/wata-saxo), against a stand-in for Saxo.
 """
 
 import concurrent.futures
@@ -20,7 +18,7 @@ import pytest
 from conformance.conftest import needed
 from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo, limited, refused
 from conformance.fakes.scripted import CUT, Answer
-from conformance.harness import HAIR, Runtime, until
+from conformance.harness import HAIR, until
 from conformance.queues import Queues
 
 ROLE = "saxo"
@@ -157,12 +155,12 @@ def login(server):
 
 @pytest.fixture
 def start(server, saxo, login):
-    """Starts a service of a role; ``other`` in the other language, when the tests are the Go's."""
+    """Starts a service of a role."""
     services = []
 
-    def starting(role: str = "trader", other: bool = False, changes: dict | None = None) -> Service:
-        services.append(server.start(role, program="saxo", changes=changes, environment={**saxo.environment, "SAXO_REDIRECT_URL": "https://wata.test/api/saxo/callback"},
-                                     runtime=Runtime("python") if other else None).listening())
+    def starting(role: str = "trader", changes: dict | None = None) -> Service:
+        environment = {**saxo.environment, "SAXO_REDIRECT_URL": "https://wata.test/api/saxo/callback"}
+        services.append(server.start(role, program="saxo", changes=changes, environment=environment).listening())
         before = len(_log(server))
         return Service(services[-1], lambda: _log(server)[before:])
 
@@ -210,7 +208,7 @@ def test_the_token_of_the_row_is_given_as_it_is(start, saxo, login):
 def test_services_that_find_a_token_at_its_end_renew_it_once(start, saxo, login):
     """A refresh token is good for one use: the first service renews it, and the others take what it wrote."""
     old = login.put(saxo.login(), ago=1081)  # it is renewed two minutes before its end
-    services = [start("trader"), start("position_monitor", other=True), start("watchlist_manager")]
+    services = [start("trader"), start("position_monitor"), start("watchlist_manager")]
     saxo.answers("POST /token", Answer(201, new := saxo.login(), after=1.5))
 
     assert at_once(*[lambda one=one: one.do("token") for one in services]) == [new["access_token"]] * 3
@@ -227,7 +225,7 @@ def test_services_that_find_a_token_at_its_end_renew_it_once(start, saxo, login)
 
 def test_a_lapsed_login_waits_for_a_code_and_says_it_once(start, saxo, login, queues):
     login.put(saxo.login(), ago=2341)
-    services = [start("trader"), start("position_monitor", other=True)]
+    services = [start("trader"), start("position_monitor")]
     queues.taken(TELEGRAM)
     waiting = concurrent.futures.ThreadPoolExecutor(2)
     given = [waiting.submit(one.do, "token") for one in services]
@@ -280,13 +278,13 @@ def test_a_renewal_the_database_does_not_take_is_kept_beside(server, start, saxo
         spooled = open(login.spool, encoding="utf-8").read()
         assert json.loads(spooled)["generation"] == 8 and new["refresh_token"] not in spooled
 
-        others = [start("position_monitor", other=True), start("watchlist_manager")]
+        others = [start("position_monitor"), start("watchlist_manager")]
         assert [other.do("token") for other in others] == [new["access_token"]] * 2
         assert len(saxo.asked) == 1
 
     # Near the end of these, whoever renews them writes them in the row first, then those they are renewed into.
     _older(login, new, 1100)
-    renewed = start("price_recorder", other=True).do("token")
+    renewed = start("price_recorder").do("token")
     assert saxo.asked[-1].body.decode().split("&")[1] == f"refresh_token={new['refresh_token']}"
     row = login.row
     assert (row["generation"], row["sealed"]["access_token"]) == (9, renewed) and renewed != new["access_token"]
@@ -303,7 +301,7 @@ def _older(login: Login, tokens: dict, ago: float) -> None:
 
 def test_a_service_killed_as_saxo_renews_leaves_the_lock_free(start, saxo, login):
     old = login.put(saxo.login(), ago=1100)
-    killed, other = start("trader"), start("position_monitor", other=True)
+    killed, other = start("trader"), start("position_monitor")
     saxo.answers("POST /token", Answer(201, saxo.login(), after=30))
     threading.Thread(target=lambda: _quietly(killed.do, "token"), daemon=True).start()
     until(lambda: saxo.asked, 10)
@@ -388,10 +386,8 @@ def test_a_limit_that_ran_out_is_waited_and_the_same_request_sent_again(service,
 ENDS = {
     "no funds": (refused("InsufficientFunds", "Insufficient funds"), "InsufficientFunds"),
     "not at the top level": (Answer(400, {"ErrorCode": "InsufficientFunds", "Message": "Insufficient funds"}), "Insufficient funds"),
-    "the token refused": (Answer(401), "401"),
     "not found": (Answer(404, "no such thing"), "404"),
     "Saxo is not well": (Answer(503, "<html>later</html>"), "503"),
-    "taken, but not as an order is": (Answer(202, {"OrderId": "77"}), "202"),
     "without its number": (Answer(200, {"Orders": []}), "OrderId"),
     "no word": (CUT, "ApiRequestException"),
     "half a word": (Answer(200, {"OrderId": "77"}, whole=False), "ApiRequestException"),
@@ -400,22 +396,28 @@ ENDS = {
 
 
 @pytest.mark.parametrize("end", ENDS)
-def test_an_order_is_never_sent_twice_whatever_becomes_of_it(service, saxo, runtime, end):
+def test_an_order_is_never_sent_twice_whatever_becomes_of_it(service, saxo, end):
     answer, said = ENDS[end]
     saxo.answers(ORDERS, answer)
-    raised, sent = service.do("order", side="Buy", uic=211, amount=3), saxo.of(ORDERS)
-    # Two faults that the Go does not have (docs/go-port/README.md).
-    if runtime.name == "go" and end == "the token refused":  # which made nothing: it leaves once more, with the login's next one
-        assert raised.isdigit() and len({one.headers["x-request-id"] for one in sent}) == 1
-        assert len(sent) == len({one.headers["authorization"] for one in sent}) == 2
-    elif runtime.name == "go" and end == "taken, but not as an order is":
-        assert raised == "77" and len(sent) == 1
-    else:
-        assert raised.startswith("raised ") and said in raised
-        assert ACCOUNT not in raised and CLIENT not in raised and "access-" not in raised
-        assert len(sent) == 1
+    raised = service.do("order", side="Buy", uic=211, amount=3)
+    assert raised.startswith("raised ") and said in raised
+    assert ACCOUNT not in raised and CLIENT not in raised and "access-" not in raised
+    assert len(saxo.of(ORDERS)) == 1
     time.sleep(1)
     assert service.do("order", side="Buy", uic=211, amount=3).isdigit()  # and the next goes as if nothing had been
+
+
+def test_an_order_whose_token_was_refused_leaves_once_more_with_the_next(service, saxo):
+    saxo.answers(ORDERS, Answer(401))  # which made nothing
+    assert service.do("order", side="Buy", uic=211, amount=3).isdigit()
+    sent = saxo.of(ORDERS)
+    assert len({one.headers["x-request-id"] for one in sent}) == 1
+    assert len(sent) == len({one.headers["authorization"] for one in sent}) == 2
+
+
+def test_an_order_taken_with_another_status_is_an_order(service, saxo):
+    saxo.answers(ORDERS, Answer(202, {"OrderId": "77"}))
+    assert service.do("order", side="Buy", uic=211, amount=3) == "77" and len(saxo.of(ORDERS)) == 1
 
 
 def test_a_stop_rests_on_a_position_and_is_cancelled(service, saxo):
@@ -504,19 +506,16 @@ def test_a_connection_lost_goes_on_from_the_last_message_read(followed, saxo, cl
     assert re.fullmatch(rf"/oapi/streaming/ws/connect\?authorization=BEARER\+access-\d+&contextId={context}&messageid={read}", back.path)
 
 
-def test_a_connection_that_does_not_open_is_tried_again(followed, saxo, runtime):
+def test_a_connection_that_does_not_open_is_tried_again(followed, saxo):
     saxo.answers("GET /oapi/streaming/ws/connect", CUT, Answer(503), Answer(401))
     saxo.drops()
     followed.tells(lambda told: told["connected"] and saxo.connected() == 1)
     tries = [one.at for one in saxo.of("GET /oapi/streaming/ws/connect")]
     assert len(tries) == 4 and tries[1] - tries[0] >= 0.2 and tries[2] - tries[1] >= 0.4 and tries[3] - tries[2] >= 0.8
-    others = [one.method + " " + one.path.split("/")[-1].split("?")[0] for one in saxo.asked if one not in saxo.of("GET /oapi/streaming/ws/connect")]
-    if runtime.name == "python":
-        assert others == []
-    else:  # another token for the one refused; and what is followed asked for anew, nothing having been read on the connection before
-        until(lambda: len(saxo.asked) >= 11)
-        others = [one.method for one in saxo.asked if one not in saxo.of("GET /oapi/streaming/ws/connect")]
-        assert others[0] == "POST" and others.count("POST") == 4 and others.count("DELETE") == 3
+    # Another token for the one refused; and what is followed asked for anew, nothing having been read on the connection before.
+    until(lambda: len(saxo.asked) >= 11)
+    others = [one.method for one in saxo.asked if one not in saxo.of("GET /oapi/streaming/ws/connect")]
+    assert others[0] == "POST" and others.count("POST") == 4 and others.count("DELETE") == 3
     saxo.quotes(212, 3.4, 3.41)
     followed.tells(lambda told: bids(told)["212"] == 3.4)
 
@@ -609,7 +608,7 @@ def test_a_login_made_elsewhere_ends_the_stream(followed, saxo):
     assert saxo.references("infoprices") == []
 
 
-# ── both languages side by side ───────────────────────────────────
+# ── a whole day ───────────────────────────────────────────────────
 
 
 def a_day(service: Service, saxo: Saxo, login: Login) -> list:
@@ -676,33 +675,29 @@ def a_day(service: Service, saxo: Saxo, login: Login) -> list:
 LEFT_OUT = {"host", "connection", "upgrade", "sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions"}
 
 
-def test_a_day_is_the_same_in_both_languages(server, start, login, runtime):
-    """Every request with its headers, every answer read, every line said."""
-    if runtime.name == "python":
-        pytest.skip("the other language is Go's")
-    seen = []
-    for other in (True, False):
-        login.forget()
-        with a_saxo() as saxo:
-            started = server.start("trader", program="saxo", environment=saxo.environment, runtime=Runtime("python") if other else None).listening()
-            before = len(_log(server))
-            service = Service(started, lambda: _log(server)[before:])
-            gave = a_day(service, saxo, login)
-            asked = [f"{one.method} {one.path}\n{json.dumps({name: value for name, value in sorted(one.headers.items()) if name not in LEFT_OUT}, indent=1)}\n{one.body.decode()}"
-                     for one in saxo.asked]
-            seen.append([_told_apart([json.dumps(one, indent=1) for one in gave]), _told_apart(asked), _told_apart(service.lines())])
-            started.stop()
-    for name, python, go in zip(("given", "asked", "said"), *seen):
-        assert go == python, f"what is {name}"
+def test_a_day_is_what_it_was(server, login, kept):
+    """Every answer read, every request with its headers, every line said."""
+    with a_saxo() as saxo:
+        started = server.start("trader", program="saxo", environment=saxo.environment).listening()
+        before = len(_log(server))
+        service = Service(started, lambda: _log(server)[before:])
+        gave = a_day(service, saxo, login)
+        asked = [f"{one.method} {one.path}\n{json.dumps({name: value for name, value in sorted(one.headers.items()) if name not in LEFT_OUT}, indent=1)}\n{one.body.decode()}"
+                 for one in saxo.asked]
+        said = service.lines()
+        started.stop()
+    kept([json.loads(one) for one in _told_apart([json.dumps(one) for one in gave])])
+    kept([one.split("\n") for one in _told_apart(asked)])
+    kept(_told_apart(said))
 
 
 def _told_apart(texts: list[str]) -> list[str]:
-    """What is new each time by the order in which it came (names made up), or left out: moments, and which Python this is."""
+    """What is new each time by the order in which it came (names made up), or left out: moments, and the port of Saxo's stand-in."""
     names: dict[str, str] = {}
 
     def told(text: str) -> str:
         text = re.sub(r"\d{4}-\d\d-\d\dT[\d:.]+(\+00:00|Z)", "<moment>", text)
-        text = re.sub(r"(Python/3\.|127\.0\.0\.1:)\d+", r"\1<n>", text)
+        text = re.sub(r"127\.0\.0\.1:\d+", "<Saxo>", text)
         return re.sub(r"\b(ctx|pos)-[0-9a-f]{12}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f-]{21}\b", lambda found: names.setdefault(found[0], f"<name {len(names) + 1}>"), text)
 
     return [told(text) for text in texts]

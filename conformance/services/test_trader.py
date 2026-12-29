@@ -80,9 +80,9 @@ class Trading:
             "uic": turbo.uic, "asset_type": turbo.kind, "description": turbo.shown["Description"], "symbol": turbo.shown["Symbol"], "currency": "EUR", "decimals": 2,
             "quote": turbo.quote, "latest_ask": turbo.ask, "latest_bid": turbo.bid, "commissions": {"CostBuy": 0.0, "CostSell": 0.0}}})
 
-    def start(self, runtime, changes: dict | None = None, environment: dict | None = None, **how):
+    def start(self, programs, changes: dict | None = None, environment: dict | None = None, **how):
         clock = Clock(self.folder, NOW)
-        self.service = self.place.start(ROLE, runtime=runtime, environment={**clock.environment, **self.saxo.environment, **(environment or {})}, changes={
+        self.service = self.place.start(ROLE, programs=programs, environment={**clock.environment, **self.saxo.environment, **(environment or {})}, changes={
             "logging.persistant.log_path": self.folder, "trade.config.signal_polling.service_url": self.web.address,
             "trade.config.signal_polling.long_poll_wait_ms": 300, "trade.config.watchlist_manager.service_url": self.watchlist.address,
             "trade.config.general.retry_config": {"max_retries": 2, "retry_sleep_seconds": 0.2}, **(changes or {})}, **how)
@@ -94,8 +94,8 @@ class Trading:
             self.service.process.kill()
             self.service.process.wait()
 
-    def ready(self, runtime, changes: dict | None = None, environment: dict | None = None):
-        self.start(runtime, changes, environment).says("Trader startup complete")
+    def ready(self, programs, changes: dict | None = None, environment: dict | None = None):
+        self.start(programs, changes, environment).says("Trader startup complete")
         return self
 
     def row(self, statement: str, *arguments) -> dict | None:
@@ -260,8 +260,7 @@ def test_a_purchase_under_way_is_finished_at_a_stop(trading, led):
     assert (decided["outcome"], held["position_status"], held["position_amount"]) == ("executed", "Open", 98)
     assert trading.row("SELECT * FROM order_execution")["outcome"] == "confirmed"
     polls = len(trading.web.asked)
-    assert trading.service.lines("INFO")[-2:] == ["__main__: --- Shutting down WATA Async Trader ---", "src.mq_telegram.async_tools: AsyncTelegramSender connection closed."] or \
-        trading.service.lines("INFO")[-3:-1] == ["__main__: --- Shutting down WATA Async Trader ---", "src.database.postgres: asyncpg connection pool closed."]
+    assert trading.service.lines("INFO")[-2:] == ["__main__: --- Shutting down WATA Async Trader ---", "src.mq_telegram.async_tools: AsyncTelegramSender connection closed."]
     assert len(trading.web.asked) == polls
 
 
@@ -336,10 +335,8 @@ def test_a_database_that_is_lost(trading, led):
 
 
 @pytest.fixture
-def leads(led, tmp_path):
+def leads(tmp_path):
     """The trader's server is one of several, and leads."""
-    if led.name == "python":
-        pytest.skip("since v1.3.0, in the Go alone")
     leads = Leads(tmp_path)
     leads.here()
     return leads

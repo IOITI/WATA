@@ -27,7 +27,7 @@ import (
 )
 
 // floor is the monitor's outside in a play: Saxo and its stream tell what they told Python at the same moment, the rows are
-// made up. conformance/reference/monitor.py is the same in Python.
+// made up.
 type floor struct {
 	*brokertest.Stage
 	broker.Days // never asked: the report is another's (internal/broker)

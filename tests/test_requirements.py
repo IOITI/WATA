@@ -1,9 +1,8 @@
 """
-``requirements.txt`` is the whole environment: every package installed is a
-line of it, at that version, and every line is installed.
+``requirements.txt`` is the whole environment of the tests from outside: every
+package installed is a line of it, at that version, and every line is installed.
 
-What compares the two is ``tests/requirements_lock.py``, tested here; CI runs
-it on each Python it tests and on each image it builds.
+What compares the two is ``tests/requirements_lock.py``, tested here; CI runs it.
 """
 
 import ast
@@ -119,10 +118,10 @@ def _imported_by(root: str) -> set[str]:
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 modules.add(node.module.split(".")[0])
     # ``requirements_lock`` is the file beside this one.
-    return modules - set(sys.stdlib_module_names) - {"src", "tests", "requirements_lock"}
+    return modules - set(sys.stdlib_module_names) - {"src", "tests", "conformance", "requirements_lock"}
 
 
-@pytest.mark.parametrize("root", ["src", "tests"])
+@pytest.mark.parametrize("root", ["conformance", "tests"])
 def test_what_the_code_imports_is_listed(root):
     listed = read("requirements.txt")
     provided_by = metadata.packages_distributions()

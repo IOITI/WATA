@@ -1,6 +1,6 @@
 // Package brokertest is the stage that the trader's and the position monitor's plays are given on: a Saxo that answers what is
 // written for it and tables that are made up, with all that is asked of them, written down, said and logged, each at its
-// moment. conformance/reference/broker.py is the same in Python.
+// moment.
 package brokertest
 
 import (
@@ -108,7 +108,7 @@ func (s *Stage) Differs(results any, want *pyjson.Object) error {
 	return nil
 }
 
-// Written is a value as both languages write it in an event.
+// Written is a value as an event of the plays has it.
 func Written(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{Unicode: true})) }
 
 // Note keeps something that is done now.

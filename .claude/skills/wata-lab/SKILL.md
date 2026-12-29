@@ -196,6 +196,6 @@ Bitcoin and Ether only.
 
 ## Keep in mind
 
-- The backtest repeats WATA's live rules (`src/backtest/`, held to the live code by
-  `tests/test_backtest_parity.py`): a change to the trader or the monitor must be made there too.
+- The backtest repeats WATA's live rules as the Python had them (`src/backtest/`). The server's are in
+  Go (`internal/backtest/`), and nothing holds the two together any more.
 - Nothing in the lab acts on the server. The lab's admin has operator actions switched off.

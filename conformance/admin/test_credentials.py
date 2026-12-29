@@ -1,5 +1,7 @@
 """The credentials sealed in PostgreSQL, changed from the console: what is listed, kept, tried and audited."""
 
+import json
+
 import pytest
 
 from conformance.admin import world
@@ -7,7 +9,10 @@ from conformance.fakes.scripted import CUT, Answer
 from conformance.fakes.telegram import refused
 
 BOT = {"token": world.BOT, "chat_id": str(world.CHAT)}
-ROWS = "SELECT name, public, fingerprint, set_by, array(SELECT jsonb_object_keys(sealed->'keys') ORDER BY 1) AS readers FROM credential ORDER BY name"
+SET = {
+    "telegram.bot": {**BOT, "token": "987654321:AAabcdefghijklmnopqrstuvwxyz0123456"}, "heartbeat.url": {"url": "https://hc.example/ping/0123456789"},
+    "anthropic.api": {"key": "sk-ant-of-the-tests-0123456789"}, "capital.login": {"api_key": "0123456789abcdef", "identifier": "me@example.org", "password": "secret of the tests"},
+}
 
 
 def made(place) -> None:
@@ -29,57 +34,84 @@ def test_what_is_listed(bench):
     assert BOT["token"] not in bench.get("/api/credentials").text
 
 
-@pytest.mark.parametrize("answer, works", (
-    (None, True), (refused(403, "Forbidden: bot was blocked by the user"), False), (refused(400, "x" * 300), False), (Answer(502, "<html>"), False), (CUT, False),
+@pytest.mark.parametrize("answer, works, detail", (
+    (None, True, "Sent"), (refused(403, "Forbidden: bot was blocked by the user"), False, "Forbidden: bot was blocked by the user"),
+    (refused(400, "x" * 300), False, "x" * 200), (Answer(502, "<html>"), False, "Answered 502"), (CUT, False, "Telegram could not be reached (RemoteProtocolError)"),
 ))
-def test_the_bot_is_tried(bench, answer, works):
+def test_the_bot_is_tried(bench, answer, works, detail):
     if answer is not None:
-        for side in bench.sides:
-            side.telegram.answers("sendMessage", answer)
-    assert bench.post("/api/credentials/telegram.bot/test").json()["ok"] is works
-    python, go = (side.telegram.asked[-1].json for side in bench.sides)
-    assert python == go
-    bench.same_rows("SELECT name, role, ok, detail FROM credential_check ORDER BY name, role")
-    bench.same_messages("telegram_channel")
+        bench.telegram.answers("sendMessage", answer)
+    bench.queues.taken("telegram_channel")
+    assert bench.post("/api/credentials/telegram.bot/test").json() == {"ok": works, "detail": detail}
+    asked = bench.telegram.asked[-1].json
+    assert asked["chat_id"] == BOT["chat_id"] and "this bot works" in asked["text"], asked
+    kept = bench.place.sql("SELECT role, ok, detail FROM credential_check WHERE name = 'telegram.bot' ORDER BY role")
+    assert kept == [{"role": "admin", "ok": works, "detail": detail}, {"role": "telegram", "ok": True, "detail": None}]
+    [said] = bench.said()
+    assert f"Telegram bot tried\n{detail}\n" in said, said
 
 
-@pytest.mark.parametrize("name, parts, status", (
-    ("telegram.bot", {**BOT, "token": "987654321:AAabcdefghijklmnopqrstuvwxyz0123456"}, 200), ("telegram.bot", {}, 422), ("telegram.bot", {"token": "x"}, 422),
-    ("heartbeat.url", {"url": "https://hc.example/ping/0123456789"}, 200), ("heartbeat.url", {"url": "ftp://x"}, 422),
-    ("anthropic.api", {"key": "sk-ant-of-the-tests-0123456789"}, 200), ("capital.login", {"api_key": "0123456789abcdef", "identifier": "me@example.org", "password": "secret of the tests"}, 200),
-    ("webhook.token", {"token": "x"}, 422), ("luxalgo.oauth", {}, 422), ("none", {}, 422),
+def nowhere_said(bench, *secrets: str) -> None:
+    """What is secret is on no page, in no message and not in the audit."""
+    pages = bench.get("/api/credentials").text + bench.get("/api/audit").text
+    messages = bench.said()
+    for secret in secrets:
+        assert secret not in pages and secret not in str(messages) and secret not in bench.place.log("wata-admin"), secret
+
+
+@pytest.mark.parametrize("name, services, ending, public", (
+    ("telegram.bot", ["telegram", "trader", "position_monitor", "price_recorder", "capital_feed", "ta_engine", "admin"], "3456", {"chat_id": BOT["chat_id"]}),
+    ("heartbeat.url", ["position_monitor"], "6789", {"host": "hc.example"}), ("anthropic.api", [], "6789", {}),
+    ("capital.login", ["capital_feed"], "cdef", {"identifier": "me@example.org"}),
 ))
-def test_one_is_set(bench, name, parts, status):
-    bench.ask("PUT", f"/api/credentials/{name}", json={"parts": parts}, status=status)
+def test_one_is_set(bench, name, services, ending, public):
+    bench.queues.taken("telegram_channel")
+    said = bench.ask("PUT", f"/api/credentials/{name}", json={"parts": SET[name]}, status=200).json()
+    assert said == {"name": name, "fingerprint": ending, "services": services}
+    [row] = bench.place.sql("SELECT public, fingerprint, set_by, sealed::text AS sealed FROM credential WHERE name = $1", name)
+    assert (json.loads(row["public"]), row["fingerprint"], row["set_by"]) == (public, ending, "127.0.0.1"), row
+    last = bench.audited()[-1]
+    assert last["action"] == "credential set" and f"ending …{ending}; read by {', '.join(services)}" in last["detail"], last
+    secrets = [value for key, value in SET[name].items() if key not in public]
+    assert not [secret for secret in secrets if secret in row["sealed"]]
+    nowhere_said(bench, *secrets)
 
 
-def test_what_a_set_leaves(bench):
-    bench.ask("PUT", "/api/credentials/telegram.bot", json={}, status=422)
-    bench.ask("PUT", "/api/credentials/telegram.bot", json={"parts": {"token": 5}}, status=422)
-    bench.same_messages("telegram_channel", 4)
-    bench.get("/api/credentials")
-    bench.same_rows(ROWS)
-    bench.get("/api/audit")
+@pytest.mark.parametrize("name, parts, why", (
+    ("telegram.bot", {}, "bot token is missing"), ("telegram.bot", {"token": "x"}, "bot token is not as expected"), ("heartbeat.url", {"url": "ftp://x"}, "ping address is not as expected"),
+    ("webhook.token", {"token": "x"}, "is made by WATA: rotate it"), ("luxalgo.oauth", {}, "never typed"), ("none", {}, "not one of WATA's credentials"),
+))
+def test_what_is_not_set(bench, name, parts, why):
+    rows = bench.place.sql("SELECT name, sealed::text AS sealed FROM credential ORDER BY name")
+    assert why in bench.ask("PUT", f"/api/credentials/{name}", json={"parts": parts}, status=422).json()["detail"]
+    for body in ({}, {"parts": {"token": 5}}):
+        bench.ask("PUT", f"/api/credentials/{name}", json=body, status=422)
+    assert bench.place.sql("SELECT name, sealed::text AS sealed FROM credential ORDER BY name") == rows
 
 
 def test_the_tokens(bench):
     bench.post("/api/credentials/webhook.token/show", status=404)
-    first = bench.post("/api/credentials/webhook.token/rotate", own=("fingerprint",)).json()
+    bench.queues.taken("telegram_channel")
+    first = bench.post("/api/credentials/webhook.token/rotate").json()
     assert first["previous_accepted_seconds"] is None
-    assert bench.post("/api/credentials/webhook.token/rotate", own=("fingerprint",)).json()["previous_accepted_seconds"] == 3600
-    shown = bench.post("/api/credentials/webhook.token/show", own=("token", "path")).json()
+    assert bench.post("/api/credentials/webhook.token/rotate").json()["previous_accepted_seconds"] == 3600
+    shown = bench.post("/api/credentials/webhook.token/show").json()
     assert shown["url"] is None and shown["token"] in shown["path"]
-    bench.post("/api/credentials/internal.token/rotate", own=("fingerprint",))
+    bench.post("/api/credentials/internal.token/rotate")
     bench.post("/api/credentials/telegram.bot/rotate", status=422)
-    bench.same_messages("telegram_channel", 3, own=("message",))
-    bench.get("/api/audit", own=("detail",))
+    said = bench.audited()[-4:]
+    assert [line["action"] for line in said] == ["token rotated", "token rotated", "webhook address shown", "token rotated"], said
+    assert f"TradingView webhook token, ending …{shown['token'][-4:]}; read by web_server" in said[1]["detail"], said
+    assert said[3]["detail"].startswith("Internal token, ending …") and said[3]["detail"].endswith("; read by web_server, trader, scheduler, ta_engine"), said
+    nowhere_said(bench, shown["token"])
 
 
 def test_one_is_taken_off(bench):
     bench.ask("DELETE", "/api/credentials/heartbeat.url", status=200)
     bench.ask("DELETE", "/api/credentials/heartbeat.url", status=409)
     bench.ask("DELETE", "/api/credentials/none", status=404)
-    bench.get("/api/credentials", own=("fingerprint",))
+    [now] = [one for one in bench.get("/api/credentials").json()["items"] if one["name"] == "heartbeat.url"]
+    assert now["where"] == "unknown" and now["fingerprint"] is None, now  # it may still be at its place of before, which no page reads
 
 
 def test_the_claude_key_is_not_there(bench):

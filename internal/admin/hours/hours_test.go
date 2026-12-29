@@ -12,7 +12,7 @@ import (
 )
 
 // WATA's hours as config.json says them, whether they hold at a moment, and the newest day they are over for, as Python has
-// them: conformance/reference/console_evenings.py.
+// them.
 func TestTheHoursAreThoseOfPython(t *testing.T) {
 	reference.Each(t, "hours", func(c struct {
 		Config  string    `json:"config"`

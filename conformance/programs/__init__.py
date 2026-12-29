@@ -1,1 +1,1 @@
-"""What the programs that the admin starts leave behind, run by both languages on the same made-up folders."""
+"""What the programs that are no service answer and leave behind, on made-up folders."""

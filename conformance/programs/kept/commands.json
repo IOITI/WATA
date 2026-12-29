@@ -1,0 +1,647 @@
+{
+ "test_keys": [
+  [
+   0,
+   "Keys made for: web_server, trader, position_monitor, scheduler, telegram, watchlist_manager, admin, price_recorder, capital_feed, ta_engine\nKeep a copy of <server>/made: without it, the credentials must be entered again.\n",
+   ""
+  ],
+  [
+   ["", 493],
+   ["/admin", 448],
+   ["/admin/private.key", 384],
+   ["/capital_feed", 448],
+   ["/capital_feed/private.key", 384],
+   ["/position_monitor", 448],
+   ["/position_monitor/private.key", 384],
+   ["/price_recorder", 448],
+   ["/price_recorder/private.key", 384],
+   ["/public", 448],
+   ["/public/admin.pub", 420],
+   ["/public/capital_feed.pub", 420],
+   ["/public/position_monitor.pub", 420],
+   ["/public/price_recorder.pub", 420],
+   ["/public/scheduler.pub", 420],
+   ["/public/ta_engine.pub", 420],
+   ["/public/telegram.pub", 420],
+   ["/public/trader.pub", 420],
+   ["/public/watchlist_manager.pub", 420],
+   ["/public/web_server.pub", 420],
+   ["/scheduler", 448],
+   ["/scheduler/private.key", 384],
+   ["/ta_engine", 448],
+   ["/ta_engine/private.key", 384],
+   ["/telegram", 448],
+   ["/telegram/private.key", 384],
+   ["/trader", 448],
+   ["/trader/private.key", 384],
+   ["/watchlist_manager", 448],
+   ["/watchlist_manager/private.key", 384],
+   ["/web_server", 448],
+   ["/web_server/private.key", 384]
+  ],
+  [0, "Every service has its key already (10).\nKeep a copy of <server>/made: without it, the credentials must be entered again.\n", ""],
+  2,
+  "argument command: invalid choice: 'another' (choose from 'keygen')\n",
+  "the following arguments are required: command\n"
+ ],
+ "test_mcp_tokens": [
+  [
+   0,
+   "former               <id>  expired  created <instant>  expires <instant>\nThe endpoint is off (admin.mcp_enabled).\n",
+   "INFO:src.configuration:Configuration validation successful\nINFO:src.admin.mcp_token_store:1 MCP token(s) of <server>/var/lib/admin/mcp_tokens.json moved into PostgreSQL\n"
+  ],
+  ["var/lib/admin/mcp_tokens.json.imported"],
+  [
+   0,
+   "Token claude-mac (<id>), valid until <instant>:\n  <token>\nIt is shown this once: keep it in the Mac's Keychain (README, 'Claude on the server').\nThe endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  [1, "Error: A token named claude-mac is still valid: revoke it first\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [
+   1,
+   "Error: A token's name is 1 to 40 lowercase letters, digits or dashes, such as claude-mac\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  [1, "Error: A token lasts 1 to 365 days\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [
+   0,
+   "Token other (<id>), valid until <instant>:\n  <token>\nIt is shown this once: keep it in the Mac's Keychain (README, 'Claude on the server').\nThe endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  [2, "Use --mcp-token create NAME [--days N], --mcp-token list or --mcp-token revoke NAME\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [2, "Use --mcp-token create NAME [--days N], --mcp-token list or --mcp-token revoke NAME\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [
+   0,
+   "former               <id>  expired  created <instant>  expires <instant>\nclaude-mac           <id>  active   created <instant>  expires <instant>\nother                <id>  active   created <instant>  expires <instant>\nThe endpoint is off (admin.mcp_enabled).\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  [0, "Token claude-mac (<id>) revoked: it no longer opens the endpoint.\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [1, "Error: No valid token is named claude-mac or has that id\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [
+   0,
+   "former               <id>  expired  created <instant>  expires <instant>\nclaude-mac           <id>  revoked  created <instant>  expires <instant>\nother                <id>  active   created <instant>  expires <instant>\nThe endpoint is off (admin.mcp_enabled).\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  [
+   "{\"at\": \"\", \"ip\": \"console\", \"action\": \"MCP token created\", \"detail\": \"claude-mac (<id>), until <instant>\"}",
+   "{\"at\": \"\", \"ip\": \"console\", \"action\": \"MCP token created\", \"detail\": \"other (<id>), until <instant>\"}",
+   "{\"at\": \"\", \"ip\": \"console\", \"action\": \"MCP token revoked\", \"detail\": \"claude-mac (<id>)\"}"
+  ],
+  [["former", 64, 31, true], ["claude-mac", 64, 90, false], ["other", 64, 10, true]]
+ ],
+ "test_migrate_of_what_cannot_be_moved": [
+  [
+   0,
+   "Writing what PostgreSQL does not have yet:\n  telegram.bot: found at config.json (telegram.bot_token, telegram.chat_id), but Telegram bot: chat id is not as expected (a number (negative for a group), or @ and a channel's name): not moved\n  telegram.bot: none at config.json (telegram.bot_token, telegram.chat_id): set it from the admin's Credentials\n  webhook.token: <secret> at var/lib/web_server (the token file, encrypted with webserver.app_secret): set it from the admin's Credentials\n  internal.token: <secret>, from made new\n  capital.login: written, from .env (CAPITAL_API_KEY, CAPITAL_IDENTIFIER, CAPITAL_PASSWORD)\n  heartbeat.url: written, from .env (WATA_HEARTBEAT_URL)\n  anthropic.api: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  luxalgo.oauth: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  saxo.live.app: written, from config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names\n  saxo.simulation.app: none at config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names: set it from the admin's Credentials\n  saxo.live.tokens: the token file cannot be decrypted (no app secret or salt): not moved\n",
+   "The web server's token file cannot be decrypted (InvalidToken)\n"
+  ],
+  ["capital.login", "heartbeat.url", "internal.token", "saxo.live.app"],
+  [
+   "etc/config.json",
+   "keys/admin/private.key",
+   "keys/capital_feed/private.key",
+   "keys/position_monitor/private.key",
+   "keys/price_recorder/private.key",
+   "keys/public/admin.pub",
+   "keys/public/capital_feed.pub",
+   "keys/public/position_monitor.pub",
+   "keys/public/price_recorder.pub",
+   "keys/public/scheduler.pub",
+   "keys/public/ta_engine.pub",
+   "keys/public/telegram.pub",
+   "keys/public/trader.pub",
+   "keys/public/watchlist_manager.pub",
+   "keys/public/web_server.pub",
+   "keys/scheduler/private.key",
+   "keys/ta_engine/private.key",
+   "keys/telegram/private.key",
+   "keys/trader/private.key",
+   "keys/watchlist_manager/private.key",
+   "keys/web_server/private.key",
+   "var/lib/saxo_auth/token.json",
+   "var/lib/web/.webserver_key_salt",
+   "var/lib/web/token.json"
+  ]
+ ],
+ "test_migrate_then_purge_then_export": [
+  [1, ""],
+  [
+   0,
+   "Dry run: nothing is written.\n  telegram.bot: would be written, from config.json (telegram.bot_token, telegram.chat_id)\n  webhook.token: <secret> be written, from var/lib/web_server (the token file, encrypted with webserver.app_secret)\n  internal.token: <secret> be written, from made new\n  capital.login: would be written, from .env (CAPITAL_API_KEY, CAPITAL_IDENTIFIER, CAPITAL_PASSWORD)\n  heartbeat.url: would be written, from .env (WATA_HEARTBEAT_URL)\n  anthropic.api: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  luxalgo.oauth: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  saxo.live.app: would be written, from config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names\n  saxo.simulation.app: none at config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names: set it from the admin's Credentials\n  saxo.live.tokens: would be moved in from <server>/var/lib/saxo_auth/token.json, which is then renamed .imported\n",
+   ""
+  ],
+  {
+   "etc/config.json": [
+    420,
+    "{\n  \"authentication\": {\n    \"saxo\": {\n      \"app_config_object\": {\n        \"AppName\": \"xxxx\",\n        \"AppKey\": \"appkey0123456789abcdef\",\n        \"AuthorizationEndpoint\": \"https://live.logonvalidation.net/authorize\",\n        \"TokenEndpoint\": \"https://live.logonvalidation.net/token\",\n        \"GrantType\": \"Code\",\n        \"OpenApiBaseUrl\": \"https://gateway.saxobank.com/openapi/\",\n        \"RedirectUrls\": [\n          \"https://wata.example/api/saxo/callback\"\n        ],\n        \"AppSecret\": \"appsecret0123456789abcdef\"\n      }\n    },\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/saxo_auth/token.json\"\n    }\n  },\n  \"webserver\": {\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/web/token.json\"\n    },\n    \"app_secret\": \"a made-up secret of the web server\"\n  },\n  \"logging\": {\n    \"persistant\": {\n      \"log_path\": \"<server>/var/log/\"\n    },\n    \"level\": \"INFO\",\n    \"format\": \"%(asctime)s - %(levelname)s - %(name)s - %(message)s\"\n  },\n  \"rabbitmq\": {\n    \"hostname\": \"rabbitmq1\",\n    \"authentication\": {\n      \"username\": \"trade-app\",\n      \"password\": \"DONT_TOUCH_IT_IS_SET_BY_DOCKER_COMPOSE\"\n    }\n  },\n  \"duckdb\": {\n    \"persistant\": {\n      \"db_path\": \"<server>/var/lib/duckdb/trading_data.duckdb\"\n    }\n  },\n  \"postgresql\": {\n    \"dsn\": \"<postgres>?search_path=<schema>\",\n    \"pool_min_size\": 2,\n    \"pool_max_size\": 10\n  },\n  \"trade\": {\n    \"rules\": [\n      {\n        \"rule_name\": \"allowed_indices\",\n        \"rule_type\": \"allowed_indices\",\n        \"rule_config\": {\n          \"indice_ids\": {\n            \"us100\": \"1909050\"\n          }\n        }\n      },\n      {\n        \"rule_name\": \"market_closed_dates\",\n        \"rule_type\": \"market_closed_dates\",\n        \"rule_config\": {\n          \"market_closed_dates\": [\n            \"04/07/2024\",\n            \"02/09/2024\",\n            \"28/11/2024\",\n            \"25/12/2024\",\n            \"03/07/2024\",\n            \"29/11/2024\",\n            \"24/12/2024\",\n            \"01/01/2025\",\n            \"09/01/2025\",\n            \"20/01/2025\",\n            \"17/02/2025\",\n            \"18/04/2025\",\n            \"26/05/2025\",\n            \"19/06/2025\",\n            \"04/07/2025\",\n            \"01/09/2025\",\n            \"27/11/2025\",\n            \"25/12/2025\",\n            \"03/07/2025\",\n            \"28/11/2025\",\n            \"24/12/2025\",\n            \"01/01/2026\"\n          ]\n        }\n      },\n      {\n        \"rule_name\": \"day_trading\",\n        \"rule_type\": \"day_trading\",\n        \"rule_config\": {\n          \"percent_profit_wanted_per_days\": 1.7,\n          \"max_day_loss_percent\": -25.0,\n          \"dont_enter_trade_if_day_profit_is_more_than\": 1.25,\n          \"close_position_time\": \"21:55\"\n        }\n      },\n      {\n        \"rule_name\": \"signal_validation\",\n        \"rule_type\": \"signal_validation\",\n        \"rule_config\": {\n          \"max_signal_age_seconds\": 3600\n        }\n      },\n      {\n        \"rule_name\": \"market_hours\",\n        \"rule_type\": \"market_hours\",\n        \"rule_config\": {\n          \"trading_start_hour\": 8,\n          \"trading_end_hour\": 22,\n          \"risky_trading_start_hour\": 21,\n          \"risky_trading_start_minute\": 54\n        }\n      },\n      {\n        \"rule_name\": \"risk_management\",\n        \"rule_type\": \"risk_management\",\n        \"rule_config\": {\n          \"cooldown_after_loss_minutes\": 10,\n          \"max_trades_per_day\": 8,\n          \"max_consecutive_losses\": 0,\n          \"max_drawdown_from_day_best_percent\": 0,\n          \"pause_below_balance_eur\": 0,\n          \"pause_after_drawdown_percent\": 0,\n          \"pause_when_edge_broken\": false\n        }\n      }\n    ],\n    \"config\": {\n      \"signal_sources\": {\n        \"us100\": \"tradingview\"\n      },\n      \"turbo_preference\": {\n        \"exchange_id\": \"CATS_SAXO\",\n        \"price_range\": {\n          \"min\": 4,\n          \"max\": 15\n        }\n      },\n      \"buying_power\": {\n        \"max_account_funds_to_use_percentage\": 100,\n        \"reserve_cash_percent\": 0,\n        \"balance_cache_max_age_seconds\": 0,\n        \"safety_margins\": {\n          \"bid_calculation\": 1,\n          \"funds_retry_percent\": 4,\n          \"funds_retries\": 2\n        }\n      },\n      \"saxo_session\": {\n        \"full_trading_level\": false\n      },\n      \"position_management\": {\n        \"performance_thresholds\": {\n          \"stoploss_percent\": -15,\n          \"max_profit_percent\": 60,\n          \"trailing_stop\": {\n            \"enabled\": true,\n            \"activation_percent\": 5,\n            \"drawdown_percent\": 8\n          }\n        },\n        \"protective_stop\": {\n          \"enabled\": false,\n          \"percent\": -30,\n          \"order_type\": \"StopIfTraded\"\n        },\n        \"wait_for_fresh_quote\": true,\n        \"index_between_quotes\": false,\n        \"close_on_refused_entry\": true\n      },\n      \"position_sizing\": {\n        \"time_of_day_scaling\": {\n          \"enabled\": true,\n          \"periods\": [\n            {\n              \"start_hour\": 8,\n              \"start_minute\": 0,\n              \"end_hour\": 14,\n              \"end_minute\": 30,\n              \"scale_percent\": 100,\n              \"label\": \"European Session\"\n            },\n            {\n              \"start_hour\": 14,\n              \"start_minute\": 30,\n              \"end_hour\": 16,\n              \"end_minute\": 0,\n              \"scale_percent\": 50,\n              \"label\": \"US Open (volatile)\"\n            },\n            {\n              \"start_hour\": 16,\n              \"start_minute\": 0,\n              \"end_hour\": 22,\n              \"end_minute\": 0,\n              \"scale_percent\": 75,\n              \"label\": \"US Session\"\n            }\n          ]\n        },\n        \"confidence_scaling\": {\n          \"enabled\": true,\n          \"default_confidence\": 1.0,\n          \"min_confidence_threshold\": 0.3,\n          \"scaling_rules\": [\n            {\n              \"min_confidence\": 0.0,\n              \"max_confidence\": 0.5,\n              \"scale_percent\": 50,\n              \"label\": \"Low confidence\"\n            },\n            {\n              \"min_confidence\": 0.5,\n              \"max_confidence\": 0.8,\n              \"scale_percent\": 75,\n              \"label\": \"Medium confidence\"\n            },\n            {\n              \"min_confidence\": 0.8,\n              \"max_confidence\": 2.0,\n              \"scale_percent\": 100,\n              \"label\": \"High confidence\"\n            }\n          ]\n        }\n      },\n      \"turbo_cache\": {\n        \"enabled\": true,\n        \"ttl_seconds\": 30\n      },\n      \"price_recorder\": {\n        \"enabled\": false,\n        \"refresh_interval_seconds\": 300,\n        \"max_instruments\": 150,\n        \"refresh_rate_ms\": 1000,\n        \"instruments\": [],\n        \"retention_months\": 0,\n        \"alert_after_seconds\": 300,\n        \"record_volume\": false\n      },\n      \"capital_feed\": {\n        \"enabled\": false,\n        \"environment\": \"demo\",\n        \"instruments\": [\n          {\n            \"epic\": \"US100\",\n            \"label\": \"us100\"\n          }\n        ],\n        \"minute_volume\": true,\n        \"day_files\": true,\n        \"retention_months\": 0,\n        \"day_files_retention_days\": 0,\n        \"quote_files\": true,\n        \"quote_files_retention_days\": 0,\n        \"alert_after_seconds\": 300\n      },\n      \"ta_engine\": {\n        \"enabled\": false,\n        \"history_days\": 1,\n        \"restart_time\": \"21:15\",\n        \"max_signal_age_seconds\": 60,\n        \"stale_feed_seconds\": 90,\n        \"run_timeout_seconds\": 30,\n        \"runner_memory_mb\": 512,\n        \"shadow_runner_memory_mb\": 256,\n        \"shadow_seconds_per_tick\": 5,\n        \"monitoring_days\": 7\n      },\n      \"watchlist_manager\": {\n        \"enabled\": true,\n        \"api_host\": \"0.0.0.0\",\n        \"api_port\": 8081,\n        \"service_url\": \"http://watchlist_manager1:8081\",\n        \"request_timeout_seconds\": 1,\n        \"refresh_interval_seconds\": 300,\n        \"stale_after_seconds\": 330,\n        \"startup_refresh\": true,\n        \"accept_stale\": false,\n        \"directions\": [\n          \"long\",\n          \"short\"\n        ]\n      },\n      \"general\": {\n        \"api_limits\": {\n          \"top_instruments\": 200,\n          \"top_positions\": 200,\n          \"top_closed_positions\": 500\n        },\n        \"retry_config\": {\n          \"max_retries\": 10,\n          \"retry_sleep_seconds\": 1\n        },\n        \"position_check\": {\n          \"check_interval_seconds\": 7,\n          \"timeout_seconds\": 20\n        },\n        \"websocket\": {\n          \"refresh_rate_ms\": 10000\n        },\n        \"streaming\": {\n          \"refresh_rate_ms\": 1000,\n          \"reconnect_delay_seconds\": 1.0,\n          \"max_reconnect_delay_seconds\": 30.0,\n          \"reauth_interval_seconds\": 900,\n          \"reconcile_interval_seconds\": 30,\n          \"live_value_interval_seconds\": 5\n        },\n        \"keep_warm_interval_seconds\": 30,\n        \"timezone\": \"Europe/Paris\"\n      },\n      \"trading_mode\": \"day_trading\",\n      \"signal_polling\": {\n        \"service_url\": \"http://web_server1:80\",\n        \"interval_ms\": 500,\n        \"long_poll_wait_ms\": 1000,\n        \"startup_replay_max_age_seconds\": 10,\n        \"request_timeout_seconds\": 2\n      }\n    },\n    \"persistant\": {\n      \"last_action_file\": \"<server>/var/lib/trade/last_action.json\"\n    }\n  },\n  \"reporting\": {\n    \"milestones_eur\": [\n      100000,\n      500000,\n      1000000,\n      5000000,\n      10000000\n    ],\n    \"telegram_commands\": false,\n    \"disk_warning_free_percent\": 15,\n    \"disk_critical_free_percent\": 5,\n    \"disk_warning_days_left\": 14\n  },\n  \"admin\": {\n    \"api_host\": \"0.0.0.0\",\n    \"api_port\": 8082,\n    \"session_idle_minutes\": 60,\n    \"session_max_age_minutes\": 720,\n    \"actions_enabled\": true,\n    \"config_edit_enabled\": true,\n    \"backtests_enabled\": true,\n    \"backtests_signal_cache_mb\": 1024,\n    \"trusted_proxy_hosts\": [\n      \"traefik\"\n    ],\n    \"mcp_enabled\": false,\n    \"luxalgo_enabled\": false,\n    \"mcp\": {\n      \"max_waiting_runs\": 3,\n      \"runs_per_day\": 60,\n      \"max_day_simulations\": 10000,\n      \"study_minutes_per_hour\": 20,\n      \"study_memory_mb\": 768,\n      \"study_timeout_seconds\": 90,\n      \"max_scripts\": 100,\n      \"max_shadow_rules\": 3,\n      \"shadow_day_ms\": 2000,\n      \"min_free_disk_gb\": 5,\n      \"shadow_rules\": false\n    },\n    \"ai_agent\": {\n      \"enabled\": false,\n      \"provider\": \"anthropic\",\n      \"model\": \"claude-opus-5-5\",\n      \"effort\": \"high\",\n      \"max_tool_calls\": 60,\n      \"max_backtests\": 8,\n      \"max_request_usd\": 5,\n      \"monthly_budget_usd\": 50,\n      \"max_running\": 2,\n      \"keep_days\": 365,\n      \"read_logs\": true,\n      \"max_task_usd\": 20,\n      \"max_task_backtests\": 40,\n      \"max_task_hours\": 12,\n      \"debrief_enabled\": false,\n      \"debrief_model\": \"claude-sonnet-5-5\",\n      \"debrief_effort\": \"medium\",\n      \"debrief_max_usd\": 0.5,\n      \"debrief_telegram\": true,\n      \"memory\": true,\n      \"briefing_enabled\": false,\n      \"briefing_model\": \"claude-haiku-5-5\",\n      \"briefing_effort\": \"low\",\n      \"briefing_max_usd\": 0.3,\n      \"briefing_minutes_before\": 30,\n      \"briefing_telegram\": true,\n      \"triage_enabled\": false,\n      \"triage_model\": \"claude-sonnet-5-5\",\n      \"triage_effort\": \"medium\",\n      \"triage_max_usd\": 0.5,\n      \"triage_max_per_day\": 6,\n      \"triage_telegram\": true,\n      \"action_proposals\": true,\n      \"dossier_when_ready\": false,\n      \"max_routines\": 10,\n      \"skeptic_review\": false,\n      \"skeptic_model\": \"claude-sonnet-5-5\",\n      \"skeptic_effort\": \"medium\",\n      \"skeptic_max_usd\": 0.5\n    },\n    \"persistant\": {\n      \"credentials_path\": \"<server>/var/lib/admin/credentials.json\",\n      \"mcp_tokens_path\": \"<server>/var/lib/admin/mcp_tokens.json\"\n    }\n  },\n  \"telegram\": {\n    \"bot_token\": \"123456789:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"chat_id\": \"-100200300400\"\n  }\n}"
+   ],
+   "var/lib/web/token.json": [420, "<bytes>"],
+   "var/lib/web/.webserver_key_salt": [420, "<bytes>"],
+   "var/lib/saxo_auth/token.json": [420, "<bytes>"],
+   "var/lib/saxo_auth/.key_salt": [420, "<bytes>"]
+  },
+  [[], []],
+  [
+   0,
+   "Writing what PostgreSQL does not have yet:\n  telegram.bot: written, from config.json (telegram.bot_token, telegram.chat_id)\n  webhook.token: <secret>, from var/lib/web_server (the token file, encrypted with webserver.app_secret)\n  internal.token: <secret>, from made new\n  capital.login: written, from .env (CAPITAL_API_KEY, CAPITAL_IDENTIFIER, CAPITAL_PASSWORD)\n  heartbeat.url: written, from .env (WATA_HEARTBEAT_URL)\n  anthropic.api: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  luxalgo.oauth: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  saxo.live.app: written, from config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names\n  saxo.simulation.app: none at config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names: set it from the admin's Credentials\n  saxo.live.tokens: moved in from <server>/var/lib/saxo_auth/token.json, now token.json.imported\n",
+   ""
+  ],
+  [
+   [
+    [
+     "capital.login",
+     ["capital_feed"],
+     "migration",
+     "6789",
+     {"identifier": "someone@example.test"},
+     {"api_key": "capital-key-0123456789", "identifier": "someone@example.test", "password": "a made-up password"}
+    ],
+    ["heartbeat.url", ["position_monitor"], "migration", "6789", {"host": "beat.example"}, {"url": "https://beat.example/ping/0123456789"}],
+    ["internal.token", ["admin", "scheduler", "ta_engine", "trader", "web_server"], "migration", "", {}, null],
+    [
+     "saxo.live.app",
+     ["position_monitor", "price_recorder", "trader", "watchlist_manager"],
+     "migration",
+     "cdef",
+     {"app_key": "appkey0123456789abcdef"},
+     {"app_key": "appkey0123456789abcdef", "app_secret": "appsecret0123456789abcdef"}
+    ],
+    [
+     "telegram.bot",
+     ["admin", "capital_feed", "position_monitor", "price_recorder", "ta_engine", "telegram", "trader"],
+     "migration",
+     "bbbb",
+     {"chat_id": "-100200300400"},
+     {"chat_id": "-100200300400", "token": "123456789:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+    ],
+    ["webhook.token", ["admin", "web_server"], "migration", "cdef", {}, {"token": "old-webhook-token-0123456789abcdef"}]
+   ],
+   [
+    [
+     "live",
+     1,
+     "migration",
+     "2026-12-01T10:20:00+00:00",
+     "2026-12-01T11:00:00+00:00",
+     {
+      "access_token": "made-up-access-0123456789",
+      "date_saved": "2026-12-01T10:00:00+00:00",
+      "expires_in": 1200,
+      "note": "é",
+      "refresh_token": "made-up-refresh-0123456789",
+      "refresh_token_expires_in": 3600
+     }
+    ]
+   ]
+  ],
+  {
+   "etc/config.json": [
+    420,
+    "{\n  \"authentication\": {\n    \"saxo\": {\n      \"app_config_object\": {\n        \"AppName\": \"xxxx\",\n        \"AppKey\": \"appkey0123456789abcdef\",\n        \"AuthorizationEndpoint\": \"https://live.logonvalidation.net/authorize\",\n        \"TokenEndpoint\": \"https://live.logonvalidation.net/token\",\n        \"GrantType\": \"Code\",\n        \"OpenApiBaseUrl\": \"https://gateway.saxobank.com/openapi/\",\n        \"RedirectUrls\": [\n          \"https://wata.example/api/saxo/callback\"\n        ],\n        \"AppSecret\": \"appsecret0123456789abcdef\"\n      }\n    },\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/saxo_auth/token.json\"\n    }\n  },\n  \"webserver\": {\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/web/token.json\"\n    },\n    \"app_secret\": \"a made-up secret of the web server\"\n  },\n  \"logging\": {\n    \"persistant\": {\n      \"log_path\": \"<server>/var/log/\"\n    },\n    \"level\": \"INFO\",\n    \"format\": \"%(asctime)s - %(levelname)s - %(name)s - %(message)s\"\n  },\n  \"rabbitmq\": {\n    \"hostname\": \"rabbitmq1\",\n    \"authentication\": {\n      \"username\": \"trade-app\",\n      \"password\": \"DONT_TOUCH_IT_IS_SET_BY_DOCKER_COMPOSE\"\n    }\n  },\n  \"duckdb\": {\n    \"persistant\": {\n      \"db_path\": \"<server>/var/lib/duckdb/trading_data.duckdb\"\n    }\n  },\n  \"postgresql\": {\n    \"dsn\": \"<postgres>?search_path=<schema>\",\n    \"pool_min_size\": 2,\n    \"pool_max_size\": 10\n  },\n  \"trade\": {\n    \"rules\": [\n      {\n        \"rule_name\": \"allowed_indices\",\n        \"rule_type\": \"allowed_indices\",\n        \"rule_config\": {\n          \"indice_ids\": {\n            \"us100\": \"1909050\"\n          }\n        }\n      },\n      {\n        \"rule_name\": \"market_closed_dates\",\n        \"rule_type\": \"market_closed_dates\",\n        \"rule_config\": {\n          \"market_closed_dates\": [\n            \"04/07/2024\",\n            \"02/09/2024\",\n            \"28/11/2024\",\n            \"25/12/2024\",\n            \"03/07/2024\",\n            \"29/11/2024\",\n            \"24/12/2024\",\n            \"01/01/2025\",\n            \"09/01/2025\",\n            \"20/01/2025\",\n            \"17/02/2025\",\n            \"18/04/2025\",\n            \"26/05/2025\",\n            \"19/06/2025\",\n            \"04/07/2025\",\n            \"01/09/2025\",\n            \"27/11/2025\",\n            \"25/12/2025\",\n            \"03/07/2025\",\n            \"28/11/2025\",\n            \"24/12/2025\",\n            \"01/01/2026\"\n          ]\n        }\n      },\n      {\n        \"rule_name\": \"day_trading\",\n        \"rule_type\": \"day_trading\",\n        \"rule_config\": {\n          \"percent_profit_wanted_per_days\": 1.7,\n          \"max_day_loss_percent\": -25.0,\n          \"dont_enter_trade_if_day_profit_is_more_than\": 1.25,\n          \"close_position_time\": \"21:55\"\n        }\n      },\n      {\n        \"rule_name\": \"signal_validation\",\n        \"rule_type\": \"signal_validation\",\n        \"rule_config\": {\n          \"max_signal_age_seconds\": 3600\n        }\n      },\n      {\n        \"rule_name\": \"market_hours\",\n        \"rule_type\": \"market_hours\",\n        \"rule_config\": {\n          \"trading_start_hour\": 8,\n          \"trading_end_hour\": 22,\n          \"risky_trading_start_hour\": 21,\n          \"risky_trading_start_minute\": 54\n        }\n      },\n      {\n        \"rule_name\": \"risk_management\",\n        \"rule_type\": \"risk_management\",\n        \"rule_config\": {\n          \"cooldown_after_loss_minutes\": 10,\n          \"max_trades_per_day\": 8,\n          \"max_consecutive_losses\": 0,\n          \"max_drawdown_from_day_best_percent\": 0,\n          \"pause_below_balance_eur\": 0,\n          \"pause_after_drawdown_percent\": 0,\n          \"pause_when_edge_broken\": false\n        }\n      }\n    ],\n    \"config\": {\n      \"signal_sources\": {\n        \"us100\": \"tradingview\"\n      },\n      \"turbo_preference\": {\n        \"exchange_id\": \"CATS_SAXO\",\n        \"price_range\": {\n          \"min\": 4,\n          \"max\": 15\n        }\n      },\n      \"buying_power\": {\n        \"max_account_funds_to_use_percentage\": 100,\n        \"reserve_cash_percent\": 0,\n        \"balance_cache_max_age_seconds\": 0,\n        \"safety_margins\": {\n          \"bid_calculation\": 1,\n          \"funds_retry_percent\": 4,\n          \"funds_retries\": 2\n        }\n      },\n      \"saxo_session\": {\n        \"full_trading_level\": false\n      },\n      \"position_management\": {\n        \"performance_thresholds\": {\n          \"stoploss_percent\": -15,\n          \"max_profit_percent\": 60,\n          \"trailing_stop\": {\n            \"enabled\": true,\n            \"activation_percent\": 5,\n            \"drawdown_percent\": 8\n          }\n        },\n        \"protective_stop\": {\n          \"enabled\": false,\n          \"percent\": -30,\n          \"order_type\": \"StopIfTraded\"\n        },\n        \"wait_for_fresh_quote\": true,\n        \"index_between_quotes\": false,\n        \"close_on_refused_entry\": true\n      },\n      \"position_sizing\": {\n        \"time_of_day_scaling\": {\n          \"enabled\": true,\n          \"periods\": [\n            {\n              \"start_hour\": 8,\n              \"start_minute\": 0,\n              \"end_hour\": 14,\n              \"end_minute\": 30,\n              \"scale_percent\": 100,\n              \"label\": \"European Session\"\n            },\n            {\n              \"start_hour\": 14,\n              \"start_minute\": 30,\n              \"end_hour\": 16,\n              \"end_minute\": 0,\n              \"scale_percent\": 50,\n              \"label\": \"US Open (volatile)\"\n            },\n            {\n              \"start_hour\": 16,\n              \"start_minute\": 0,\n              \"end_hour\": 22,\n              \"end_minute\": 0,\n              \"scale_percent\": 75,\n              \"label\": \"US Session\"\n            }\n          ]\n        },\n        \"confidence_scaling\": {\n          \"enabled\": true,\n          \"default_confidence\": 1.0,\n          \"min_confidence_threshold\": 0.3,\n          \"scaling_rules\": [\n            {\n              \"min_confidence\": 0.0,\n              \"max_confidence\": 0.5,\n              \"scale_percent\": 50,\n              \"label\": \"Low confidence\"\n            },\n            {\n              \"min_confidence\": 0.5,\n              \"max_confidence\": 0.8,\n              \"scale_percent\": 75,\n              \"label\": \"Medium confidence\"\n            },\n            {\n              \"min_confidence\": 0.8,\n              \"max_confidence\": 2.0,\n              \"scale_percent\": 100,\n              \"label\": \"High confidence\"\n            }\n          ]\n        }\n      },\n      \"turbo_cache\": {\n        \"enabled\": true,\n        \"ttl_seconds\": 30\n      },\n      \"price_recorder\": {\n        \"enabled\": false,\n        \"refresh_interval_seconds\": 300,\n        \"max_instruments\": 150,\n        \"refresh_rate_ms\": 1000,\n        \"instruments\": [],\n        \"retention_months\": 0,\n        \"alert_after_seconds\": 300,\n        \"record_volume\": false\n      },\n      \"capital_feed\": {\n        \"enabled\": false,\n        \"environment\": \"demo\",\n        \"instruments\": [\n          {\n            \"epic\": \"US100\",\n            \"label\": \"us100\"\n          }\n        ],\n        \"minute_volume\": true,\n        \"day_files\": true,\n        \"retention_months\": 0,\n        \"day_files_retention_days\": 0,\n        \"quote_files\": true,\n        \"quote_files_retention_days\": 0,\n        \"alert_after_seconds\": 300\n      },\n      \"ta_engine\": {\n        \"enabled\": false,\n        \"history_days\": 1,\n        \"restart_time\": \"21:15\",\n        \"max_signal_age_seconds\": 60,\n        \"stale_feed_seconds\": 90,\n        \"run_timeout_seconds\": 30,\n        \"runner_memory_mb\": 512,\n        \"shadow_runner_memory_mb\": 256,\n        \"shadow_seconds_per_tick\": 5,\n        \"monitoring_days\": 7\n      },\n      \"watchlist_manager\": {\n        \"enabled\": true,\n        \"api_host\": \"0.0.0.0\",\n        \"api_port\": 8081,\n        \"service_url\": \"http://watchlist_manager1:8081\",\n        \"request_timeout_seconds\": 1,\n        \"refresh_interval_seconds\": 300,\n        \"stale_after_seconds\": 330,\n        \"startup_refresh\": true,\n        \"accept_stale\": false,\n        \"directions\": [\n          \"long\",\n          \"short\"\n        ]\n      },\n      \"general\": {\n        \"api_limits\": {\n          \"top_instruments\": 200,\n          \"top_positions\": 200,\n          \"top_closed_positions\": 500\n        },\n        \"retry_config\": {\n          \"max_retries\": 10,\n          \"retry_sleep_seconds\": 1\n        },\n        \"position_check\": {\n          \"check_interval_seconds\": 7,\n          \"timeout_seconds\": 20\n        },\n        \"websocket\": {\n          \"refresh_rate_ms\": 10000\n        },\n        \"streaming\": {\n          \"refresh_rate_ms\": 1000,\n          \"reconnect_delay_seconds\": 1.0,\n          \"max_reconnect_delay_seconds\": 30.0,\n          \"reauth_interval_seconds\": 900,\n          \"reconcile_interval_seconds\": 30,\n          \"live_value_interval_seconds\": 5\n        },\n        \"keep_warm_interval_seconds\": 30,\n        \"timezone\": \"Europe/Paris\"\n      },\n      \"trading_mode\": \"day_trading\",\n      \"signal_polling\": {\n        \"service_url\": \"http://web_server1:80\",\n        \"interval_ms\": 500,\n        \"long_poll_wait_ms\": 1000,\n        \"startup_replay_max_age_seconds\": 10,\n        \"request_timeout_seconds\": 2\n      }\n    },\n    \"persistant\": {\n      \"last_action_file\": \"<server>/var/lib/trade/last_action.json\"\n    }\n  },\n  \"reporting\": {\n    \"milestones_eur\": [\n      100000,\n      500000,\n      1000000,\n      5000000,\n      10000000\n    ],\n    \"telegram_commands\": false,\n    \"disk_warning_free_percent\": 15,\n    \"disk_critical_free_percent\": 5,\n    \"disk_warning_days_left\": 14\n  },\n  \"admin\": {\n    \"api_host\": \"0.0.0.0\",\n    \"api_port\": 8082,\n    \"session_idle_minutes\": 60,\n    \"session_max_age_minutes\": 720,\n    \"actions_enabled\": true,\n    \"config_edit_enabled\": true,\n    \"backtests_enabled\": true,\n    \"backtests_signal_cache_mb\": 1024,\n    \"trusted_proxy_hosts\": [\n      \"traefik\"\n    ],\n    \"mcp_enabled\": false,\n    \"luxalgo_enabled\": false,\n    \"mcp\": {\n      \"max_waiting_runs\": 3,\n      \"runs_per_day\": 60,\n      \"max_day_simulations\": 10000,\n      \"study_minutes_per_hour\": 20,\n      \"study_memory_mb\": 768,\n      \"study_timeout_seconds\": 90,\n      \"max_scripts\": 100,\n      \"max_shadow_rules\": 3,\n      \"shadow_day_ms\": 2000,\n      \"min_free_disk_gb\": 5,\n      \"shadow_rules\": false\n    },\n    \"ai_agent\": {\n      \"enabled\": false,\n      \"provider\": \"anthropic\",\n      \"model\": \"claude-opus-5-5\",\n      \"effort\": \"high\",\n      \"max_tool_calls\": 60,\n      \"max_backtests\": 8,\n      \"max_request_usd\": 5,\n      \"monthly_budget_usd\": 50,\n      \"max_running\": 2,\n      \"keep_days\": 365,\n      \"read_logs\": true,\n      \"max_task_usd\": 20,\n      \"max_task_backtests\": 40,\n      \"max_task_hours\": 12,\n      \"debrief_enabled\": false,\n      \"debrief_model\": \"claude-sonnet-5-5\",\n      \"debrief_effort\": \"medium\",\n      \"debrief_max_usd\": 0.5,\n      \"debrief_telegram\": true,\n      \"memory\": true,\n      \"briefing_enabled\": false,\n      \"briefing_model\": \"claude-haiku-5-5\",\n      \"briefing_effort\": \"low\",\n      \"briefing_max_usd\": 0.3,\n      \"briefing_minutes_before\": 30,\n      \"briefing_telegram\": true,\n      \"triage_enabled\": false,\n      \"triage_model\": \"claude-sonnet-5-5\",\n      \"triage_effort\": \"medium\",\n      \"triage_max_usd\": 0.5,\n      \"triage_max_per_day\": 6,\n      \"triage_telegram\": true,\n      \"action_proposals\": true,\n      \"dossier_when_ready\": false,\n      \"max_routines\": 10,\n      \"skeptic_review\": false,\n      \"skeptic_model\": \"claude-sonnet-5-5\",\n      \"skeptic_effort\": \"medium\",\n      \"skeptic_max_usd\": 0.5\n    },\n    \"persistant\": {\n      \"credentials_path\": \"<server>/var/lib/admin/credentials.json\",\n      \"mcp_tokens_path\": \"<server>/var/lib/admin/mcp_tokens.json\"\n    }\n  },\n  \"telegram\": {\n    \"bot_token\": \"123456789:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"chat_id\": \"-100200300400\"\n  }\n}"
+   ],
+   "var/lib/web/token.json": [420, "<bytes>"],
+   "var/lib/web/.webserver_key_salt": [420, "<bytes>"],
+   "var/lib/saxo_auth/token.json.imported": [420, "<bytes>"],
+   "var/lib/saxo_auth/.key_salt": [420, "<bytes>"]
+  },
+  [
+   0,
+   "Writing what PostgreSQL does not have yet:\n  telegram.bot: in PostgreSQL already, left as it is\n  webhook.token: <secret> PostgreSQL already, left as it is\n  internal.token: <secret> PostgreSQL already, left as it is\n  capital.login: in PostgreSQL already, left as it is\n  heartbeat.url: in PostgreSQL already, left as it is\n  anthropic.api: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  luxalgo.oauth: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  saxo.live.app: in PostgreSQL already, left as it is\n  saxo.simulation.app: none at config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names: set it from the admin's Credentials\n  saxo.live.tokens: no token file (moved in already, or never made)\n",
+   ""
+  ],
+  [
+   [
+    [
+     "capital.login",
+     ["capital_feed"],
+     "migration",
+     "6789",
+     {"identifier": "someone@example.test"},
+     {"api_key": "capital-key-0123456789", "identifier": "someone@example.test", "password": "a made-up password"}
+    ],
+    ["heartbeat.url", ["position_monitor"], "migration", "6789", {"host": "beat.example"}, {"url": "https://beat.example/ping/0123456789"}],
+    ["internal.token", ["admin", "scheduler", "ta_engine", "trader", "web_server"], "migration", "", {}, null],
+    [
+     "saxo.live.app",
+     ["position_monitor", "price_recorder", "trader", "watchlist_manager"],
+     "migration",
+     "cdef",
+     {"app_key": "appkey0123456789abcdef"},
+     {"app_key": "appkey0123456789abcdef", "app_secret": "appsecret0123456789abcdef"}
+    ],
+    [
+     "telegram.bot",
+     ["admin", "capital_feed", "position_monitor", "price_recorder", "ta_engine", "telegram", "trader"],
+     "migration",
+     "bbbb",
+     {"chat_id": "-100200300400"},
+     {"chat_id": "-100200300400", "token": "123456789:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+    ],
+    ["webhook.token", ["admin", "web_server"], "migration", "cdef", {}, {"token": "old-webhook-token-0123456789abcdef"}]
+   ],
+   [
+    [
+     "live",
+     1,
+     "migration",
+     "2026-12-01T10:20:00+00:00",
+     "2026-12-01T11:00:00+00:00",
+     {
+      "access_token": "made-up-access-0123456789",
+      "date_saved": "2026-12-01T10:00:00+00:00",
+      "expires_in": 1200,
+      "note": "é",
+      "refresh_token": "made-up-refresh-0123456789",
+      "refresh_token_expires_in": 3600
+     }
+    ]
+   ]
+  ],
+  [
+   0,
+   "  config.json: the credentials' old places taken out\n  config.json.bak-<id>: the credentials' old places taken out\n  .config.candidate-abc: removed (a save that never finished)\n  <server>/var/lib/web/token.json: removed\n  <server>/var/lib/web/.webserver_key_salt: removed\n  <server>/var/lib/saxo_auth/token.json.imported: removed\n  <server>/var/lib/saxo_auth/.key_salt: removed\nDelete these lines of /app/wata/.env by hand, if they are there: CAPITAL_API_KEY, CAPITAL_IDENTIFIER, CAPITAL_PASSWORD, WATA_HEARTBEAT_URL\n",
+   ""
+  ],
+  {
+   "etc/config.json.bak-20261201": [
+    420,
+    "{\n  \"authentication\": {\n    \"saxo\": {\n      \"app_config_object\": {\n        \"AppName\": \"xxxx\",\n        \"AuthorizationEndpoint\": \"https://live.logonvalidation.net/authorize\",\n        \"TokenEndpoint\": \"https://live.logonvalidation.net/token\",\n        \"GrantType\": \"Code\",\n        \"OpenApiBaseUrl\": \"https://gateway.saxobank.com/openapi/\",\n        \"RedirectUrls\": [\n          \"https://wata.example/api/saxo/callback\"\n        ]\n      }\n    },\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/saxo_auth/token.json\"\n    }\n  },\n  \"webserver\": {\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/web/token.json\"\n    }\n  },\n  \"logging\": {\n    \"persistant\": {\n      \"log_path\": \"<server>/var/log/\"\n    },\n    \"level\": \"INFO\",\n    \"format\": \"%(asctime)s - %(levelname)s - %(name)s - %(message)s\"\n  },\n  \"rabbitmq\": {\n    \"hostname\": \"rabbitmq1\",\n    \"authentication\": {\n      \"username\": \"trade-app\",\n      \"password\": \"DONT_TOUCH_IT_IS_SET_BY_DOCKER_COMPOSE\"\n    }\n  },\n  \"duckdb\": {\n    \"persistant\": {\n      \"db_path\": \"<server>/var/lib/duckdb/trading_data.duckdb\"\n    }\n  },\n  \"postgresql\": {\n    \"dsn\": \"<postgres>?search_path=<schema>\",\n    \"pool_min_size\": 2,\n    \"pool_max_size\": 10\n  },\n  \"trade\": {\n    \"rules\": [\n      {\n        \"rule_name\": \"allowed_indices\",\n        \"rule_type\": \"allowed_indices\",\n        \"rule_config\": {\n          \"indice_ids\": {\n            \"us100\": \"1909050\"\n          }\n        }\n      },\n      {\n        \"rule_name\": \"market_closed_dates\",\n        \"rule_type\": \"market_closed_dates\",\n        \"rule_config\": {\n          \"market_closed_dates\": [\n            \"04/07/2024\",\n            \"02/09/2024\",\n            \"28/11/2024\",\n            \"25/12/2024\",\n            \"03/07/2024\",\n            \"29/11/2024\",\n            \"24/12/2024\",\n            \"01/01/2025\",\n            \"09/01/2025\",\n            \"20/01/2025\",\n            \"17/02/2025\",\n            \"18/04/2025\",\n            \"26/05/2025\",\n            \"19/06/2025\",\n            \"04/07/2025\",\n            \"01/09/2025\",\n            \"27/11/2025\",\n            \"25/12/2025\",\n            \"03/07/2025\",\n            \"28/11/2025\",\n            \"24/12/2025\",\n            \"01/01/2026\"\n          ]\n        }\n      },\n      {\n        \"rule_name\": \"day_trading\",\n        \"rule_type\": \"day_trading\",\n        \"rule_config\": {\n          \"percent_profit_wanted_per_days\": 1.7,\n          \"max_day_loss_percent\": -25.0,\n          \"dont_enter_trade_if_day_profit_is_more_than\": 1.25,\n          \"close_position_time\": \"21:55\"\n        }\n      },\n      {\n        \"rule_name\": \"signal_validation\",\n        \"rule_type\": \"signal_validation\",\n        \"rule_config\": {\n          \"max_signal_age_seconds\": 3600\n        }\n      },\n      {\n        \"rule_name\": \"market_hours\",\n        \"rule_type\": \"market_hours\",\n        \"rule_config\": {\n          \"trading_start_hour\": 8,\n          \"trading_end_hour\": 22,\n          \"risky_trading_start_hour\": 21,\n          \"risky_trading_start_minute\": 54\n        }\n      },\n      {\n        \"rule_name\": \"risk_management\",\n        \"rule_type\": \"risk_management\",\n        \"rule_config\": {\n          \"cooldown_after_loss_minutes\": 10,\n          \"max_trades_per_day\": 8,\n          \"max_consecutive_losses\": 0,\n          \"max_drawdown_from_day_best_percent\": 0,\n          \"pause_below_balance_eur\": 0,\n          \"pause_after_drawdown_percent\": 0,\n          \"pause_when_edge_broken\": false\n        }\n      }\n    ],\n    \"config\": {\n      \"signal_sources\": {\n        \"us100\": \"tradingview\"\n      },\n      \"turbo_preference\": {\n        \"exchange_id\": \"CATS_SAXO\",\n        \"price_range\": {\n          \"min\": 4,\n          \"max\": 15\n        }\n      },\n      \"buying_power\": {\n        \"max_account_funds_to_use_percentage\": 100,\n        \"reserve_cash_percent\": 0,\n        \"balance_cache_max_age_seconds\": 0,\n        \"safety_margins\": {\n          \"bid_calculation\": 1,\n          \"funds_retry_percent\": 4,\n          \"funds_retries\": 2\n        }\n      },\n      \"saxo_session\": {\n        \"full_trading_level\": false\n      },\n      \"position_management\": {\n        \"performance_thresholds\": {\n          \"stoploss_percent\": -15,\n          \"max_profit_percent\": 60,\n          \"trailing_stop\": {\n            \"enabled\": true,\n            \"activation_percent\": 5,\n            \"drawdown_percent\": 8\n          }\n        },\n        \"protective_stop\": {\n          \"enabled\": false,\n          \"percent\": -30,\n          \"order_type\": \"StopIfTraded\"\n        },\n        \"wait_for_fresh_quote\": true,\n        \"index_between_quotes\": false,\n        \"close_on_refused_entry\": true\n      },\n      \"position_sizing\": {\n        \"time_of_day_scaling\": {\n          \"enabled\": true,\n          \"periods\": [\n            {\n              \"start_hour\": 8,\n              \"start_minute\": 0,\n              \"end_hour\": 14,\n              \"end_minute\": 30,\n              \"scale_percent\": 100,\n              \"label\": \"European Session\"\n            },\n            {\n              \"start_hour\": 14,\n              \"start_minute\": 30,\n              \"end_hour\": 16,\n              \"end_minute\": 0,\n              \"scale_percent\": 50,\n              \"label\": \"US Open (volatile)\"\n            },\n            {\n              \"start_hour\": 16,\n              \"start_minute\": 0,\n              \"end_hour\": 22,\n              \"end_minute\": 0,\n              \"scale_percent\": 75,\n              \"label\": \"US Session\"\n            }\n          ]\n        },\n        \"confidence_scaling\": {\n          \"enabled\": true,\n          \"default_confidence\": 1.0,\n          \"min_confidence_threshold\": 0.3,\n          \"scaling_rules\": [\n            {\n              \"min_confidence\": 0.0,\n              \"max_confidence\": 0.5,\n              \"scale_percent\": 50,\n              \"label\": \"Low confidence\"\n            },\n            {\n              \"min_confidence\": 0.5,\n              \"max_confidence\": 0.8,\n              \"scale_percent\": 75,\n              \"label\": \"Medium confidence\"\n            },\n            {\n              \"min_confidence\": 0.8,\n              \"max_confidence\": 2.0,\n              \"scale_percent\": 100,\n              \"label\": \"High confidence\"\n            }\n          ]\n        }\n      },\n      \"turbo_cache\": {\n        \"enabled\": true,\n        \"ttl_seconds\": 30\n      },\n      \"price_recorder\": {\n        \"enabled\": false,\n        \"refresh_interval_seconds\": 300,\n        \"max_instruments\": 150,\n        \"refresh_rate_ms\": 1000,\n        \"instruments\": [],\n        \"retention_months\": 0,\n        \"alert_after_seconds\": 300,\n        \"record_volume\": false\n      },\n      \"capital_feed\": {\n        \"enabled\": false,\n        \"environment\": \"demo\",\n        \"instruments\": [\n          {\n            \"epic\": \"US100\",\n            \"label\": \"us100\"\n          }\n        ],\n        \"minute_volume\": true,\n        \"day_files\": true,\n        \"retention_months\": 0,\n        \"day_files_retention_days\": 0,\n        \"quote_files\": true,\n        \"quote_files_retention_days\": 0,\n        \"alert_after_seconds\": 300\n      },\n      \"ta_engine\": {\n        \"enabled\": false,\n        \"history_days\": 1,\n        \"restart_time\": \"21:15\",\n        \"max_signal_age_seconds\": 60,\n        \"stale_feed_seconds\": 90,\n        \"run_timeout_seconds\": 30,\n        \"runner_memory_mb\": 512,\n        \"shadow_runner_memory_mb\": 256,\n        \"shadow_seconds_per_tick\": 5,\n        \"monitoring_days\": 7\n      },\n      \"watchlist_manager\": {\n        \"enabled\": true,\n        \"api_host\": \"0.0.0.0\",\n        \"api_port\": 8081,\n        \"service_url\": \"http://watchlist_manager1:8081\",\n        \"request_timeout_seconds\": 1,\n        \"refresh_interval_seconds\": 300,\n        \"stale_after_seconds\": 330,\n        \"startup_refresh\": true,\n        \"accept_stale\": false,\n        \"directions\": [\n          \"long\",\n          \"short\"\n        ]\n      },\n      \"general\": {\n        \"api_limits\": {\n          \"top_instruments\": 200,\n          \"top_positions\": 200,\n          \"top_closed_positions\": 500\n        },\n        \"retry_config\": {\n          \"max_retries\": 10,\n          \"retry_sleep_seconds\": 1\n        },\n        \"position_check\": {\n          \"check_interval_seconds\": 7,\n          \"timeout_seconds\": 20\n        },\n        \"websocket\": {\n          \"refresh_rate_ms\": 10000\n        },\n        \"streaming\": {\n          \"refresh_rate_ms\": 1000,\n          \"reconnect_delay_seconds\": 1.0,\n          \"max_reconnect_delay_seconds\": 30.0,\n          \"reauth_interval_seconds\": 900,\n          \"reconcile_interval_seconds\": 30,\n          \"live_value_interval_seconds\": 5\n        },\n        \"keep_warm_interval_seconds\": 30,\n        \"timezone\": \"Europe/Paris\"\n      },\n      \"trading_mode\": \"day_trading\",\n      \"signal_polling\": {\n        \"service_url\": \"http://web_server1:80\",\n        \"interval_ms\": 500,\n        \"long_poll_wait_ms\": 1000,\n        \"startup_replay_max_age_seconds\": 10,\n        \"request_timeout_seconds\": 2\n      }\n    },\n    \"persistant\": {\n      \"last_action_file\": \"<server>/var/lib/trade/last_action.json\"\n    }\n  },\n  \"reporting\": {\n    \"milestones_eur\": [\n      100000,\n      500000,\n      1000000,\n      5000000,\n      10000000\n    ],\n    \"telegram_commands\": false,\n    \"disk_warning_free_percent\": 15,\n    \"disk_critical_free_percent\": 5,\n    \"disk_warning_days_left\": 14\n  },\n  \"admin\": {\n    \"api_host\": \"0.0.0.0\",\n    \"api_port\": 8082,\n    \"session_idle_minutes\": 60,\n    \"session_max_age_minutes\": 720,\n    \"actions_enabled\": true,\n    \"config_edit_enabled\": true,\n    \"backtests_enabled\": true,\n    \"backtests_signal_cache_mb\": 1024,\n    \"trusted_proxy_hosts\": [\n      \"traefik\"\n    ],\n    \"mcp_enabled\": false,\n    \"luxalgo_enabled\": false,\n    \"mcp\": {\n      \"max_waiting_runs\": 3,\n      \"runs_per_day\": 60,\n      \"max_day_simulations\": 10000,\n      \"study_minutes_per_hour\": 20,\n      \"study_memory_mb\": 768,\n      \"study_timeout_seconds\": 90,\n      \"max_scripts\": 100,\n      \"max_shadow_rules\": 3,\n      \"shadow_day_ms\": 2000,\n      \"min_free_disk_gb\": 5,\n      \"shadow_rules\": false\n    },\n    \"ai_agent\": {\n      \"enabled\": false,\n      \"provider\": \"anthropic\",\n      \"model\": \"claude-opus-5-5\",\n      \"effort\": \"high\",\n      \"max_tool_calls\": 60,\n      \"max_backtests\": 8,\n      \"max_request_usd\": 5,\n      \"monthly_budget_usd\": 50,\n      \"max_running\": 2,\n      \"keep_days\": 365,\n      \"read_logs\": true,\n      \"max_task_usd\": 20,\n      \"max_task_backtests\": 40,\n      \"max_task_hours\": 12,\n      \"debrief_enabled\": false,\n      \"debrief_model\": \"claude-sonnet-5-5\",\n      \"debrief_effort\": \"medium\",\n      \"debrief_max_usd\": 0.5,\n      \"debrief_telegram\": true,\n      \"memory\": true,\n      \"briefing_enabled\": false,\n      \"briefing_model\": \"claude-haiku-5-5\",\n      \"briefing_effort\": \"low\",\n      \"briefing_max_usd\": 0.3,\n      \"briefing_minutes_before\": 30,\n      \"briefing_telegram\": true,\n      \"triage_enabled\": false,\n      \"triage_model\": \"claude-sonnet-5-5\",\n      \"triage_effort\": \"medium\",\n      \"triage_max_usd\": 0.5,\n      \"triage_max_per_day\": 6,\n      \"triage_telegram\": true,\n      \"action_proposals\": true,\n      \"dossier_when_ready\": false,\n      \"max_routines\": 10,\n      \"skeptic_review\": false,\n      \"skeptic_model\": \"claude-sonnet-5-5\",\n      \"skeptic_effort\": \"medium\",\n      \"skeptic_max_usd\": 0.5\n    },\n    \"persistant\": {\n      \"credentials_path\": \"<server>/var/lib/admin/credentials.json\",\n      \"mcp_tokens_path\": \"<server>/var/lib/admin/mcp_tokens.json\"\n    }\n  },\n  \"telegram\": {}\n}"
+   ],
+   "etc/config.json": [
+    384,
+    "{\n  \"authentication\": {\n    \"saxo\": {\n      \"app_config_object\": {\n        \"AppName\": \"xxxx\",\n        \"AuthorizationEndpoint\": \"https://live.logonvalidation.net/authorize\",\n        \"TokenEndpoint\": \"https://live.logonvalidation.net/token\",\n        \"GrantType\": \"Code\",\n        \"OpenApiBaseUrl\": \"https://gateway.saxobank.com/openapi/\",\n        \"RedirectUrls\": [\n          \"https://wata.example/api/saxo/callback\"\n        ]\n      }\n    },\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/saxo_auth/token.json\"\n    }\n  },\n  \"webserver\": {\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/web/token.json\"\n    }\n  },\n  \"logging\": {\n    \"persistant\": {\n      \"log_path\": \"<server>/var/log/\"\n    },\n    \"level\": \"INFO\",\n    \"format\": \"%(asctime)s - %(levelname)s - %(name)s - %(message)s\"\n  },\n  \"rabbitmq\": {\n    \"hostname\": \"rabbitmq1\",\n    \"authentication\": {\n      \"username\": \"trade-app\",\n      \"password\": \"DONT_TOUCH_IT_IS_SET_BY_DOCKER_COMPOSE\"\n    }\n  },\n  \"duckdb\": {\n    \"persistant\": {\n      \"db_path\": \"<server>/var/lib/duckdb/trading_data.duckdb\"\n    }\n  },\n  \"postgresql\": {\n    \"dsn\": \"<postgres>?search_path=<schema>\",\n    \"pool_min_size\": 2,\n    \"pool_max_size\": 10\n  },\n  \"trade\": {\n    \"rules\": [\n      {\n        \"rule_name\": \"allowed_indices\",\n        \"rule_type\": \"allowed_indices\",\n        \"rule_config\": {\n          \"indice_ids\": {\n            \"us100\": \"1909050\"\n          }\n        }\n      },\n      {\n        \"rule_name\": \"market_closed_dates\",\n        \"rule_type\": \"market_closed_dates\",\n        \"rule_config\": {\n          \"market_closed_dates\": [\n            \"04/07/2024\",\n            \"02/09/2024\",\n            \"28/11/2024\",\n            \"25/12/2024\",\n            \"03/07/2024\",\n            \"29/11/2024\",\n            \"24/12/2024\",\n            \"01/01/2025\",\n            \"09/01/2025\",\n            \"20/01/2025\",\n            \"17/02/2025\",\n            \"18/04/2025\",\n            \"26/05/2025\",\n            \"19/06/2025\",\n            \"04/07/2025\",\n            \"01/09/2025\",\n            \"27/11/2025\",\n            \"25/12/2025\",\n            \"03/07/2025\",\n            \"28/11/2025\",\n            \"24/12/2025\",\n            \"01/01/2026\"\n          ]\n        }\n      },\n      {\n        \"rule_name\": \"day_trading\",\n        \"rule_type\": \"day_trading\",\n        \"rule_config\": {\n          \"percent_profit_wanted_per_days\": 1.7,\n          \"max_day_loss_percent\": -25.0,\n          \"dont_enter_trade_if_day_profit_is_more_than\": 1.25,\n          \"close_position_time\": \"21:55\"\n        }\n      },\n      {\n        \"rule_name\": \"signal_validation\",\n        \"rule_type\": \"signal_validation\",\n        \"rule_config\": {\n          \"max_signal_age_seconds\": 3600\n        }\n      },\n      {\n        \"rule_name\": \"market_hours\",\n        \"rule_type\": \"market_hours\",\n        \"rule_config\": {\n          \"trading_start_hour\": 8,\n          \"trading_end_hour\": 22,\n          \"risky_trading_start_hour\": 21,\n          \"risky_trading_start_minute\": 54\n        }\n      },\n      {\n        \"rule_name\": \"risk_management\",\n        \"rule_type\": \"risk_management\",\n        \"rule_config\": {\n          \"cooldown_after_loss_minutes\": 10,\n          \"max_trades_per_day\": 8,\n          \"max_consecutive_losses\": 0,\n          \"max_drawdown_from_day_best_percent\": 0,\n          \"pause_below_balance_eur\": 0,\n          \"pause_after_drawdown_percent\": 0,\n          \"pause_when_edge_broken\": false\n        }\n      }\n    ],\n    \"config\": {\n      \"signal_sources\": {\n        \"us100\": \"tradingview\"\n      },\n      \"turbo_preference\": {\n        \"exchange_id\": \"CATS_SAXO\",\n        \"price_range\": {\n          \"min\": 4,\n          \"max\": 15\n        }\n      },\n      \"buying_power\": {\n        \"max_account_funds_to_use_percentage\": 100,\n        \"reserve_cash_percent\": 0,\n        \"balance_cache_max_age_seconds\": 0,\n        \"safety_margins\": {\n          \"bid_calculation\": 1,\n          \"funds_retry_percent\": 4,\n          \"funds_retries\": 2\n        }\n      },\n      \"saxo_session\": {\n        \"full_trading_level\": false\n      },\n      \"position_management\": {\n        \"performance_thresholds\": {\n          \"stoploss_percent\": -15,\n          \"max_profit_percent\": 60,\n          \"trailing_stop\": {\n            \"enabled\": true,\n            \"activation_percent\": 5,\n            \"drawdown_percent\": 8\n          }\n        },\n        \"protective_stop\": {\n          \"enabled\": false,\n          \"percent\": -30,\n          \"order_type\": \"StopIfTraded\"\n        },\n        \"wait_for_fresh_quote\": true,\n        \"index_between_quotes\": false,\n        \"close_on_refused_entry\": true\n      },\n      \"position_sizing\": {\n        \"time_of_day_scaling\": {\n          \"enabled\": true,\n          \"periods\": [\n            {\n              \"start_hour\": 8,\n              \"start_minute\": 0,\n              \"end_hour\": 14,\n              \"end_minute\": 30,\n              \"scale_percent\": 100,\n              \"label\": \"European Session\"\n            },\n            {\n              \"start_hour\": 14,\n              \"start_minute\": 30,\n              \"end_hour\": 16,\n              \"end_minute\": 0,\n              \"scale_percent\": 50,\n              \"label\": \"US Open (volatile)\"\n            },\n            {\n              \"start_hour\": 16,\n              \"start_minute\": 0,\n              \"end_hour\": 22,\n              \"end_minute\": 0,\n              \"scale_percent\": 75,\n              \"label\": \"US Session\"\n            }\n          ]\n        },\n        \"confidence_scaling\": {\n          \"enabled\": true,\n          \"default_confidence\": 1.0,\n          \"min_confidence_threshold\": 0.3,\n          \"scaling_rules\": [\n            {\n              \"min_confidence\": 0.0,\n              \"max_confidence\": 0.5,\n              \"scale_percent\": 50,\n              \"label\": \"Low confidence\"\n            },\n            {\n              \"min_confidence\": 0.5,\n              \"max_confidence\": 0.8,\n              \"scale_percent\": 75,\n              \"label\": \"Medium confidence\"\n            },\n            {\n              \"min_confidence\": 0.8,\n              \"max_confidence\": 2.0,\n              \"scale_percent\": 100,\n              \"label\": \"High confidence\"\n            }\n          ]\n        }\n      },\n      \"turbo_cache\": {\n        \"enabled\": true,\n        \"ttl_seconds\": 30\n      },\n      \"price_recorder\": {\n        \"enabled\": false,\n        \"refresh_interval_seconds\": 300,\n        \"max_instruments\": 150,\n        \"refresh_rate_ms\": 1000,\n        \"instruments\": [],\n        \"retention_months\": 0,\n        \"alert_after_seconds\": 300,\n        \"record_volume\": false\n      },\n      \"capital_feed\": {\n        \"enabled\": false,\n        \"environment\": \"demo\",\n        \"instruments\": [\n          {\n            \"epic\": \"US100\",\n            \"label\": \"us100\"\n          }\n        ],\n        \"minute_volume\": true,\n        \"day_files\": true,\n        \"retention_months\": 0,\n        \"day_files_retention_days\": 0,\n        \"quote_files\": true,\n        \"quote_files_retention_days\": 0,\n        \"alert_after_seconds\": 300\n      },\n      \"ta_engine\": {\n        \"enabled\": false,\n        \"history_days\": 1,\n        \"restart_time\": \"21:15\",\n        \"max_signal_age_seconds\": 60,\n        \"stale_feed_seconds\": 90,\n        \"run_timeout_seconds\": 30,\n        \"runner_memory_mb\": 512,\n        \"shadow_runner_memory_mb\": 256,\n        \"shadow_seconds_per_tick\": 5,\n        \"monitoring_days\": 7\n      },\n      \"watchlist_manager\": {\n        \"enabled\": true,\n        \"api_host\": \"0.0.0.0\",\n        \"api_port\": 8081,\n        \"service_url\": \"http://watchlist_manager1:8081\",\n        \"request_timeout_seconds\": 1,\n        \"refresh_interval_seconds\": 300,\n        \"stale_after_seconds\": 330,\n        \"startup_refresh\": true,\n        \"accept_stale\": false,\n        \"directions\": [\n          \"long\",\n          \"short\"\n        ]\n      },\n      \"general\": {\n        \"api_limits\": {\n          \"top_instruments\": 200,\n          \"top_positions\": 200,\n          \"top_closed_positions\": 500\n        },\n        \"retry_config\": {\n          \"max_retries\": 10,\n          \"retry_sleep_seconds\": 1\n        },\n        \"position_check\": {\n          \"check_interval_seconds\": 7,\n          \"timeout_seconds\": 20\n        },\n        \"websocket\": {\n          \"refresh_rate_ms\": 10000\n        },\n        \"streaming\": {\n          \"refresh_rate_ms\": 1000,\n          \"reconnect_delay_seconds\": 1.0,\n          \"max_reconnect_delay_seconds\": 30.0,\n          \"reauth_interval_seconds\": 900,\n          \"reconcile_interval_seconds\": 30,\n          \"live_value_interval_seconds\": 5\n        },\n        \"keep_warm_interval_seconds\": 30,\n        \"timezone\": \"Europe/Paris\"\n      },\n      \"trading_mode\": \"day_trading\",\n      \"signal_polling\": {\n        \"service_url\": \"http://web_server1:80\",\n        \"interval_ms\": 500,\n        \"long_poll_wait_ms\": 1000,\n        \"startup_replay_max_age_seconds\": 10,\n        \"request_timeout_seconds\": 2\n      }\n    },\n    \"persistant\": {\n      \"last_action_file\": \"<server>/var/lib/trade/last_action.json\"\n    }\n  },\n  \"reporting\": {\n    \"milestones_eur\": [\n      100000,\n      500000,\n      1000000,\n      5000000,\n      10000000\n    ],\n    \"telegram_commands\": false,\n    \"disk_warning_free_percent\": 15,\n    \"disk_critical_free_percent\": 5,\n    \"disk_warning_days_left\": 14\n  },\n  \"admin\": {\n    \"api_host\": \"0.0.0.0\",\n    \"api_port\": 8082,\n    \"session_idle_minutes\": 60,\n    \"session_max_age_minutes\": 720,\n    \"actions_enabled\": true,\n    \"config_edit_enabled\": true,\n    \"backtests_enabled\": true,\n    \"backtests_signal_cache_mb\": 1024,\n    \"trusted_proxy_hosts\": [\n      \"traefik\"\n    ],\n    \"mcp_enabled\": false,\n    \"luxalgo_enabled\": false,\n    \"mcp\": {\n      \"max_waiting_runs\": 3,\n      \"runs_per_day\": 60,\n      \"max_day_simulations\": 10000,\n      \"study_minutes_per_hour\": 20,\n      \"study_memory_mb\": 768,\n      \"study_timeout_seconds\": 90,\n      \"max_scripts\": 100,\n      \"max_shadow_rules\": 3,\n      \"shadow_day_ms\": 2000,\n      \"min_free_disk_gb\": 5,\n      \"shadow_rules\": false\n    },\n    \"ai_agent\": {\n      \"enabled\": false,\n      \"provider\": \"anthropic\",\n      \"model\": \"claude-opus-5-5\",\n      \"effort\": \"high\",\n      \"max_tool_calls\": 60,\n      \"max_backtests\": 8,\n      \"max_request_usd\": 5,\n      \"monthly_budget_usd\": 50,\n      \"max_running\": 2,\n      \"keep_days\": 365,\n      \"read_logs\": true,\n      \"max_task_usd\": 20,\n      \"max_task_backtests\": 40,\n      \"max_task_hours\": 12,\n      \"debrief_enabled\": false,\n      \"debrief_model\": \"claude-sonnet-5-5\",\n      \"debrief_effort\": \"medium\",\n      \"debrief_max_usd\": 0.5,\n      \"debrief_telegram\": true,\n      \"memory\": true,\n      \"briefing_enabled\": false,\n      \"briefing_model\": \"claude-haiku-5-5\",\n      \"briefing_effort\": \"low\",\n      \"briefing_max_usd\": 0.3,\n      \"briefing_minutes_before\": 30,\n      \"briefing_telegram\": true,\n      \"triage_enabled\": false,\n      \"triage_model\": \"claude-sonnet-5-5\",\n      \"triage_effort\": \"medium\",\n      \"triage_max_usd\": 0.5,\n      \"triage_max_per_day\": 6,\n      \"triage_telegram\": true,\n      \"action_proposals\": true,\n      \"dossier_when_ready\": false,\n      \"max_routines\": 10,\n      \"skeptic_review\": false,\n      \"skeptic_model\": \"claude-sonnet-5-5\",\n      \"skeptic_effort\": \"medium\",\n      \"skeptic_max_usd\": 0.5\n    },\n    \"persistant\": {\n      \"credentials_path\": \"<server>/var/lib/admin/credentials.json\",\n      \"mcp_tokens_path\": \"<server>/var/lib/admin/mcp_tokens.json\"\n    }\n  },\n  \"telegram\": {}\n}"
+   ]
+  },
+  [
+   0,
+   "Saxo's tokens written back to <server>/var/lib/saxo_auth/token.json: a version of before reads them. Stop the services of this one first.\nconfig.json does not hold the app these tokens belong to (purged, or another app set since): a version of before reads its app there. Put that app's AppKey and AppSecret back in authentication.saxo.app_config_object (Saxo's developer portal shows them) before starting it.\n",
+   ""
+  ],
+  "{\"access_token\": \"made-up-access-0123456789\", \"date_saved\": \"2026-12-01T10:00:00+00:00\", \"expires_in\": 1200, \"note\": \"\\u00e9\", \"refresh_token\": \"made-up-refresh-0123456789\", \"refresh_token_expires_in\": 3600}",
+  {
+   "etc/config.json.bak-20261201": [
+    420,
+    "{\n  \"authentication\": {\n    \"saxo\": {\n      \"app_config_object\": {\n        \"AppName\": \"xxxx\",\n        \"AuthorizationEndpoint\": \"https://live.logonvalidation.net/authorize\",\n        \"TokenEndpoint\": \"https://live.logonvalidation.net/token\",\n        \"GrantType\": \"Code\",\n        \"OpenApiBaseUrl\": \"https://gateway.saxobank.com/openapi/\",\n        \"RedirectUrls\": [\n          \"https://wata.example/api/saxo/callback\"\n        ]\n      }\n    },\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/saxo_auth/token.json\"\n    }\n  },\n  \"webserver\": {\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/web/token.json\"\n    }\n  },\n  \"logging\": {\n    \"persistant\": {\n      \"log_path\": \"<server>/var/log/\"\n    },\n    \"level\": \"INFO\",\n    \"format\": \"%(asctime)s - %(levelname)s - %(name)s - %(message)s\"\n  },\n  \"rabbitmq\": {\n    \"hostname\": \"rabbitmq1\",\n    \"authentication\": {\n      \"username\": \"trade-app\",\n      \"password\": \"DONT_TOUCH_IT_IS_SET_BY_DOCKER_COMPOSE\"\n    }\n  },\n  \"duckdb\": {\n    \"persistant\": {\n      \"db_path\": \"<server>/var/lib/duckdb/trading_data.duckdb\"\n    }\n  },\n  \"postgresql\": {\n    \"dsn\": \"<postgres>?search_path=<schema>\",\n    \"pool_min_size\": 2,\n    \"pool_max_size\": 10\n  },\n  \"trade\": {\n    \"rules\": [\n      {\n        \"rule_name\": \"allowed_indices\",\n        \"rule_type\": \"allowed_indices\",\n        \"rule_config\": {\n          \"indice_ids\": {\n            \"us100\": \"1909050\"\n          }\n        }\n      },\n      {\n        \"rule_name\": \"market_closed_dates\",\n        \"rule_type\": \"market_closed_dates\",\n        \"rule_config\": {\n          \"market_closed_dates\": [\n            \"04/07/2024\",\n            \"02/09/2024\",\n            \"28/11/2024\",\n            \"25/12/2024\",\n            \"03/07/2024\",\n            \"29/11/2024\",\n            \"24/12/2024\",\n            \"01/01/2025\",\n            \"09/01/2025\",\n            \"20/01/2025\",\n            \"17/02/2025\",\n            \"18/04/2025\",\n            \"26/05/2025\",\n            \"19/06/2025\",\n            \"04/07/2025\",\n            \"01/09/2025\",\n            \"27/11/2025\",\n            \"25/12/2025\",\n            \"03/07/2025\",\n            \"28/11/2025\",\n            \"24/12/2025\",\n            \"01/01/2026\"\n          ]\n        }\n      },\n      {\n        \"rule_name\": \"day_trading\",\n        \"rule_type\": \"day_trading\",\n        \"rule_config\": {\n          \"percent_profit_wanted_per_days\": 1.7,\n          \"max_day_loss_percent\": -25.0,\n          \"dont_enter_trade_if_day_profit_is_more_than\": 1.25,\n          \"close_position_time\": \"21:55\"\n        }\n      },\n      {\n        \"rule_name\": \"signal_validation\",\n        \"rule_type\": \"signal_validation\",\n        \"rule_config\": {\n          \"max_signal_age_seconds\": 3600\n        }\n      },\n      {\n        \"rule_name\": \"market_hours\",\n        \"rule_type\": \"market_hours\",\n        \"rule_config\": {\n          \"trading_start_hour\": 8,\n          \"trading_end_hour\": 22,\n          \"risky_trading_start_hour\": 21,\n          \"risky_trading_start_minute\": 54\n        }\n      },\n      {\n        \"rule_name\": \"risk_management\",\n        \"rule_type\": \"risk_management\",\n        \"rule_config\": {\n          \"cooldown_after_loss_minutes\": 10,\n          \"max_trades_per_day\": 8,\n          \"max_consecutive_losses\": 0,\n          \"max_drawdown_from_day_best_percent\": 0,\n          \"pause_below_balance_eur\": 0,\n          \"pause_after_drawdown_percent\": 0,\n          \"pause_when_edge_broken\": false\n        }\n      }\n    ],\n    \"config\": {\n      \"signal_sources\": {\n        \"us100\": \"tradingview\"\n      },\n      \"turbo_preference\": {\n        \"exchange_id\": \"CATS_SAXO\",\n        \"price_range\": {\n          \"min\": 4,\n          \"max\": 15\n        }\n      },\n      \"buying_power\": {\n        \"max_account_funds_to_use_percentage\": 100,\n        \"reserve_cash_percent\": 0,\n        \"balance_cache_max_age_seconds\": 0,\n        \"safety_margins\": {\n          \"bid_calculation\": 1,\n          \"funds_retry_percent\": 4,\n          \"funds_retries\": 2\n        }\n      },\n      \"saxo_session\": {\n        \"full_trading_level\": false\n      },\n      \"position_management\": {\n        \"performance_thresholds\": {\n          \"stoploss_percent\": -15,\n          \"max_profit_percent\": 60,\n          \"trailing_stop\": {\n            \"enabled\": true,\n            \"activation_percent\": 5,\n            \"drawdown_percent\": 8\n          }\n        },\n        \"protective_stop\": {\n          \"enabled\": false,\n          \"percent\": -30,\n          \"order_type\": \"StopIfTraded\"\n        },\n        \"wait_for_fresh_quote\": true,\n        \"index_between_quotes\": false,\n        \"close_on_refused_entry\": true\n      },\n      \"position_sizing\": {\n        \"time_of_day_scaling\": {\n          \"enabled\": true,\n          \"periods\": [\n            {\n              \"start_hour\": 8,\n              \"start_minute\": 0,\n              \"end_hour\": 14,\n              \"end_minute\": 30,\n              \"scale_percent\": 100,\n              \"label\": \"European Session\"\n            },\n            {\n              \"start_hour\": 14,\n              \"start_minute\": 30,\n              \"end_hour\": 16,\n              \"end_minute\": 0,\n              \"scale_percent\": 50,\n              \"label\": \"US Open (volatile)\"\n            },\n            {\n              \"start_hour\": 16,\n              \"start_minute\": 0,\n              \"end_hour\": 22,\n              \"end_minute\": 0,\n              \"scale_percent\": 75,\n              \"label\": \"US Session\"\n            }\n          ]\n        },\n        \"confidence_scaling\": {\n          \"enabled\": true,\n          \"default_confidence\": 1.0,\n          \"min_confidence_threshold\": 0.3,\n          \"scaling_rules\": [\n            {\n              \"min_confidence\": 0.0,\n              \"max_confidence\": 0.5,\n              \"scale_percent\": 50,\n              \"label\": \"Low confidence\"\n            },\n            {\n              \"min_confidence\": 0.5,\n              \"max_confidence\": 0.8,\n              \"scale_percent\": 75,\n              \"label\": \"Medium confidence\"\n            },\n            {\n              \"min_confidence\": 0.8,\n              \"max_confidence\": 2.0,\n              \"scale_percent\": 100,\n              \"label\": \"High confidence\"\n            }\n          ]\n        }\n      },\n      \"turbo_cache\": {\n        \"enabled\": true,\n        \"ttl_seconds\": 30\n      },\n      \"price_recorder\": {\n        \"enabled\": false,\n        \"refresh_interval_seconds\": 300,\n        \"max_instruments\": 150,\n        \"refresh_rate_ms\": 1000,\n        \"instruments\": [],\n        \"retention_months\": 0,\n        \"alert_after_seconds\": 300,\n        \"record_volume\": false\n      },\n      \"capital_feed\": {\n        \"enabled\": false,\n        \"environment\": \"demo\",\n        \"instruments\": [\n          {\n            \"epic\": \"US100\",\n            \"label\": \"us100\"\n          }\n        ],\n        \"minute_volume\": true,\n        \"day_files\": true,\n        \"retention_months\": 0,\n        \"day_files_retention_days\": 0,\n        \"quote_files\": true,\n        \"quote_files_retention_days\": 0,\n        \"alert_after_seconds\": 300\n      },\n      \"ta_engine\": {\n        \"enabled\": false,\n        \"history_days\": 1,\n        \"restart_time\": \"21:15\",\n        \"max_signal_age_seconds\": 60,\n        \"stale_feed_seconds\": 90,\n        \"run_timeout_seconds\": 30,\n        \"runner_memory_mb\": 512,\n        \"shadow_runner_memory_mb\": 256,\n        \"shadow_seconds_per_tick\": 5,\n        \"monitoring_days\": 7\n      },\n      \"watchlist_manager\": {\n        \"enabled\": true,\n        \"api_host\": \"0.0.0.0\",\n        \"api_port\": 8081,\n        \"service_url\": \"http://watchlist_manager1:8081\",\n        \"request_timeout_seconds\": 1,\n        \"refresh_interval_seconds\": 300,\n        \"stale_after_seconds\": 330,\n        \"startup_refresh\": true,\n        \"accept_stale\": false,\n        \"directions\": [\n          \"long\",\n          \"short\"\n        ]\n      },\n      \"general\": {\n        \"api_limits\": {\n          \"top_instruments\": 200,\n          \"top_positions\": 200,\n          \"top_closed_positions\": 500\n        },\n        \"retry_config\": {\n          \"max_retries\": 10,\n          \"retry_sleep_seconds\": 1\n        },\n        \"position_check\": {\n          \"check_interval_seconds\": 7,\n          \"timeout_seconds\": 20\n        },\n        \"websocket\": {\n          \"refresh_rate_ms\": 10000\n        },\n        \"streaming\": {\n          \"refresh_rate_ms\": 1000,\n          \"reconnect_delay_seconds\": 1.0,\n          \"max_reconnect_delay_seconds\": 30.0,\n          \"reauth_interval_seconds\": 900,\n          \"reconcile_interval_seconds\": 30,\n          \"live_value_interval_seconds\": 5\n        },\n        \"keep_warm_interval_seconds\": 30,\n        \"timezone\": \"Europe/Paris\"\n      },\n      \"trading_mode\": \"day_trading\",\n      \"signal_polling\": {\n        \"service_url\": \"http://web_server1:80\",\n        \"interval_ms\": 500,\n        \"long_poll_wait_ms\": 1000,\n        \"startup_replay_max_age_seconds\": 10,\n        \"request_timeout_seconds\": 2\n      }\n    },\n    \"persistant\": {\n      \"last_action_file\": \"<server>/var/lib/trade/last_action.json\"\n    }\n  },\n  \"reporting\": {\n    \"milestones_eur\": [\n      100000,\n      500000,\n      1000000,\n      5000000,\n      10000000\n    ],\n    \"telegram_commands\": false,\n    \"disk_warning_free_percent\": 15,\n    \"disk_critical_free_percent\": 5,\n    \"disk_warning_days_left\": 14\n  },\n  \"admin\": {\n    \"api_host\": \"0.0.0.0\",\n    \"api_port\": 8082,\n    \"session_idle_minutes\": 60,\n    \"session_max_age_minutes\": 720,\n    \"actions_enabled\": true,\n    \"config_edit_enabled\": true,\n    \"backtests_enabled\": true,\n    \"backtests_signal_cache_mb\": 1024,\n    \"trusted_proxy_hosts\": [\n      \"traefik\"\n    ],\n    \"mcp_enabled\": false,\n    \"luxalgo_enabled\": false,\n    \"mcp\": {\n      \"max_waiting_runs\": 3,\n      \"runs_per_day\": 60,\n      \"max_day_simulations\": 10000,\n      \"study_minutes_per_hour\": 20,\n      \"study_memory_mb\": 768,\n      \"study_timeout_seconds\": 90,\n      \"max_scripts\": 100,\n      \"max_shadow_rules\": 3,\n      \"shadow_day_ms\": 2000,\n      \"min_free_disk_gb\": 5,\n      \"shadow_rules\": false\n    },\n    \"ai_agent\": {\n      \"enabled\": false,\n      \"provider\": \"anthropic\",\n      \"model\": \"claude-opus-5-5\",\n      \"effort\": \"high\",\n      \"max_tool_calls\": 60,\n      \"max_backtests\": 8,\n      \"max_request_usd\": 5,\n      \"monthly_budget_usd\": 50,\n      \"max_running\": 2,\n      \"keep_days\": 365,\n      \"read_logs\": true,\n      \"max_task_usd\": 20,\n      \"max_task_backtests\": 40,\n      \"max_task_hours\": 12,\n      \"debrief_enabled\": false,\n      \"debrief_model\": \"claude-sonnet-5-5\",\n      \"debrief_effort\": \"medium\",\n      \"debrief_max_usd\": 0.5,\n      \"debrief_telegram\": true,\n      \"memory\": true,\n      \"briefing_enabled\": false,\n      \"briefing_model\": \"claude-haiku-5-5\",\n      \"briefing_effort\": \"low\",\n      \"briefing_max_usd\": 0.3,\n      \"briefing_minutes_before\": 30,\n      \"briefing_telegram\": true,\n      \"triage_enabled\": false,\n      \"triage_model\": \"claude-sonnet-5-5\",\n      \"triage_effort\": \"medium\",\n      \"triage_max_usd\": 0.5,\n      \"triage_max_per_day\": 6,\n      \"triage_telegram\": true,\n      \"action_proposals\": true,\n      \"dossier_when_ready\": false,\n      \"max_routines\": 10,\n      \"skeptic_review\": false,\n      \"skeptic_model\": \"claude-sonnet-5-5\",\n      \"skeptic_effort\": \"medium\",\n      \"skeptic_max_usd\": 0.5\n    },\n    \"persistant\": {\n      \"credentials_path\": \"<server>/var/lib/admin/credentials.json\",\n      \"mcp_tokens_path\": \"<server>/var/lib/admin/mcp_tokens.json\"\n    }\n  },\n  \"telegram\": {}\n}"
+   ],
+   "etc/config.json": [
+    384,
+    "{\n  \"authentication\": {\n    \"saxo\": {\n      \"app_config_object\": {\n        \"AppName\": \"xxxx\",\n        \"AuthorizationEndpoint\": \"https://live.logonvalidation.net/authorize\",\n        \"TokenEndpoint\": \"https://live.logonvalidation.net/token\",\n        \"GrantType\": \"Code\",\n        \"OpenApiBaseUrl\": \"https://gateway.saxobank.com/openapi/\",\n        \"RedirectUrls\": [\n          \"https://wata.example/api/saxo/callback\"\n        ]\n      }\n    },\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/saxo_auth/token.json\"\n    }\n  },\n  \"webserver\": {\n    \"persistant\": {\n      \"token_path\": \"<server>/var/lib/web/token.json\"\n    }\n  },\n  \"logging\": {\n    \"persistant\": {\n      \"log_path\": \"<server>/var/log/\"\n    },\n    \"level\": \"INFO\",\n    \"format\": \"%(asctime)s - %(levelname)s - %(name)s - %(message)s\"\n  },\n  \"rabbitmq\": {\n    \"hostname\": \"rabbitmq1\",\n    \"authentication\": {\n      \"username\": \"trade-app\",\n      \"password\": \"DONT_TOUCH_IT_IS_SET_BY_DOCKER_COMPOSE\"\n    }\n  },\n  \"duckdb\": {\n    \"persistant\": {\n      \"db_path\": \"<server>/var/lib/duckdb/trading_data.duckdb\"\n    }\n  },\n  \"postgresql\": {\n    \"dsn\": \"<postgres>?search_path=<schema>\",\n    \"pool_min_size\": 2,\n    \"pool_max_size\": 10\n  },\n  \"trade\": {\n    \"rules\": [\n      {\n        \"rule_name\": \"allowed_indices\",\n        \"rule_type\": \"allowed_indices\",\n        \"rule_config\": {\n          \"indice_ids\": {\n            \"us100\": \"1909050\"\n          }\n        }\n      },\n      {\n        \"rule_name\": \"market_closed_dates\",\n        \"rule_type\": \"market_closed_dates\",\n        \"rule_config\": {\n          \"market_closed_dates\": [\n            \"04/07/2024\",\n            \"02/09/2024\",\n            \"28/11/2024\",\n            \"25/12/2024\",\n            \"03/07/2024\",\n            \"29/11/2024\",\n            \"24/12/2024\",\n            \"01/01/2025\",\n            \"09/01/2025\",\n            \"20/01/2025\",\n            \"17/02/2025\",\n            \"18/04/2025\",\n            \"26/05/2025\",\n            \"19/06/2025\",\n            \"04/07/2025\",\n            \"01/09/2025\",\n            \"27/11/2025\",\n            \"25/12/2025\",\n            \"03/07/2025\",\n            \"28/11/2025\",\n            \"24/12/2025\",\n            \"01/01/2026\"\n          ]\n        }\n      },\n      {\n        \"rule_name\": \"day_trading\",\n        \"rule_type\": \"day_trading\",\n        \"rule_config\": {\n          \"percent_profit_wanted_per_days\": 1.7,\n          \"max_day_loss_percent\": -25.0,\n          \"dont_enter_trade_if_day_profit_is_more_than\": 1.25,\n          \"close_position_time\": \"21:55\"\n        }\n      },\n      {\n        \"rule_name\": \"signal_validation\",\n        \"rule_type\": \"signal_validation\",\n        \"rule_config\": {\n          \"max_signal_age_seconds\": 3600\n        }\n      },\n      {\n        \"rule_name\": \"market_hours\",\n        \"rule_type\": \"market_hours\",\n        \"rule_config\": {\n          \"trading_start_hour\": 8,\n          \"trading_end_hour\": 22,\n          \"risky_trading_start_hour\": 21,\n          \"risky_trading_start_minute\": 54\n        }\n      },\n      {\n        \"rule_name\": \"risk_management\",\n        \"rule_type\": \"risk_management\",\n        \"rule_config\": {\n          \"cooldown_after_loss_minutes\": 10,\n          \"max_trades_per_day\": 8,\n          \"max_consecutive_losses\": 0,\n          \"max_drawdown_from_day_best_percent\": 0,\n          \"pause_below_balance_eur\": 0,\n          \"pause_after_drawdown_percent\": 0,\n          \"pause_when_edge_broken\": false\n        }\n      }\n    ],\n    \"config\": {\n      \"signal_sources\": {\n        \"us100\": \"tradingview\"\n      },\n      \"turbo_preference\": {\n        \"exchange_id\": \"CATS_SAXO\",\n        \"price_range\": {\n          \"min\": 4,\n          \"max\": 15\n        }\n      },\n      \"buying_power\": {\n        \"max_account_funds_to_use_percentage\": 100,\n        \"reserve_cash_percent\": 0,\n        \"balance_cache_max_age_seconds\": 0,\n        \"safety_margins\": {\n          \"bid_calculation\": 1,\n          \"funds_retry_percent\": 4,\n          \"funds_retries\": 2\n        }\n      },\n      \"saxo_session\": {\n        \"full_trading_level\": false\n      },\n      \"position_management\": {\n        \"performance_thresholds\": {\n          \"stoploss_percent\": -15,\n          \"max_profit_percent\": 60,\n          \"trailing_stop\": {\n            \"enabled\": true,\n            \"activation_percent\": 5,\n            \"drawdown_percent\": 8\n          }\n        },\n        \"protective_stop\": {\n          \"enabled\": false,\n          \"percent\": -30,\n          \"order_type\": \"StopIfTraded\"\n        },\n        \"wait_for_fresh_quote\": true,\n        \"index_between_quotes\": false,\n        \"close_on_refused_entry\": true\n      },\n      \"position_sizing\": {\n        \"time_of_day_scaling\": {\n          \"enabled\": true,\n          \"periods\": [\n            {\n              \"start_hour\": 8,\n              \"start_minute\": 0,\n              \"end_hour\": 14,\n              \"end_minute\": 30,\n              \"scale_percent\": 100,\n              \"label\": \"European Session\"\n            },\n            {\n              \"start_hour\": 14,\n              \"start_minute\": 30,\n              \"end_hour\": 16,\n              \"end_minute\": 0,\n              \"scale_percent\": 50,\n              \"label\": \"US Open (volatile)\"\n            },\n            {\n              \"start_hour\": 16,\n              \"start_minute\": 0,\n              \"end_hour\": 22,\n              \"end_minute\": 0,\n              \"scale_percent\": 75,\n              \"label\": \"US Session\"\n            }\n          ]\n        },\n        \"confidence_scaling\": {\n          \"enabled\": true,\n          \"default_confidence\": 1.0,\n          \"min_confidence_threshold\": 0.3,\n          \"scaling_rules\": [\n            {\n              \"min_confidence\": 0.0,\n              \"max_confidence\": 0.5,\n              \"scale_percent\": 50,\n              \"label\": \"Low confidence\"\n            },\n            {\n              \"min_confidence\": 0.5,\n              \"max_confidence\": 0.8,\n              \"scale_percent\": 75,\n              \"label\": \"Medium confidence\"\n            },\n            {\n              \"min_confidence\": 0.8,\n              \"max_confidence\": 2.0,\n              \"scale_percent\": 100,\n              \"label\": \"High confidence\"\n            }\n          ]\n        }\n      },\n      \"turbo_cache\": {\n        \"enabled\": true,\n        \"ttl_seconds\": 30\n      },\n      \"price_recorder\": {\n        \"enabled\": false,\n        \"refresh_interval_seconds\": 300,\n        \"max_instruments\": 150,\n        \"refresh_rate_ms\": 1000,\n        \"instruments\": [],\n        \"retention_months\": 0,\n        \"alert_after_seconds\": 300,\n        \"record_volume\": false\n      },\n      \"capital_feed\": {\n        \"enabled\": false,\n        \"environment\": \"demo\",\n        \"instruments\": [\n          {\n            \"epic\": \"US100\",\n            \"label\": \"us100\"\n          }\n        ],\n        \"minute_volume\": true,\n        \"day_files\": true,\n        \"retention_months\": 0,\n        \"day_files_retention_days\": 0,\n        \"quote_files\": true,\n        \"quote_files_retention_days\": 0,\n        \"alert_after_seconds\": 300\n      },\n      \"ta_engine\": {\n        \"enabled\": false,\n        \"history_days\": 1,\n        \"restart_time\": \"21:15\",\n        \"max_signal_age_seconds\": 60,\n        \"stale_feed_seconds\": 90,\n        \"run_timeout_seconds\": 30,\n        \"runner_memory_mb\": 512,\n        \"shadow_runner_memory_mb\": 256,\n        \"shadow_seconds_per_tick\": 5,\n        \"monitoring_days\": 7\n      },\n      \"watchlist_manager\": {\n        \"enabled\": true,\n        \"api_host\": \"0.0.0.0\",\n        \"api_port\": 8081,\n        \"service_url\": \"http://watchlist_manager1:8081\",\n        \"request_timeout_seconds\": 1,\n        \"refresh_interval_seconds\": 300,\n        \"stale_after_seconds\": 330,\n        \"startup_refresh\": true,\n        \"accept_stale\": false,\n        \"directions\": [\n          \"long\",\n          \"short\"\n        ]\n      },\n      \"general\": {\n        \"api_limits\": {\n          \"top_instruments\": 200,\n          \"top_positions\": 200,\n          \"top_closed_positions\": 500\n        },\n        \"retry_config\": {\n          \"max_retries\": 10,\n          \"retry_sleep_seconds\": 1\n        },\n        \"position_check\": {\n          \"check_interval_seconds\": 7,\n          \"timeout_seconds\": 20\n        },\n        \"websocket\": {\n          \"refresh_rate_ms\": 10000\n        },\n        \"streaming\": {\n          \"refresh_rate_ms\": 1000,\n          \"reconnect_delay_seconds\": 1.0,\n          \"max_reconnect_delay_seconds\": 30.0,\n          \"reauth_interval_seconds\": 900,\n          \"reconcile_interval_seconds\": 30,\n          \"live_value_interval_seconds\": 5\n        },\n        \"keep_warm_interval_seconds\": 30,\n        \"timezone\": \"Europe/Paris\"\n      },\n      \"trading_mode\": \"day_trading\",\n      \"signal_polling\": {\n        \"service_url\": \"http://web_server1:80\",\n        \"interval_ms\": 500,\n        \"long_poll_wait_ms\": 1000,\n        \"startup_replay_max_age_seconds\": 10,\n        \"request_timeout_seconds\": 2\n      }\n    },\n    \"persistant\": {\n      \"last_action_file\": \"<server>/var/lib/trade/last_action.json\"\n    }\n  },\n  \"reporting\": {\n    \"milestones_eur\": [\n      100000,\n      500000,\n      1000000,\n      5000000,\n      10000000\n    ],\n    \"telegram_commands\": false,\n    \"disk_warning_free_percent\": 15,\n    \"disk_critical_free_percent\": 5,\n    \"disk_warning_days_left\": 14\n  },\n  \"admin\": {\n    \"api_host\": \"0.0.0.0\",\n    \"api_port\": 8082,\n    \"session_idle_minutes\": 60,\n    \"session_max_age_minutes\": 720,\n    \"actions_enabled\": true,\n    \"config_edit_enabled\": true,\n    \"backtests_enabled\": true,\n    \"backtests_signal_cache_mb\": 1024,\n    \"trusted_proxy_hosts\": [\n      \"traefik\"\n    ],\n    \"mcp_enabled\": false,\n    \"luxalgo_enabled\": false,\n    \"mcp\": {\n      \"max_waiting_runs\": 3,\n      \"runs_per_day\": 60,\n      \"max_day_simulations\": 10000,\n      \"study_minutes_per_hour\": 20,\n      \"study_memory_mb\": 768,\n      \"study_timeout_seconds\": 90,\n      \"max_scripts\": 100,\n      \"max_shadow_rules\": 3,\n      \"shadow_day_ms\": 2000,\n      \"min_free_disk_gb\": 5,\n      \"shadow_rules\": false\n    },\n    \"ai_agent\": {\n      \"enabled\": false,\n      \"provider\": \"anthropic\",\n      \"model\": \"claude-opus-5-5\",\n      \"effort\": \"high\",\n      \"max_tool_calls\": 60,\n      \"max_backtests\": 8,\n      \"max_request_usd\": 5,\n      \"monthly_budget_usd\": 50,\n      \"max_running\": 2,\n      \"keep_days\": 365,\n      \"read_logs\": true,\n      \"max_task_usd\": 20,\n      \"max_task_backtests\": 40,\n      \"max_task_hours\": 12,\n      \"debrief_enabled\": false,\n      \"debrief_model\": \"claude-sonnet-5-5\",\n      \"debrief_effort\": \"medium\",\n      \"debrief_max_usd\": 0.5,\n      \"debrief_telegram\": true,\n      \"memory\": true,\n      \"briefing_enabled\": false,\n      \"briefing_model\": \"claude-haiku-5-5\",\n      \"briefing_effort\": \"low\",\n      \"briefing_max_usd\": 0.3,\n      \"briefing_minutes_before\": 30,\n      \"briefing_telegram\": true,\n      \"triage_enabled\": false,\n      \"triage_model\": \"claude-sonnet-5-5\",\n      \"triage_effort\": \"medium\",\n      \"triage_max_usd\": 0.5,\n      \"triage_max_per_day\": 6,\n      \"triage_telegram\": true,\n      \"action_proposals\": true,\n      \"dossier_when_ready\": false,\n      \"max_routines\": 10,\n      \"skeptic_review\": false,\n      \"skeptic_model\": \"claude-sonnet-5-5\",\n      \"skeptic_effort\": \"medium\",\n      \"skeptic_max_usd\": 0.5\n    },\n    \"persistant\": {\n      \"credentials_path\": \"<server>/var/lib/admin/credentials.json\",\n      \"mcp_tokens_path\": \"<server>/var/lib/admin/mcp_tokens.json\"\n    }\n  },\n  \"telegram\": {}\n}"
+   ],
+   "var/lib/saxo_auth/token.json": [384, "<bytes>"]
+  },
+  [1, ""],
+  [1, "No Saxo tokens in PostgreSQL to write back.\n", ""]
+ ],
+ "test_migrate_without_keys": [
+  [
+   1,
+   "No public key for web_server, trader, position_monitor, scheduler, telegram, watchlist_manager, admin, price_recorder, capital_feed, ta_engine: run watactl vault keygen first\n",
+   ""
+  ],
+  [
+   0,
+   "Dry run: nothing is written.\n  telegram.bot: would be written, from config.json (telegram.bot_token, telegram.chat_id)\n  webhook.token: <secret> be written, from var/lib/web_server (the token file, encrypted with webserver.app_secret)\n  internal.token: <secret> be written, from made new\n  capital.login: would be written, from .env (CAPITAL_API_KEY, CAPITAL_IDENTIFIER, CAPITAL_PASSWORD)\n  heartbeat.url: would be written, from .env (WATA_HEARTBEAT_URL)\n  anthropic.api: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  luxalgo.oauth: never kept elsewhere: set it from the admin's Credentials when it is wanted\n  saxo.live.app: would be written, from config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names\n  saxo.simulation.app: none at config.json (authentication.saxo.app_config_object), for the environment saxo_auth.env names: set it from the admin's Credentials\n  saxo.live.tokens: would be moved in from <server>/var/lib/saxo_auth/token.json, which is then renamed .imported\n",
+   ""
+  ]
+ ],
+ "test_password_and_second_factor": [
+  [
+   0,
+   "Admin password: not set\nOne-time codes at login: not required\nUse --set-password, --enable-totp or --disable-totp to change them.\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  [1, "Error: Set the admin password before enabling the second factor\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [0, "One-time codes are no longer required at login. Open sessions are closed.\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [
+   1,
+   "New admin password (at least 12 characters, will not be shown in terminal):\nRepeat the password:\nError: The two passwords do not match\n",
+   "INFO:src.configuration:Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n"
+  ],
+  [
+   1,
+   "New admin password (at least 12 characters, will not be shown in terminal):\nRepeat the password:\nError: Password must be at least 12 characters long\n",
+   "INFO:src.configuration:Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n"
+  ],
+  [
+   0,
+   "New admin password (at least 12 characters, will not be shown in terminal):\nRepeat the password:\nAdmin password set. Sessions opened with the previous password are closed.\n",
+   "INFO:src.configuration:Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\nINFO:src.admin.auth:Admin password updated\n"
+  ],
+  true,
+  384,
+  [
+   0,
+   "Admin password: set\nOne-time codes at login: not required\nUse --set-password, --enable-totp or --disable-totp to change them.\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  [
+   0,
+   "One-time codes are now required at login, after the password.\nAdd this account to an authenticator app, by typing the key or with the address below:\n  Key:     <secret>\n  Address: otpauth://totp/WATA%20Admin:operator?secret=<secret>&issuer=WATA%20Admin&algorithm=SHA1&digits=6&period=30\nKeep the key somewhere safe: without the app, --disable-totp on the server is the way back in.\nOpen sessions are closed.\n",
+   "INFO:src.configuration:Configuration validation successful\nINFO:src.admin.auth:Admin second factor enabled\n"
+  ],
+  [
+   0,
+   "Admin password: set\nOne-time codes at login: required\nUse --set-password, --enable-totp or --disable-totp to change them.\n",
+   "INFO:src.configuration:Configuration validation successful\n"
+  ],
+  ["algorithm", "hash", "n", "p", "r", "salt", "totp_secret"],
+  [
+   0,
+   "One-time codes are no longer required at login. Open sessions are closed.\n",
+   "INFO:src.configuration:Configuration validation successful\nINFO:src.admin.auth:Admin second factor disabled\n"
+  ],
+  ["algorithm", "hash", "n", "p", "r", "salt"],
+  [2, "argument --days: invalid int value: 'x'\n"],
+  [2, "argument --mcp-token: <secret> at least one argument\n"]
+ ],
+ "test_password_typed_on_a_terminal[keys0]": [
+  [
+   0,
+   "INFO:src.configuration:Configuration validation successful\nNew admin password (at least 12 characters, will not be shown in terminal):\n\nRepeat the password:\n\nINFO:src.admin.auth:Admin password updated\nAdmin password set. Sessions opened with the previous password are closed.\n",
+   true
+  ],
+  [
+   "etc/config.json",
+   "keys/admin/private.key",
+   "keys/capital_feed/private.key",
+   "keys/position_monitor/private.key",
+   "keys/price_recorder/private.key",
+   "keys/public/admin.pub",
+   "keys/public/capital_feed.pub",
+   "keys/public/position_monitor.pub",
+   "keys/public/price_recorder.pub",
+   "keys/public/scheduler.pub",
+   "keys/public/ta_engine.pub",
+   "keys/public/telegram.pub",
+   "keys/public/trader.pub",
+   "keys/public/watchlist_manager.pub",
+   "keys/public/web_server.pub",
+   "keys/scheduler/private.key",
+   "keys/ta_engine/private.key",
+   "keys/telegram/private.key",
+   "keys/trader/private.key",
+   "keys/watchlist_manager/private.key",
+   "keys/web_server/private.key",
+   "var/lib/admin/credentials.json",
+   "var/lib/saxo_auth/.key_salt",
+   "var/lib/saxo_auth/token.json",
+   "var/lib/web/.webserver_key_salt",
+   "var/lib/web/token.json"
+  ]
+ ],
+ "test_password_typed_on_a_terminal[keys1]": [
+  [
+   1,
+   "INFO:src.configuration:Configuration validation successful\nNew admin password (at least 12 characters, will not be shown in terminal):\n\nRepeat the password:\n\nOperation cancelled by user\n",
+   true
+  ],
+  [
+   "etc/config.json",
+   "keys/admin/private.key",
+   "keys/capital_feed/private.key",
+   "keys/position_monitor/private.key",
+   "keys/price_recorder/private.key",
+   "keys/public/admin.pub",
+   "keys/public/capital_feed.pub",
+   "keys/public/position_monitor.pub",
+   "keys/public/price_recorder.pub",
+   "keys/public/scheduler.pub",
+   "keys/public/ta_engine.pub",
+   "keys/public/telegram.pub",
+   "keys/public/trader.pub",
+   "keys/public/watchlist_manager.pub",
+   "keys/public/web_server.pub",
+   "keys/scheduler/private.key",
+   "keys/ta_engine/private.key",
+   "keys/telegram/private.key",
+   "keys/trader/private.key",
+   "keys/watchlist_manager/private.key",
+   "keys/web_server/private.key",
+   "var/lib/saxo_auth/.key_salt",
+   "var/lib/saxo_auth/token.json",
+   "var/lib/web/.webserver_key_salt",
+   "var/lib/web/token.json"
+  ]
+ ],
+ "test_password_typed_on_a_terminal[keys2]": [
+  [
+   1,
+   "INFO:src.configuration:Configuration validation successful\nNew admin password (at least 12 characters, will not be shown in terminal):\nERROR:__main__:Error: \n",
+   true
+  ],
+  [
+   "etc/config.json",
+   "keys/admin/private.key",
+   "keys/capital_feed/private.key",
+   "keys/position_monitor/private.key",
+   "keys/price_recorder/private.key",
+   "keys/public/admin.pub",
+   "keys/public/capital_feed.pub",
+   "keys/public/position_monitor.pub",
+   "keys/public/price_recorder.pub",
+   "keys/public/scheduler.pub",
+   "keys/public/ta_engine.pub",
+   "keys/public/telegram.pub",
+   "keys/public/trader.pub",
+   "keys/public/watchlist_manager.pub",
+   "keys/public/web_server.pub",
+   "keys/scheduler/private.key",
+   "keys/ta_engine/private.key",
+   "keys/telegram/private.key",
+   "keys/trader/private.key",
+   "keys/watchlist_manager/private.key",
+   "keys/web_server/private.key",
+   "var/lib/saxo_auth/.key_salt",
+   "var/lib/saxo_auth/token.json",
+   "var/lib/web/.webserver_key_salt",
+   "var/lib/web/token.json"
+  ]
+ ],
+ "test_saxo_login_handed_over[  https://wata.example/api/saxo/callback?state={state}&code=a%2Dmade+up#x  ]": [
+  "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\n",
+  1,
+  "Error: That is not a code of Saxo's\n",
+  "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n<now> - saxo_auth_cli - ERROR - Error: InvalidRequest: That is not a code of Saxo's\n",
+  [["live", null, null, false]]
+ ],
+ "test_saxo_login_handed_over[?code=c&state=unknown]": [
+  "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\n",
+  1,
+  "Error: This login's link is unknown, used or older than ten minutes: authorise again\n",
+  "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n<now> - saxo_auth_cli - ERROR - Error: NotPossible: This login's link is unknown, used or older than ten minutes: authorise again\n",
+  [["live", null, null, false]]
+ ],
+ "test_saxo_login_handed_over[?state={state}]": [
+  "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\n",
+  1,
+  "Error: That is not a code of Saxo's\n",
+  "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n<now> - saxo_auth_cli - ERROR - Error: InvalidRequest: That is not a code of Saxo's\n",
+  [["live", null, null, false]]
+ ],
+ "test_saxo_login_handed_over[]": [
+  "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\n",
+  1,
+  "Error: That is not a code of Saxo's\n",
+  "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n<now> - saxo_auth_cli - ERROR - Error: InvalidRequest: That is not a code of Saxo's\n",
+  [["live", null, null, false]]
+ ],
+ "test_saxo_login_handed_over[a-made-up-code]": [
+  "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\n",
+  0,
+  "Code handed over for the live account: a service exchanges it within seconds and says so on Telegram.\n",
+  "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n",
+  [["live", "console", {"code": "a-made-up-code"}, false]]
+ ],
+ "test_saxo_login_handed_over[https://wata.example/api/saxo/callback?code=a-made-up-code&state={state}]": [
+  "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\n",
+  0,
+  "Code handed over for the live account: a service exchanges it within seconds and says so on Telegram.\n",
+  "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n",
+  [["live", "console", {"code": "a-made-up-code"}, true]]
+ ],
+ "test_saxo_login_handed_over[two words]": [
+  "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\n",
+  1,
+  "Error: That is not a code of Saxo's\n",
+  "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n<now> - saxo_auth_cli - ERROR - Error: InvalidRequest: That is not a code of Saxo's\n",
+  [["live", null, null, false]]
+ ],
+ "test_saxo_login_in_a_file": [
+  [
+   0,
+   "Please enter the Saxo Bank authorization code (will not be shown in terminal):\nAuthorization code saved successfully! The application will now continue with the authentication process.\n",
+   "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n<now> - saxo_auth_cli - INFO - Authorization code saved to <server>/var/lib/saxo_auth/saxo_auth_code.txt\n"
+  ],
+  [420, "a-made-up-code"],
+  [
+   1,
+   "Please enter the Saxo Bank authorization code (will not be shown in terminal):\nError: Authorization code is required\n",
+   "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n\n<now> - saxo_auth_cli - ERROR - No authorization code provided\n"
+  ],
+  [
+   1,
+   "Please enter the Saxo Bank authorization code (will not be shown in terminal):\nError: \n",
+   "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n<now> - saxo_auth_cli - ERROR - Error: EOFError: \n"
+  ]
+ ],
+ "test_saxo_login_refused": [
+  [
+   1,
+   "Open this page, sign in to Saxo and accept (valid ten minutes):\nError: No redirect address: SAXO_REDIRECT_URL in .env, or the app's in config.json\n",
+   "<now> - src.configuration - INFO - Configuration validation successful\n<now> - saxo_auth_cli - ERROR - Error: NotPossible: No redirect address: SAXO_REDIRECT_URL in .env, or the app's in config.json\n"
+  ],
+  [
+   1,
+   "Open this page, sign in to Saxo and accept (valid ten minutes):\n  <saxo>/authorize?response_type=code&client_id=appkey0123456789abcdef&redirect_uri=https%3A%2F%2Fwata.example%2Fapi%2Fsaxo%2Fcallback&state=<state>\nThen paste the address Saxo sent the browser back to, or the code alone (not shown when typed):\nError: \n",
+   "<now> - src.configuration - INFO - Configuration validation successful\nGetPassWarning: Can not control echo on the terminal.\nWarning: Password input may be echoed.\n<now> - saxo_auth_cli - ERROR - Error: EOFError: \n"
+  ]
+ ],
+ "test_the_purge_asks_for_the_login_of_the_lines_it_says_to_delete": ["Not purged: capital.login not in PostgreSQL yet. The services would find no credential.\n"],
+ "test_web_token[False]": [
+  [
+   0,
+   "TradingView webhook token: <secret>\n\nUse it in your webhook URL as a query parameter:\nExample: https://your-server.com/webhook?token=YOUR_TOKEN\n",
+   ""
+  ],
+  [
+   0,
+   "TradingView webhook token: <secret>\n\nUse it in your webhook URL as a query parameter:\nExample: https://your-server.com/webhook?token=YOUR_TOKEN\n",
+   ""
+  ],
+  "New TradingView webhook token, in the token file (no keys on this server yet):\nToken: <secret>\n",
+  1,
+  384,
+  true,
+  [
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - TradingView webhook token is not in PostgreSQL yet: read from var/lib/web_server (the token file, encrypted with webserver.app_secret)",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the old place, internal.token from the old place",
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - TradingView webhook token is not in PostgreSQL yet: read from var/lib/web_server (the token file, encrypted with webserver.app_secret)",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the old place, internal.token from the old place",
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - TradingView webhook token is not in PostgreSQL yet: read from var/lib/web_server (the token file, encrypted with webserver.app_secret)",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the old place, internal.token from the old place",
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - TradingView webhook token is not in PostgreSQL yet: read from var/lib/web_server (the token file, encrypted with webserver.app_secret)",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the old place, internal.token from the old place"
+  ],
+  2
+ ],
+ "test_web_token[True]": [
+  [
+   0,
+   "TradingView webhook token: <secret>\n\nUse it in your webhook URL as a query parameter:\nExample: https://your-server.com/webhook?token=YOUR_TOKEN\n",
+   ""
+  ],
+  [
+   0,
+   "TradingView webhook token: <secret>\n\nUse it in your webhook URL as a query parameter:\nExample: https://your-server.com/webhook?token=YOUR_TOKEN\n",
+   ""
+  ],
+  "New TradingView webhook token, kept in PostgreSQL:\nToken: <secret>\nThe one before is still accepted for 60 minutes: change TradingView's alerts meanwhile, then restart the web server (System page, or watastop and watastart).\n",
+  1,
+  "webhook.token",
+  "console",
+  true,
+  "old-webhook-token-0123456789abcdef",
+  ["previous", "rotated_at", "token"],
+  true,
+  [
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - TradingView webhook token is not in PostgreSQL yet: read from var/lib/web_server (the token file, encrypted with webserver.app_secret)",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the old place, internal.token from the old place",
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - TradingView webhook token is not in PostgreSQL yet: read from var/lib/web_server (the token file, encrypted with webserver.app_secret)",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the old place, internal.token from the old place",
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - TradingView webhook token is not in PostgreSQL yet: read from var/lib/web_server (the token file, encrypted with webserver.app_secret)",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the old place, internal.token from the old place",
+   "INFO - root - -------------------------------- Started wata-api application",
+   "INFO - src.configuration - Configuration validation successful",
+   "WARNING - src.vault.loader - Internal token is not in PostgreSQL yet: read from var/lib/web_server (the TradingView webhook's token, which it was until v0.43.0)",
+   "INFO - src.vault.loader - Credentials of the web_server service: webhook.token from the database, internal.token from the old place"
+  ],
+  2
+ ],
+ "test_web_token_none_to_show": [
+  [1, "Error: No TradingView webhook token: <secret> it from the admin's Credentials\n", ""],
+  [
+   "etc/config.json",
+   "keys/admin/private.key",
+   "keys/capital_feed/private.key",
+   "keys/position_monitor/private.key",
+   "keys/price_recorder/private.key",
+   "keys/public/admin.pub",
+   "keys/public/capital_feed.pub",
+   "keys/public/position_monitor.pub",
+   "keys/public/price_recorder.pub",
+   "keys/public/scheduler.pub",
+   "keys/public/ta_engine.pub",
+   "keys/public/telegram.pub",
+   "keys/public/trader.pub",
+   "keys/public/watchlist_manager.pub",
+   "keys/public/web_server.pub",
+   "keys/scheduler/private.key",
+   "keys/ta_engine/private.key",
+   "keys/telegram/private.key",
+   "keys/trader/private.key",
+   "keys/watchlist_manager/private.key",
+   "keys/web_server/private.key"
+  ]
+ ]
+}

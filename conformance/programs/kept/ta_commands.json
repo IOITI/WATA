@@ -1,0 +1,742 @@
+{
+ "test_a_machine_without_node_says_so": [[1, null, ["The Pine runner does not work here: No Node ('node') here"]]],
+ "test_a_restart_time_that_is_none_is_refused": [[1, null, ["{\"error\": \"A restart time is a time of day, HH:MM (UTC), not 'noon'\"}"]]],
+ "test_the_runner_is_tried": [[0, {"runner": {"pinets": "its own", "node": "its own"}, "bars": 50, "alerts": 33, "milliseconds": 0}, []]],
+ "test_the_same_from_a_database": [
+  [
+   0,
+   {
+    "rule": {
+     "id": "replay00000a",
+     "name": "Cross (replay)",
+     "asset": "capital/US100",
+     "side": "bid",
+     "bars": "1",
+     "indice": "us100",
+     "script": {"id": "<Cross>", "version": 1},
+     "libraries": [{"name": "Shared", "version": 1}]
+    },
+    "engine": {"history_days": 1, "restart_time": "21:15", "runner": {"pinets": "its own", "node": "its own"}},
+    "days": [
+     {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 600, "history_from": "2026-10-11T21:15:00Z", "milliseconds": 0, "alerts": 225},
+     {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 600, "history_from": "2026-10-12T21:15:00Z", "milliseconds": 0, "alerts": 0}
+    ],
+    "warnings": [],
+    "alerts": "36215 characters, 7a7a98fe29795382",
+    "signals": 4
+   },
+   ["webserver.app_secret is using the default value. For production, it should be changed to a strong secret key."]
+  ],
+  [
+   0,
+   {
+    "rule": {"id": "<Cross>", "name": "Cross on US100", "asset": "capital/US100", "side": "bid", "bars": "1", "script": {"id": "<Cross>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 0},
+    "asked": "what the rule reads",
+    "measured": {
+     "bars": 600,
+     "history_from": "2026-10-12T21:15:00Z",
+     "runner": {"pinets": "its own", "node": "its own"},
+     "memory_at_start_mb": 0,
+     "whole": {
+      "runs": [
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0},
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0}
+      ],
+      "alerts_answered": 10,
+      "signals": 10,
+      "plots_answered": 0,
+      "signal_list": [
+       ["2026-10-12T22:14:00Z", "Down", "short", null],
+       ["2026-10-12T23:54:00Z", "Up", "long", null],
+       ["2026-10-13T00:11:00Z", "Down", "short", null],
+       ["2026-10-13T00:21:00Z", "Up", "long", null],
+       ["2026-10-13T01:33:00Z", "Down", "short", null],
+       ["2026-10-13T01:43:00Z", "Up", "long", null],
+       ["2026-10-13T02:00:00Z", "Down", "short", null],
+       ["2026-10-13T03:40:00Z", "Up", "long", null],
+       ["2026-10-13T05:19:00Z", "Down", "short", null],
+       ["2026-10-13T06:58:00Z", "Up", "long", null]
+      ]
+     },
+     "continued": {
+      "continued": true,
+      "whole": null,
+      "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 38268, "answered_bytes": 0},
+      "held_mb": 0,
+      "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+      "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 30, "same": true, "memory_mb": 0}
+     }
+    }
+   },
+   ["webserver.app_secret is using the default value. For production, it should be changed to a strong secret key."]
+  ]
+ ],
+ "test_what_a_benchmark_measures[a copy cut down-arguments2]": [
+  [
+   0,
+   {
+    "rule": {"id": "<Cross>", "name": "Cross on US100", "asset": "capital/US100", "side": "bid", "bars": "1", "script": {"id": "<Cross>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 0},
+    "asked": "what the rule reads",
+    "measured": {
+     "bars": 600,
+     "history_from": "2026-10-12T21:15:00Z",
+     "runner": {"pinets": "its own", "node": "its own"},
+     "memory_at_start_mb": 0,
+     "whole": {
+      "runs": [
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0},
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0}
+      ],
+      "alerts_answered": 10,
+      "signals": 10,
+      "plots_answered": 0,
+      "signal_list": [
+       ["2026-10-12T22:14:00Z", "Down", "short", null],
+       ["2026-10-12T23:54:00Z", "Up", "long", null],
+       ["2026-10-13T00:11:00Z", "Down", "short", null],
+       ["2026-10-13T00:21:00Z", "Up", "long", null],
+       ["2026-10-13T01:33:00Z", "Down", "short", null],
+       ["2026-10-13T01:43:00Z", "Up", "long", null],
+       ["2026-10-13T02:00:00Z", "Down", "short", null],
+       ["2026-10-13T03:40:00Z", "Up", "long", null],
+       ["2026-10-13T05:19:00Z", "Down", "short", null],
+       ["2026-10-13T06:58:00Z", "Up", "long", null]
+      ]
+     },
+     "continued": {
+      "continued": true,
+      "whole": null,
+      "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 38268, "answered_bytes": 0},
+      "held_mb": 0,
+      "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+      "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 30, "same": true, "memory_mb": 0}
+     }
+    },
+    "profile": "its own",
+    "against": {
+     "script": {"id": "<Cut>", "name": "Cut", "version": 1},
+     "measured": {
+      "bars": 600,
+      "history_from": "2026-10-12T21:15:00Z",
+      "runner": {"pinets": "its own", "node": "its own"},
+      "memory_at_start_mb": 0,
+      "whole": {
+       "runs": [
+        {"milliseconds": 0, "seconds": 0, "sent_bytes": 39887, "answered_bytes": 0, "memory_mb": 0},
+        {"milliseconds": 0, "seconds": 0, "sent_bytes": 39887, "answered_bytes": 0, "memory_mb": 0}
+       ],
+       "alerts_answered": 10,
+       "signals": 10,
+       "plots_answered": 0,
+       "signal_list": [
+        ["2026-10-12T22:14:00Z", "Down", "short", null],
+        ["2026-10-12T23:54:00Z", "Up", "long", null],
+        ["2026-10-13T00:11:00Z", "Down", "short", null],
+        ["2026-10-13T00:21:00Z", "Up", "long", null],
+        ["2026-10-13T01:33:00Z", "Down", "short", null],
+        ["2026-10-13T01:43:00Z", "Up", "long", null],
+        ["2026-10-13T02:00:00Z", "Down", "short", null],
+        ["2026-10-13T03:40:00Z", "Up", "long", null],
+        ["2026-10-13T05:19:00Z", "Down", "short", null],
+        ["2026-10-13T06:58:00Z", "Up", "long", null]
+       ]
+      },
+      "continued": {
+       "continued": true,
+       "whole": null,
+       "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 37954, "answered_bytes": 0},
+       "held_mb": 0,
+       "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+       "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 30, "same": true, "memory_mb": 0}
+      }
+     },
+     "signals": {"same": true, "first": 10, "second": 10, "only_first": [], "only_second": []}
+    }
+   },
+   []
+  ]
+ ],
+ "test_what_a_benchmark_measures[a rule-arguments0]": [
+  [
+   0,
+   {
+    "rule": {"id": "<Cross>", "name": "Cross on US100", "asset": "capital/US100", "side": "bid", "bars": "1", "script": {"id": "<Cross>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 0},
+    "asked": "what the rule reads",
+    "measured": {
+     "bars": 600,
+     "history_from": "2026-10-12T21:15:00Z",
+     "runner": {"pinets": "its own", "node": "its own"},
+     "memory_at_start_mb": 0,
+     "whole": {
+      "runs": [
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0},
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0}
+      ],
+      "alerts_answered": 10,
+      "signals": 10,
+      "plots_answered": 0,
+      "signal_list": [
+       ["2026-10-12T22:14:00Z", "Down", "short", null],
+       ["2026-10-12T23:54:00Z", "Up", "long", null],
+       ["2026-10-13T00:11:00Z", "Down", "short", null],
+       ["2026-10-13T00:21:00Z", "Up", "long", null],
+       ["2026-10-13T01:33:00Z", "Down", "short", null],
+       ["2026-10-13T01:43:00Z", "Up", "long", null],
+       ["2026-10-13T02:00:00Z", "Down", "short", null],
+       ["2026-10-13T03:40:00Z", "Up", "long", null],
+       ["2026-10-13T05:19:00Z", "Down", "short", null],
+       ["2026-10-13T06:58:00Z", "Up", "long", null]
+      ]
+     },
+     "continued": {
+      "continued": true,
+      "whole": null,
+      "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 38268, "answered_bytes": 0},
+      "held_mb": 0,
+      "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+      "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 30, "same": true, "memory_mb": 0}
+     }
+    }
+   },
+   []
+  ]
+ ],
+ "test_what_a_benchmark_measures[a script-arguments4]": [
+  [
+   0,
+   {
+    "rule": {"id": "replay00000a", "name": "Cross (replay)", "asset": "capital/US100", "side": "bid", "bars": "R60", "script": {"id": "<Cross>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 1},
+    "asked": "what the rule reads",
+    "measured": {
+     "bars": 250,
+     "history_from": "2026-10-11T21:15:00Z",
+     "runner": {"pinets": "its own", "node": "its own"},
+     "memory_at_start_mb": 0,
+     "whole": {
+      "runs": [
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 17459, "answered_bytes": 0, "memory_mb": 0},
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 17459, "answered_bytes": 0, "memory_mb": 0}
+      ],
+      "alerts_answered": 100,
+      "signals": 2,
+      "plots_answered": 0,
+      "signal_list": [["2026-10-13T00:23:00Z", "Up", "long", null], ["2026-10-13T03:44:10Z", "Up", "long", null]]
+     },
+     "continued": {
+      "continued": true,
+      "whole": null,
+      "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 15524, "answered_bytes": 0},
+      "held_mb": 0,
+      "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+      "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 30, "same": true, "memory_mb": 0}
+     }
+    }
+   },
+   []
+  ]
+ ],
+ "test_what_a_benchmark_measures[all of a day one at a time-arguments5]": [
+  [
+   0,
+   {
+    "rule": {"id": "<Cross>", "name": "Cross on US100", "asset": "capital/US100", "side": "bid", "bars": "1", "script": {"id": "<Cross>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 0},
+    "asked": "what the rule reads",
+    "measured": {
+     "bars": 600,
+     "history_from": "2026-10-12T21:15:00Z",
+     "runner": {"pinets": "its own", "node": "its own"},
+     "memory_at_start_mb": 0,
+     "whole": {
+      "runs": [{"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0}],
+      "alerts_answered": 10,
+      "signals": 10,
+      "plots_answered": 0,
+      "signal_list": [
+       ["2026-10-12T22:14:00Z", "Down", "short", null],
+       ["2026-10-12T23:54:00Z", "Up", "long", null],
+       ["2026-10-13T00:11:00Z", "Down", "short", null],
+       ["2026-10-13T00:21:00Z", "Up", "long", null],
+       ["2026-10-13T01:33:00Z", "Down", "short", null],
+       ["2026-10-13T01:43:00Z", "Up", "long", null],
+       ["2026-10-13T02:00:00Z", "Down", "short", null],
+       ["2026-10-13T03:40:00Z", "Up", "long", null],
+       ["2026-10-13T05:19:00Z", "Down", "short", null],
+       ["2026-10-13T06:58:00Z", "Up", "long", null]
+      ]
+     },
+     "continued": {
+      "continued": true,
+      "whole": null,
+      "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 1219, "answered_bytes": 0},
+      "held_mb": 0,
+      "appends": {"bars": 600, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+      "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 600, "same": true, "memory_mb": 0}
+     }
+    }
+   },
+   []
+  ]
+ ],
+ "test_what_a_benchmark_measures[another script-arguments3]": [
+  [
+   0,
+   {
+    "rule": {"id": "<Cross>", "name": "Cross on US100", "asset": "capital/US100", "side": "bid", "bars": "1", "script": {"id": "<Cross>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 0},
+    "asked": "what the rule reads",
+    "measured": {
+     "bars": 600,
+     "history_from": "2026-10-12T21:15:00Z",
+     "runner": {"pinets": "its own", "node": "its own"},
+     "memory_at_start_mb": 0,
+     "whole": {
+      "runs": [
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0},
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40201, "answered_bytes": 0, "memory_mb": 0}
+      ],
+      "alerts_answered": 10,
+      "signals": 10,
+      "plots_answered": 0,
+      "signal_list": [
+       ["2026-10-12T22:14:00Z", "Down", "short", null],
+       ["2026-10-12T23:54:00Z", "Up", "long", null],
+       ["2026-10-13T00:11:00Z", "Down", "short", null],
+       ["2026-10-13T00:21:00Z", "Up", "long", null],
+       ["2026-10-13T01:33:00Z", "Down", "short", null],
+       ["2026-10-13T01:43:00Z", "Up", "long", null],
+       ["2026-10-13T02:00:00Z", "Down", "short", null],
+       ["2026-10-13T03:40:00Z", "Up", "long", null],
+       ["2026-10-13T05:19:00Z", "Down", "short", null],
+       ["2026-10-13T06:58:00Z", "Up", "long", null]
+      ]
+     },
+     "continued": {
+      "continued": true,
+      "whole": null,
+      "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 38268, "answered_bytes": 0},
+      "held_mb": 0,
+      "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+      "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 30, "same": true, "memory_mb": 0}
+     }
+    },
+    "against": {
+     "script": {"id": "<Other>", "name": "Other", "version": 1},
+     "measured": {
+      "bars": 600,
+      "history_from": "2026-10-12T21:15:00Z",
+      "runner": {"pinets": "its own", "node": "its own"},
+      "memory_at_start_mb": 0,
+      "whole": {
+       "runs": [
+        {"milliseconds": 0, "seconds": 0, "sent_bytes": 39541, "answered_bytes": 0, "memory_mb": 0},
+        {"milliseconds": 0, "seconds": 0, "sent_bytes": 39541, "answered_bytes": 0, "memory_mb": 0}
+       ],
+       "alerts_answered": 126,
+       "signals": 126,
+       "plots_answered": 0,
+       "signal_list": "5991 characters, 2564f73289e46f41"
+      },
+      "continued": {
+       "continued": false,
+       "whole": "its script reads request.security",
+       "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 37608, "answered_bytes": 0},
+       "held_mb": 0,
+       "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+       "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 0, "same": null, "memory_mb": 0}
+      }
+     },
+     "signals": {
+      "same": false,
+      "first": 10,
+      "second": 126,
+      "only_first": [
+       ["2026-10-12T22:14:00Z", "Down", "short", null],
+       ["2026-10-12T23:54:00Z", "Up", "long", null],
+       ["2026-10-13T00:11:00Z", "Down", "short", null],
+       ["2026-10-13T00:21:00Z", "Up", "long", null],
+       ["2026-10-13T01:33:00Z", "Down", "short", null],
+       ["2026-10-13T01:43:00Z", "Up", "long", null],
+       ["2026-10-13T05:19:00Z", "Down", "short", null],
+       ["2026-10-13T06:58:00Z", "Up", "long", null]
+      ],
+      "only_second": [
+       ["2026-10-12T21:20:00Z", "Up", "long", null],
+       ["2026-10-12T21:25:00Z", "Up", "long", null],
+       ["2026-10-12T21:30:00Z", "Up", "long", null],
+       ["2026-10-12T21:31:00Z", "Down", "short", null],
+       ["2026-10-12T21:35:00Z", "Down", "short", null],
+       ["2026-10-12T21:40:00Z", "Up", "long", null],
+       ["2026-10-12T21:45:00Z", "Up", "long", null],
+       ["2026-10-12T21:50:00Z", "Up", "long", null],
+       ["2026-10-12T21:55:00Z", "Up", "long", null],
+       ["2026-10-12T22:00:00Z", "Up", "long", null]
+      ]
+     }
+    }
+   },
+   []
+  ]
+ ],
+ "test_what_a_benchmark_measures[everything kept-arguments1]": [
+  [
+   0,
+   {
+    "rule": {"id": "<Cross>", "name": "Cross on US100", "asset": "capital/US100", "side": "bid", "bars": "1", "script": {"id": "<Cross>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 0},
+    "asked": "every alert and plot",
+    "measured": {
+     "bars": 600,
+     "history_from": "2026-10-12T21:15:00Z",
+     "runner": {"pinets": "its own", "node": "its own"},
+     "memory_at_start_mb": 0,
+     "whole": {
+      "runs": [
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40134, "answered_bytes": 0, "memory_mb": 0},
+       {"milliseconds": 0, "seconds": 0, "sent_bytes": 40134, "answered_bytes": 0, "memory_mb": 0}
+      ],
+      "alerts_answered": 271,
+      "signals": 10,
+      "plots_answered": 798,
+      "signal_list": [
+       ["2026-10-12T22:14:00Z", "Down", "short", null],
+       ["2026-10-12T23:54:00Z", "Up", "long", null],
+       ["2026-10-13T00:11:00Z", "Down", "short", null],
+       ["2026-10-13T00:21:00Z", "Up", "long", null],
+       ["2026-10-13T01:33:00Z", "Down", "short", null],
+       ["2026-10-13T01:43:00Z", "Up", "long", null],
+       ["2026-10-13T02:00:00Z", "Down", "short", null],
+       ["2026-10-13T03:40:00Z", "Up", "long", null],
+       ["2026-10-13T05:19:00Z", "Down", "short", null],
+       ["2026-10-13T06:58:00Z", "Up", "long", null]
+      ]
+     },
+     "continued": {
+      "continued": true,
+      "whole": null,
+      "load": {"milliseconds": 0, "seconds": 0, "sent_bytes": 38201, "answered_bytes": 0},
+      "held_mb": 0,
+      "appends": {"bars": 30, "milliseconds": {}, "seconds": {}, "answered_bytes": {}},
+      "check": {"milliseconds": 0, "seconds": 0, "sent_bytes": 36, "answered_bytes": 0, "compared": 30, "same": true, "memory_mb": 0}
+     }
+    }
+   },
+   []
+  ]
+ ],
+ "test_what_a_replay_answers[a rule-arguments0-holds0]": [
+  [
+   0,
+   {
+    "rule": {
+     "id": "<Fetched>",
+     "name": "Fetched",
+     "asset": "dukascopy/us100",
+     "side": "bid",
+     "bars": "1",
+     "indice": "us100",
+     "script": {"id": "<Cross>", "version": 1},
+     "libraries": [{"name": "Shared", "version": 1}]
+    },
+    "engine": {"history_days": 0, "restart_time": "21:15", "runner": {"pinets": "its own", "node": "its own"}},
+    "days": [
+     {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 600, "history_from": "2026-10-12T21:15:00Z", "milliseconds": 0, "alerts": 225},
+     {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 0}
+    ],
+    "warnings": [],
+    "alerts": "36419 characters, e1a01e48fb885805",
+    "signals": 8
+   },
+   []
+  ]
+ ],
+ "test_what_a_replay_answers[a script-arguments2-holds2]": [
+  [
+   0,
+   {
+    "rule": {
+     "id": "replay00000a",
+     "name": "Cross (replay)",
+     "asset": "dukascopy/us100",
+     "side": "ask",
+     "bars": "R600",
+     "indice": "dax",
+     "script": {"id": "<Cross>", "version": 1},
+     "libraries": [{"name": "Shared", "version": 1}]
+    },
+    "engine": {"history_days": 1, "restart_time": "21:15", "runner": {"pinets": "its own", "node": "its own"}},
+    "days": [
+     {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 250, "history_from": "2026-10-11T21:15:00Z", "milliseconds": 0, "alerts": 89},
+     {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 250, "history_from": "2026-10-12T21:15:00Z", "milliseconds": 0, "alerts": 0}
+    ],
+    "warnings": [],
+    "alerts": "14371 characters, 45cf22b23e7c9701",
+    "signals": 2
+   },
+   []
+  ]
+ ],
+ "test_what_a_replay_answers[another series-arguments4-holds4]": [
+  [
+   0,
+   {
+    "rule": {
+     "id": "replay00000a",
+     "name": "Other (replay)",
+     "asset": "dukascopy/us100",
+     "side": "bid",
+     "bars": "1",
+     "indice": "us100",
+     "script": {"id": "<Other>", "version": 1},
+     "libraries": []
+    },
+    "engine": {"history_days": 1, "restart_time": "21:15", "runner": {"pinets": "its own", "node": "its own"}},
+    "days": [
+     {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 600, "history_from": "2026-10-11T21:15:00Z", "milliseconds": 0, "alerts": 92},
+     {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 600, "history_from": "2026-10-12T21:15:00Z", "milliseconds": 0, "alerts": 0}
+    ],
+    "warnings": [],
+    "alerts": "16560 characters, 0126b83a3cb50276",
+    "signals": 46
+   },
+   []
+  ]
+ ],
+ "test_what_a_replay_answers[every alert as a message-arguments3-holds3]": [
+  [
+   0,
+   {
+    "rule": {
+     "id": "replay00000a",
+     "name": "Cross (replay)",
+     "asset": "dukascopy/us100",
+     "side": "bid",
+     "bars": "5",
+     "indice": "us100",
+     "script": {"id": "<Cross>", "version": 1},
+     "libraries": [{"name": "Shared", "version": 1}]
+    },
+    "engine": {"history_days": 1, "restart_time": "21:15", "runner": {"pinets": "its own", "node": "its own"}},
+    "days": [
+     {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "bars": 120, "history_from": "2026-10-11T21:15:00Z", "milliseconds": 0, "alerts": 46},
+     {"from": "2026-10-13T21:15:00Z", "to": "2026-10-14T21:15:00Z", "bars": 120, "history_from": "2026-10-12T21:15:00Z", "milliseconds": 0, "alerts": 0}
+    ],
+    "warnings": [],
+    "alerts": "10568 characters, 23466c54e542baf8",
+    "signals": 2
+   },
+   []
+  ]
+ ],
+ "test_what_a_replay_answers[the days before each day-arguments1-holds1]": [
+  [
+   0,
+   {
+    "rule": {
+     "id": "<Fetched>",
+     "name": "Fetched",
+     "asset": "dukascopy/us100",
+     "side": "bid",
+     "bars": "1",
+     "indice": "us100",
+     "script": {"id": "<Cross>", "version": 1},
+     "libraries": [{"name": "Shared", "version": 1}]
+    },
+    "engine": {"history_days": 1, "restart_time": "03:00", "runner": {"pinets": "its own", "node": "its own"}},
+    "days": [
+     {"from": "2026-10-11T03:00:00Z", "to": "2026-10-12T03:00:00Z", "bars": 0},
+     {"from": "2026-10-12T03:00:00Z", "to": "2026-10-13T03:00:00Z", "bars": 345, "history_from": "2026-10-11T03:00:00Z", "milliseconds": 0, "alerts": 153},
+     {"from": "2026-10-13T03:00:00Z", "to": "2026-10-14T03:00:00Z", "bars": 600, "history_from": "2026-10-12T03:00:00Z", "milliseconds": 0, "alerts": 120},
+     {"from": "2026-10-14T03:00:00Z", "to": "2026-10-15T03:00:00Z", "bars": 255, "history_from": "2026-10-13T03:00:00Z", "milliseconds": 0, "alerts": 0}
+    ],
+    "warnings": [],
+    "alerts": "44212 characters, bde4c853e1978f1a",
+    "signals": 10
+   },
+   []
+  ]
+ ],
+ "test_what_cannot_be_done_is_said[bench-arguments6-1]": [
+  [
+   1,
+   {
+    "rule": {"id": "<Stops>", "name": "It stops", "asset": "capital/US100", "side": "bid", "bars": "1", "script": {"id": "<Stops>", "version": 1}},
+    "day": {"from": "2026-10-12T21:15:00Z", "to": "2026-10-13T21:15:00Z", "history_days": 0},
+    "asked": "what the rule reads",
+    "error": "Index 5 is out of bounds, array size is 1.",
+    "where": {"message": "Index 5 is out of bounds, array size is 1.", "file": null, "line": null, "column": null}
+   },
+   []
+  ]
+ ],
+ "test_what_cannot_be_done_is_said[bench-arguments7-1]": [[1, null, ["{\"error\": \"The day has 0 bars: fewer than the 200 to add one at a time\"}"]]],
+ "test_what_cannot_be_done_is_said[bench-arguments8-1]": [[1, null, ["{\"error\": \"No script '000000000000'\"}"]]],
+ "test_what_cannot_be_done_is_said[bench-arguments9-1]": [[1, null, ["{\"error\": \"No database to read Capital.com's or Saxo's bars from (WATA_CONFIG_PATH)\"}"]]],
+ "test_what_cannot_be_done_is_said[replay-arguments0-1]": [[1, null, ["{\"error\": \"No rule '000000000000'\"}"]]],
+ "test_what_cannot_be_done_is_said[replay-arguments1-1]": [[1, null, ["{\"error\": \"--asset is capital/<EPIC>, saxo/<id> or dukascopy/<label>\"}"]]],
+ "test_what_cannot_be_done_is_said[replay-arguments2-1]": [[1, null, ["{\"error\": \"No database to read Capital.com's or Saxo's bars from (WATA_CONFIG_PATH)\"}"]]],
+ "test_what_cannot_be_done_is_said[replay-arguments3-1]": [[1, null, ["{\"error\": \"Node, or the Pine runner (npm run build:runner in admin_ui), is missing\"}"]]],
+ "test_what_cannot_be_done_is_said[replay-arguments4-1]": [
+  [
+   1,
+   {
+    "error": "Index 5 is out of bounds, array size is 1.",
+    "where": {"message": "Index 5 is out of bounds, array size is 1.", "file": null, "line": null, "column": null}
+   },
+   []
+  ]
+ ],
+ "test_what_cannot_be_done_is_said[replay-arguments5-2]": [[2, null, ["--map 'Up=buy': TITLE=ACTION, the action one of ignore, long, short, close-position, message"]]],
+ "test_what_is_not_asked_as_it_should_be_is_no_command[bench-arguments4]": [[2, null, ["watactl ta-bench: a day is asked, with --day"]]],
+ "test_what_is_not_asked_as_it_should_be_is_no_command[bench-arguments5]": [
+  [
+   2,
+   null,
+   [
+    "invalid value \"often\" for flag -repeat: parse error",
+    "Usage of watactl ta-bench:",
+    "  -against id",
+    "    \tanother script's id: its signals set against the first's",
+    "  -appends how many",
+    "    \thow many of the day's last bars are added one at a time (default 200)",
+    "  -asset asset",
+    "    \tthe asset a script runs on: capital/<EPIC>, saxo/<id> or dukascopy/<label>",
+    "  -bars bars",
+    "    \tminutes (1, 5, 60), seconds (10S, 45S, 90S), from 10 seconds to a day, or R<ticks> for range bars (default \"1\")",
+    "  -day day",
+    "    \tthe day, YYYY-MM-DD: the engine day holding its noon",
+    "  -files folder",
+    "    \ta folder of recorded days (capital/bars/<label>/<day>.csv.gz), instead of the database",
+    "  -full",
+    "    \tevery alert and every plot kept and answered, as before v0.104.0",
+    "  -history-days days",
+    "    \tthe days of bars before each day (the rule's own, else the engine's configuration)",
+    "  -indice indice",
+    "    \tthe indice of the signals (default \"us100\")",
+    "  -inputs JSON",
+    "    \tthe inputs set, as JSON by their id: {\"in_0\": 12} (default \"{}\")",
+    "  -map TITLE=ACTION",
+    "    \tTITLE=ACTION for an alertcondition (repeatable)",
+    "  -memory-mb megabytes",
+    "    \tthe runner's heap, in megabytes (default 1024)",
+    "  -messages",
+    "    \tread every alert, and every alert() call, as a message",
+    "  -node program",
+    "    \tthe program that runs the Pine runner (default \"node\")",
+    "  -prices folder",
+    "    \tthe price history folder, Dukascopy's days (the configuration's by default)",
+    "  -profile",
+    "    \twhere a whole run's time goes",
+    "  -repeat how many",
+    "    \thow many whole loads (default 3)",
+    "  -restart-time HH:MM",
+    "    \tthe engine's restart_time, HH:MM UTC (its configuration by default)",
+    "  -root folder",
+    "    \tthe Technical Analysis folder (the configuration's by default)",
+    "  -rule id",
+    "    \ta signal rule, by its id",
+    "  -script id",
+    "    \ta script, by its id",
+    "  -side side",
+    "    \tthe side of its prices, bid or ask (default bid)",
+    "  -version number",
+    "    \tthe number of the script's version (its current one by default)"
+   ]
+  ]
+ ],
+ "test_what_is_not_asked_as_it_should_be_is_no_command[bench-arguments6]": [[2, null, ["watactl ta-bench: nothing is taken but flags: more"]]],
+ "test_what_is_not_asked_as_it_should_be_is_no_command[replay-arguments0]": [[2, null, ["watactl ta-replay: a rule or a script is asked, with --rule or --script"]]],
+ "test_what_is_not_asked_as_it_should_be_is_no_command[replay-arguments1]": [[2, null, ["watactl ta-replay: a rule or a script is asked, with --rule or --script"]]],
+ "test_what_is_not_asked_as_it_should_be_is_no_command[replay-arguments2]": [
+  [
+   2,
+   null,
+   [
+    "invalid value \"13/10/2026\" for flag -from: Invalid isoformat string: '13/10/2026'",
+    "Usage of watactl ta-replay:",
+    "  -asset asset",
+    "    \tthe asset a script runs on: capital/<EPIC>, saxo/<id> or dukascopy/<label>",
+    "  -bars bars",
+    "    \tminutes (1, 5, 60), seconds (10S, 45S, 90S), from 10 seconds to a day, or R<ticks> for range bars (default \"1\")",
+    "  -from day",
+    "    \tthe first day, YYYY-MM-DD",
+    "  -history-days days",
+    "    \tthe days of bars before each day (the rule's own, else the engine's configuration)",
+    "  -indice indice",
+    "    \tthe indice of the signals (default \"us100\")",
+    "  -inputs JSON",
+    "    \tthe inputs set, as JSON by their id: {\"in_0\": 12} (default \"{}\")",
+    "  -map TITLE=ACTION",
+    "    \tTITLE=ACTION for an alertcondition (repeatable)",
+    "  -messages",
+    "    \tread every alert, and every alert() call, as a message",
+    "  -node program",
+    "    \tthe program that runs the Pine runner (default \"node\")",
+    "  -prices folder",
+    "    \tthe price history folder, Dukascopy's days (the configuration's by default)",
+    "  -restart-time HH:MM",
+    "    \tthe engine's restart_time, HH:MM UTC (its configuration by default)",
+    "  -root folder",
+    "    \tthe Technical Analysis folder (the configuration's by default)",
+    "  -rule id",
+    "    \ta signal rule, by its id",
+    "  -script id",
+    "    \ta script, by its id",
+    "  -side side",
+    "    \tthe side of its prices, bid or ask (default bid)",
+    "  -to day",
+    "    \tthe last day (the first by default)",
+    "  -version number",
+    "    \tthe number of the script's version (its current one by default)"
+   ]
+  ]
+ ],
+ "test_what_is_not_asked_as_it_should_be_is_no_command[replay-arguments3]": [
+  [
+   2,
+   null,
+   [
+    "invalid value \"mid\" for flag -side: it is bid or ask",
+    "Usage of watactl ta-replay:",
+    "  -asset asset",
+    "    \tthe asset a script runs on: capital/<EPIC>, saxo/<id> or dukascopy/<label>",
+    "  -bars bars",
+    "    \tminutes (1, 5, 60), seconds (10S, 45S, 90S), from 10 seconds to a day, or R<ticks> for range bars (default \"1\")",
+    "  -from day",
+    "    \tthe first day, YYYY-MM-DD",
+    "  -history-days days",
+    "    \tthe days of bars before each day (the rule's own, else the engine's configuration)",
+    "  -indice indice",
+    "    \tthe indice of the signals (default \"us100\")",
+    "  -inputs JSON",
+    "    \tthe inputs set, as JSON by their id: {\"in_0\": 12} (default \"{}\")",
+    "  -map TITLE=ACTION",
+    "    \tTITLE=ACTION for an alertcondition (repeatable)",
+    "  -messages",
+    "    \tread every alert, and every alert() call, as a message",
+    "  -node program",
+    "    \tthe program that runs the Pine runner (default \"node\")",
+    "  -prices folder",
+    "    \tthe price history folder, Dukascopy's days (the configuration's by default)",
+    "  -restart-time HH:MM",
+    "    \tthe engine's restart_time, HH:MM UTC (its configuration by default)",
+    "  -root folder",
+    "    \tthe Technical Analysis folder (the configuration's by default)",
+    "  -rule id",
+    "    \ta signal rule, by its id",
+    "  -script id",
+    "    \ta script, by its id",
+    "  -side side",
+    "    \tthe side of its prices, bid or ask (default bid)",
+    "  -to day",
+    "    \tthe last day (the first by default)",
+    "  -version number",
+    "    \tthe number of the script's version (its current one by default)"
+   ]
+  ]
+ ]
+}

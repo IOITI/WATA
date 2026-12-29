@@ -151,13 +151,17 @@ func TestAServicesBeatReplacesTheOneBefore(t *testing.T) {
 		t.Fatal(err)
 	}
 	started := time.Date(2026, 12, 23, 9, 0, 0, 123456000, time.UTC)
+	c := database.Connect(t)
 	for polls := range 2 {
-		if err := db.Beat(t.Context(), "trader", started, "0.115.0", pyjson.Obj("polls", polls, "at", nil, "ratio", 1e-05)); err != nil {
+		if err := db.Beat(t.Context(), "trader", started.Add(time.Duration(polls)*time.Hour), []string{"0.114.2", "0.115.0"}[polls], pyjson.Obj("polls", polls, "at", nil, "ratio", 1e-05)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Exec(t.Context(), "UPDATE service_heartbeat SET beat_at = '2026-12-23T09:00:15Z' WHERE version = '0.114.2'"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got := texts(t, database.Connect(t), `SELECT concat_ws(' ', service, version, started_at AT TIME ZONE 'UTC', figures, beat_at > now() - interval '1 minute') FROM service_heartbeat`)
-	if want := []string{`trader 0.115.0 2026-12-23 09:00:00.123456 {"at": null, "polls": 1, "ratio": 0.00001} t`}; !slices.Equal(got, want) {
+	got := texts(t, c, `SELECT concat_ws(' ', service, version, started_at AT TIME ZONE 'UTC', figures, beat_at > now() - interval '1 minute') FROM service_heartbeat`)
+	if want := []string{`trader 0.115.0 2026-12-23 10:00:00.123456 {"at": null, "polls": 1, "ratio": 0.00001} t`}; !slices.Equal(got, want) {
 		t.Errorf("%v, and not %v", got, want)
 	}
 }

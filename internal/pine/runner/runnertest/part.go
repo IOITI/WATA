@@ -15,8 +15,8 @@ import (
 	"github.com/IOITI/wata/internal/pytext"
 )
 
-// play is the runner playing the part a file holds, as conformance/reference/pine_runs.py has it played to Python: for each
-// line it is told, a list of what it does. The lines are kept beside the part.
+// play is the runner playing the part a file holds, as it was played to Python: for each line it is told, a list of what it
+// does. The lines are kept beside the part.
 func play(path string) error {
 	text, err := os.ReadFile(path)
 	if err != nil {

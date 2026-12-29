@@ -1,8 +1,7 @@
 """
 A stand-in for Docker's Engine, as the control service asks it: containers looked at and restarted, through a Unix socket.
 
-The service is led to it by ``WATA_CONTROL_DOCKER_SOCKET`` (``environment``), which the Go reads, and which
-conformance/run_python.py reads for the Python.
+The service is led to it by ``WATA_CONTROL_DOCKER_SOCKET`` (``environment``).
 """
 
 import os

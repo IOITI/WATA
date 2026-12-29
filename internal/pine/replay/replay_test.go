@@ -54,7 +54,7 @@ func short(text string) string {
 }
 
 // a walk is the seed of some ten-second bars, when they begin, how many they are, what one unit is divided by, how far a
-// price moves and how many in a hundred come after a hole. conformance/reference/pine_replay.py makes the same.
+// price moves and how many in a hundred come after a hole: the bars Python was asked with.
 type walk [6]int64
 
 func (w walk) rows() bars.Rows {

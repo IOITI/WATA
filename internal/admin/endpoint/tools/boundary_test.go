@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// What the endpoint can never reach (tests/test_mcp_boundary.py): nothing that trades, speaks for the operator or holds a
+// What the endpoint can never reach: nothing that trades, speaks for the operator or holds a
 // credential. What its code may import of WATA's own is listed here: a package added is a decision.
 var allowed = []string{
 	// The endpoint itself.

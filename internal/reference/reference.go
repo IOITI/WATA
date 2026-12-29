@@ -1,10 +1,8 @@
-// Package reference reads the answers Python gave, for the tests that hold Go to them.
+// Package reference reads the answers kept for the tests that hold a package to them. Only tests import it.
 //
-// conformance/reference (Python) asked WATA's Python, or Python itself, many questions and wrote each with its answer,
-// one JSON object a line, in the testdata/python folder of the Go package that must answer the same. Only tests import
-// this package.
-//
-// The Go goes on alone since December 2026: these answers are what it did when it took the Python's place, and hold it to that
+// WATA's Python, or Python itself, was asked many questions, and each was written with its answer, one JSON object a line, in
+// the testdata/python folder of the Go package that was to answer the same. The Go goes on alone since December 2026, and no
+// question is asked of the Python any more: these answers are what the Go did when it took its place, and hold it to that
 // until a change means otherwise. Those that a change contradicts on purpose are taken out of their file by the test itself,
 //
 //	WATA_FORGET=1 go test ./internal/rules
@@ -64,17 +62,15 @@ type Renamed struct{ Was, Is string }
 const told = 8
 
 // Each reads testdata/python/<name>.jsonl and hands each question and its answer to check, which says how Go's answer
-// differs from it, or nil. What WATA's own tests asked of the Python (<name>.recorded.jsonl, conformance/recording.py)
-// is asked too, where there is some. With WATA_REFERENCE naming a folder, the answers are read there, under the
-// package's own path: how a run makes many more of them than the repository keeps, for a change that is to change nothing.
+// differs from it, or nil. What the Python's own tests asked of it (<name>.recorded.jsonl) is asked too, where there is some.
 //
 // The answers are read with the words that the Go says since it goes on alone.
 func Each[C any](t *testing.T, name string, check func(c C) error, renamed ...Renamed) {
 	t.Helper()
-	path := answers(t, name)
+	path := filepath.Join("testdata", "python", name+".jsonl")
 	asked, found := each(t, path, name, check, renamed)
 	if !found {
-		t.Fatalf("Python's answers are missing (python -m conformance.reference write): %s", path)
+		t.Fatalf("the answers kept are missing: %s", path)
 	}
 	if asked == 0 {
 		t.Fatalf("%s holds no answer: this test goes with the last of them", path)
@@ -94,7 +90,7 @@ func each[C any](t *testing.T, path, name string, check func(c C) error, renamed
 	}
 	defer file.Close()
 	wrong, kept := 0, []byte(nil)
-	forget := os.Getenv("WATA_FORGET") != "" && os.Getenv("WATA_REFERENCE") == ""
+	forget := os.Getenv("WATA_FORGET") != ""
 	lines := bufio.NewScanner(file)
 	lines.Buffer(nil, 1<<26)
 	for lines.Scan() {
@@ -137,41 +133,21 @@ func each[C any](t *testing.T, path, name string, check func(c C) error, renamed
 	return asked, true
 }
 
-func answers(t *testing.T, name string) string {
-	t.Helper()
-	folder := os.Getenv("WATA_REFERENCE")
-	if folder == "" {
-		return filepath.Join("testdata", "python", name+".jsonl")
-	}
-	_, under := repository(t)
-	return filepath.Join(folder, under, name+".jsonl")
-}
-
-// repository is its root, and the folder of the package tested under it.
-func repository(t *testing.T) (root, under string) {
+// Root is the repository's.
+func Root(t *testing.T) string {
 	t.Helper()
 	here, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for root = here; ; root = filepath.Dir(root) {
+	for root := here; ; root = filepath.Dir(root) {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
-			if under, err = filepath.Rel(root, here); err != nil {
-				t.Fatal(err)
-			}
-			return root, under
+			return root
 		}
 		if root == filepath.Dir(root) {
 			t.Fatal("no go.mod above " + here)
 		}
 	}
-}
-
-// Root is the repository's.
-func Root(t *testing.T) string {
-	t.Helper()
-	root, _ := repository(t)
-	return root
 }
 
 // File is a file of the repository, by its path from the root.

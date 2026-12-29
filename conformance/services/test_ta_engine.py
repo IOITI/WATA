@@ -5,12 +5,8 @@ Its feed writes the ten seconds of three epics as they end. The web server takes
 refuses two others. A script never ends, a runner is killed. The engine is stopped with a signal on its way, and started
 again. Then the feed falls behind.
 
-What it sent, kept and said is compared, line by line, with ta_engine.txt: what the Python engine did. WATA_KEEP=1, with
-``--runtime python``, writes it again. What the machine's pace decides is left out, by name.
-
-The Go is held to ta_engine_go.txt, the same but for one fault that it does not have (docs/go-port/README.md): a script that
-ends its runner is left alone for five minutes, where Python runs it again at the next tick, before the rules that wait for
-the runner.
+What it sent, wrote and said is held, line by line, to what is kept of it (kept/ta_engine.txt); WATA_KEEP=1 writes that anew.
+What the machine's pace decides is left out, by name.
 """
 
 import asyncio
@@ -23,19 +19,17 @@ import signal
 import subprocess
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 import pytest
 
 from conformance.fakes.clock import Clock
 from conformance.fakes.scripted import CUT, Answer, Asked, Scripted
 from conformance.fakes.telegram import Telegram
-from conformance.harness import ROOT, Place, Service, until
+from conformance.harness import ROOT, Place, Programs, Service, until
 
 ROLE = "ta_engine"
-KEPT = {language: os.path.join(os.path.dirname(__file__), name) for language, name in (("python", "ta_engine.txt"), ("go", "ta_engine_go.txt"))}
-# What the two have of different: that script, the tick that runs the rules of its runner instead, and when a runner starts.
-APART = re.compile(r"Endless|(?:tick|updated)_at=21:14:5\.|Pine runner started|sent to Telegram directly")
+KEPT = os.path.join(os.path.dirname(__file__), "kept", "ta_engine.txt")
 TOKEN, ROTATED = "made-up-token-of-the-tests-0123456789abcdefghi", "made-up-token-once-rotated-0123456789abcdefgh"
 BOT, CHAT = "123456:made-up-bot-of-the-tests", 4242
 DAY = "2026-10-15"
@@ -229,8 +223,8 @@ class Feed:
 class Story:
     """The engine's two minutes: what it did is read once they are over."""
 
-    def __init__(self, place: Place, runtime, web: Scripted, telegram: Telegram):
-        self.place, self.runtime, self.web, self.telegram = place, runtime, web, telegram
+    def __init__(self, place: Place, programs: Programs, web: Scripted, telegram: Telegram):
+        self.place, self.programs, self.web, self.telegram = place, programs, web, telegram
         self.clock = Clock(place.folder, moment("21:14:21"))
         self.rules = some_rules(os.path.join(place.folder, "ta"))
         self.states: list[tuple[str, list[dict], list[dict]]] = []  # what the engine said of itself, at some moments
@@ -238,7 +232,7 @@ class Story:
         self.log: list[tuple[str, str, str]] = []
 
     def starts(self, **settings) -> Service:
-        service = engine(self.place, self.runtime, {
+        service = engine(self.place, self.programs, {
             "enabled": True, "history_days": 0, "restart_time": "21:15", "run_timeout_seconds": 5, "monitoring_days": 7,
             "runner_memory_mb": LIVE_HEAP, "shadow_runner_memory_mb": SHADOW_HEAP, "shadow_seconds_per_tick": 5, **settings,
         }, {**self.clock.environment, **self.telegram.environment, "WATA_TA_DIR": self.rules.folder}, {
@@ -318,8 +312,8 @@ def taken(number: int) -> dict:
     return {"status": "success", "signal_uuid": f"00000000-0000-4000-8000-{number:012}"}
 
 
-def engine(place: Place, runtime, settings: dict, environment: dict, changes: dict) -> Service:
-    return place.start(ROLE, runtime=runtime, environment=environment, changes={
+def engine(place: Place, programs: Programs | None, settings: dict, environment: dict, changes: dict) -> Service:
+    return place.start(ROLE, programs=programs, environment=environment, changes={
         "trade.config.ta_engine": settings,
         # Without RabbitMQ, a message goes to Telegram at once.
         "rabbitmq.hostname": "127.0.0.1:9", "telegram.bot_token": "", "telegram.chat_id": "", **changes,
@@ -342,7 +336,7 @@ def alive(pid: int) -> bool:
     return True
 
 
-# ── what is compared ──
+# ── what is held ──
 
 # What the pace of a machine decides, and where it runs.
 ASIDE = {
@@ -392,8 +386,7 @@ def told(story: Story) -> list[str]:
     lines += ["# The runs", *map(line_of, sql("SELECT * FROM ta_rule_run ORDER BY started_at"))]
     for at, itself, rules in story.states:
         lines += [f"# What it said of itself at {at}", *map(line_of, itself), *sorted(map(line_of, rules), key=lambda line: story.rules.order(line))]
-    # The lines of Python's own pool of connections have no like in Go.
-    lines += ["# Its log", *(f"{level} {words}" for _, level, words in story.log if not words.startswith("src.database.postgres:"))]
+    lines += ["# Its log", *(f"{level} {words}" for _, level, words in story.log)]
     names = {**story.rules.names, story.rules.folder: "<folder>", TOKEN: "<token>", ROTATED: "<rotated>"}
     return [plain(line, names) for line in lines]
 
@@ -415,28 +408,14 @@ def story(place, led):
         yield its
 
 
-def test_it_does_what_the_python_engine_did(story, runtime):
+def test_it_does_what_is_kept_of_it(story):
     lines = told(story)
     if os.environ.get("WATA_KEEP"):
-        with open(KEPT[runtime.name], "w", encoding="utf-8") as kept:
+        with open(KEPT, "w", encoding="utf-8") as kept:
             kept.writelines(f"{line}\n" for line in lines)
-    differs = parted(kept_of(runtime.name), lines)
+    with open(KEPT, encoding="utf-8") as kept:
+        differs = list(difflib.unified_diff(kept.read().splitlines(), lines, "kept", "now", n=0, lineterm=""))[2:]
     assert not differs, "\n".join(differs)
-
-
-def kept_of(language: str) -> list[str]:
-    with open(KEPT[language], encoding="utf-8") as kept:
-        return kept.read().splitlines()
-
-
-def parted(kept: list[str], now: list[str]) -> list[str]:
-    return list(difflib.unified_diff(kept, now, "kept", "now", n=0, lineterm=""))[2:]
-
-
-def test_the_go_parts_from_the_python_by_a_script_that_never_ends_alone():
-    differs = [line for line in parted(kept_of("python"), kept_of("go")) if not line.startswith("@@")]
-    assert any("Endless" in line for line in differs)
-    assert not (more := [line for line in differs if not APART.search(line)]), "\n".join(more)
 
 
 def test_a_signals_way_is_rehearsed_all_the_while(story):
@@ -467,14 +446,14 @@ TOO_LONG = "Invalid configuration of the TA engine: Config field 'trade.config.t
     ({"enabled": False}, "disabled", "The TA engine is switched off (trade.config.ta_engine.enabled)."),
     ({"enabled": True, "history_days": 31}, "invalid_config", TOO_LONG),
 ], ids=["switched off", "refused settings"])
-def test_it_stays_up_and_says_why(story, runtime, settings, state, why):
+def test_it_stays_up_and_says_why(story, settings, state, why):
     service = engine(story.place, None, settings, {}, {})
     service.says("The TA engine stays idle.")
     (row,) = until(lambda: story.place.sql("SELECT * FROM ta_engine_state WHERE state = $1", state))
     assert (row["detail"], row["figures"]) == (why, "{}")
     assert service.lines("WARNING") == [f"__main__: {why} The TA engine stays idle."]
     code, took = service.stop()
-    assert code == (0 if runtime.name == "go" else -signal.SIGTERM) and took < 2
+    assert code == 0 and took < 2
 
 
 def test_without_its_database_it_ends(story):

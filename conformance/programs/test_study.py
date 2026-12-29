@@ -1,6 +1,6 @@
 """
-Studies made up from a seed, each made by the Python (``src.research.study``) and by the Go (``wata-study``): the answer
-file, to the byte but for the times a run took, and the exit code. They compare the two languages, whatever --runtime says.
+Studies (``wata-study``) of days made up from a seed: what each answers and its exit code are kept (``conformance/kept.py``), but
+for the times a run took. A picture is kept as what it shows, square by square.
 """
 
 import base64
@@ -8,10 +8,10 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
-import sys
-from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
 from datetime import date, datetime, timezone
 
 import pytest
@@ -19,7 +19,7 @@ import pytest
 from conformance import backtests, markets
 from conformance.harness import ROOT
 from conformance.here import held_here
-from src.admin.go_beside import timeless
+from conformance.kept import fingerprint
 
 SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
 RUNNER = os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")
@@ -151,121 +151,83 @@ def studies(made) -> dict[str, tuple[str, dict]]:
 
 
 @pytest.fixture(scope="module")
-def answers(made, tmp_path_factory) -> dict[str, list]:
-    """Each study by both programs: its exit code and its answer."""
-    root = tmp_path_factory.mktemp("programs")
-    os.symlink(os.path.join(ROOT, "src"), root / "src")
-    subprocess.run(["go", "build", "-buildvcs=false", "-o", f"{root}/bin/", "./cmd/wata-study"], cwd=ROOT, check=True)
-    cases, folders = studies(made), {}
-    for number, (name, (mode, request)) in enumerate(cases.items()):
-        folder = root / f"{number:02d}"
-        folder.mkdir()
-        (folder / "request.json").write_text(json.dumps(request))
-        folders[name] = [mode, "--request", str(folder / "request.json"), "--root", str(made["root"] / "ta"),
-                         "--data", f"files:{made['root'] / 'files'}", "--prices", str(made["root"] / "none"), *SMALL]
-    around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
-    around.update(TZ="UTC", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=os.pathsep.join((ROOT, os.path.join(ROOT, "src"))))
-
-    def python():
-        asked = [[*arguments, "--out", os.path.join(os.path.dirname(arguments[2]), "python.json")] for arguments in folders.values()]
-        program = ("import json, sys\nfrom conformance import calendars\nfrom src.research import study\ncalendars.read_the_gos()\n"
-                   "print(json.dumps([study.main(one) for one in json.load(sys.stdin)]))")
-        done = subprocess.run(held_here([sys.executable, "-W", "ignore", "-c", program]), input=json.dumps(asked), text=True, cwd=ROOT,
-                              capture_output=True, env=around, timeout=300)
-        assert done.returncode == 0, done.stderr[-3000:]
-        return json.loads(done.stdout.splitlines()[-1])
-
-    def go():
-        codes = []
-        for arguments in folders.values():
-            out = os.path.join(os.path.dirname(arguments[2]), "go.json")
-            done = subprocess.run(held_here([str(root / "bin" / "wata-study"), *arguments, "--out", out]), capture_output=True, text=True,
-                                  cwd=ROOT, env=around, timeout=120)
-            codes.append((done.returncode, done.stderr))
-        return codes
-
-    with ThreadPoolExecutor(2) as pool:
-        theirs, ours = pool.submit(python), pool.submit(go)
-        theirs, ours = theirs.result(), ours.result()
-    found = {}
-    for (name, arguments), their, (our, said) in zip(folders.items(), theirs, ours):
-        texts = []
-        for side in ("python", "go"):
-            path = os.path.join(os.path.dirname(arguments[2]), f"{side}.json")
-            texts.append(open(path, encoding="utf-8").read() if os.path.exists(path) else None)
-        found[name] = [their, our, *texts, said]
-    return found
-
-
-@pytest.mark.parametrize("name", list(studies({"ids": dict.fromkeys(("Cross", "Bands", "Maths"), ""), "rule": ""})))
-def test_both_languages_answer_alike(answers, name):
-    theirs_code, our_code, theirs, ours, said = answers[name]
-    # Their times, and the bytes of their pictures (compared apart), are each one's own.
-    theirs, ours = (None if text is None else timeless(text) for text in (theirs, ours))
-    if theirs != ours and theirs is not None and ours is not None:
-        at = next((place for place, pair in enumerate(zip(theirs, ours)) if pair[0] != pair[1]), min(len(theirs), len(ours)))
-        pytest.fail(f"from character {at}:\n  Python …{theirs[max(0, at - 200):at + 120]}…\n  Go     …{ours[max(0, at - 200):at + 120]}…")
-    assert theirs is not None, said
-    assert theirs == ours, said
-    assert theirs_code == our_code, said
-
-
-# What is drawn in these colours is the same in both pictures, a pixel aside: the grid, the candles, the marks, the plots
-# and the trades. Texts are in a font of their own, so their colours are not held.
-DRAWN = {"grid": (232, 234, 238), "up": (22, 150, 136), "down": (220, 68, 68), "blue": (0, 114, 178),
-         "orange": (230, 159, 0), "won": (0, 128, 96)}
-
-
-@pytest.mark.parametrize("name", [name for name in studies({"ids": dict.fromkeys(("Cross", "Bands", "Maths"), ""), "rule": ""})
-                                  if name.startswith("picture")])
-def test_both_pictures_show_the_same(answers, name):
-    from PIL import Image, ImageChops, ImageFilter
-
-    pictures = [json.loads(text)["picture"] for text in answers[name][2:4]]
-    drawn = [base64.b64decode(one["png"]) for one in pictures]
-    theirs, ours = (Image.open(io.BytesIO(png)).convert("RGB") for png in drawn)
-    assert theirs.size == ours.size
-    assert len(drawn[1]) < 1.5 * len(drawn[0]) + 4096, f"{len(drawn[1])} bytes against {len(drawn[0])}"
-
-    def mask(image, colour):
-        # The palettes round a colour, each its own way.
-        far = ImageChops.difference(image, Image.new("RGB", image.size, colour))
-        red, green, blue = far.split()
-        worst = ImageChops.lighter(ImageChops.lighter(red, green), blue)
-        return worst.point(lambda value: 255 if value <= 6 else 0)
-
-    for label, colour in DRAWN.items():
-        for one, other in ((theirs, ours), (ours, theirs)):
-            # Under the legend's line, and left of the prices: what holds no words but the labels.
-            box = (12, 50, 1280 - 86, 720 - 30)
-            found = mask(one, colour).crop(box)
-            near = mask(other, colour).crop(box).filter(ImageFilter.MaxFilter(3))
-            total = found.histogram()[255]
-            missing = ImageChops.subtract(found, near).histogram()[255]
-            assert missing <= max(40, 0.04 * total), f"{label}: {missing} of {total} pixels are in one picture only"
-
-
-@pytest.fixture(scope="module")
 def program(tmp_path_factory) -> str:
-    root = tmp_path_factory.mktemp("alone")
-    os.symlink(os.path.join(ROOT, "src"), root / "src")
+    root = tmp_path_factory.mktemp("programs")
+    os.symlink(os.path.join(ROOT, "src"), root / "src")  # where it finds the Pine runner, as in the image
     subprocess.run(["go", "build", "-buildvcs=false", "-o", f"{root}/bin/", "./cmd/wata-study"], cwd=ROOT, check=True)
     return str(root / "bin" / "wata-study")
 
 
-def both(program: str, arguments: list[str], folder, config: str = "") -> list[tuple]:
-    """One study by each program: its exit code and its answer."""
-    around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
-    around.update(TZ="UTC", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=os.pathsep.join((ROOT, os.path.join(ROOT, "src"))))
-    if config:
-        around["WATA_CONFIG_PATH"] = config
-    found = []
-    for name, command in (("python", [sys.executable, "-W", "ignore", "-m", "src.research.study"]), ("go", [program])):
-        out = folder / f"{name}.json"
+@pytest.fixture
+def study(program, made, tmp_path, kept):
+    """Makes a study: its exit code and its answer, which are held to those that are kept."""
+    names = {made["rule"]: "<Crosses>", **{one: f"<{name}>" for name, one in made["ids"].items()}}
+
+    def make(arguments: list[str], request: str | None, config: str = "") -> tuple[int, dict | None]:
+        around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"} | ({"WATA_CONFIG_PATH": config} if config else {})
+        asked, out = tmp_path / "request.json", tmp_path / "answer.json"
         out.unlink(missing_ok=True)
-        done = subprocess.run(held_here([*command, *arguments, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT, env=around, timeout=90)
-        found.append((done.returncode, timeless(out.read_text()) if out.exists() else None))
-    return found
+        if request is not None:
+            asked.write_text(request)
+        done = subprocess.run(held_here([program, *arguments, "--request", str(asked), "--root", str(made["root"] / "ta"), "--out", str(out)]),
+                              capture_output=True, text=True, cwd=ROOT, env={**around, "TZ": "UTC"}, timeout=120)
+        text = out.read_text(encoding="utf-8") if out.exists() else None
+        print(done.stderr, text)  # shown when a test fails
+        answer = text and json.loads(text)
+        named = text and re.sub(r'"(milliseconds|seconds)": [0-9.]+', r'"\1": 0', text)
+        named = named and re.sub(r'"(pinets|node)": "[^"]*"', r'"\1": "its own"', named)
+        for one, name in names.items():
+            named = named and named.replace(one, name)
+        kept([done.returncode, named and in_short(json.loads(named))])
+        return done.returncode, answer
+
+    return make
+
+
+def in_short(answer: dict) -> dict:
+    """An answer, its longest lists and texts by their fingerprints, and a picture as it is seen."""
+    def short(name, value):
+        if name == "picture" and value:
+            return {**value, "png": shown(value["png"])}
+        if len(json.dumps(value)) <= 1500:
+            return value
+        return {key: short(key, one) for key, one in value.items()} if isinstance(value, dict) else fingerprint(value)
+
+    return short("", answer)
+
+
+# The colours of what is drawn: the grid, the candles, the plots, the marks and the trades. Texts are in none of them.
+DRAWN = {"grid": (232, 234, 238), "up": (22, 150, 136), "down": (220, 68, 68), "blue": (0, 114, 178), "orange": (230, 159, 0), "won": (0, 128, 96)}
+SQUARE = 16
+
+
+def shown(png: str) -> list[str]:
+    """A picture in letters: of each of its squares, the first letter of the colour that is drawn the most there."""
+    from PIL import Image
+
+    image = Image.open(io.BytesIO(base64.b64decode(png))).convert("RGB")
+    letters, pixels = {colour: name[0] for name, colour in DRAWN.items()}, image.load()
+    lines = []
+    for top in range(0, image.height, SQUARE):
+        line = ""
+        for left in range(0, image.width, SQUARE):
+            seen = Counter(letters.get(pixels[x, y]) for x in range(left, min(left + SQUARE, image.width)) for y in range(top, min(top + SQUARE, image.height)))
+            del seen[None]
+            line += max(sorted(seen), key=seen.get) if seen else "."
+        lines.append(line)
+    return lines
+
+
+NO_ID = {"ids": dict.fromkeys(("Cross", "Bands", "Maths"), ""), "rule": ""}
+
+
+@pytest.mark.parametrize("name", list(studies(NO_ID)))
+def test_what_a_study_answers(study, made, name):
+    mode, request = studies(made)[name]
+    _, answer = study([mode, "--data", f"files:{made['root'] / 'files'}", "--prices", str(made["root"] / "none"), *SMALL], json.dumps(request))
+    if name.startswith("picture"):
+        drawn = "".join(shown(answer["picture"]["png"]))
+        assert all(name[0] in drawn for name in ("grid", "up", "down")), drawn
 
 
 @pytest.mark.parametrize("arguments, request_, code", (
@@ -275,15 +237,11 @@ def both(program: str, arguments: list[str], folder, config: str = "") -> list[t
     (["check"], "not json", 1),
     (["run", "--data", "nowhere"], "{}", 1),
 ), ids=("no mode", "no number", "no request", "not JSON", "no data"))
-def test_what_is_no_study_ends_alike(program, made, tmp_path, arguments, request_, code):
-    if request_ is not None:
-        (tmp_path / "request.json").write_text(request_)
-    theirs, ours = both(program, [*arguments, "--request", str(tmp_path / "request.json"), "--root", str(made["root"] / "ta")], tmp_path)
-    assert ours == theirs
-    assert ours[0] == code
+def test_what_is_no_study(study, arguments, request_, code):
+    assert study(arguments, request_)[0] == code
 
 
-def test_the_same_from_a_database(program, made, place, tmp_path):
+def test_the_same_from_a_database(study, made, place, tmp_path):
     place.tables()
     place.on_a_connection(lambda connection: backtests.keep_in_tables(connection, str(made["root"] / "files")))
     config = tmp_path / "config.json"
@@ -291,8 +249,5 @@ def test_the_same_from_a_database(program, made, place, tmp_path):
     for mode, request in (("run", {**cross(made), "from": "2026-10-14", "points": 5}),
                           ("view", {**cross(made), "day": "2026-10-14", "view": bounds(date(2026, 10, 14)), "picture": False}),
                           ("view", {"asset": "saxo/999", "day": "2026-10-14", "view": bounds(date(2026, 10, 14))})):
-        (tmp_path / "request.json").write_text(json.dumps(request))
-        theirs, ours = both(program, [mode, "--request", str(tmp_path / "request.json"), "--root", str(made["root"] / "ta"),
-                                      "--prices", str(tmp_path / "none"), *SMALL], tmp_path, str(config))
-        assert ours == theirs, mode
-        assert mode != "run" or ours[0] == 0, ours
+        code, answer = study([mode, "--prices", str(tmp_path / "none"), *SMALL], json.dumps(request), str(config))
+        assert mode != "run" or code == 0, answer

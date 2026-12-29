@@ -2,16 +2,14 @@
 The price recorder from outside: the quotes that a made-up Saxo tells become bars, whatever breaks meanwhile.
 
 They are told in the first seconds of ten, so that there is no doubt which ten seconds they belong to, and the bars that
-they should make are made again by the code that the Python records with. Each recorder has a server of its own and they
-live at once: a life is mostly a wait for the next ten seconds.
+they should make are reckoned from them (``conformance/bars.py``). Each recorder has a server of its own and they live at
+once: a life is mostly a wait for the next ten seconds.
 """
 
 import collections
 import contextlib
 import errno
-import os
 import re
-import signal
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from conformance.bars import reckoned
 from conformance.conftest import needed
 from conformance.fakes.clock import Clock
 from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo, limited, refused
@@ -52,15 +51,20 @@ class Market(Saxo):
         return super()._subscribe(what, asked)
 
 
+def a_quote(told: dict) -> tuple | None:
+    """What Saxo says of an instrument now, for its bars."""
+    return None if told["MarketState"] == "Closed" else (told["Bid"], told["Ask"], told["DelayedByMinutes"])
+
+
 class Recorder:
     """A recorder with its server, its Saxo and its Telegram; what it was told, and what it leaves."""
 
-    def __init__(self, place, runtime, saxo, telegram):
+    def __init__(self, place, saxo, telegram):
         self.place, self.saxo, self.telegram = place, saxo, telegram
         self.first = {(turbo.uic, turbo.kind): turbo.quote for turbo in saxo.turbos.values()}
         self.told: list[tuple] = []  # when, which instrument, its quote then or nothing
         self.service = None
-        self._runtime, self._quotes = runtime, {uic: quote for (uic, _), quote in self.first.items()}
+        self._quotes = {uic: quote for (uic, _), quote in self.first.items()}
         # Its tens of seconds are this machine's, some weeks before.
         now = int(time.time())
         self._behind = now - int(WEDNESDAY.timestamp()) - now % 10
@@ -75,7 +79,7 @@ class Recorder:
 
     def starts(self, section: dict | None = None, **changes) -> "Recorder":
         section = {"enabled": True, **(section or {})}
-        self.service = self.place.start(ROLE, runtime=self._runtime, changes={
+        self.service = self.place.start(ROLE, changes={
             **{f"trade.config.price_recorder.{name}": value for name, value in section.items()}, "rabbitmq.hostname": f"127.0.0.1:{free_port()}", **changes,
         }, environment={**self._clock.environment, **self.saxo.environment, **self.telegram.environment})
         return self
@@ -92,31 +96,17 @@ class Recorder:
 
     def tells(self, uic: int, volume: float | None = None, **quote) -> None:
         """What changed of an instrument: its quote, or what was traded today."""
-        from src.price_recorder.bars import read_quote
-
         turbo = self.saxo.turbos[uic]
         change = {"Quote": quote} if volume is None else {"PriceInfoDetails": {"Volume": volume}}
         turbo.bid, turbo.ask = quote.get("Bid", turbo.bid), quote.get("Ask", turbo.ask)
         self._quotes[uic] = {**self._quotes[uic], **quote}
-        self.told.append((self.now(), (uic, turbo.kind), read_quote({"Quote": self._quotes[uic]})))
+        self.told.append((self.now(), (uic, turbo.kind), a_quote(self._quotes[uic])))
         self.saxo.tells((f"pr-{turbo.kind}-0", {"Data": [{"Uic": uic, **change}]}))
 
     def should_have_kept(self, since: float, ends: float) -> tuple[list[tuple], list[tuple]]:
         """The bars of the ten seconds that began from ``since`` on, and what is said of each of those."""
-        from src.price_recorder.bars import BarBuilder, read_quote
-
-        builder = BarBuilder()
-        for instrument, quote in self.first.items():
-            builder.update(instrument, read_quote({"Quote": quote}), since - 5)
-        for at, instrument, quote in self.told:
-            builder.update(instrument, quote, at)
-        bars, coverage = [], []
-        for bucket in builder.close_until(ends):
-            if bucket.start >= since:
-                begins = datetime.fromtimestamp(bucket.start, timezone.utc)
-                bars += [(begins, bar.key[0], bar.bid_open, bar.bid_high, bar.bid_low, bar.bid_close, bar.ask_open, bar.ask_high, bar.ask_low, bar.ask_close,
-                          bar.updates, bar.delayed_minutes) for bar in sorted(bucket.bars, key=lambda bar: bar.key)]
-                coverage.append((begins, bucket.feed_ok, bucket.instruments, len(bucket.bars)))
+        bars, coverage = reckoned([*((since - 5, instrument, a_quote(quote)) for instrument, quote in self.first.items()), *self.told], since, ends)
+        bars = [(begins, uic, *bar) for begins, (uic, _), *bar in bars]
         return bars, coverage
 
     def kept(self, since: float = 0) -> tuple[list[tuple], list[tuple]]:
@@ -127,12 +117,9 @@ class Recorder:
                 rows("SELECT * FROM price_recorder_coverage WHERE ts >= $1 ORDER BY ts"))
 
     def said(self) -> list[str]:
-        """
-        Its log's lines, the stream's name in them hidden, and none twice: a search is made again each time. asyncpg says
-        of its pool what nothing says in Go.
-        """
+        """Its log's lines, the stream's name in them hidden, and none twice: a search is made again each time."""
         assert not [secret for secret in (ACCOUNT, CLIENT, SECRET, TOKEN) if secret in self.service.log + self.service.output()]
-        return list(dict.fromkeys(f"{level} {re.sub('ctx-[0-9a-f]{12}', 'ctx-1', line)}" for _, level, line in self.service.written() if "asyncpg connection pool" not in line))
+        return list(dict.fromkeys(f"{level} {re.sub('ctx-[0-9a-f]{12}', 'ctx-1', line)}" for _, level, line in self.service.written()))
 
     def asked(self) -> list[str]:
         """What Saxo was asked for, the stream's name in it hidden."""
@@ -233,10 +220,9 @@ LIVES = {life.__name__: life for life in (a_market, a_stream_that_breaks, a_data
 
 @pytest.fixture(scope="module", autouse=True)
 def built_for_the_tests(led):
-    """A Go program built without the tag conformance knows of no stand-in: it would ask the real Saxo."""
-    if led.name == "go":
-        with open(os.path.join(led.programs, "wata-price-recorder"), "rb") as program:
-            assert b"-tags=conformance" in program.read(), "wata-price-recorder was not built with the tag conformance"
+    """A program built without the tag conformance knows of no stand-in: it would ask the real Saxo."""
+    with open(led.of(ROLE), "rb") as program:
+        assert b"-tags=conformance" in program.read(), "wata-price-recorder was not built with the tag conformance"
 
 
 @pytest.fixture(scope="module")
@@ -252,7 +238,7 @@ def lives(led, tmp_path_factory):
         place.seal("telegram.bot", {"token": TOKEN, "chat_id": str(CHAT)})
         with Market() as saxo, Telegram(TOKEN, CHAT) as telegram:
             Login(place).put(saxo.login())
-            recorder = Recorder(place, led, saxo, telegram)
+            recorder = Recorder(place, saxo, telegram)
             return recorder, LIVES[name](recorder)
 
     with over, ThreadPoolExecutor() as pool:
@@ -357,7 +343,7 @@ def test_the_bars_wait_for_a_database_that_is_gone(lives):
     assert f"WARNING src.price_recorder.recorder: Price history upkeep failed: {UNREACHABLE}" in lived["said"]
 
 
-def test_a_volume_that_saxo_refuses_costs_the_quotes_no_more_than_two_minutes(lives, led):
+def test_a_volume_that_saxo_refuses_costs_the_quotes_no_more_than_two_minutes(lives):
     recorder, lived = lives[a_volume_that_is_refused].result(120)
     assert lived["ended"][0] == 0
     (message,) = recorder.telegram.sent
@@ -367,14 +353,12 @@ def test_a_volume_that_saxo_refuses_costs_the_quotes_no_more_than_two_minutes(li
     assert first == (FOLLOWED[0], ["Quote", "PriceInfoDetails"]) and sorted(then) == [(reference, ["Quote"]) for reference in FOLLOWED]
     assert collections.Counter(lived["asked"])[ASKED[3]] == 3  # the first search was one too many, and is asked again
     said = [re.sub(r"http://127\.0\.0\.1:\d+", "HERE", line) for line in lived["said"]]
-    # Python makes its tables for the month at the next search, which the refusal put off (docs/go-port/README.md).
-    unwritten = """WARNING src.price_recorder.recorder: The last bars could not be written: no partition of relation "price_bar_10s" found for row"""
     end = [
         "INFO src.price_recorder.recorder: Recording 3 more instrument(s), 4 in all.",
         """ERROR src.saxo_openapi.async_client: AsyncAPI: POST HERE/openapi/trade/v1/infoprices/subscriptions → 400 {"ErrorInfo": {"ErrorCode": "InvalidRequest", "Message": "Not for this account"}}""",
         "ERROR src.trade.async_services: Saxo API Error (async): Status=400, Code=InvalidRequest, Msg=Not for this account, Endpoint=CreateInfoPriceSubscription",
         "ERROR src.price_recorder.recorder: Refresh of the instruments failed: Saxo API Error (400): Not for this account (Status: 400) (Saxo: Not for this account [InvalidRequest])",
-        f"WARNING src.price_recorder.recorder: {message}", DIRECTLY, *([unwritten] if led.name == "python" else []), *ENDED]
+        f"WARNING src.price_recorder.recorder: {message}", DIRECTLY, *ENDED]
     assert said[-len(end):] == end
     assert "WARNING src.saxo_openapi.async_client: Rate limit exceeded (429). Waiting 1 seconds…" in said
 
@@ -393,14 +377,13 @@ def test_a_start_that_fails_is_told_and_ends_to_be_started_again(lives):
     ({"enabled": False}, "The price recorder is switched off (trade.config.price_recorder.enabled)."),
     ({"enabled": True, "refresh_rate_ms": 5}, "Invalid price recorder configuration: Config field 'trade.config.price_recorder.refresh_rate_ms' must be a whole number of at least 100."),
 ])
-def test_a_recorder_with_nothing_to_do_says_why_and_stays(runtime, place, section, why):
+def test_a_recorder_with_nothing_to_do_says_why_and_stays(place, section, why):
     with Market() as saxo:
         service = place.start(ROLE, changes={"trade.config.price_recorder": section}, environment=saxo.environment)
         service.says("The service stays idle.")
         time.sleep(0.3)
         code, took = service.stop()
-        # The Python listens to no signal while it is idle: it ends of it.
-        assert took < 2 and code == (0 if runtime.name == "go" else -signal.SIGTERM) and saxo.asked == []
+        assert code == 0 and took < 2 and saxo.asked == []
     assert service.lines("WARNING", "ERROR", "CRITICAL") == [f"__main__: {why} The service stays idle."]
 
 

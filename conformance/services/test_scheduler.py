@@ -16,11 +16,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from conformance import calendars
 from conformance.conftest import needed
 from conformance.fakes.clock import Clock
 from conformance.fakes.scripted import CUT, Answer, Scripted
-from conformance.harness import Place, Service, until
+from conformance.harness import ROOT, Place, Service, until
 from conformance.queues import DURABLE, Queues
 
 ROLE = "scheduler"
@@ -73,13 +72,12 @@ def minute(moment: datetime) -> str:
     return f"{moment.astimezone(timezone.utc):%Y-%m-%dT%H:%M}"
 
 
-# The folder that each language names for the next days of the calendars. Both read the Go's here (conformance/calendars.py).
-CALENDARS = {"python": "src/trade/data", "go": "internal/market/data"}
+CALENDARS = "internal/market/data"
 
 
 def days(calendar: str, **row) -> list[date]:
     """The days that a calendar of the repository holds, of the rows that have these values."""
-    with open(calendars.path(calendar), encoding="utf-8") as file:
+    with open(os.path.join(ROOT, CALENDARS, f"{calendar}.csv"), encoding="utf-8") as file:
         rows = csv.DictReader(line for line in file if not line.startswith("#"))
         return [date.fromisoformat(one["date"]) for one in rows if row.items() <= one.items()]
 
@@ -91,7 +89,7 @@ def last(calendar: str, **row) -> date:
 def night_of_an_early_close(moment: float) -> bool:
     """
     New York is still in a day that closes early, the clocks here in the next: a close of the day at this hour, which no
-    WATA has, is sent for the early close too, by the Python as by the Go.
+    WATA has, is sent for the early close too.
     """
     eve = datetime.fromtimestamp(moment, NEW_YORK).date()
     return eve != datetime.fromtimestamp(moment, timezone.utc).date() and eve in days("us_market_calendar", kind="early_close")
@@ -105,14 +103,14 @@ def living(led, server, queues, running, tmp_path):
 
     def begin(moment: datetime, changes: dict | None = None) -> tuple[Clock, Service, Scripted]:
         clock = Clock(str(tmp_path), moment)
-        service, web = start(running, server, changes=changes, runtime=led, within=str(tmp_path), environment=clock.environment)
+        service, web = start(running, server, changes=changes, programs=led, within=str(tmp_path), environment=clock.environment)
         service.says("WATA scheduler is running")
         return clock, service, web
 
     return begin
 
 
-def test_the_jobs_of_a_day(runtime, living, queues, tmp_path):
+def test_the_jobs_of_a_day(living, queues, tmp_path):
     """A day on which the US market closes early, at 13:00. Its hours are New York's here, the mornings and the evenings Paris's."""
     day = last("us_market_calendar", name="The day after Thanksgiving", close_new_york="13:00")
     os.makedirs(tmp_path / "var" / "lib" / "disk")
@@ -157,7 +155,7 @@ def test_the_jobs_of_a_day(runtime, living, queues, tmp_path):
         {"action": "daily_stats", "indice": "n/a", "signal_timestamp": never, "alert_timestamp": never, "mqsend_timestamp": asked})
     warnings = [body.decode() for body, _ in queues.taken("telegram_channel")]
     assert warnings == [json.dumps({"message": text}) for text in (
-        *said_of_the_releases(runtime, last("macro_calendar", event="FOMC"), day),
+        *said_of_the_releases(last("macro_calendar", event="FOMC"), day),
         "🛑 WATA: Disk: 12.0 GB free of 100.0 GB (12.0 %): under the critical level of 20 %.")]
     written = [(moment[:16].replace(" ", "T"), level, line) for moment, level, line in service.written()]
     assert written[written.index((minute(at(day, "08:00", PARIS)), "INFO", "root: WATA scheduler is running")) + 1:] == [
@@ -169,10 +167,10 @@ def test_the_jobs_of_a_day(runtime, living, queues, tmp_path):
         (evening, "INFO", "root: WATA scheduler stopped")]
 
 
-def said_of_the_releases(runtime, until: date, day: date) -> list[str]:
+def said_of_the_releases(until: date, day: date) -> list[str]:
     """From 30 days before the last release that the calendar of the repository holds."""
     left = (until - day).days
-    what = {"python": "update it (python -m lab calendar check)", "go": f"add the next ones to {CALENDARS['go']}/macro_calendar.csv"}[runtime.name]
+    what = f"add the next ones to {CALENDARS}/macro_calendar.csv"
     if left > 30:
         return []
     if left >= 0:
@@ -181,7 +179,7 @@ def said_of_the_releases(runtime, until: date, day: date) -> list[str]:
             f"{what[0].upper()}{what[1:]}, then deploy."]
 
 
-def test_the_end_of_the_market_calendar_is_said_each_morning(runtime, living, queues):
+def test_the_end_of_the_market_calendar_is_said_each_morning(living, queues):
     ends = last("us_market_calendar").replace(month=12, day=31)  # it holds whole years
     day = ends - timedelta(days=3)
     clock, service, _ = living(at(day, "08:00", PARIS))
@@ -189,18 +187,14 @@ def test_the_end_of_the_market_calendar_is_said_each_morning(runtime, living, qu
     service.says("Send message to channel telegram_channel")
     [(body, _)] = queues.taken("telegram_channel")
     assert json.loads(body) == {"message": (
-        f"⚠️ WATA: The calendar of US market days ends on {ends}, in 3 day(s): add the next year to {CALENDARS[runtime.name]}/us_market_calendar.csv, then deploy.")}
+        f"⚠️ WATA: The calendar of US market days ends on {ends}, in 3 day(s): add the next year to {CALENDARS}/us_market_calendar.csv, then deploy.")}
 
 
-def test_a_daily_job_is_done_once_on_the_saturday_before_the_clocks_go_back(runtime, living, queues):
-    """
-    The one thing that the Go does otherwise, on purpose (docs/go-port/README.md): Python's library, whose day is 24 hours
-    of UTC, does each of them again an hour later.
-    """
+def test_a_daily_job_is_done_once_on_the_saturday_before_the_clocks_go_back(living, queues):
+    """And not again an hour later, where 24 hours of UTC have gone by since the one before."""
     friday, saturday, sunday = (date(2027, 10, day) for day in (29, 30, 31))
     clock, service, web = living(at(friday, "14:00", PARIS))
-    again = runtime.name == "python"
-    reports = {at(friday, "22:00", PARIS): True, at(saturday, "22:00", PARIS): True, at(saturday, "23:00", PARIS): again, at(sunday, "22:00", PARIS): True}
+    reports = {at(friday, "22:00", PARIS): True, at(saturday, "22:00", PARIS): True, at(saturday, "23:00", PARIS): False, at(sunday, "22:00", PARIS): True}
     five = timedelta(minutes=5)  # the close is at 21:55
     for report, comes in reports.items():
         for moment, line in ((report - five, "Sent internal signal to web_server"), (report, "Send message to channel trading-ops")):
@@ -254,11 +248,11 @@ def quiet(moment: float, *zones: ZoneInfo) -> ZoneInfo:
 
 
 @pytest.fixture(scope="module")
-def closes(runtime, server, queues, tmp_path_factory):
+def closes(programs, server, queues, tmp_path_factory):
     queues.taken("telegram_channel")
     minute = math.ceil((time.time() + 25) / 60) * 60  # the time to start them all
     if night_of_an_early_close(minute):
-        pytest.skip("the night of an early close in New York: the day's close at this hour is sent twice, in either language")
+        pytest.skip("the night of an early close in New York: the day's close at this hour is sent twice")
     due = time.monotonic() + minute - time.time()
     trading = quiet(minute, PARIS, NEW_YORK)
     market = quiet(minute, *(zone for zone in (NEW_YORK, ZoneInfo("Asia/Tokyo"), PARIS) if zone != trading))
@@ -267,7 +261,7 @@ def closes(runtime, server, queues, tmp_path_factory):
         return {"trade.config.general.timezone": trading.key, "trade.rules.day_trading.close_position_time": f"{datetime.fromtimestamp(minute, zone):%H:%M}"}
 
     with contextlib.ExitStack() as running:
-        bare = Place(runtime, str(tmp_path_factory.mktemp("bare")), needed("WATA_TEST_POSTGRES_DSN"), needed("WATA_TEST_RABBITMQ"))  # no credential there
+        bare = Place(programs, str(tmp_path_factory.mktemp("bare")), needed("WATA_TEST_POSTGRES_DSN"), needed("WATA_TEST_RABBITMQ"))  # no credential there
         running.callback(bare.close)
         bare.tables()
         way, address = running.enter_context(server.a_way_to_the_database())
@@ -343,7 +337,7 @@ def test_without_a_token_nothing_is_asked_and_it_is_said(closes):
 def test_a_rabbitmq_that_is_down_is_said_and_ends_nothing(closes):
     service, web = closes.by["refused"]
     service.says("Failed to connect to RabbitMQ: ", 30)
-    refused, lost, *again = service.lines("ERROR")  # the Go tries it again each minute, the Python never
+    refused, lost, *again = service.lines("ERROR")  # it tries again each minute
     assert all(line == lost for line in again)
     assert refused == f"root: Failed to send internal signal to web_server: Client error '401 Unauthorized' for url '{web.address}/internal/signal'"
     assert "\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401\n" in service.log
@@ -403,16 +397,16 @@ def test_it_stops_at_once_and_cleanly_as_it_waits_for_its_credentials(server, ru
     assert service.lines("INFO")[-2:] == ["root: WATA scheduler is running", "root: WATA scheduler stopped"]
 
 
+def test_an_hour_may_be_written_without_its_zero(server, running):
+    service, _ = start(running, server, changes={"trade.rules.day_trading.close_position_time": "9:55"})
+    service.says("WATA scheduler is running")
+
+
 @pytest.mark.parametrize("change, why", [
-    ({"trade.rules.day_trading.close_position_time": "9:55"}, "Invalid time format for a daily job (valid format is HH:MM(:SS)?)"),
-    ({"trade.rules.risk_management.max_trades_per_day": "8"}, ("'>' not supported between instances of 'str' and 'int'", "risk_management.max_trades_per_day must be a number (0: off)")),
+    ({"trade.rules.risk_management.max_trades_per_day": "8"}, "risk_management.max_trades_per_day must be a number (0: off)"),
     ({"trade.rules": []}, "Missing required trading rules: allowed_indices, market_closed_dates, signal_validation, market_hours"),
 ])
-def test_what_it_cannot_run_on_ends_it_at_its_start(server, running, change, why, runtime):
+def test_what_it_cannot_run_on_ends_it_at_its_start(server, running, change, why):
     service, _ = start(running, server, changes=change)
-    if "9:55" in change.values() and runtime.name == "go":  # an hour that the configuration takes, and the Go too
-        service.says("WATA scheduler is running")
-        return
-    why = why if isinstance(why, str) else why[runtime.name == "go"]
     assert service.process.wait(20) == 1
     assert why in service.output() and "WATA scheduler is running" not in service.log

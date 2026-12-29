@@ -9,7 +9,6 @@ import os
 import re
 import signal
 import subprocess
-import sys
 import urllib.parse
 from datetime import datetime, timezone
 
@@ -34,19 +33,16 @@ OF_THE_CONFIGURATION = "webserver.app_secret is using the default value. For pro
 class Container:
     """The recorder's, where the commands are run: its configuration, its keys, its folder."""
 
-    def __init__(self, place, runtime):
-        self.place, self._runtime = place, runtime
+    def __init__(self, place, programs):
+        self.place, self._programs = place, programs
         self.clock = clock.Clock(place.folder, WEDNESDAY)
-        self.config = place.start(ROLE, runtime=runtime, changes={"trade.config.price_recorder.enabled": False}, environment=self.clock.environment)
+        self.config = place.start(ROLE, programs=programs, changes={"trade.config.price_recorder.enabled": False}, environment=self.clock.environment)
         self.config.says("The service stays idle.")
         self.config.stop()
 
     def runs(self, command: str, *arguments: str, **around: str) -> subprocess.Popen:
-        program = [os.path.join(self._runtime.programs, "watactl"), "prices", command]
-        if self._runtime.name == "python":
-            module = {"export": "export", "probe": "probe", "tradable": "tradable_probe"}[command]
-            program = [sys.executable, "-W", "ignore", "-m", "conformance.run_python", f"{ROOT}/src/price_recorder/{module}.py", "1"]
-        around = {"PATH": os.environ["PATH"], "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1", "TZ": "UTC", "WATA_APP_ROLE": ROLE, "WATA_CONFIG_PATH": self.config.config,
+        program = [os.path.join(self._programs.folder, "watactl"), "prices", command]
+        around = {"PATH": os.environ["PATH"], "TZ": "UTC", "WATA_APP_ROLE": ROLE, "WATA_CONFIG_PATH": self.config.config,
                   "WATA_KEYS_DIR": os.path.join(self.place.folder, f"keys-{ROLE}-0"), **self.clock.environment, **around}
         # A program begun behind another (these tests with an & after them) is deaf to Ctrl-C unless it is told not to be.
         return subprocess.Popen(held_here([*program, *arguments]), cwd=self.place.folder, env=around, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -62,10 +58,9 @@ def ended(ran: subprocess.Popen) -> tuple[int, str, str]:
 
 @pytest.fixture(scope="module")
 def container(place, led):
-    if led.name == "go":
-        clock.build(ROOT, "watactl", led.programs)
-        with open(os.path.join(led.programs, "watactl"), "rb") as program:
-            assert b"-tags=conformance" in program.read(), "watactl was not built with the tag conformance: it would ask the real Saxo"
+    clock.build(ROOT, "watactl", led.folder)
+    with open(os.path.join(led.folder, "watactl"), "rb") as program:
+        assert b"-tags=conformance" in program.read(), "watactl was not built with the tag conformance: it would ask the real Saxo"
     place.tables()
     place.seal("saxo.live.app", {"app_key": KEY, "app_secret": SECRET})
     place.seal("telegram.bot", {"token": "123456789:made-up-for-the-tests-0123456789ab", "chat_id": "4242"})
@@ -283,13 +278,12 @@ Every message: {path}
     assert [one["at"] for one in quotes] == sorted(one["at"] for one in quotes)
 
 
-def test_a_run_that_is_cut_short_leaves_no_subscription(container, saxo, led):
+def test_a_run_that_is_cut_short_leaves_no_subscription(container, saxo):
     ran = container.runs("tradable", "--uic", "211", "--uic", "999", **saxo.environment)
     until(lambda: saxo.references("prices"), 30)
     ran.send_signal(signal.SIGINT)
     code, said, _ = ended(ran)
-    # As a shell says of a program that Ctrl-C ended, which is how the Python ends.
-    assert (code, said) == (130 if led.name == "go" else -signal.SIGINT, "")
+    assert (code, said) == (130, "")  # as a shell says of a program that Ctrl-C ended
     assert asked(saxo)[-5:] == [CONNECT, f"POST {INFO}", f"POST {TRADABLE}", f"DELETE {INFO}/probe-1/info-1", f"DELETE {TRADABLE}/probe-1/px-211"]
 
 

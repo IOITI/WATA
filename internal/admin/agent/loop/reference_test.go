@@ -131,8 +131,23 @@ func withoutItsWords(said string, tools []*pyjson.Object) string {
 	return strings.NewReplacer(prompt, `"<prompt>"`, DigestOf(tools), "<digest>").Replace(said)
 }
 
-// overHTTP leaves the requests to go to the API a program built for the tests is led to, rather than answering them here.
-func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversation) {
+// inProcess is a provider whose requests are answered here, by a transport of the test's.
+func inProcess(t *testing.T, answers answered) *claude.Provider {
+	provider := aProvider(t)
+	provider.Through(answers)
+	return provider
+}
+
+func aProvider(t *testing.T) *claude.Provider {
+	provider, err := claude.New(func(context.Context) (string, error) { return "test-key", nil }, func(string, string) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return provider
+}
+
+// play plays a conversation: led is how its requests reach the answers of its script.
+func play(t *testing.T, q playedConversation, led func(*testing.T, answered) *claude.Provider) (got playedConversation) {
 	value, err := pyjson.UnmarshalString(q.Script)
 	if err != nil {
 		t.Fatal(err)
@@ -175,9 +190,7 @@ func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversa
 		}
 		tools := &scripted{tools: toolDefinitions(int(number("tools"))), answers: asked.Objects("answers")}
 		replies := asked.Objects("replies")
-		provider, err := claude.New(func(context.Context) (string, error) { return "test-key", nil }, func(string, string) {})
-		must(err)
-		through := answered(func(request *http.Request) (*http.Response, error) {
+		provider := led(t, func(request *http.Request) (*http.Response, error) {
 			body, err := io.ReadAll(request.Body)
 			if err != nil {
 				return nil, err
@@ -202,9 +215,6 @@ func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversa
 				Header: http.Header{"Content-Type": {kind}, "X-Should-Retry": {"false"}},
 				Body:   io.NopCloser(strings.NewReader(reply.Text("body")))}, nil
 		})
-		if !overHTTP {
-			provider.Through(through)
-		}
 
 		asking := asked.Get("opening").(*pyjson.Object)
 		var attached []*pyjson.Object
@@ -303,11 +313,8 @@ func doUnless(run *Run) (outcome Outcome, err error, died bool) {
 }
 
 // compare plays a conversation and says how what it leaves differs from Python's.
-func compare(t *testing.T, q playedConversation, overHTTP bool) error {
-	got := play(t, q, overHTTP)
-	if overHTTP {
-		got.Bodies, q.Bodies = nil, nil // the stand-in holds them
-	}
+func compare(t *testing.T, q playedConversation, led func(*testing.T, answered) *claude.Provider) error {
+	got := play(t, q, led)
 	names := map[string]string{}
 	named := func(text string) string {
 		return pictureID.ReplaceAllStringFunc(text, func(found string) string {
@@ -350,5 +357,5 @@ func compare(t *testing.T, q playedConversation, overHTTP bool) error {
 }
 
 func TestConversationsArePlayedAsPythonPlaysThem(t *testing.T) {
-	reference.Each(t, "conversations", func(q playedConversation) error { return compare(t, q, false) })
+	reference.Each(t, "conversations", func(q playedConversation) error { return compare(t, q, inProcess) })
 }

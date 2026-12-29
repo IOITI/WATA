@@ -19,6 +19,8 @@
 - **How**: the script is handed to Node in pieces small enough for its best compiler, and four places of PineTS that cost far more than what they do no longer do ([docs/notes](docs/notes/pine-scripts.md)).
 - **The first run over days already run makes them once more**: the answers that were kept are the former runner's.
 
+**Nothing is compared with the old Python any more.** It has run nowhere since v1.2.0, and never knew what WATA learns from now on. The answers it gave are kept, and WATA is still held to them. The services, the commands and the console are held to answers of their own, from outside and on a real database. The old code stays in the repository, untested.
+
 **On the live path:** the trader. With the setting off, which it is until you switch it on, an order is what it was. And the TA engine, whose scripts run in the same program as the backtests': the same signals, a new bar as fast as before, its check of itself in less than half the time.
 
 ## v1.4.0 - Backtests on the server that waits

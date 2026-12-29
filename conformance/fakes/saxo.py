@@ -3,8 +3,8 @@ A stand-in for Saxo, as WATA uses it: its login server, the gateway of its REST 
 port of this machine, under the paths they have at Saxo's. One account, the turbos a test gives it, what is ordered there,
 what is held.
 
-A program is led to it by ``WATA_TEST_SAXO`` (``environment``): the Python by conformance/run_python.py, and the Go when it
-is built with the tag ``conformance``. A Go program as it is shipped does not read it.
+A program is led to it by ``WATA_TEST_SAXO`` (``environment``) when it is built with the tag ``conformance``: as it is shipped, it
+does not read it.
 """
 
 import base64

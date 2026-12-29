@@ -2,8 +2,8 @@
 The Capital.com feed from outside: a market made up, streamed to it, and all that it leaves of it. Nothing here reaches
 Capital.com.
 
-Only the service knows when it received a quote, and the files of the quotes say it: the bars are made again from them by
-the code the Python records with, and what the service wrote must be the same.
+Only the service knows when it received a quote, and the files of the quotes say it: the bars are reckoned from them
+(``conformance/bars.py``), and what the service wrote must be the same.
 """
 
 import collections
@@ -17,7 +17,6 @@ import re
 import shutil
 import signal
 import subprocess
-import sys
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -25,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 import pika
 import pytest
 
+from conformance.bars import reckoned
 from conformance.conftest import needed
 from conformance.fakes.capital import Capital, market, refused
 from conformance.fakes.scripted import Answer
@@ -42,11 +42,10 @@ SECRETS = [*LOGIN.values(), "of-the-session", TOKEN]
 
 
 @pytest.fixture(scope="module", autouse=True)
-def built_for_the_tests(runtime):
-    """A Go program built without the tag conformance knows of no stand-in: it would ask the real Capital.com."""
-    if runtime.name == "go":
-        with open(os.path.join(runtime.programs, "wata-capital-feed"), "rb") as program:
-            assert b"-tags=conformance" in program.read(), "wata-capital-feed was not built with the tag conformance"
+def built_for_the_tests(programs):
+    """A program built without the tag conformance knows of no stand-in: it would ask the real Capital.com."""
+    with open(programs.of(ROLE), "rb") as program:
+        assert b"-tags=conformance" in program.read(), "wata-capital-feed was not built with the tag conformance"
 
 
 @pytest.fixture(scope="module")
@@ -118,9 +117,9 @@ class Feed:
             return ""
 
     def lines(self) -> list[str]:
-        """Those of its log, without their moment, nor a traceback's. asyncpg says of its pool what nothing says in Go."""
+        """Those of its log, without their moment."""
         found = re.findall(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} - (\w+) - ([\w.]+) - (.*)$", self.log, re.MULTILINE)
-        return [" ".join(line) for line in found if "asyncpg connection pool" not in line[2]]
+        return [" ".join(line) for line in found]
 
     def rows(self, table: str, order: str) -> list[tuple]:
         return [tuple(row.values()) for row in self.place.sql(f"SELECT * FROM {table} ORDER BY {order}")]
@@ -131,10 +130,16 @@ class Feed:
 
     def quotes(self, label: str = "us100") -> list[tuple]:
         """An instrument's in the files of days that are not over: when each was received, Capital.com's moment, the bid, the ask."""
-        from src.capital_feed.quote_files import read_quotes
-
-        folder = os.path.join(self.prices, "quotes", label)
-        return [quote for name in sorted(os.listdir(folder)) if name.endswith(".part") for quote in read_quotes(os.path.join(folder, name))]
+        folder, found = os.path.join(self.prices, "quotes", label), []
+        for name in sorted(os.listdir(folder)):
+            if name.endswith(".part"):
+                with gzip.open(os.path.join(folder, name), "rt") as file:
+                    header, *lines = file.read().splitlines()
+                assert header == "rx_ms,t_ms,bid,ask"
+                for line in lines:
+                    received, moment, bid, ask = line.split(",")
+                    found.append((int(received), int(moment) if moment else None, float(bid) if bid else None, float(ask) if ask else None))
+        return found
 
 
 @pytest.fixture
@@ -158,23 +163,17 @@ def in_the_next_ten_seconds(after: float = 1.0) -> None:
     time.sleep(10 - time.time() % 10 + after)
 
 
-def made_again(quotes: dict[int, list[tuple]], until_when: float) -> tuple[list[tuple], list[tuple]]:
-    """The bars of quotes by instrument, and their coverage, as the Python's recorder makes them."""
-    from src.price_recorder.bars import BarBuilder, Quote
-
-    builder = BarBuilder()
-    for rx, instrument, bid, ask in sorted(((rx, instrument, bid, ask) for instrument, some in quotes.items() for rx, _, bid, ask in some), key=lambda one: one[:2]):
-        builder.update(instrument, None if bid is None else Quote(bid=bid, ask=ask), rx / 1000)
-    bars, coverage = [], []
-    for bucket in builder.close_until(until_when):
-        begins = datetime.fromtimestamp(bucket.start, timezone.utc)
-        bars += [(begins, bar.key, bar.bid_open, bar.bid_high, bar.bid_low, bar.bid_close, bar.ask_open, bar.ask_high, bar.ask_low, bar.ask_close, bar.updates, 0)
-                 for bar in bucket.bars]
-        coverage.append((begins, bucket.feed_ok, bucket.instruments, len(bucket.bars)))
-    return bars, coverage
+def told_by(quotes: dict[int, list[tuple]]) -> list[tuple]:
+    """The quotes that the files hold, by the number of their instrument, as the bars are reckoned from them."""
+    return [(received / 1000, instrument, None if bid is None else (bid, ask, 0)) for instrument, some in quotes.items() for received, _, bid, ask in some]
 
 
-def test_a_market_becomes_bars_live_prices_and_files(runtime, server, capital, start):
+def bars_of(quotes: dict[int, list[tuple]], ends: float) -> tuple[list[tuple], list[tuple]]:
+    told = told_by(quotes)
+    return reckoned(told, min(at for at, *_ in told), ends)
+
+
+def test_a_market_becomes_bars_live_prices_and_files(server, capital, start):
     two_days_ago = datetime.now(timezone.utc).date() - timedelta(days=2)
     left = os.path.join(server.folder, "var/lib/price_history/capital/quotes/us100", f"{two_days_ago}.csv.gz")
     lines = b"rx_ms,t_ms,bid,ask\n1,,1.0,2.0\n"
@@ -210,18 +209,15 @@ def test_a_market_becomes_bars_live_prices_and_files(runtime, server, capital, s
         assert finished.read() == lines and not os.path.exists(left + ".part")
 
     # The bars, the last ten seconds with them that were in progress at the stop.
-    bars, coverage = made_again({1: kept, 2: of_the_other}, ended + 10)
+    bars, coverage = bars_of({1: kept, 2: of_the_other}, ended + 10)
     assert len(coverage) >= 4 and feed.rows("capital_bar_10s", "ts, instrument_id") == bars
     assert feed.rows("capital_coverage", "ts") == coverage
 
     # What a chart was sent: each quote with the bar it is part of, and each bar once it is closed.
-    from src.capital_feed.live import LiveBar, bar_row
-    from src.price_recorder.bars import Quote
-
-    forming, quotes = LiveBar("US100"), []
-    for rx, quoted, bid, ask in kept:
-        bar = bar_row(forming.update(Quote(bid=bid, ask=ask), rx / 1000))
-        quotes.append({"type": "quote", "ref": "capital/US100", "t": quoted, "rx": rx, "bid": bid, "ask": ask, "bar": bar})
+    quotes = []
+    for number, (rx, quoted, bid, ask) in enumerate(kept):
+        [(begins, _, *forming)], _ = reckoned(told_by({1: kept[:number + 1]}), rx / 1000, rx / 1000 + 10)
+        quotes.append({"type": "quote", "ref": "capital/US100", "t": quoted, "rx": rx, "bid": bid, "ask": ask, "bar": [int(begins.timestamp()), *forming[:-1]]})
     assert prices.of("capital.US100.quote") == quotes
     closed = [[int(begins.timestamp()), *row[:-1]] for begins, instrument, *row in bars if instrument == 1]
     assert prices.of("capital.US100.bar") == [{"type": "bar", "ref": "capital/US100", "bar": bar} for bar in closed[:-1]]
@@ -307,7 +303,7 @@ def test_what_breaks_for_a_while_loses_no_bar_and_is_said(server, capital, teleg
         ended = time.time()
         assert (feed.service.stop()[0], time.time() - ended < 2) == (0, True)
 
-    bars, coverage = made_again({1: feed.quotes()}, ended + 10)
+    bars, coverage = bars_of({1: feed.quotes()}, ended + 10)
     assert feed.rows("capital_bar_10s", "ts") == bars and feed.rows("capital_coverage", "ts") == coverage
     kept = feed.rows("capital_minute", "ts")
     assert kept and kept == [
@@ -368,7 +364,7 @@ def test_a_refused_login_is_said_once_and_the_account_left_alone(capital, telegr
      "Invalid configuration of the Capital.com feed: Config field 'trade.config.capital_feed.environment' must be one of demo, live."),
     ({"environment": "live"}, "no_credentials", "live", "No Capital.com login: set it from the admin's Credentials."),
 ])
-def test_a_feed_with_nothing_to_do_says_why_and_stays(runtime, server, capital, start, section, state, environment, why):
+def test_a_feed_with_nothing_to_do_says_why_and_stays(server, capital, start, section, state, environment, why):
     server.sql("ALTER TABLE credential RENAME TO credential_aside")
     try:
         server.tables()
@@ -376,8 +372,7 @@ def test_a_feed_with_nothing_to_do_says_why_and_stays(runtime, server, capital, 
         until(feed.state)
         time.sleep(0.5)
         code, took = feed.service.stop()
-        # The Python listens to no signal while it is idle: it ends of it.
-        assert took < 2 and code == (0 if runtime.name == "go" else -signal.SIGTERM)
+        assert code == 0 and took < 2
         found = feed.state()
         assert (found["state"], found["environment"], found["detail"], found["figures"]) == (state, environment, why, {})
         assert f"WARNING __main__ {why} The feed stays idle." in feed.lines() and capital.asked == []
@@ -397,16 +392,13 @@ def test_without_a_database_it_ends_to_be_started_again(capital, start):
 # ── the probe, run by hand ──
 
 
-def probe(runtime, capital, *arguments: str, login: dict = LOGIN, **around: str) -> subprocess.Popen:
-    program = [os.path.join(runtime.programs, "wata-capital-feed"), "probe"]
-    if runtime.name == "python":
-        program = [sys.executable, "-W", "ignore", "-m", "conformance.run_python", "src/capital_feed/probe.py", "1"]
+def probe(programs, capital, *arguments: str, login: dict = LOGIN, **around: str) -> subprocess.Popen:
     variables = {"CAPITAL_API_KEY": "api_key", "CAPITAL_IDENTIFIER": "identifier", "CAPITAL_PASSWORD": "password"}
-    around = {"PATH": os.environ["PATH"], "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1", **capital.environment, **around}
+    around = {"PATH": os.environ["PATH"], **capital.environment, **around}
     around |= {variable: login[name] for variable, name in variables.items() if name in login}
     # A program begun behind another (these tests with an & after them) is deaf to Ctrl-C unless it is told not to be.
     return subprocess.Popen(
-        held_here([*program, *arguments]), cwd=ROOT, env=around, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        held_here([programs.of(ROLE), "probe", *arguments]), cwd=ROOT, env=around, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
     )
 
@@ -419,12 +411,11 @@ def ended(ran: subprocess.Popen) -> tuple[int, str, str]:
 
 
 @pytest.mark.parametrize("minutes, cut_short", [("0.05", False), ("5", True)])
-def test_the_probe_says_what_an_instrument_gives(runtime, capital, minutes, cut_short):
+def test_the_probe_says_what_an_instrument_gives(programs, capital, minutes, cut_short):
     minute = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     capital.prices["US100"] = [candle(minute + timedelta(minutes=number)) for number in range(3)]
-    capital.foresees = runtime.name == "python"  # which asks until a minute from now: Capital.com refuses it, and all is lost
     quotes = 10
-    ran = probe(runtime, capital, "--epic", "US100", "--minutes", minutes)
+    ran = probe(programs, capital, "--epic", "US100", "--minutes", minutes)
     until(lambda: capital.listeners("US100"), 20)
     for number in range(quotes):
         capital.quotes("US100", 21000.5 + number // 2, 21001.3 + number // 2, int(time.time() * 1000) - 40)
@@ -469,16 +460,15 @@ No whole minute to compare with Capital.com's volume (run it longer, while the m
     assert [f"{request.method} {request.name}" for request in capital.asked] == ["POST session", "GET US100", "GET US100", "DELETE session"]
 
 
-def test_the_probe_tells_what_it_heard_without_its_minutes(runtime, capital):
+def test_the_probe_tells_what_it_heard_without_its_minutes(programs, capital):
     capital.answers("US100", Answer(200, capital.markets["US100"]), refused(400, "error.invalid.daterange"))
-    ran = probe(runtime, capital, "--epic", "US100", "--minutes", "0.05")
+    ran = probe(programs, capital, "--epic", "US100", "--minutes", "0.05")
     until(lambda: capital.listeners("US100"), 20)
     capital.quotes("US100", 21000.5, 21001.3, int(time.time() * 1000) - 40)
     code, said, wrong = ended(ran)
     refusal = "Capital.com answered 400 for GET /api/v1/prices/US100 (error.invalid.daterange)"
-    assert code == 1 and wrong.endswith(f"{refusal}\n") and ("  1 quote(s) in " in said) == (runtime.name == "go")
-    if runtime.name == "go":
-        assert wrong == f"{refusal}\n" and re.search(r"\d\d:\d\d {14}1 {8}1 {19}-   21000\.50/21000\.50/21000\.50/21000\.50  \|  -\n", said), said
+    assert code == 1 and wrong == f"{refusal}\n" and "  1 quote(s) in " in said
+    assert re.search(r"\d\d:\d\d {14}1 {8}1 {19}-   21000\.50/21000\.50/21000\.50/21000\.50  \|  -\n", said), said
 
 
 FOUND = """Logged in to the demo account.
@@ -488,16 +478,16 @@ Name one with --epic to see its quotes, or in trade.config.capital_feed.instrume
 """
 
 
-def test_in_its_container_the_probe_has_the_login_of_the_database(runtime, server, capital, start):
+def test_in_its_container_the_probe_has_the_login_of_the_database(programs, server, capital, start):
     start({"enabled": False})
     number = len(server.services) - 1
     given = {"WATA_CONFIG_PATH": f"{server.folder}/etc/config-{number}.json", "WATA_KEYS_DIR": f"{server.folder}/keys-{ROLE}-{number}"}
-    assert ended(probe(runtime, capital, "--search", "tech", login={}, **given))[:2] == (0, FOUND)
+    assert ended(probe(programs, capital, "--search", "tech", login={}, **given))[:2] == (0, FOUND)
 
 
-def test_the_probe_searches_and_says_what_is_wrong(runtime, capital):
+def test_the_probe_searches_and_says_what_is_wrong(programs, capital):
     def probed(*arguments, **settings):
-        return ended(probe(runtime, capital, *arguments, **settings))
+        return ended(probe(programs, capital, *arguments, **settings))
 
     assert probed("--search", "tech") == (0, FOUND, "")
     assert probed("--search", "it's not there") == (0, 'Logged in to the demo account.\nNothing found for "it\'s not there".\n', "")
@@ -509,6 +499,6 @@ def test_the_probe_searches_and_says_what_is_wrong(runtime, capital):
     assert (probed()[0], probed("--epic", "US100", "--search", "a")[0], capital.asked) == (2, 2, [])
 
 
-def test_without_a_stand_in_the_real_one_is_not_asked(runtime, capital):
-    code, said, wrong = ended(probe(runtime, capital, "--search", "tech", WATA_CAPITAL_API=""))
+def test_without_a_stand_in_the_real_one_is_not_asked(programs, capital):
+    code, said, wrong = ended(probe(programs, capital, "--search", "tech", WATA_CAPITAL_API=""))
     assert (code, said, capital.asked) == (1, "", []) and "Capital.com did not answer (ConnectError)" in wrong

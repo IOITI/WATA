@@ -44,9 +44,9 @@ def test_the_development_console_shows_a_whole_wata(tmp_path):
             def held() -> list[str]:
                 return [position["position_id"] for position in browser.get("/api/overview").json()["open_positions"]]
 
-            [position] = held()
+            position = held()[0]  # at some hours, one of the day's trades is held besides
             browser.post("/api/actions/close-position", json={"position_id": position}).raise_for_status()
-            until(20, lambda: not held())
+            until(20, lambda: position not in held())
 
             asked = browser.post("/api/agent/conversations", json={"prompt": "What is worth trying next?"}).json()["id"]
             until(40, lambda: browser.get(f"/api/agent/conversations/{asked}").json()["status"] == "idle")

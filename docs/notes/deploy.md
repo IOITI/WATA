@@ -19,7 +19,6 @@ paths:
   - "package.sh"
   - "conformance/whole_deploy.py"
   - "conformance/programs/test_watadeploy.py"
-  - "conformance/programs/test_image.py"
   - "conformance/services/test_service_control.py"
   - "admin_ui/src/features/system/**"
 ---
@@ -72,14 +71,13 @@ What a release ships, how a deploy recreates only the containers it changes, and
 
 **CI** (GitHub Actions), on each push to main and each pull request:
 
-- `ci.yml`, always: the files that say the same thing twice (`tests/test_deploy_compose.py`, the ledger, the versions pinned); the Go (`go vet`, every test with the race detector, its linters: `.golangci.yml`); the images built by the server's own `docker_build.sh`, with the check that the install makes and the manifest that a deploy reads asked of it, and a toy compose project on real Docker where one pinned container is recreated alone and the other untouched; the live tests against PostgreSQL and RabbitMQ; the services, the console and the commands looked at from outside (`conformance/`, in parts side by side); the admin interface (its lint, ioiti-ui's guide in `docs/notes/ioiti-ui.md` and its doctor, its types, its tests, its build).
-- `python.yml`, when the Python or what compares it changed: its own tests, the answers it gives, its services from outside.
+- `ci.yml`, always: the files that say the same thing twice (`tests/test_deploy_compose.py`, the versions pinned); the Go (`go vet`, every test with the race detector, its linters: `.golangci.yml`); the images built by the server's own `docker_build.sh`, with the check that the install makes and the manifest that a deploy reads asked of it, and a toy compose project on real Docker where one pinned container is recreated alone and the other untouched; the live tests against PostgreSQL and RabbitMQ; the services, the console and the commands looked at from outside (`conformance/`, in parts side by side); the admin interface (its lint, ioiti-ui's guide in `docs/notes/ioiti-ui.md` and its doctor, its types, its tests, its build).
 - `deploy.yml`, when a file of the deploys changed: a whole server made from nothing by the operator's package and playbook, on the last release whose image held Python, moved to the one of today, back and forward again, then updated, undone and cleaned up, on real Docker and systemd (`conformance/whole_deploy.py`).
 - `cluster.yml`, when something that a cluster rests on changed: two whole servers (and a third that only votes, in the other of
   its two jobs), each a container with its own systemd, Docker, firewall and address, installed by the operator's playbook over
   ssh, which trade at one made-up Saxo while their leader is killed, frozen and cut off, and a next release is deployed
   (`conformance/whole_cluster.py`, a story after the other; the programs built with the tag `conformance` on a clock that is led).
-- Each of the last three can be started by hand. `tests/test_deploy_compose.py` keeps the workflows, the `Dockerfile` and the compose file saying the same thing.
+- Each of the last two can be started by hand. `tests/test_deploy_compose.py` keeps the workflows, the `Dockerfile` and the compose file saying the same thing.
 
 ## Commands
 

@@ -7,7 +7,6 @@ is, and when it is stopped in the middle of a sale.
 import contextlib
 import json
 import re
-import signal
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -55,12 +54,12 @@ class Monitoring:
                 direction, number, turbo.ask, 20 * turbo.ask, opened, f"7{number}", turbo.shown["Description"], uic)
         return number
 
-    def start(self, runtime, changes: dict | None = None, at: datetime = NOW, environment: dict | None = None):
+    def start(self, programs, changes: dict | None = None, at: datetime = NOW, environment: dict | None = None):
         self.clock, self._moment = Clock(self.folder, at), at
         login = Login(self.place)
         login.forget()
         login.put(self.saxo.login(), ago=(datetime.now(timezone.utc) - at).total_seconds())
-        self.service = self.place.start(ROLE, runtime=runtime, environment={**self.clock.environment, **self.saxo.environment, **(environment or {})}, changes={
+        self.service = self.place.start(ROLE, programs=programs, environment={**self.clock.environment, **self.saxo.environment, **(environment or {})}, changes={
             "logging.persistant.log_path": self.folder, "trade.config.general.retry_config": {"max_retries": 3, "retry_sleep_seconds": 0.2}, **QUICK, **(changes or {})})
         self._running.callback(self._ended)
         return self.service
@@ -70,9 +69,9 @@ class Monitoring:
             self.service.process.kill()
             self.service.process.wait()
 
-    def ready(self, runtime, *settings, **named):
+    def ready(self, programs, *settings, **named):
         """Started, and following the positions."""
-        self.start(runtime, *settings, **named).says("Position Monitor startup complete")
+        self.start(programs, *settings, **named).says("Position Monitor startup complete")
         until(lambda: self.saxo.connected() and self.saxo.references("positions"))
         return self
 
@@ -120,9 +119,8 @@ def monitoring(server, queues, tmp_path):
     for queue in DURABLE:
         queues.taken(queue)
     for table in ("turbo_data_order", "turbo_data_position", "order_execution", "order_request", "trade_risk_state", "service_heartbeat", "position_live_value",
-                  "position_worst", "account_balance_history", "trade_performance"):
+                  "position_worst", "account_balance_history", "trade_performance", "position_to_sell"):
         server.sql(f"DELETE FROM {table}")
-    server.sql("DROP TABLE IF EXISTS position_to_sell")  # which the Go makes, and the Python does not know
     turbos = [Turbo(211, "Long", 23500, 5.00, 5.02), Turbo(212, "Short", 24000, 4.50, 4.52)]
     with contextlib.ExitStack() as running, Saxo(turbos) as saxo:
         yield Monitoring(server, saxo, queues, running, str(tmp_path))
@@ -171,8 +169,7 @@ def test_a_position_under_its_stop_is_sold(monitoring, led):
     lost = "root: Loss recorded then Cooldown of 10 minutes activated."  # noted beside the sale: as it is decided, then once its end is known
     lines = [re.sub(r"(ctx|pos)-[0-9a-f]{12}", r"\1", re.sub(r"at 2026-11-18 14:1\d:\S+", "then", line)) for line in monitoring.service.lines("INFO")]
     assert lines.count(lost) == 2
-    graceful = "src.saxo_streaming.client: WebSocket closed gracefully."  # which Python, ended by that very close, has no time to say
-    kept = [line for line in lines if line not in (lost, graceful) and not line.startswith(("src.database.", "src.vault."))]
+    kept = [line for line in lines if line != lost and not line.startswith(("src.database.", "src.vault."))]
     gone = f"src.saxo_streaming.client: Position {held} removed from the stream: Saxo deleted it."  # as Saxo answers the order, before or after
     followed = f"src.trade.async_services: Pos {held}: Open=5.0200, Bid=5.0000, Perf=-0.40%"
     assert [line for i, line in enumerate(kept) if line != followed or line not in kept[:i]] == [
@@ -185,7 +182,8 @@ def test_a_position_under_its_stop_is_sold(monitoring, led):
         f"src.trade.async_services: Pos {held}: Open=5.0200, Bid=5.0500, Perf=0.60%", f"src.trade.async_services: Pos {held}: Open=5.0200, Bid=4.1000, Perf=-18.33%",
         "src.trade.async_services: Placing Market Order: Sell 20 of 211 (MiniFuture)",
         *sorted((f"src.trade.async_services: Order placed \u2014 OrderId: {request['order_id']}", gone), key=kept.index),
-        "__main__: Stopping: no new sale from now on", "src.saxo_streaming.client: Position subscriptions for context ctx removed.", "__main__: --- Shutting down WATA Position Monitor ---",
+        "__main__: Stopping: no new sale from now on", "src.saxo_streaming.client: Position subscriptions for context ctx removed.",
+        "src.saxo_streaming.client: WebSocket closed gracefully.", "__main__: --- Shutting down WATA Position Monitor ---",
         "src.mq_telegram.async_tools: AsyncTelegramSender connection closed."]
 
 
@@ -444,13 +442,7 @@ def test_what_it_says_of_itself(monitoring, led):
                                 {"epic": "US100", "in_trading_hours": True, "received": 1})
 
 
-def in_go_alone(led) -> None:
-    if led.name == "python":
-        pytest.skip("since v1.3.0, in the Go alone")
-
-
 def test_a_sale_that_one_did_not_live_to_make_is_made_by_the_next(monitoring, led):
-    in_go_alone(led)
     held = monitoring.holds()
     monitoring.saxo.answers(ORDER, *[refused("OrderRejected", "The market is closed.")] * 2)
     monitoring.ready(led)
@@ -469,7 +461,6 @@ def test_a_sale_that_one_did_not_live_to_make_is_made_by_the_next(monitoring, le
 
 
 def test_a_server_that_takes_over_waits_for_the_sale_of_the_one_before(monitoring, led, tmp_path):
-    in_go_alone(led)
     leads = Leads(tmp_path)
     leads.here()
     held = monitoring.holds()

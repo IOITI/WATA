@@ -149,33 +149,25 @@ def test_a_docker_that_does_not_say_its_version_is_asked_nothing_more(control, d
     assert control.says("trader")["state"] == "running"  # it is asked again, and says it this time
 
 
-def test_a_docker_that_is_not_there_is_an_error_of_the_python_and_said_by_the_go(place, docker, runtime):
+def test_a_docker_that_is_not_there_is_said(place, docker):
     alone = Control(place, place.start(ROLE, environment=around(place, f"{docker.address}.none")).listening())
     said = "Docker did not answer (ConnectError): "
-    if runtime.name == "python":
-        for answer in (alone.client.get("/services"), alone.restart("trader")):
-            assert (answer.status_code, answer.text) == (500, "Internal Server Error")
-    else:
-        found = alone.client.get("/services").json()["services"]
-        assert len(found) == 10 and all(one["state"] == "unknown" and one["detail"].startswith(said) for one in found)
-        answer = alone.restart("trader")
-        assert answer.status_code == 503 and answer.json()["detail"].startswith(f"Docker could not be asked: {said}")
+    found = alone.client.get("/services").json()["services"]
+    assert len(found) == 10 and all(one["state"] == "unknown" and one["detail"].startswith(said) for one in found)
+    answer = alone.restart("trader")
+    assert answer.status_code == 503 and answer.json()["detail"].startswith(f"Docker could not be asked: {said}")
     assert alone.client.get("/health").status_code == 200
     alone.service.stop()
 
 
 @pytest.mark.parametrize("said", [CUT, Answer(200, "no JSON"), Answer(200, "[]")])
-def test_what_is_no_answer_of_docker_s_is_an_error_of_the_python_and_said_by_the_go(control, docker, said, runtime):
+def test_what_is_no_answer_of_docker_s_is_said(control, docker, said):
     docker.answers("json", said)
     services = control.client.get("/services")
     docker.answers("json", said)
     restart = control.restart("trader")
-    if runtime.name == "python":
-        for answer in (services, restart):
-            assert (answer.status_code, answer.text) == (500, "Internal Server Error")
-    else:
-        assert services.json()["services"][0]["state"] == "unknown" and services.json()["services"][0]["detail"]
-        assert restart.status_code == 503 and restart.json()["detail"].startswith("Docker could not be asked: ")
+    assert services.json()["services"][0]["state"] == "unknown" and services.json()["services"][0]["detail"]
+    assert restart.status_code == 503 and restart.json()["detail"].startswith("Docker could not be asked: ")
     assert control.says("trader")["last_restart"] is None and docker.restarted == []
 
 
@@ -245,8 +237,7 @@ def test_one_restart_at_a_time(control, docker):
     assert docker.restarted == ["telegram1", "scheduler1"]
 
 
-def test_two_restarts_asked_at_one_moment_are_both_done_by_the_python_alone(control, docker, runtime):
-    """Nothing is under way yet for the Python while Docker is asked about the first."""
+def test_one_of_two_restarts_asked_at_one_moment_is_done(control, docker):
     docker.may_restart.clear()
     docker.answers("json", Answer(200, docker.containers["telegram1"], after=0.5), Answer(200, docker.containers["scheduler1"], after=0.5))
     answered = []
@@ -255,16 +246,9 @@ def test_two_restarts_asked_at_one_moment_are_both_done_by_the_python_alone(cont
     until(lambda: any(call.endswith("/telegram1/json") for call in docker.calls))
     answered.append(control.restart("scheduler"))
     first.join()
-    if runtime.name == "go":
-        assert sorted(answer.status_code for answer in answered) == [202, 409]
-        docker.may_restart.set()
-        assert control.over("telegram")["ok"] and docker.restarted == ["telegram1"]
-        return
-    assert [answer.status_code for answer in answered] == [202, 202]
-    assert control.restart("trader").json() == {"detail": "telegram, scheduler is being restarted: one at a time"}
+    assert sorted(answer.status_code for answer in answered) == [202, 409]
     docker.may_restart.set()
-    assert control.over("telegram")["ok"] and control.over("scheduler")["ok"]
-    assert sorted(docker.restarted) == ["scheduler1", "telegram1"]
+    assert control.over("telegram")["ok"] and docker.restarted == ["telegram1"]
 
 
 def test_a_restart_is_done_when_whoever_asked_it_has_left(control, docker):
@@ -306,11 +290,9 @@ def test_what_is_not_restarted_is_not_counted(control, docker):
 
 @pytest.mark.parametrize("said, detail", [
     (Answer(500, "boom"), "Docker answered 500 for trader1: boom"), (Answer(404, {"message": "No such container: trader1"}), 'Docker answered 404 for trader1: {"message": "No such container: trader1"}'),
-    (Answer(200, "x" * 300), f"Docker answered 200 for trader1: {'x' * 200}"), (Answer(304), "Docker answered 304 for trader1: "), (CUT, "Server disconnected without sending a response."),
+    (Answer(200, "x" * 300), f"Docker answered 200 for trader1: {'x' * 200}"), (Answer(304), "Docker answered 304 for trader1: "), (CUT, "Docker did not answer (RemoteProtocolError): Server disconnected without sending a response."),
 ])
-def test_a_restart_that_docker_refused_is_said_and_counted(control, docker, said, detail, runtime):
-    if said is CUT and runtime.name == "go":
-        detail = f"Docker did not answer (RemoteProtocolError): {detail}"
+def test_a_restart_that_docker_refused_is_said_and_counted(control, docker, said, detail):
     docker.answers("restart", said)
     assert control.restart("trader").status_code == 202
     outcome = control.over("trader")
