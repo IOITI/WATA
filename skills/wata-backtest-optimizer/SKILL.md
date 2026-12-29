@@ -76,7 +76,7 @@ Read [intake.md](references/intake.md): the fields, the questions, the checks.
 
 **4. Trial.** A run starts from today's live settings, not from the baseline's: [trial.md](references/trial.md) says how a request changes one thing only. Cheap before dear: `pine_check`, `pine_save`, then `chart_view` or `pine_signals` on failing and passing days, and only then `backtest_start`, `backtest_wait`, and the run against the baseline day by day (`backtest_compare`, `backtest_days`). Then name the trades the change altered: when there is none, the idea was not tested, whatever the total says. After each backtest, say how many are left and the hours to the deadline (the answer's `task`), and `task_note` what it did before the next one: a chat can end at any call.
 
-When a cause keeps coming back on one kind of session and no correction holds, stop correcting the strategy: `portfolio` part `partners` (`about` it, with the `cause`) says which configurations made money on those sessions, and `nobody` when none did ([robustness.md](references/robustness.md), Another strategy beside it).
+When a cause keeps coming back on one kind of session and no correction holds, stop correcting the strategy: `portfolio` part `partners` (`about` it, with the `cause`) says which configurations made money on those sessions, and `nobody` when none did ([portfolio.md](references/portfolio.md)).
 
 When most of the trial's days end on their first or second trade, the day's target hides what the entries do, drawdowns included. Then its `caps_off` comes next, before any other test, and the days it fell deepest are read trade by trade ([robustness.md](references/robustness.md)).
 
@@ -111,6 +111,7 @@ A conclusion kept on two months of data can stop holding. [review.md](references
 | [diagnosis.md](references/diagnosis.md) | before listing and explaining the failing days |
 | [trial.md](references/trial.md) | before the first experiment, request, script change or sweep |
 | [robustness.md](references/robustness.md) | before keeping anything |
+| [portfolio.md](references/portfolio.md) | before looking for a second strategy to set beside this one |
 | [memory-and-map.md](references/memory-and-map.md) | before `memory_write` or `day_map_note` |
 | [report.md](references/report.md) | for a task's notes, its conclusion and its report |
 | [review.md](references/review.md) | for a review, whole or short |
