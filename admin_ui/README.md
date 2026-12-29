@@ -36,8 +36,9 @@ Telegram, Capital.com or Anthropic.
   more can be chosen as the reference that Edge Watch judges the trades by.
 - **Its Dukascopy provider is the real one**, on the days kept under `var/lib/price_history` of the checkout: an
   instrument added from the Providers page goes to `var/lib/price_history/dukascopy/instruments.json` there.
-- **What it is started with** changes what there is to see: `FAKE_AI=1` for the AI agent, `FAKE_EVENING=1` for what the
-  console does once the market has closed, and the others that the head of `dev/console.py` lists.
+- **What it is started with** changes what there is to see: `FAKE_AI=1` for the AI agent, `FAKE_NOTES=1` for a strategy
+  whose sessions somebody noted, `FAKE_EVENING=1` for what the console does once the market has closed, and the others that
+  the head of `dev/console.py` lists.
 
 `dev/fake_api.py` is the development console of before, over the console's Python: it runs still, and lends its
 made-up trades to the one above.

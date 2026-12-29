@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { AuthContext } from '@/features/auth/auth-context'
 import type { Session } from '@/lib/types'
 
-export const SESSION: Session = {
+const SESSION: Session = {
   authenticated: true, version: '1.6.0', timezone: 'Europe/Paris', actions_enabled: true, config_edit_enabled: true,
   backtests_enabled: true, totp_enabled: false, restart_required: false,
 }

@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.6.0 - Recurring failures
+
+**Release date:** not released yet
+
+**A strategy corrected after each losing day follows the past, and nothing said whether a failure would have come back.** The notes on the days, which Claude has written since v0.114.0, are now yours too, and counted.
+
+- **Analysis › Recurring failures**: for a signal rule, a backtest configuration or a script, how often each cause was noted, out of how many sessions, over how many weeks, and what those sessions made. A cause is called recurring from 4 sessions in 3 different weeks. How many losing sessions nobody noted comes first: the counts are worth what they rest on.
+- **Since the last change**: still there, not seen to recur, or too early to say. After a new version of a script, only the sessions that version traded count.
+- **A cause has its page**: its sessions with their notes, the kinds of session it falls on, each change of what ran, the tests that fit it, and what was tried already. An experiment is opened from there, with the days its idea came from filled in.
+- **A rule's sessions are read as they happened**: your real trades while it was live, its days on paper before.
+- **Market days shows the notes**, on each session's panel and by a mark on the calendar, and you write your own. A note says whose day it tells, and may answer another, which then counts no more. Nothing written is ever changed.
+- **The daily debrief notes the day** (while it is switched on): one more short step, and still no backtest.
+- **Claude and the AI agent** read the same counts (`day_map`, part `causes`), say whose day they note, and name the cause an experiment is for. The Claude Desktop skill reads what recurs before it proposes a correction: it is to be installed again.
+- **The notes written until now are shown, and count only where they clearly name one strategy**: most speak of two setups at once.
+- **A day's panel no longer scrolls sideways** in Market days.
+
+Bar sizes, exits in two parts, entries with a limit and partner strategies are named where they would fit a cause: they come with later releases.
+
+**Going back to v1.5.0** is safe: it leaves the new fields of the notes and of the experiments aside.
+
+**On the live path:** nothing. The backtests are what they were, and the runs made until now stay up to date.
+
 ## v1.5.0 - A real limit on the day
 
 **Release date:** not released yet

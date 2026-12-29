@@ -92,8 +92,8 @@ def test_what_is_refused(bench):
         note(bench, LOST[5], status=REFUSED, **more)
     note(bench, "2020-01-06", status=REFUSED)
     bench.ask("GET", f"{ROOT}/causes?strategy=script:ffffffffffff", status=404)
-    bench.ask("GET", f"{ROOT}/causes/none_such?strategy={ABOUT}", status=400)
-    bench.ask("GET", f"{ROOT}/causes?from=yesterday", status=400)
+    bench.ask("GET", f"{ROOT}/causes/none_such?strategy={ABOUT}", status=422)
+    bench.ask("GET", f"{ROOT}/causes?from=yesterday", status=422)
 
 
 def test_a_cause_and_the_experiment_opened_on_it(bench):

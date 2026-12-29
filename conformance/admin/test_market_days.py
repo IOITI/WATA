@@ -240,7 +240,7 @@ def test_what_is_refused(bench):
     bench.get(f"{ROOT}/notes?cause=A", status=422)
     for query, status in (("cause=a%20b", 422), ("cause=luck", 422), ("cause=release&to=2026-01-01", 200)):
         bench.get(f"{ROOT}/notes?{query}", status=status)
-    bench.ask("POST", f"{ROOT}/notes", json={}, status=405)
+    bench.ask("POST", f"{ROOT}/notes", json={}, status=422)  # what it takes: test_causes.py
     for query in ("window=Day%20One", "asset=../etc", "configurations=nobody", "real=perhaps"):
         bench.get(f"{ROOT}/days/{HISTORY_DAYS[2]}/alike?{query}", status=422)
     bench.get(f"{ROOT}/today?asset=../etc", status=422)
