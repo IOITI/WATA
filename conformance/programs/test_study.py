@@ -175,6 +175,7 @@ def study(program, made, tmp_path, kept):
         print(done.stderr, text)  # shown when a test fails
         answer = text and json.loads(text)
         named = text and re.sub(r'"(milliseconds|seconds)": [0-9.]+', r'"\1": 0', text)
+        named = named and re.sub(r'"(pinets|node)": "[^"]*"', r'"\1": "its own"', named)
         for one, name in names.items():
             named = named and named.replace(one, name)
         kept([done.returncode, named and in_short(json.loads(named))])
@@ -186,8 +187,6 @@ def study(program, made, tmp_path, kept):
 def in_short(answer: dict) -> dict:
     """An answer, its longest lists and texts by their fingerprints, and a picture as it is seen."""
     def short(name, value):
-        if name in ("pinets", "node"):
-            return "its own"
         if name == "picture" and value:
             return {**value, "png": shown(value["png"])}
         if len(json.dumps(value)) <= 1500:

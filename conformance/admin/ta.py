@@ -173,7 +173,7 @@ def measures(place, world: World = HERE) -> None:
         for i, name in enumerate(("ready", "second")):
             if minute % (2 + i):
                 continue
-            ms = 25 + minute % 11 * 37
+            ms = 24 + minute % 11 * 36  # in fours, for their 95th percentile (``trades.in_fours``)
             place.sql("""INSERT INTO ta_rule_run (rule_id, tick_at, mode, runner, kind, started_at, ended_at, done_at, milliseconds, pinets_ms,
                          bars_given, bars_held, bar_closed_at, asks, asks_ms, alerts, signals, outcome, detail, figures)
                          VALUES ($1, $2, 'shadow', 'shadow', $3, $2, $4, $4, $5, $6, 1, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb)""",

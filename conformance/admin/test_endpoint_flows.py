@@ -259,8 +259,8 @@ def test_the_ways_to_the_gate(bench):
     sent = {"Accept": "application/json, text/event-stream", "Authorization": f"Bearer {bench.token}"}
     read = httpx.get(bench.service.url + "/mcp", headers=sent)
     assert (read.status_code, read.headers["allow"], read.json()["error"]) == (405, "POST", "The MCP endpoint takes POST requests only"), read.text
-    for path, status in (("/mcp/", 200), ("/mcp/x", 405)):  # below it is a page's address, which is read
-        assert httpx.post(bench.service.url + path, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers=sent).status_code == status, path
+    for path, status in (("/mcp/", (200,)), ("/mcp/x", (404, 405))):  # below it is a page's address, which is read where the pages are built
+        assert httpx.post(bench.service.url + path, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers=sent).status_code in status, path
 
 
 def test_the_operator_pauses_it_and_revokes_a_token(bench):

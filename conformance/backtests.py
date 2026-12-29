@@ -451,7 +451,8 @@ def ran(program: str, one: Backtest) -> str:
 
 
 #: What a run says of who made it, with which calendars, and of how long that took, in the files that say it: its own at each making.
-ITS_OWN = {"summary.json": r'"(version|code|milliseconds|pinets|node|digest|until)":\s*("[^"]*"|[0-9.]+)', "progress.json": r'"(runner_peak_mb)":\s*[0-9.]+'}
+#: What the runner took of memory is known on Linux alone.
+ITS_OWN = {"summary.json": r'"(version|code|milliseconds|pinets|node|digest|until)":\s*("[^"]*"|[0-9.]+)', "progress.json": r'"(runner_peak_mb)":\s*(null|[0-9.]+)'}
 
 
 def left(folder: str) -> dict:

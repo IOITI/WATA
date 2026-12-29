@@ -404,7 +404,7 @@
    "/api/signals/31234422-2698-43bb-866e-da6de7f8318b": "2862 characters, 518aee9010a81fd9",
    "/api/signals/320d9732-f417-415c-8b10-021fed82f632": "4301 characters, 5b1dd70a69a67ce4",
    "/api/signals/3279ed41-a775-4aad-800f-9f9aabf02ecd": "1506 characters, 9ef650c5698c1051",
-   "/api/signals/344624ce-f355-48fc-8251-39fc799bb87a": "4180 characters, 7503d6489d19cf20",
+   "/api/signals/344624ce-f355-48fc-8251-39fc799bb87a": "4180 characters, 643ed8bb18e05ddd",
    "/api/signals/34eced20-39c0-453a-8e2c-2e81c5f3e395": "5127 characters, 268663655a23b73a",
    "/api/signals/3603890c-7796-42d4-815e-904d20515aa7": "826 characters, e0626b656e139ab2",
    "/api/signals/37df7f94-d0e9-4bb9-8945-d4aa5d453216": "1611 characters, c056bc89cd835881",
@@ -564,7 +564,7 @@
    "/api/signals/de2bad4f-6a4d-46bf-875b-118825670180": "4403 characters, f23e18058f8c7f00",
    "/api/signals/de2cdc62-1629-4663-8c23-2de08dcf763a": "795 characters, 39e58e1ef6daca47",
    "/api/signals/de6fe1a9-009c-4573-84cc-575de5f9037e": "2382 characters, 985dba5cc11a9ae4",
-   "/api/signals/de8d0b7d-a239-494f-8763-39cf76941c5f": "4356 characters, 6ca8df363483fff3",
+   "/api/signals/de8d0b7d-a239-494f-8763-39cf76941c5f": "4356 characters, fc7429b4bbbe6bb1",
    "/api/signals/df467c37-8b02-4993-8c47-9e9bd80ce350": "4654 characters, 395839e4134cf940",
    "/api/signals/dfe057a6-4e25-4183-8475-ed90df3add38": "3759 characters, cfe035d1adf188af",
    "/api/signals/e008f50b-ca5b-41cb-8b66-e151051c980a": "835 characters, 91ab3a5a59e138bb",
@@ -633,17 +633,17 @@
    "/api/signals/engine-129": "1051 characters, 6b20323aaec0b5fd",
    "/api/signals/engine-13": "1461 characters, 98d5442fd6acc6f6",
    "/api/signals/engine-130": "1046 characters, 08f01c08eba95d91",
-   "/api/signals/engine-131": "1239 characters, 767f275497befa9c",
+   "/api/signals/engine-131": "1239 characters, cc948489eef3f024",
    "/api/signals/engine-132": "2349 characters, 72c604e03c4aaa71",
    "/api/signals/engine-133": "1236 characters, 779573093e5f0acb",
    "/api/signals/engine-134": "1664 characters, ecefd14bb4374b65",
    "/api/signals/engine-135": "1045 characters, 202fc372e2779eb8",
    "/api/signals/engine-136": "1120 characters, 3d3f0769c64ef2d7",
-   "/api/signals/engine-137": "4180 characters, 7503d6489d19cf20",
-   "/api/signals/engine-138": "1289 characters, d9b47a420482fcbc",
+   "/api/signals/engine-137": "4180 characters, 643ed8bb18e05ddd",
+   "/api/signals/engine-138": "1289 characters, c9c98fb4fe996ed8",
    "/api/signals/engine-139": "1255 characters, 610ebaaa0ffec271",
    "/api/signals/engine-14": "1043 characters, ca51bb9a318cf23f",
-   "/api/signals/engine-140": "4356 characters, 6ca8df363483fff3",
+   "/api/signals/engine-140": "4356 characters, fc7429b4bbbe6bb1",
    "/api/signals/engine-141": "1506 characters, 3750733cbf9cbbb5",
    "/api/signals/engine-142": "1494 characters, 11a0b3c703c6eb72",
    "/api/signals/engine-143": "1506 characters, eb4f47b74a55d304",
@@ -4745,8 +4745,8 @@
      "checks_differed": 14,
      "failed": 6,
      "ended": 11,
-     "live_age_max_ms": 19446.0,
-     "live_delay_max_ms": 27210.0,
+     "live_age_max_ms": 19448.0,
+     "live_delay_max_ms": 27212.0,
      "live_signals": 5,
      "live_not_sent": 3
     },
@@ -4811,10 +4811,10 @@
      "shadow_ms_per_tick": 5000,
      "shadow_day_ms": 2000
     },
-    "rules": "13 of them: 9080 characters, 0565ee5ff4dd9129",
+    "rules": "13 of them: 9080 characters, 68bcd4c824b70a61",
     "series": {
      "ticks": "60 of them: 17471 characters, 8719693db03c1f66",
-     "runs": "46 of them: 7588 characters, 3239082754367f7b",
+     "runs": "46 of them: 7588 characters, ec48d67d7d889883",
      "signals": [
       {"t": 1795008600, "sent": 2, "not_sent": 0, "shadow": 0},
       {"t": 1795008780, "sent": 0, "not_sent": 0, "shadow": 1},
@@ -4910,10 +4910,10 @@
      "shadow_ms_per_tick": 5000,
      "shadow_day_ms": 2000
     },
-    "rules": "13 of them: 9118 characters, 2012f5bd829fbdca",
+    "rules": "13 of them: 9118 characters, 2c18f62326359848",
     "series": {
      "ticks": "26 of them: 7624 characters, 20207a69e32a9e5b",
-     "runs": "25 of them: 4149 characters, 30bed5db067bd1fc",
+     "runs": "25 of them: 4149 characters, 26c528386a7a4dae",
      "signals": [
       {"t": 1794990600, "sent": 1, "not_sent": 0, "shadow": 0},
       {"t": 1794991800, "sent": 1, "not_sent": 0, "shadow": 0},
@@ -5010,10 +5010,10 @@
      "shadow_ms_per_tick": 5000,
      "shadow_day_ms": 2000
     },
-    "rules": "13 of them: 9158 characters, 425e0e3c159ff2c8",
+    "rules": "13 of them: 9158 characters, 7013092164644f88",
     "series": {
      "ticks": "58 of them: 17186 characters, e009552e01c74549",
-     "runs": "47 of them: 7837 characters, 95b190d66ea136b5",
+     "runs": "47 of them: 7837 characters, 1748e9e0c880c35b",
      "signals": [
       {"t": 1794925800, "sent": 1, "not_sent": 0, "shadow": 0},
       {"t": 1794989400, "sent": 0, "not_sent": 1, "shadow": 0},
@@ -5106,10 +5106,10 @@
      "shadow_ms_per_tick": 5000,
      "shadow_day_ms": 2000
     },
-    "rules": "13 of them: 9171 characters, 15ee30665015c03b",
+    "rules": "13 of them: 9171 characters, a40dd4d2f4f11f93",
     "series": {
      "ticks": "119 of them: 35421 characters, 1bc4f6ad28d10806",
-     "runs": "100 of them: 16750 characters, 03eeebd31fd4045a",
+     "runs": "100 of them: 16750 characters, 41c463aa34857da7",
      "signals": [
       {"t": 1794814200, "sent": 0, "not_sent": 0, "shadow": 1},
       {"t": 1794819600, "sent": 0, "not_sent": 1, "shadow": 0},
@@ -5198,10 +5198,10 @@
      "shadow_ms_per_tick": 5000,
      "shadow_day_ms": 2000
     },
-    "rules": "13 of them: 9187 characters, 2499b2f3bf0d0b3c",
+    "rules": "13 of them: 9187 characters, 647ef4ee7d86d382",
     "series": {
      "ticks": "92 of them: 27463 characters, d8f9540938422591",
-     "runs": "90 of them: 15137 characters, c758f117d8f31fbe",
+     "runs": "90 of them: 15137 characters, 0dd5e1af5ebd1e3d",
      "signals": [
       {"t": 1794466800, "sent": 0, "not_sent": 0, "shadow": 1},
       {"t": 1794556800, "sent": 1, "not_sent": 0, "shadow": 0},
@@ -5272,15 +5272,15 @@
    }
   },
   {
-   "/api/ta/monitor?hours=1&rule=ef1f7f6581ab": "30243 characters, 511158d19eedf64f",
+   "/api/ta/monitor?hours=1&rule=ef1f7f6581ab": "30243 characters, 0ef49bee9e22a637",
    "/api/ta/monitor?hours=1&rule=a1b2c3d4e5f6": "24712 characters, 38989e86c4376d91",
    "/api/ta/monitor?hours=1&rule=0f1e2d3c4b5a": "24484 characters, 8e75448d9f4e9c3f",
-   "/api/ta/monitor?hours=24&rule=ef1f7f6581ab": "27328 characters, 16aa9a76c36a107c",
-   "/api/ta/monitor?hours=24&rule=a1b2c3d4e5f6": "23628 characters, 2bbf75594004925f",
-   "/api/ta/monitor?hours=24&rule=0f1e2d3c4b5a": "23268 characters, 9bfbd20f23926880",
-   "/api/ta/monitor?hours=168&rule=ef1f7f6581ab": "43834 characters, 45cd79c24548dfaf",
-   "/api/ta/monitor?hours=168&rule=a1b2c3d4e5f6": "36164 characters, 1c03cea130af8616",
-   "/api/ta/monitor?hours=168&rule=0f1e2d3c4b5a": "34825 characters, 0c358eed25aa0922"
+   "/api/ta/monitor?hours=24&rule=ef1f7f6581ab": "27328 characters, 803ecbf69f7c1fe9",
+   "/api/ta/monitor?hours=24&rule=a1b2c3d4e5f6": "23628 characters, 3df8f762cd407648",
+   "/api/ta/monitor?hours=24&rule=0f1e2d3c4b5a": "23268 characters, f9ed30f88ecd36cd",
+   "/api/ta/monitor?hours=168&rule=ef1f7f6581ab": "43837 characters, fb5c50059bc20f55",
+   "/api/ta/monitor?hours=168&rule=a1b2c3d4e5f6": "36164 characters, 2d16412715adcf06",
+   "/api/ta/monitor?hours=168&rule=0f1e2d3c4b5a": "34825 characters, 7789c3bdb3ac3661"
   }
  ],
  "test_the_engines_signals": [
@@ -8661,7 +8661,7 @@
     "timezone": "Europe/Paris",
     "trading_mode": "day_trading",
     "day": {
-     "trade_count": 14,
+     "trade_count": 13,
      "closed_count": 10,
      "performance_percent": 22.67,
      "profit_loss": 16.44,

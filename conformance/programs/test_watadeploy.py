@@ -518,7 +518,8 @@ def test_the_requests_kept_are_the_last_fifty(lay):
     made.files |= {f"{BASE}/release/requests/{number:032x}.json": "{}" for number in range(60)}
     server = lay(made)
     for number in range(60):
-        os.utime(server.path(f"{BASE}/release/requests/{number:032x}.json"), (1000 + number % 7, 1000 + number % 7))
+        at = 1000 + number * 7 % 60  # each its own moment, in another order than their names'
+        os.utime(server.path(f"{BASE}/release/requests/{number:032x}.json"), (at, at))
     server.write(f"{REQUESTS}/x", "")
     server.run("serve-requests")
     assert sum(name.startswith(f"{BASE}/release/requests/") for name in server.files) == 50

@@ -26,6 +26,14 @@ REFUSALS = (
 RULES = (("a1b2c3d4e5f6", "Kernel VWAP R60"), ("0f1e2d3c4b5a", "Ranges, été"))
 
 
+def in_fours(milliseconds: int) -> int:
+    """
+    A duration made a multiple of four. The 95th percentile of whole milliseconds often stands halfway between two tenths, and is
+    then rounded by the last bit of it, which PostgreSQL works out otherwise on a Mac than on GitHub's machine: of these, never.
+    """
+    return milliseconds // 4 * 4
+
+
 class Trades:
     """What is drawn, by table."""
 
@@ -119,7 +127,7 @@ class Trades:
                  sent_at=received if outcome == "sent" else None, http_status={"sent": 200, "failed": 503}.get(outcome), signal_uuid=uuid if outcome == "sent" else None, detail=detail)
         if self.maybe(0.6) and at > self.ago(days=7):
             self.add("ta_rule_run", rule_id=rule, tick_at=raised, mode=mode, runner=mode, kind=draw.choice(("append", "load")), started_at=raised, ended_at=self.later(raised, 0.1),
-                     done_at=self.later(raised, 0.2, 0.1), milliseconds=draw.randint(1, 3000), pinets_ms=draw.choice((None, 2)), bars_given=draw.randint(1, 9000), bars_held=draw.choice((None, 9001)),
+                     done_at=self.later(raised, 0.2, 0.1), milliseconds=in_fours(draw.randint(4, 3003)), pinets_ms=draw.choice((None, 2)), bars_given=draw.randint(1, 9000), bars_held=draw.choice((None, 9001)),
                      bar_closed_at=at, alerts=draw.randint(0, 9), signals=1, outcome="ok", figures=json.dumps({"continued": True, "heap_mb": 12.5}))
 
     # ── an order ──

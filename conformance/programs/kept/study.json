@@ -201,7 +201,7 @@
      "tradingview_rules": []
     },
     "milliseconds": 0,
-    "runner": {"pinets": "0.13.1+zone-format", "node": "v24.21.0"},
+    "runner": {"pinets": "its own", "node": "its own"},
     "note": "Made-up bars: what the alerts do on real ones is pine_run's"
    }
   ]
@@ -236,7 +236,7 @@
      "tradingview_rules": []
     },
     "milliseconds": 0,
-    "runner": {"pinets": "0.13.1+zone-format", "node": "v24.21.0"},
+    "runner": {"pinets": "its own", "node": "its own"},
     "note": "Made-up bars: what the alerts do on real ones is pine_run's"
    }
   ]
@@ -431,7 +431,7 @@
      ]
     },
     "milliseconds": 0,
-    "runner": {"pinets": "0.13.1+zone-format", "node": "v24.21.0"},
+    "runner": {"pinets": "its own", "node": "its own"},
     "note": "Made-up bars: what the alerts do on real ones is pine_run's"
    }
   ]

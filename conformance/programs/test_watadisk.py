@@ -151,17 +151,19 @@ def steady(sample: dict, sizes: dict[str, int]) -> dict | str:
     if "took_seconds" not in sample or sample.get("note"):
         return f"one of the test's, {round((NOW - datetime.fromisoformat(sample['at'])) / timedelta(days=1), 1)} days old"
     sample["at"] = sample["took_seconds"] = "aside"
-    for system in sample["filesystems"]:
-        for key in ("total", "used", "free", "available", "inodes_total", "inodes_free"):
-            system[key] = type(system[key]).__name__
     base, folders = sample["base"], sample["host_folders"]
-    if "/var/log" in folders:
-        folders["/var/log"] = "aside"
-    if "docker_root" in sample["errors"]:
+    docker = f"{os.path.dirname(base)}/docker"
+    if not any(docker in system["paths"] for system in sample["filesystems"]):
         folders.pop("/var/lib/docker/containers", None)  # this machine's Docker, where it has one
     elif "/var/lib/docker/containers" in folders:
-        assert folders["/var/lib/docker/containers"] == sizes[f"{os.path.dirname(base)}/docker/containers"]
+        assert folders["/var/lib/docker/containers"] == sizes[f"{docker}/containers"]
         folders["/var/lib/docker/containers"] = "as on the disk"
+    for system in sample["filesystems"]:
+        system["paths"] = [path for path in system["paths"] if path != "/var/lib/docker"]  # this machine's too
+        for key in ("total", "used", "free", "available", "inodes_total", "inodes_free"):
+            system[key] = type(system[key]).__name__
+    if "/var/log" in folders:
+        folders["/var/log"] = "aside"
     for group in ("folders", "releases"):
         for name, size in (sample[group] or {}).items():
             # Its own folder and its lock are made before it looks.

@@ -18,7 +18,7 @@ import random
 import pytest
 
 from conformance.admin import rare, ta
-from conformance.admin.trades import Trades
+from conformance.admin.trades import Trades, in_fours
 from conformance.admin.world import World
 from conformance.fakes.clock import Clock
 from conformance.kept import fingerprint
@@ -79,14 +79,14 @@ def measured(drawn: Trades) -> None:
                   live_peak_mb=draw.randint(400, 500), shadow_rss_mb=draw.randint(150, 500), shadow_peak_mb=draw.randint(500, 600), engine_rss_mb=draw.randint(60, 130),
                   memory_used_mb=draw.randint(500, 1400), memory_limit_mb=draw.choice((1536, 2048)), oom_kills=i // 120, figures=json.dumps(figures))
         for n, rule in enumerate(draw.sample(RULES[:5], 5 if bound else draw.choice((0, 1, 2, 3)))):
-            took, waited = draw.randint(1, 9000), draw.randint(0, 900)
+            took, waited = in_fours(draw.randint(4, 9003)), in_fours(draw.randint(0, 900))
             began = at + datetime.timedelta(milliseconds=waited)
             ended = began + datetime.timedelta(milliseconds=took)
             found = {"left_continued": draw.choice(("differed", "heap")), "cause": draw.choice(("heap", None))} if "run" in left and n == 0 else {}
             outcome = draw.choice(("ok", "ok", "ok", "ok", "failed", "ended"))
             drawn.add("ta_rule_run", rule_id=rule, tick_at=at, mode=draw.choice(("live", "shadow")), runner=draw.choice(("live", "shadow")), kind=draw.choice(("append", "append", "load")),
-                      started_at=began, ended_at=ended, done_at=ended + datetime.timedelta(milliseconds=draw.randint(1, 300)), milliseconds=took, pinets_ms=draw.choice((None, took // 2)),
-                      bars_given=draw.randint(1, 3), bars_held=draw.choice((None, 9000 + i)), bar_closed_at=at - datetime.timedelta(milliseconds=draw.randint(10, 20000)), alerts=draw.randint(0, 3),
+                      started_at=began, ended_at=ended, done_at=ended + datetime.timedelta(milliseconds=in_fours(draw.randint(4, 303))), milliseconds=took, pinets_ms=draw.choice((None, took // 2)),
+                      bars_given=draw.randint(1, 3), bars_held=draw.choice((None, 9000 + i)), bar_closed_at=at - datetime.timedelta(milliseconds=in_fours(draw.randint(12, 20002))), alerts=draw.randint(0, 3),
                       signals=draw.randint(0, 1), outcome=outcome, figures=json.dumps({"continued": draw.random() < 0.7, **found}), asks=draw.randint(0, 2), asks_ms=draw.randint(0, 40),
                       detail=None if outcome == "ok" else f"It stopped at bar {i}")
 

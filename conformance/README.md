@@ -42,7 +42,8 @@ pytest conformance/admin/test_ta.py --programs <folder>    # the programs built 
 - **What is long to say is kept in a file** (`kept.py`): the answers of a command, of a service's whole day, of the console's pages at
   one moment, in the folder `kept` beside the test. `WATA_KEEP=1 pytest <the test>` writes them anew. They hold nothing that the
   day, the machine or the release decides, and nothing that WATA recorded: **the repository is public**, and what is asked is made
-  up.
+  up. What a Mac and GitHub's Linux do not say alike: the order of a folder's files, Node's version, what the runner took of memory
+  (Linux alone), Docker's own folder, the last bit of a percentile (`trades.in_fours`).
 - What the tests run of the Go is measured with `GOFLAGS="-cover -coverpkg=github.com/IOITI/wata/cmd/...,<the packages>"` (the
   programs' own among them, or nothing is written) and an empty folder as `GOCOVERDIR`, read by `go tool covdata textfmt -i=<it>`.
   A service that its test kills writes nothing.
