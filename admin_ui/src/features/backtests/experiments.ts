@@ -4,15 +4,16 @@ import { formatDay, formatNumber, formatPercent } from 'ioiti-ui'
 import type { BadgeTone } from 'ioiti-ui'
 
 import { VERDICT_LABEL, VERDICT_TONE } from '@/features/edgeWatch/edgeWatch'
+import { LATER_SAID } from '@/features/portfolios/portfolios'
 import type {
   AgentVerdictTone,
   ChallengerFigures,
-  EdgeVerdict,
   Experiment,
   ExperimentCriterion,
   ExperimentVerdict,
   ForwardCheckShort,
   ForwardEnd,
+  ForwardVerdict,
   ResearchLockbox,
   TrackRecordGroup,
 } from '@/lib/types'
@@ -111,15 +112,24 @@ const trades = (count: number) => `${formatNumber(count)} trade${count === 1 ? '
 /** How a forward check stands, in a few words: its verdict after so many trades, its result, or why it ended. */
 export function forwardSentence(check: Pick<ForwardCheckShort, 'state' | 'why' | 'verdict' | 'trades' | 'cumulative' | 'days_tested'>): string {
   const result = check.cumulative === null ? '' : `, ${formatPercent(check.cumulative, true)}`
-  const said = check.verdict ? `${VERDICT_LABEL[check.verdict]} after ${trades(check.trades)}${result}` : 'Nothing judged yet'
+  const said = check.verdict ? `${forwardLabel(check.verdict)} after ${trades(check.trades)}${result}` : 'Nothing judged yet'
   const days = check.days_tested > 0 ? ` on ${check.days_tested} day${check.days_tested === 1 ? '' : 's'}` : ''
   if (check.state === 'ended') return `Ended (${check.why ? ENDED_SAID[check.why] : 'ended'}): ${said}${days}`
   return `${said}${days}`
 }
 
+const ofPortfolio = (verdict: ForwardVerdict): verdict is keyof typeof LATER_SAID => verdict in LATER_SAID
+
+/** A forward check's verdict in words: Edge Watch's on a run, or a portfolio's beside its best member alone. */
+export function forwardLabel(verdict: ForwardVerdict | null): string {
+  if (!verdict) return 'Nothing judged yet'
+  return ofPortfolio(verdict) ? LATER_SAID[verdict].label : VERDICT_LABEL[verdict]
+}
+
 /** The tone of a forward check's badge: its verdict's, grey while nothing is judged. */
-export function forwardTone(verdict: EdgeVerdict | null): BadgeTone {
-  return verdict ? VERDICT_TONE[verdict] : 'neutral'
+export function forwardTone(verdict: ForwardVerdict | null): BadgeTone {
+  if (!verdict) return 'neutral'
+  return ofPortfolio(verdict) ? LATER_SAID[verdict].tone : VERDICT_TONE[verdict]
 }
 
 /** A criterion as it reads: "edge t at least 2.6". */

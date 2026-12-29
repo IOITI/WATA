@@ -51,6 +51,23 @@ import {
   writingTitle,
 } from './model'
 
+describe('a portfolio', () => {
+  it('is a subject with its page, its address and its questions', () => {
+    const subject = { kind: 'portfolio' as const, id: 'p0123abcd', label: 'Cross and fade' }
+    expect(subjectLink(subject)).toBe('/backtests/portfolios/p0123abcd')
+    expect(subjectSaid(subject)).toBe('Portfolio Cross and fade')
+    expect(subjectOf(aboutParam(subject))).toMatchObject({ kind: 'portfolio', id: 'p0123abcd' })
+    expect(presetsFor('portfolio')).toHaveLength(3)
+  })
+
+  it('says what the agent does with one, and with the day map', () => {
+    expect(stepTitle('portfolio', { part: 'partners' })).toBe('Looked for partners of a configuration')
+    expect(stepTitle('portfolio', { part: 'try', members: ['a', 'b'] })).toBe('Read 2 configurations together on one account')
+    expect(stepTitle('portfolio_save', { remove: 'p0123abcd' })).toBe('Removed its portfolio p0123abcd')
+    expect(stepTitle('day_map_note', { day: '2026-12-01', causes: ['stop_tight', 'whipsaw'] })).toBe('Noted the session of 2026-12-01: stop tight, whipsaw')
+  })
+})
+
 const time = (iso: string) => iso.slice(11, 19)
 
 function request(changes: Partial<AgentRequest> = {}): AgentRequest {

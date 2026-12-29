@@ -1,6 +1,6 @@
 // What the agent proposed, under its answer: a new version of one of the operator's scripts (shown beside
-// the version it was made on), a new script of theirs, a change to a signal rule that is not live, or new
-// values of trading settings in config.json. Applying it is the operator's click, through the stores' own
+// the version it was made on), a new script of theirs, a change to a signal rule that is not live, a portfolio,
+// or new values of trading settings in config.json. Applying it is the operator's click, through the stores' own
 // checks (src/admin/agent/proposals.py); settings are previewed and saved as the Configuration page saves
 // them, slid to confirm, and apply at the services' next start. Nothing live moves otherwise.
 
@@ -15,22 +15,28 @@ import {
   CodeBlock,
   Fold,
   formatDateTime,
+  formatDay,
+  formatMoney,
+  formatPercent,
   Hint,
   Loader,
   QueryState,
+  TextLink,
   useDescribeError,
   Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
-import { Check, Eye, FileCode2, FilePlus2, ListChecks, ListPlus, SlidersHorizontal, X, Zap } from 'lucide-react'
+import { Check, Eye, FileCode2, FilePlus2, Layers2, ListChecks, ListPlus, SlidersHorizontal, X, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { useSession } from '@/features/auth/auth-context'
+import { configurationHref } from '@/features/backtests/configurations'
 import { RunPeekLink } from '@/features/backtests/RunPeek'
 import { serviceNames } from '@/features/config/editor-context'
 import { ReviewChanges } from '@/features/config/ReviewChanges'
+import { portfolioPath, PORTFOLIOS_KEY, sharePercent, tryPath } from '@/features/portfolios/portfolios'
 import { ScriptDiff } from '@/features/ta/editor/ScriptDiff'
 import { LuxAlgoBadge } from '@/features/ta/luxalgo/LuxAlgoBadge'
 import { licenceTerms, originSaid } from '@/features/ta/luxalgo/luxalgoModel'
@@ -43,7 +49,7 @@ import { ActionProposal } from './ActionProposal'
 import { actionSaid, headlineSaid, settingSaid } from './model'
 import { conversationKey } from './useConversation'
 
-const KIND_ICON = { script: FileCode2, rule: ListChecks, settings: SlidersHorizontal, new_script: FilePlus2, new_rule: ListPlus, action: Zap }
+const KIND_ICON = { script: FileCode2, rule: ListChecks, settings: SlidersHorizontal, new_script: FilePlus2, new_rule: ListPlus, action: Zap, portfolio: Layers2 }
 
 function value(input: AgentInputChange['before']): string {
   return input === null || input === undefined ? 'its default' : String(input)
@@ -177,6 +183,34 @@ function NewRule({ proposal, proposals }: { proposal: AgentProposal; proposals: 
   )
 }
 
+/** A portfolio: what each member makes alone and its share, then what they make together. */
+function NewPortfolio({ proposal }: { proposal: AgentProposal }) {
+  const { members, sessions, first, last, screened, ...rest } = proposal.portfolio!
+  const limits = [rest.loss_percent && `a loss of ${sharePercent(rest.loss_percent)}`, rest.target_percent && `a gain of ${sharePercent(rest.target_percent)}`].filter(Boolean)
+  const tried = tryPath({ members: members.map(({ configuration, share }) => ({ configuration, share })), ...rest, screened })
+  return (
+    <div className="space-y-2.5 text-sm">
+      <ul className="space-y-1 text-text-secondary">
+        {members.map((member) => (
+          <li key={member.configuration}>
+            {sharePercent(member.share)} <TextLink href={configurationHref(member.configuration)}>{member.name}</TextLink>: alone,{' '}
+            {formatPercent(member.total_percent, true)} with a worst fall of {formatPercent(member.worst_drawdown, true)}
+          </li>
+        ))}
+        <li>
+          Together, <strong className="text-foreground">{formatPercent(rest.total_percent, true)} with a worst fall of {formatPercent(rest.worst_drawdown, true)}</strong>, on{' '}
+          {sessions} sessions{first && last && ` from ${formatDay(first, false)} to ${formatDay(last, false)}`}.
+        </li>
+        <li>
+          {formatMoney(rest.capital, 'EUR')} to start with{limits.length > 0 && `, the day ended for all at ${limits.join(' or ')}`}
+          {screened > 0 && `; chosen among ${screened} candidates`}.
+        </li>
+      </ul>
+      {proposal.status === 'proposed' && <TextLink href={tried}>Read it whole before keeping it</TextLink>}
+    </div>
+  )
+}
+
 /** A change of settings saved: where it applies, and the way to the restarts. */
 function SettingsSaved({ proposal }: { proposal: AgentProposal }) {
   const catalog = useQuery({ queryKey: ['config-catalog'], queryFn: api.configCatalog, staleTime: Infinity })
@@ -244,6 +278,9 @@ function Became({ proposal, result }: { proposal: AgentProposal; result: NonNull
       {kind === 'new_rule' && (
         <>Created as <Link className="underline" data-page-name={result.rule_id ? '' : undefined} to={result.rule_id ? rulePath(result.rule_id) : '/ta/signals'}>{result.name}</Link>, {result.mode === 'shadow' ? 'in shadow' : 'off'}.</>
       )}
+      {kind === 'portfolio' && (
+        <>Kept as {result.portfolio_id ? <TextLink href={portfolioPath(result.portfolio_id)}>{result.name}</TextLink> : result.name}, among your portfolios. It trades nothing.</>
+      )}
       {proposal.settled_at && <span className="text-muted-foreground"> {formatDateTime(proposal.settled_at, timezone, false)}.</span>}
     </p>
   )
@@ -265,7 +302,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
   const [shown, setShown] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   // What a proposal settled changes: its conversation, the artefacts, the scripts and the rules.
-  const settledKeys = [conversationKey(conversationId), ['agent-artefacts'], ['ta-script'], ['ta-scripts'], ['ta-rules']]
+  const settledKeys = [conversationKey(conversationId), ['agent-artefacts'], ['ta-script'], ['ta-scripts'], ['ta-rules'], PORTFOLIOS_KEY]
   const settled = (proposal: AgentProposal) => {
     if (proposal.status === 'applied') onApplied?.(proposal)
   }
@@ -303,6 +340,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
   const applyLabel = isScript
     ? (intoEditor ? 'Put in the editor, unsaved' : `Save as version ${proposal.script!.base_version + 1}`)
     : kind === 'new_script' ? 'Create the script'
+      : kind === 'portfolio' ? 'Keep the portfolio'
       : kind === 'new_rule' ? `Create the rule (${proposal.new_rule!.mode === 'shadow' ? 'in shadow' : 'off'})` : 'Change the rule'
   const conflict = settle.error instanceof ApiError && settle.error.status === 409
   const savedConflict = isConfigSavedMeanwhile(save.error)
@@ -324,6 +362,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
             {kind === 'settings' && <>A change of settings in config.json</>}
             {kind === 'action' && <>An action on live trading: {actionSaid(proposal.action!)}</>}
             {kind === 'new_rule' && <>A new signal rule of yours, {proposal.new_rule!.fields.name}</>}
+            {kind === 'portfolio' && <>A portfolio of yours, {proposal.portfolio!.name}</>}
             {kind === 'new_script' && (
               <>A new script, from <Link className="underline" to={`/ta/indicators/${encodeURIComponent(proposal.draft!.id)}`}>{proposal.draft!.name}</Link> v{proposal.draft!.version}</>
             )}
@@ -359,6 +398,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
       {kind === 'settings' && <SettingsChange proposal={proposal} />}
       {kind === 'action' && <ActionProposal conversationId={conversationId} proposal={proposal} />}
       {kind === 'new_rule' && <NewRule proposal={proposal} proposals={proposals} />}
+      {kind === 'portfolio' && <NewPortfolio proposal={proposal} />}
       {/* What can be done with it, then what became of it in its place; nothing once dismissed. */}
       <Fold open={open || !!result}>
         <Views value={proposal.status}>

@@ -14,6 +14,7 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  TextLink,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -22,15 +23,16 @@ import { Link, useParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
-import { VERDICT_LABEL } from '@/features/edgeWatch/edgeWatch'
 import { TrackCone, TrackFigures } from '@/features/edgeWatch/EdgeWatchPanel'
+import { againstSentences, memberNames, sharePercent } from '@/features/portfolios/portfolios'
 import { api, isNotFound } from '@/lib/api'
-import type { ForwardCheckLine } from '@/lib/types'
+import type { ForwardCheckLine, ForwardCheckWhole, PortfolioJudgement } from '@/lib/types'
 
-import { CHALLENGER_SAID, challengerSentence, ENDED_SAID, FORWARD_CHECK_NOT_FOUND, forwardTone, reasonsSaid } from './experiments'
-import { RunPeekLink } from './RunPeek'
+import { CandidateLink } from './CandidateLink'
+import { configurationHref } from './configurations'
+import { CHALLENGER_SAID, challengerSentence, ENDED_SAID, FORWARD_CHECK_NOT_FOUND, forwardLabel, forwardTone, reasonsSaid } from './experiments'
 
-function historyColumns(timezone: string): ColumnDef<ForwardCheckLine>[] {
+function historyColumns(timezone: string, ofPortfolio: boolean): ColumnDef<ForwardCheckLine>[] {
   return [
     { id: 'at', header: 'Judged', accessorKey: 'at', sortable: true, cell: ({ row }) => formatDateTime(row.at, timezone, false) },
     { id: 'to', header: 'Up to', accessorFn: (row) => row.to ?? '', cell: ({ row }) => (row.to ? formatDay(row.to) : '—') },
@@ -42,18 +44,28 @@ function historyColumns(timezone: string): ColumnDef<ForwardCheckLine>[] {
       accessorKey: 'cumulative',
       cell: ({ row }) => <span className="tabular-nums">{formatPercent(row.cumulative, true)}</span>,
     },
-    { id: 'verdict', header: 'Verdict', accessorKey: 'verdict', cell: ({ row }) => <Badge tone={forwardTone(row.verdict)}>{VERDICT_LABEL[row.verdict]}</Badge> },
-    {
+    { id: 'verdict', header: 'Verdict', accessorKey: 'verdict', cell: ({ row }) => <Badge tone={forwardTone(row.verdict)}>{forwardLabel(row.verdict)}</Badge> },
+    // A portfolio's members have a run each, named beside them.
+    ...(ofPortfolio ? [] : [{
       id: 'run',
       header: 'Its run',
       accessorKey: 'run',
-      cell: ({ row }) => (
-        <RunPeekLink id={row.run} className="font-mono text-xs underline-offset-2 hover:underline">
-          {row.run}
-        </RunPeekLink>
-      ),
-    },
+      cell: ({ row }) => row.run && <CandidateLink id={row.run} className="text-xs underline-offset-2 hover:underline" />,
+    } satisfies ColumnDef<ForwardCheckLine>]),
   ]
+}
+
+/** A portfolio on its later days, beside the member that had done best alone when it was concluded. */
+function PortfolioLater({ judged, of }: { judged: PortfolioJudgement; of: NonNullable<ForwardCheckWhole['portfolio']> }) {
+  const best = memberNames(of.members)(of.best)
+  return (
+    <ul className="flex flex-col gap-1.5 text-sm">
+      {againstSentences(judged.against_best, best).map((sentence) => <li key={sentence}>{sentence}</li>)}
+      <li>
+        Its worst fall is {formatPercent(judged.portfolio.worst_drawdown, true)}, against {formatPercent(judged.alone.worst_drawdown, true)} for {best} alone.
+      </li>
+    </ul>
+  )
 }
 
 /**
@@ -76,7 +88,7 @@ export function ForwardCheckPage() {
   if (isNotFound(checkQuery.error)) return <NotFoundState {...FORWARD_CHECK_NOT_FOUND} />
 
   const judged = check?.judgement ?? null
-  const track = judged ? { ...judged, path: check?.path ?? [] } : null
+  const track = judged && 'reasons' in judged ? { ...judged, path: check?.path ?? [] } : null
   return (
     <>
       <PageHeader
@@ -96,7 +108,7 @@ export function ForwardCheckPage() {
             <Panel bar expandable={Boolean(track && check.cone)} title="On later days">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={forwardTone(judged?.verdict ?? null)}>{judged ? VERDICT_LABEL[judged.verdict] : 'Nothing judged yet'}</Badge>
+                  <Badge tone={forwardTone(judged?.verdict ?? null)}>{forwardLabel(judged?.verdict ?? null)}</Badge>
                   {check.state === 'ended' ? (
                     <Badge tone="neutral">Ended{check.why ? `: ${ENDED_SAID[check.why]}` : ''}</Badge>
                   ) : (
@@ -105,7 +117,8 @@ export function ForwardCheckPage() {
                     </Badge>
                   )}
                 </div>
-                {judged && judged.reasons.length > 0 && <p className="text-sm">{reasonsSaid(judged.reasons)}</p>}
+                {track && track.reasons.length > 0 && <p className="text-sm">{reasonsSaid(track.reasons)}</p>}
+                {judged && 'against_best' in judged && check.portfolio && <PortfolioLater judged={judged} of={check.portfolio} />}
                 {!judged && (
                   <p className="text-sm text-muted-foreground">
                     Its first run is asked once the market is closed, after the day&apos;s nightly runs, while nothing else waits.
@@ -139,9 +152,7 @@ export function ForwardCheckPage() {
                 <div>
                   <dt className="text-xs text-muted-foreground">Candidate</dt>
                   <dd>
-                    <RunPeekLink id={check.candidate} className="font-mono underline-offset-2 hover:underline">
-                      {check.candidate}
-                    </RunPeekLink>
+                    <CandidateLink id={check.candidate} />
                     {check.candidate !== check.first_candidate && (
                       <span className="text-xs text-muted-foreground"> (made again from {check.first_candidate})</span>
                     )}
@@ -162,22 +173,39 @@ export function ForwardCheckPage() {
                     {check.by && <span className="text-xs text-muted-foreground"> by {check.by}</span>}
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Its model</dt>
-                  <dd>
-                    {check.model?.reference
-                      ? `${check.model.reference.trades} trades over ${check.model.reference.days} days, ${formatPercent(check.model.reference.mean, true)} a trade`
-                      : '—'}
-                  </dd>
-                </div>
+                {check.portfolio ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-muted-foreground">Its members, as it was concluded</dt>
+                    <dd>
+                      <ul className="flex flex-col gap-1">
+                        {check.portfolio.members.map((member) => (
+                          <li key={member.configuration} className="flex flex-wrap items-baseline gap-x-2">
+                            <span>{sharePercent(member.share)} <TextLink href={configurationHref(member.configuration)}>{member.name}</TextLink></span>
+                            {member.run && <span className="text-xs text-muted-foreground">its newest run, <CandidateLink id={member.run} /></span>}
+                            {member.last?.error && <span className="text-xs text-muted-foreground">not asked: {member.last.error}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Its model</dt>
+                    <dd>
+                      {check.model?.reference
+                        ? `${check.model.reference.trades} trades over ${check.model.reference.days} days, ${formatPercent(check.model.reference.mean, true)} a trade`
+                        : '—'}
+                    </dd>
+                  </div>
+                )}
               </dl>
             </Panel>
             <AdvancedDataTable<ForwardCheckLine>
               title="Each evening"
               emptyTitle="Not judged yet"
               data={check.history}
-              columns={historyColumns(timezone)}
-              getRowId={(row) => `${row.run}-${row.at}`}
+              columns={historyColumns(timezone, !!check.portfolio)}
+              getRowId={(row) => `${row.run ?? row.to}-${row.at}`}
               defaultPageSize={10}
               selectable={false}
             />

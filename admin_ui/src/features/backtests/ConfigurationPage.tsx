@@ -29,12 +29,13 @@ import {
   TableRow,
   useDescribeError,
 } from 'ioiti-ui'
-import { CalendarClock, Moon, RotateCcw, Trash2 } from 'lucide-react'
+import { CalendarClock, Layers2, Moon, RotateCcw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
+import { partnersPath } from '@/features/portfolios/portfolios'
 import { api, isNotFound } from '@/lib/api'
 import type { BacktestConfiguration, BacktestConfigurationPage as PageAnswer } from '@/lib/types'
 
@@ -219,6 +220,11 @@ export function ConfigurationPage() {
                   Bring it up to date
                 </Button>
               </Hint>
+              {item.kind === 'run' && latest && (
+                <ButtonLink href={partnersPath({ base: item.id })} size="sm" variant="outline" leftIcon={<Layers2 className="size-3.5" />}>
+                  What would complement it?
+                </ButtonLink>
+              )}
               {latest && (
                 <ButtonLink href={`/backtests/new?again=${latest.id}`} size="sm" leftIcon={<RotateCcw className="size-3.5" />}>
                   Run again with changes

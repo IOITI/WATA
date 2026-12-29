@@ -6,7 +6,7 @@ export const BASE = '20261102-090000-aaaaaa'
 
 const bars = (label: string): TaRuleBars => (label.startsWith('R') ? { type: 'range', ticks: Number(label.slice(1)) } : { type: 'time', timeframe: label })
 
-const matrix = (columns: string[], labels: string[]): MarketDayMatrix => ({
+export const matrix = (columns: string[], labels: string[]): MarketDayMatrix => ({
   columns,
   rows: labels.map((label) => ({
     configuration: label, name: label, n: 30, mean: 0.4,

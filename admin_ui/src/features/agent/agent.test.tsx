@@ -115,10 +115,17 @@ const NEW_RULE: AgentProposal = {
     script: { id: '8c2df05570d5', name: 'EMA cross', version: 1 }, mode: 'shadow',
   },
 }
+const PORTFOLIO_PROPOSED: AgentProposal = {
+  id: 'p3d4e5f6a', kind: 'portfolio', request: 0, created_at: '2026-10-28T15:05:00Z', status: 'proposed', title: 'The cross beside the fade', rationale: 'The fade won 6 of the 9 sessions the cross lost.',
+  portfolio: {
+    name: 'Cross and fade', capital: 1000, loss_percent: 2, target_percent: null, experiment: null, screened: 7, sessions: 30, first: '2026-09-14', last: '2026-10-23', total_percent: 12.4, worst_drawdown: -6.2,
+    members: [{ configuration: 'aaaaaaaaaaaa', name: 'Cross', share: 50, total_percent: 14.9, worst_drawdown: -11.8 }, { configuration: 'bbbbbbbbbbbb', name: 'Fade', share: 50, total_percent: 8.2, worst_drawdown: -9.1 }],
+  },
+}
 const DRAFTED: AgentConversation = {
   ...CONVERSATION, id: DRAFT_ID, subject: { kind: 'draft', id: '0a1b2c3d', label: 'a draft of EMA cross' },
-  proposals: [CONVERSATION.proposals[0], NEW_RULE],
-  requests: [{ ...CONVERSATION.requests[0], proposals: [CONVERSATION.proposals[0].id, NEW_RULE.id] }],
+  proposals: [CONVERSATION.proposals[0], NEW_RULE, PORTFOLIO_PROPOSED],
+  requests: [{ ...CONVERSATION.requests[0], proposals: [CONVERSATION.proposals[0].id, NEW_RULE.id, PORTFOLIO_PROPOSED.id] }],
 }
 
 // A research task waiting for the operator's answer to its question; and a routine.
@@ -308,6 +315,9 @@ function serve() {
     }
     if (route === `/api/agent/conversations/${DRAFT_ID}/proposals/${NEW_RULE.id}/apply`) {
       return json({ ...NEW_RULE, status: 'applied', result: { rule_id: 'a1b2c3d4e5f6', name: 'Cross, slow', mode: 'shadow' } })
+    }
+    if (route === `/api/agent/conversations/${DRAFT_ID}/proposals/${PORTFOLIO_PROPOSED.id}/apply`) {
+      return json({ ...PORTFOLIO_PROPOSED, status: 'applied', result: { portfolio_id: 'p0123abcd', name: 'Cross and fade' } })
     }
     if (route === '/api/actions/pause-entries') {
       return refusePause ? json({ detail: 'New entries are paused already' }, 409) : json({ entries_paused_since: '2026-10-28T14:05:00Z' })
@@ -755,6 +765,18 @@ describe('the AI agent', () => {
     expect(rule.textContent).toMatch(/on US100, 5 min bars of its bid, for us100/)
     await user.click(within(rule).getByRole('button', { name: 'Create the rule (in shadow)' }))
     await waitFor(() => expect(sent.some((request) => request.path.endsWith(`/proposals/${NEW_RULE.id}/apply`))).toBe(true))
+  })
+
+  it('keeps a portfolio it proposed, each member said beside what they make together', async () => {
+    const user = userEvent.setup()
+    renderAt(`/agent/${DRAFT_ID}`)
+    const card = await screen.findByRole('region', { name: 'Proposal: The cross beside the fade' })
+    expect(within(card).getByRole('link', { name: 'Fade' })).toHaveAttribute('href', '/backtests/configurations/bbbbbbbbbbbb')
+    expect(card).toHaveTextContent(/Together, \+12\.40% with a worst fall of .6\.20%, on 30 sessions/)
+    expect(card).toHaveTextContent('the day ended for all at a loss of 2%; chosen among 7 candidates')
+    expect(within(card).getByRole('link', { name: 'Read it whole before keeping it' })).toHaveAttribute('href', expect.stringContaining('/backtests/portfolios/try?members='))
+    await user.click(within(card).getByRole('button', { name: 'Keep the portfolio' }))
+    await waitFor(() => expect(sent.some((request) => request.path.endsWith(`/proposals/${PORTFOLIO_PROPOSED.id}/apply`))).toBe(true))
   })
 
   it("answers the question a research task waits on, with one of its choices", async () => {

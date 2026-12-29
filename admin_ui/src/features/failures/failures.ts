@@ -8,6 +8,7 @@ import { formatDateTime, formatDay, formatPercent } from 'ioiti-ui'
 import { claudeBy } from '@/features/agent/claudeWork'
 import { anchorOf, shownValue } from '@/features/config/catalog'
 import { sessionHref } from '@/features/marketDays/marketDays'
+import { partnersPath } from '@/features/portfolios/portfolios'
 import { changeSaid as ruleChangeSaid } from '@/features/ta/signals/rulePageModel'
 import type { CausesParams } from '@/lib/api'
 import type {
@@ -328,8 +329,7 @@ export function queueDraft(found: DayCauseWhole): QueueDraft {
 const ON_A_RUN: readonly CauseTest['id'][] = ['exit_sweep', 'hours', 'releases', 'max_spread', 'turbo_price']
 
 /** Where a test starts, or why it cannot yet. */
-export function testStart(test: CauseTest, found: Pick<DayCauseWhole, 'base' | 'strategy'>): { href: string; label: string } | { why: string } {
-  if (!test.ready) return { why: 'It comes with a later release.' }
+export function testStart(test: CauseTest, found: Pick<DayCauseWhole, 'base' | 'strategy' | 'cause'>): { href: string; label: string } | { why: string } {
   if (test.id === 'availability') return { href: '/data/providers/saxo', label: 'What had no quote' }
   if (test.id === 'script') {
     const path = strategyPath(found.strategy?.strategy)
@@ -340,8 +340,11 @@ export function testStart(test: CauseTest, found: Pick<DayCauseWhole, 'base' | '
   }
   if (test.id === 'bar_sizes') return { href: `/backtests/${found.base}/sizes`, label: 'Its run on other sizes' }
   if (test.id === 'two_parts' || test.id === 'limit') return { href: `/backtests/${found.base}#twins`, label: 'Its run with it and without' }
+  if (test.id === 'partner' && found.strategy) {
+    return { href: partnersPath({ about: found.strategy.strategy, cause: found.cause }), label: 'Who made money on them' }
+  }
   if (test.id === 'caps_off') return { href: `/backtests/${found.base}#caps`, label: 'The day’s caps of its run' }
-  return ON_A_RUN.includes(test.id) ? { href: `/backtests/new?again=${found.base}`, label: 'Its run again, changed' } : { why: 'It comes with a later release.' }
+  return ON_A_RUN.includes(test.id) ? { href: `/backtests/new?again=${found.base}`, label: 'Its run again, changed' } : { why: 'It has no page to start from.' }
 }
 
 /** Where a setting that answers a cause is set, once a backtest says it helps. */

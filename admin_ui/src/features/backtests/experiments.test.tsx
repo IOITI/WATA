@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import type { ChallengerLine, EdgeTrack, Experiment, Experiments, ForwardCheck, ForwardCheckWhole, Session, TrackRecordGroup } from '@/lib/types'
+import { CROSS, FADE, PORTFOLIO, portfolioRead, standing } from '@/test/portfolios'
 import { WithTrail } from '@/test/WithTrail'
 
 import {
@@ -73,6 +74,15 @@ const CHECK: ForwardCheck = {
   started_at: '2026-11-14T12:00:00Z', by: 'agent:abc', ended_at: null, why: null, last: null, judgement: TRACK, days_tested: 4,
 }
 
+const TOGETHER: ForwardCheck = {
+  ...CHECK, id: 'f5678abcd', title: 'Cross and fade', candidate: PORTFOLIO, first_candidate: PORTFOLIO, days_tested: 6,
+  judgement: { verdict: 'behind', n: 22, cumulative: 1.1, portfolio: standing(1.1), alone: standing(6.4), against_best: { ...portfolioRead().against_best!, days: 6, better_days: 1, worse_days: 5, verdict: 'behind' } },
+  portfolio: { name: 'Cross and fade', best: CROSS, members: [
+    { configuration: CROSS, name: 'Cross', share: 60, run: '20261220-230000-aaaaaa', last: { to: '2026-12-18', run: '20261220-230000-aaaaaa', error: null } },
+    { configuration: FADE, name: 'Fade', share: 40, last: { to: '2026-12-18', run: null, error: 'No bar of these days' } },
+  ] },
+}
+
 const BOARD: ChallengerLine = {
   check: 'f1234abcd', experiment: '1a2b3c', title: 'EMA cross on 5 min', family: 'ema-cross', state: 'active', days: 6,
   first: '2026-11-12', last: '2026-11-19', better_days: 5, worse_days: 1, challenger_percent: 4.2, champion_percent: -1.1,
@@ -96,7 +106,7 @@ function serve() {
       const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
       sent.push({ method, path, body })
       if (path === '/api/research/experiments') return json(journal)
-      if (path === '/api/research/forward' && method === 'GET') return json({ checks: [CHECK], active: 1, most: 10, board: [BOARD] })
+      if (path === '/api/research/forward' && method === 'GET') return json({ checks: [CHECK, TOGETHER], active: 1, most: 10, board: [BOARD] })
       if (path === '/api/research/forward' && method === 'POST') return json(CHECK)
       if (path === '/api/research/forward/f1234abcd') {
         const whole: ForwardCheckWhole = {
@@ -105,6 +115,9 @@ function serve() {
           model: null, cone: null,
         }
         return json(whole)
+      }
+      if (path === `/api/research/forward/${TOGETHER.id}`) {
+        return json({ ...TOGETHER, days: [['2026-12-18', 1.1, 4]], model: null, cone: null, history: [{ to: '2026-12-18', run: null, n: 22, verdict: 'behind', cumulative: 1.1, days_tested: 6, at: '2026-12-18T22:30:00Z' }] })
       }
       if (path === '/api/research/forward/f1234abcd/stop') return json({ ...CHECK, state: 'ended', why: 'stopped' })
       if (path === '/api/research/lockbox') {
@@ -316,6 +329,26 @@ describe('what an experiment rests on, and how it held on later days', () => {
     await waitFor(() => expect(sent.some((request) => request.path === '/api/research/forward/f1234abcd/stop')).toBe(true))
     const trail = screen.getAllByRole('navigation', { name: 'Breadcrumb' })[0]
     expect(trail).toHaveTextContent(/Backtests.*Experiments/)
+  })
+
+  it('judges a portfolio on its days, beside its best member alone', async () => {
+    renderPage(`/backtests/experiments/forward/${TOGETHER.id}`)
+
+    expect((await screen.findAllByText('Behind its best member')).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Of 6 sessions, 1 did better together and 5 worse\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `The portfolio ${PORTFOLIO}` })).toHaveAttribute('href', `/backtests/portfolios/${PORTFOLIO}`)
+    expect(screen.getByText(/not asked: No bar of these days/)).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Its run' })).not.toBeInTheDocument()
+  })
+
+  it('leads from an experiment to the portfolio it keeps, and offers its portfolios to a forward check', async () => {
+    const kept = experiment({ id: 'port01', title: 'Two at once', family: 'portfolios', verdict: 'kept', candidate: PORTFOLIO, runs: [{ run: PORTFOLIO, kind: 'portfolio', trials: 7, lockbox: false, note: '', at: '2026-12-01T08:05:00Z' }] })
+    journal = { ...journal, experiments: [kept, ...journal.experiments] }
+    renderPage()
+    expect((await screen.findAllByRole('link', { name: `The portfolio ${PORTFOLIO}` }))[0]).toHaveAttribute('href', `/backtests/portfolios/${PORTFOLIO}`)
+    renderPage('/backtests/experiments?tab=forward')
+    await userEvent.selectOptions(await screen.findByLabelText('Experiment'), 'port01')
+    expect(screen.getByRole('option', { name: `Portfolio ${PORTFOLIO}` })).toBeInTheDocument()
   })
 
   it('says a forward check that is not there', async () => {

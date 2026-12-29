@@ -45,9 +45,9 @@ import {
   RUNS_SHOWN,
   VERDICT,
 } from './experiments'
+import { CandidateLink } from './CandidateLink'
 import { ChallengersBoard } from './ChallengersBoard'
 import { ForwardBoard } from './ForwardBoard'
-import { RunPeekLink } from './RunPeek'
 import { TrackRecordPanel } from './TrackRecordPanel'
 
 function experimentColumns(timezone: string, trials: Map<string, number>): ColumnDef<Experiment>[] {
@@ -114,9 +114,7 @@ function experimentColumns(timezone: string, trials: Map<string, number>): Colum
           <ul className="mt-1 flex flex-col gap-0.5">
             {row.runs.slice(-RUNS_SHOWN).map((entry) => (
               <li key={`${entry.run}-${entry.at}`}>
-                <RunPeekLink id={entry.run} className="font-mono underline-offset-2 hover:underline">
-                  {entry.run}
-                </RunPeekLink>{' '}
+                <CandidateLink id={entry.run} />{' '}
                 <span className="text-muted-foreground">
                   {entry.kind}
                   {entry.lockbox && ', on the lock box'}
@@ -154,9 +152,7 @@ function experimentColumns(timezone: string, trials: Map<string, number>): Colum
       cell: ({ row }) =>
         row.candidate ? (
           <div className="min-w-0 max-w-64 whitespace-normal text-xs">
-            <RunPeekLink id={row.candidate} className="font-mono underline-offset-2 hover:underline">
-              {row.candidate}
-            </RunPeekLink>
+            <CandidateLink id={row.candidate} />
             {row.checks?.bar && (
               <div className="mt-1">
                 <Badge tone={BAR_SAID[row.checks.bar].tone}>{BAR_SAID[row.checks.bar].label}</Badge>

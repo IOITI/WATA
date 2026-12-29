@@ -19,12 +19,11 @@ import { useAction } from 'ioiti-ui/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
-import { VERDICT_LABEL } from '@/features/edgeWatch/edgeWatch'
 import { api } from '@/lib/api'
 import type { Experiment, ForwardCheck } from '@/lib/types'
 
-import { ENDED_SAID, forwardCheckPath, forwardTone, reasonsSaid } from './experiments'
-import { RunPeekLink } from './RunPeek'
+import { CandidateLink } from './CandidateLink'
+import { ENDED_SAID, forwardCheckPath, forwardLabel, forwardTone, reasonsSaid } from './experiments'
 
 const COLUMNS: ColumnDef<ForwardCheck>[] = [
   {
@@ -39,9 +38,7 @@ const COLUMNS: ColumnDef<ForwardCheck>[] = [
         </Link>
         <p className="text-xs text-muted-foreground">
           {row.family} · candidate{' '}
-          <RunPeekLink id={row.candidate} className="font-mono underline-offset-2 hover:underline">
-            {row.candidate}
-          </RunPeekLink>
+          <CandidateLink id={row.candidate} />
         </p>
       </div>
     ),
@@ -77,15 +74,15 @@ const COLUMNS: ColumnDef<ForwardCheck>[] = [
   {
     id: 'verdict',
     header: 'On later days',
-    accessorFn: (row) => (row.judgement ? VERDICT_LABEL[row.judgement.verdict] : 'Nothing judged yet'),
+    accessorFn: (row) => forwardLabel(row.judgement?.verdict ?? null),
     sortable: true,
     filterable: true,
     cell: ({ row }) => (
       <div className="min-w-0 max-w-80 whitespace-normal">
-        <Badge tone={forwardTone(row.judgement?.verdict ?? null)}>
-          {row.judgement ? VERDICT_LABEL[row.judgement.verdict] : 'Nothing judged yet'}
-        </Badge>
-        {row.judgement?.reasons[0] && <p className="mt-1 text-xs text-muted-foreground">{reasonsSaid(row.judgement.reasons.slice(0, 1))}</p>}
+        <Badge tone={forwardTone(row.judgement?.verdict ?? null)}>{forwardLabel(row.judgement?.verdict ?? null)}</Badge>
+        {row.judgement && 'reasons' in row.judgement && row.judgement.reasons[0] && (
+          <p className="mt-1 text-xs text-muted-foreground">{reasonsSaid(row.judgement.reasons.slice(0, 1))}</p>
+        )}
       </div>
     ),
   },
@@ -109,10 +106,13 @@ const COLUMNS: ColumnDef<ForwardCheck>[] = [
   },
 ]
 
+/** What of an experiment can be judged on later days: its runs of one combination, and its portfolios. */
+const judgeable = (experiment: Experiment) => experiment.runs.filter((run) => run.kind === 'run' || run.kind === 'portfolio')
+
 /** The concluded experiments a forward check may be started for: those without one running, with a run of their own. */
 function startable(experiments: Experiment[], checks: ForwardCheck[]): Experiment[] {
   const running = new Set(checks.filter((check) => check.state === 'active').map((check) => check.experiment))
-  return experiments.filter((entry) => entry.verdict !== null && !running.has(entry.id) && entry.runs.some((run) => run.kind === 'run'))
+  return experiments.filter((entry) => entry.verdict !== null && !running.has(entry.id) && judgeable(entry).length > 0)
 }
 
 /** A concluded experiment's run judged on the days after it, at the operator's word: one concluded before forward checks, or stopped. */
@@ -122,7 +122,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
   const [experimentId, setExperimentId] = useState('')
   const [candidate, setCandidate] = useState('')
   const chosen = offered.find((entry) => entry.id === experimentId) ?? null
-  const runs = (chosen?.runs ?? []).filter((run) => run.kind === 'run')
+  const runs = chosen ? judgeable(chosen) : []
   const start = useAction({
     mutationFn: api.startForwardCheck,
     invalidates: [['forward-checks'], ['experiments']],
@@ -156,7 +156,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
             value={candidate}
             disabled={!chosen}
             onChange={(event) => setCandidate(event.target.value)}
-            options={[{ value: '', label: chosen ? 'Choose one of its runs…' : '—' }, ...runs.map((run) => ({ value: run.run, label: run.run }))]}
+            options={[{ value: '', label: chosen ? 'Choose one of its runs…' : '—' }, ...runs.map((run) => ({ value: run.run, label: run.kind === 'portfolio' ? `Portfolio ${run.run}` : run.run }))]}
           />
         </label>
         <Button
@@ -188,7 +188,8 @@ export function ForwardBoard({ experiments }: { experiments: Experiment[] }) {
           <p className="text-sm text-muted-foreground">
             {found.active} running of {found.most} at most. Each kept conclusion&apos;s candidate is asked again each evening
             on the days after it, which no run of its family had seen, and judged by Edge Watch&apos;s model of it: as
-            expected, on watch, broken, or better than expected.
+            expected, on watch, broken, or better than expected. A portfolio is judged on its days, beside the member that
+            had done best alone.
           </p>
           <AdvancedDataTable<ForwardCheck>
             title="Forward checks"

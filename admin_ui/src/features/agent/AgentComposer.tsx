@@ -104,7 +104,7 @@ export function AgentComposer({ conversation, subject, initialFiles, onStarted, 
     : held.length > 1 ? 'Ask the agent…'
       : kind === 'run' ? (day ? 'Ask about this day…' : 'Ask about this run…') : kind === 'script' ? 'Ask about this script…'
         : kind === 'luxalgo' ? 'Ask about this indicator…' : kind === 'cause' ? 'Ask about this cause…'
-          : kind === 'sizes' ? 'Ask about these sizes…' : 'Ask the agent…'
+          : kind === 'sizes' ? 'Ask about these sizes…' : kind === 'portfolio' ? 'Ask about this portfolio…' : 'Ask the agent…'
 
   const controls = choice && model ? (
     <>

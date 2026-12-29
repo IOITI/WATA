@@ -46,8 +46,8 @@ import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { HypothesisDialog } from '@/features/agent/HypothesisDialog'
 import { useSession } from '@/features/auth/auth-context'
+import { CandidateLink } from '@/features/backtests/CandidateLink'
 import { VERDICT } from '@/features/backtests/experiments'
-import { RunPeekLink } from '@/features/backtests/RunPeek'
 import { NoteItem } from '@/features/marketDays/DayNotes'
 import { shapeLabel, SHAPE_LABELS, SHAPES, SIZE_LABELS, SIZES } from '@/features/marketDays/marketDays'
 import { dayCauseQuery } from '@/features/marketDays/marketDaysQuery'
@@ -316,7 +316,7 @@ function Tried({ found, timezone }: { found: DayCauseWhole; timezone: string }) 
               </TableCell>
               <TableCell>
                 {experiment.candidate ? (
-                  <RunPeekLink id={experiment.candidate} className="font-mono text-xs underline underline-offset-2">{experiment.candidate}</RunPeekLink>
+                  <CandidateLink id={experiment.candidate} className="text-xs underline underline-offset-2" />
                 ) : '—'}
               </TableCell>
               <TableCell numeric>{experiment.noted_since ? counted(experiment.noted_since) : '—'}</TableCell>

@@ -1207,8 +1207,6 @@ export interface CauseTest {
   id: CauseTestId
   name: string
   said: string
-  /** WATA has it. */
-  ready: boolean
 }
 
 export interface CauseExperiment {
@@ -4228,6 +4226,227 @@ export interface SizesOffer {
   refused: string | null
 }
 
+// ── portfolios (internal/admin/portfolios): several configurations on one account ──
+
+/** What some sessions come to, each on the one before: in percent of the account. */
+export interface PortfolioStanding {
+  sessions: number
+  total_percent: number
+  worst_drawdown: number
+  won: number
+  lost: number
+  flat: number
+  /** The most sessions lost in a row. */
+  losing_run: number
+  worst_session: number
+}
+
+/** The portfolio's sessions beside those of its best member alone (internal/admin/paired). */
+export interface PortfolioAgainst {
+  days: number
+  first: string | null
+  last: string | null
+  better_days: number
+  worse_days: number
+  portfolio_percent: number
+  best_percent: number
+  mean_difference: number | null
+  interval: [number, number] | null
+  sign_p: number | null
+  verdict: 'ahead' | 'behind' | 'even' | 'too_few'
+}
+
+/** One of its configurations: its share of the account, and what it made alone, on the whole of it. */
+export interface PortfolioMember {
+  configuration: string
+  name: string
+  share: number
+  /** Every session a run of it tested, those the others did not included. */
+  tested: number
+  trades: number
+  alone: PortfolioStanding
+  run: string
+  from: string | null
+  to: string | null
+  runs: number
+  stale: boolean | null
+  modelled: boolean | null
+  nightly: boolean | null
+  /** How its newest run stands against its own bar; null for one that is not judged. */
+  standing: Check['state'] | null
+}
+
+export interface PortfolioPair {
+  members: [string, string]
+  /** From -1 to 1; null under ten sessions, or for one that hardly trades. */
+  correlation: number | null
+  /** Of the sessions one lost, what the other made of them: each way. */
+  when_lost: { of: string; lost: number; other: string; won: number; lost_too: number; flat: number; idle: number }[]
+  by_shape: { kind: DayShape; sessions: number; lost: [number, number]; lost_both: number }[]
+  overlap: {
+    held_minutes: [number, number]
+    same_minutes: number
+    opposite_minutes: number
+    same_percent: number | null
+    opposite_percent: number | null
+  }
+  copies: PortfolioCopies
+}
+
+/** How far two configurations take the same trades. */
+export interface PortfolioCopies {
+  paired: number
+  of: number
+  share_percent: number | null
+  near: boolean
+}
+
+/** Several configurations read together, on the sessions that all of them tested. */
+export interface PortfolioRead {
+  sessions: number
+  first: string | null
+  last: string | null
+  /** Sessions of the lock box, left unread. */
+  locked: number
+  /** Sessions that one of them has with part of its prices. */
+  partial: number
+  capital: number
+  portfolio: (PortfolioStanding & { final: number }) | null
+  best: string | null
+  against_best: PortfolioAgainst | null
+  /** Where nine totals in ten fall, its sessions drawn again. */
+  range: [number, number] | null
+  members: PortfolioMember[]
+  pairs: PortfolioPair[]
+  by_day: { day: string; shape: DayShape | null; size: DaySize | null; made: number; members: (number | null)[] }[]
+  by_shape: MarketDayMatrix | null
+  by_size: MarketDayMatrix | null
+  shared_limit: {
+    loss_percent: number | null
+    target_percent: number | null
+    portfolio: PortfolioStanding
+    trades_left_out: number
+    stopped: { day: string; made: number; left_out: number }[]
+    assumed: AssumedModel
+  } | null
+  without_motivating: { left_out: number; portfolio: PortfolioStanding; best: string; alone: PortfolioStanding; against_best: PortfolioAgainst } | null
+  assumed: AssumedModel[]
+  judged: { checks: Check[]; verdict: { tone: Check['state']; sentence: string } }
+}
+
+/** A portfolio as it is kept. */
+export interface PortfolioKept {
+  id: string
+  name: string
+  members: { configuration: string; share: number }[]
+  capital: number
+  loss_percent: number | null
+  target_percent: number | null
+  experiment: { id: string; title: string; family: string; verdict: ExperimentVerdict | null; candidate: boolean } | null
+  /** How many candidates it was chosen among. */
+  screened: number
+  made_by: string
+  made_via: string | null
+  made_at: string
+}
+
+export interface PortfolioWhole extends PortfolioRead {
+  kept: PortfolioKept
+  revision: string
+}
+
+/** One of the portfolios kept, in a line. */
+export interface PortfolioListed extends PortfolioKept {
+  headline: { sessions: number; first?: string; last?: string; portfolio?: PortfolioStanding; best?: string; alone?: PortfolioStanding } | null
+  names?: string[]
+  /** Why it cannot be read: a configuration of its is gone. */
+  why_not: string | null
+}
+
+export interface Portfolios {
+  revision: string
+  portfolios: PortfolioListed[]
+  most: number
+}
+
+/** What a portfolio is made of, as it is asked for. */
+export interface PortfolioAsked {
+  members: { configuration: string; share: number }[]
+  capital?: number | null
+  loss_percent?: number | null
+  target_percent?: number | null
+  experiment?: string | null
+}
+
+export interface NewPortfolio extends PortfolioAsked {
+  name: string
+  screened?: number
+}
+
+/** What a candidate made of the sessions it is ranked on. */
+export interface PartnerSessions {
+  sessions: number
+  mean: number | null
+  won: number
+  lost: number
+  idle: number
+}
+
+/** Some sessions with the base alone, and with half of the account on the candidate. */
+export interface PartnerHalf {
+  sessions: number
+  base: PortfolioStanding
+  half: PortfolioStanding
+  alone: PortfolioStanding
+}
+
+export interface PartnerAbout {
+  run: string
+  from: string | null
+  to: string | null
+  stale: boolean | null
+  modelled: boolean | null
+  nightly: boolean | null
+  total_percent: number | null
+  bars?: TaRuleBars
+}
+
+export interface PartnerRow {
+  configuration: string
+  name: string
+  about: PartnerAbout
+  common: number
+  first: string
+  last: string
+  too_few: boolean
+  /** The sessions that rank it, and the later ones, which are only shown. */
+  earlier: PartnerSessions
+  later: PartnerSessions
+  correlation: number | null
+  copies: PortfolioCopies
+  earlier_half: PartnerHalf
+  later_half: PartnerHalf
+  /** Those that take its trades, or stand one input away from it. */
+  near: { configuration: string; name: string; why: 'entries' | 'input' }[]
+}
+
+/** The configurations ranked by how they complement a base. */
+export interface Partners {
+  base: { configuration: string; name: string; about: PartnerAbout }
+  on: { cause: boolean; sessions: number; earlier: number; hypothesis_only: boolean; too_few: boolean }
+  screened: number
+  /** Those with too few sessions in common to be ranked. */
+  too_short: number
+  least_common: number
+  rows: PartnerRow[]
+  copies_of_base: { configuration: string; name: string; share_percent: number }[]
+  /** No candidate made anything of those sessions. */
+  nobody: boolean
+  by_kind: { kind: DayShape; sessions: number; ahead: number; of: number; best: string | null }[]
+  made_up_left_out: number
+  cause?: { cause: DayCause; strategy: DayStrategy | null; sessions: string[] }
+}
+
 /** Something a figure rests on that is a model, and what it does not know (internal/admin/assumed). */
 export interface AssumedModel {
   id: string
@@ -5343,11 +5562,24 @@ export interface ForwardCheckShort {
   why: ForwardEnd | null
   candidate: string
   start: string
-  verdict: EdgeVerdict | null
+  verdict: ForwardVerdict | null
   trades: number
   cumulative: number | null
   days_tested: number
 }
+
+/** A portfolio is judged on its sessions, beside the member that had done best alone when it was concluded. */
+export interface PortfolioJudgement {
+  verdict: 'ahead' | 'behind' | 'even' | 'too_early'
+  /** Its trades, and its sessions compounded, in percent. */
+  n: number
+  cumulative: number
+  portfolio: PortfolioStanding
+  alone: PortfolioStanding
+  against_best: PortfolioAgainst
+}
+
+export type ForwardVerdict = EdgeVerdict | PortfolioJudgement['verdict']
 
 /** Why a forward check ended. */
 export type ForwardEnd = 'horizon' | 'days' | 'broken' | 'gone' | 'stopped'
@@ -5370,27 +5602,34 @@ export interface ForwardCheck {
   ended_at: string | null
   why: ForwardEnd | null
   last: { to: string | null; run: string | null; asked_at: string; error: string | null; settled: boolean } | null
-  judgement: EdgeTrack | null
+  judgement: EdgeTrack | PortfolioJudgement | null
   days_tested: number
+  /** The portfolio it judges, as it was concluded; none for a run. */
+  portfolio?: {
+    name: string
+    best: string
+    members: { configuration: string; name: string; share: number; run?: string; last: { to: string | null; run: string | null; error: string | null } | null }[]
+  }
 }
 
 /** What each evening's forward run said. */
 export interface ForwardCheckLine {
   to: string | null
-  run: string
+  /** None for a portfolio, whose members have one each. */
+  run: string | null
   n: number
-  verdict: EdgeVerdict
+  verdict: ForwardVerdict
   cumulative: number
-  rank: number | null
-  cusum: number | null
-  h: number | null
+  rank?: number | null
+  cusum?: number | null
+  h?: number | null
   days_tested: number
   at: string
 }
 
 /** A forward check whole: its path, its candidate's cone, its days and its history. */
 export interface ForwardCheckWhole extends ForwardCheck {
-  path: EdgeTrack['path']
+  path?: EdgeTrack['path']
   /** Each tested day of its newest run: [day, result %, trades]. */
   days: [string, number, number][]
   history: ForwardCheckLine[]
@@ -5643,7 +5882,7 @@ export interface AgentLastCall {
 }
 
 export interface AgentSubject {
-  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo' | 'cause' | 'sizes'
+  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo' | 'cause' | 'sizes' | 'portfolio'
   id: string
   label: string
   version?: number | null
@@ -5902,7 +6141,7 @@ export interface AgentAction {
 
 export interface AgentProposal {
   id: string
-  kind: 'script' | 'rule' | 'settings' | 'new_script' | 'new_rule' | 'action'
+  kind: 'script' | 'rule' | 'settings' | 'new_script' | 'new_rule' | 'action' | 'portfolio'
   request: number
   created_at: string
   status: 'proposed' | 'applied' | 'dismissed'
@@ -5925,6 +6164,21 @@ export interface AgentProposal {
     fields: Pick<TaRule, 'name' | 'asset' | 'side' | 'bars' | 'inputs' | 'alerts' | 'alert_calls' | 'indice'> & { history_days?: number | null }
     script: { id?: string; name: string; version: number; after_proposal?: string }
     mode: 'shadow' | 'off'
+  }
+  /** A portfolio's: its members with what each made alone, and what they made together when it was proposed. */
+  portfolio?: {
+    name: string
+    members: { configuration: string; name: string; share: number; total_percent: number; worst_drawdown: number }[]
+    capital: number
+    loss_percent: number | null
+    target_percent: number | null
+    experiment: string | null
+    screened: number
+    sessions: number
+    first: string | null
+    last: string | null
+    total_percent: number
+    worst_drawdown: number
   }
   /** An action's: what it does; applied from its card until fresh_until, through the page's own confirmation. */
   action?: AgentAction
@@ -5949,6 +6203,8 @@ export interface AgentProposal {
     services?: string[]
     /** A change of a script put in the editor, unsaved. */
     into_editor?: boolean
+    /** A portfolio kept. */
+    portfolio_id?: string
     /** An action done: what its route answered. */
     entries_paused_since?: string | null
     status?: string

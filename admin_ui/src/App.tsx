@@ -74,6 +74,12 @@ const MonitorPage = lazy(() => import('@/features/ta/monitor/MonitorPage').then(
 const MarketDaysPage = lazy(() =>
   import('@/features/marketDays/MarketDaysPage').then((module) => ({ default: module.MarketDaysPage })),
 )
+const PortfoliosPage = lazy(() => import('@/features/portfolios/PortfoliosPage').then((module) => ({ default: module.PortfoliosPage })))
+const PortfolioPage = lazy(() => import('@/features/portfolios/PortfolioPage').then((module) => ({ default: module.PortfolioPage })))
+const TryPortfolioPage = lazy(() =>
+  import('@/features/portfolios/TryPortfolioPage').then((module) => ({ default: module.TryPortfolioPage })),
+)
+const PartnersPage = lazy(() => import('@/features/portfolios/PartnersPage').then((module) => ({ default: module.PartnersPage })))
 const RecurringFailuresPage = lazy(() =>
   import('@/features/failures/RecurringFailuresPage').then((module) => ({ default: module.RecurringFailuresPage })),
 )
@@ -392,6 +398,38 @@ const router = createBrowserRouter(
             element={
               <ChartPage>
                 <BacktestConfigurationPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="backtests/portfolios"
+            element={
+              <ChartPage>
+                <PortfoliosPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="backtests/portfolios/try"
+            element={
+              <ChartPage>
+                <TryPortfolioPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="backtests/portfolios/partners"
+            element={
+              <ChartPage>
+                <PartnersPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="backtests/portfolios/:portfolioId"
+            element={
+              <ChartPage>
+                <PortfolioPage />
               </ChartPage>
             }
           />

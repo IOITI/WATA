@@ -30,6 +30,7 @@ import type {
   BacktestHeadline,
 } from '@/lib/types'
 
+import { portfolioPath } from '@/features/portfolios/portfolios'
 import { rulePath } from '@/features/ta/signals/ruleModel'
 
 import { claudeBy, claudeWorks } from './claudeWork'
@@ -121,6 +122,8 @@ export function subjectLink(subject: AgentSubject): string {
       return `/ta/luxalgo/indicators/${encodeURIComponent(subject.id)}`
     case 'sizes':
       return `/backtests/${encodeURIComponent(subject.id)}/sizes`
+    case 'portfolio':
+      return portfolioPath(subject.id)
     case 'cause': {
       // Its strategy, then the cause: "rule:<id>/whipsaw".
       const [strategy, cause] = subject.id.split('/')
@@ -163,6 +166,8 @@ export function subjectSaid(subject: AgentSubject): string {
       return `Cause: ${subject.label}`
     case 'sizes':
       return `Bar sizes of ${subject.label}`
+    case 'portfolio':
+      return `Portfolio ${subject.label}`
     default:
       return `Incident: ${subject.label}`
   }
@@ -190,17 +195,17 @@ export function aboutParam(subject: Pick<AgentSubject, 'kind' | 'id' | 'day' | '
   return `${subject.kind}:${subject.id}${extra ? `@${extra}` : ''}`
 }
 
-const ABOUT_KINDS = ['position', 'signal', 'day', 'incident', 'rule', 'luxalgo', 'cause', 'sizes'] as const
+const ABOUT_KINDS = ['position', 'signal', 'day', 'incident', 'rule', 'luxalgo', 'cause', 'sizes', 'portfolio'] as const
 
 /** The subject the address names, or null; its label until the admin names it. */
 export function subjectOf(about: string | null): AgentSubject | null {
   // A LuxAlgo indicator's slug runs to 121 characters.
-  const match = about ? /^(position|signal|day|incident|rule|luxalgo|cause|sizes):([^@]{1,121})(?:@(.{1,16}))?$/.exec(about) : null
+  const match = about ? /^(position|signal|day|incident|rule|luxalgo|cause|sizes|portfolio):([^@]{1,121})(?:@(.{1,16}))?$/.exec(about) : null
   if (!match || !(ABOUT_KINDS as readonly string[]).includes(match[1])) return null
   const [, kind, id, extra] = match
   if (kind === 'signal') return extra ? { kind, id, day: extra, label: `the signal of ${extra}` } : null
   if (kind === 'incident') return extra ? { kind, id, at: extra, label: `${id.replace(/_/g, ' ')} at ${extra} UTC` } : null
-  return { kind: kind as 'position' | 'day' | 'rule' | 'luxalgo' | 'cause' | 'sizes', id, label: id }
+  return { kind: kind as 'position' | 'day' | 'rule' | 'luxalgo' | 'cause' | 'sizes' | 'portfolio', id, label: id }
 }
 
 /** The address that opens the agent on a new conversation about ``subject``, from the page it is on. */
@@ -246,6 +251,12 @@ function changes(input: Input): string {
   const hours = typeof input.hours === 'number' ? `${input.hours} h` : null
   if (typeof input.until === 'string') return `Read what changed in the ${hours ?? 'hours'} before ${input.until}`
   return hours ? `Read what changed in the last ${hours}` : 'Read what changed lately'
+}
+
+function portfolioRead(input: Input): string {
+  if (input.part === 'partners') return 'Looked for partners of a configuration'
+  if (input.part === 'try') return `Read ${Array.isArray(input.members) ? input.members.length : 'some'} configurations together on one account`
+  return typeof input.portfolio_id === 'string' && input.portfolio_id ? `Read portfolio ${input.portfolio_id}` : 'Listed the portfolios'
 }
 
 const DERIVED: Record<string, string> = {
@@ -312,6 +323,16 @@ const TITLES: Record<string, (input: Input) => string> = {
   },
   propose_action: (input) => `Proposed an action: ${short(input.title)}`,
   propose_new_rule: (input) => `Proposed a new rule: ${short(input.name)}`,
+  propose_portfolio: (input) => `Proposed a portfolio: ${short(input.name)}`,
+  portfolio: portfolioRead,
+  day_map: (input) => (input.part === 'causes' ? 'Read which failures recur' : typeof input.day === 'string' && input.day ? `Read the session of ${input.day} on the day map` : 'Read which configurations did best on which sessions'),
+  day_map_note: (input) => `Noted the session of ${short(input.day)}${Array.isArray(input.causes) && input.causes.length > 0 ? `: ${input.causes.join(', ').replace(/_/g, ' ')}` : ''}`,
+  market_days: () => 'Read the kinds of market days',
+  edge_watch: () => 'Read Edge Watch',
+  rule_live_check: (input) => `Read rule ${short(input.rule_id)} live, on paper and in its backtest`,
+  pine_rule_check: (input) => `Checked whether ${typeof input.script_id === 'string' && input.script_id ? `script ${input.script_id}` : 'a script'} can be a rule`,
+  exp_trials: (input) => `Counted ${typeof input.trials === 'number' ? input.trials : 'some'} tries of experiment ${short(input.experiment_id)}`,
+  portfolio_save: (input) => (typeof input.remove === 'string' && input.remove ? `Removed its portfolio ${input.remove}` : `Kept a portfolio: ${short(input.name)}`),
   ask_operator: (input) => `Asked you: ${short(input.question)}`,
   rule_shadow_save: (input) => (typeof input.rule_id === 'string' && input.rule_id
     ? `Changed its shadow rule ${input.rule_id}` : `Saved the shadow rule "${short(input.name)}"`),
@@ -357,6 +378,11 @@ const TYPES: Record<string, ActivityType> = {
   propose_settings_change: 'writing',
   propose_new_script: 'writing',
   propose_new_rule: 'writing',
+  propose_portfolio: 'writing',
+  portfolio_save: 'writing',
+  day_map_note: 'writing',
+  exp_trials: 'writing',
+  pine_rule_check: 'code_execution',
   propose_action: 'writing',
   show_chart: 'writing',
   set_verdict: 'writing',
@@ -426,6 +452,16 @@ const WRITING: Record<string, string> = {
   describe_script: 'Describing a script',
   propose_action: 'Proposing an action',
   propose_new_rule: 'Proposing a new rule',
+  propose_portfolio: 'Proposing a portfolio',
+  portfolio: 'Reading portfolios',
+  day_map: 'Reading the day map',
+  day_map_note: 'Noting a session',
+  market_days: 'Reading the kinds of market days',
+  edge_watch: 'Reading Edge Watch',
+  rule_live_check: 'Reading a rule live, on paper and in its backtest',
+  pine_rule_check: 'Checking whether a script can be a rule',
+  exp_trials: 'Counting tries',
+  portfolio_save: 'Keeping a portfolio',
   ask_operator: 'Asking you a question',
   rule_shadow_save: 'Saving a shadow rule',
   rule_shadow_remove: 'Removing a shadow rule',
@@ -667,6 +703,7 @@ export const PROPOSAL_SAID: Record<AgentProposal['kind'], string> = {
   settings: 'A change of settings, proposed',
   new_script: 'A new script, proposed',
   new_rule: 'A new signal rule, proposed',
+  portfolio: 'A portfolio, proposed',
   action: 'An action on live trading, proposed',
 }
 
@@ -824,6 +861,13 @@ export function presetsFor(kind: AgentSubject['kind'] | null, options: { luxalgo
       { label: 'Which size, if any?', prompt: 'Which of these bar sizes is worth keeping, if any? Read the edge of the entries first, then what the size chosen on the earlier days made of the later ones, its neighbours, and whether the sizes take the same trades. Start no backtest.' },
       { label: 'Why do they differ?', prompt: 'Why do these sizes differ? Say whether it is other entries or the same ones sooner or later, their costs, or a few sessions, and look at the sessions where they part most on their chart. Start no backtest.' },
       { label: 'Try the sizes in between', prompt: 'Open an experiment on the bar size of this strategy, try with bar_sizes the sizes that would tell a plateau from a knife edge, within your limits, and conclude it by the bar.' },
+    ]
+  }
+  if (kind === 'portfolio') {
+    return [
+      { label: 'Is it worth more than its best member?', prompt: 'Is this portfolio worth more than its best member alone? Read its checks first, then whether its members lose on the same days, what it made of the days its idea came from, and how few sessions it rests on. Start no backtest.' },
+      { label: 'Which sessions still lose?', prompt: 'On which sessions do all of its members lose, and what do those sessions share? Look at two or three of them on their chart, and say whether a strategy WATA already has makes something of them (portfolio, part partners). Start no backtest.' },
+      { label: 'Try other shares', prompt: 'Try other shares and one other partner of this portfolio (portfolio, part try), say how many you tried, and propose the one that holds on the later sessions, or none.' },
     ]
   }
   return [
@@ -1072,7 +1116,7 @@ export function verdictSubject(about: string): string {
   const [kind, id] = [about.slice(0, about.indexOf(':')), about.slice(about.indexOf(':') + 1)]
   return {
     run: `run ${id}`, rule: 'its signal rule', day: `the day of ${id}`, position: `position ${id}`,
-    luxalgo: `LuxAlgo's ${id}`,
+    luxalgo: `LuxAlgo's ${id}`, portfolio: `portfolio ${id}`,
   }[kind] ?? about
 }
 

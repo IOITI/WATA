@@ -209,7 +209,7 @@ describe('what is started from a cause', () => {
 
   it('starts a test where WATA has it, and says why where it cannot', () => {
     const found = dayCause()
-    const start = (id: CauseTestId, base: string | null = found.base, ready = true) => testStart({ id, name: '', said: '', ready }, { ...found, base })
+    const start = (id: CauseTestId, base: string | null = found.base) => testStart({ id, name: '', said: '' }, { ...found, base })
     expect(start('exit_sweep')).toMatchObject({ href: `/backtests/new?again=${found.base}` })
     expect(start('caps_off')).toMatchObject({ href: `/backtests/${found.base}#caps` })
     expect(start('availability', null)).toMatchObject({ href: '/data/providers/saxo' })
@@ -217,7 +217,8 @@ describe('what is started from a cause', () => {
     expect(start('exit_sweep', null)).toMatchObject({ why: expect.stringContaining('Link a backtest configuration') })
     expect(start('two_parts')).toMatchObject({ href: `/backtests/${found.base}#twins` })
     expect(start('limit')).toMatchObject({ href: `/backtests/${found.base}#twins` })
-    expect(start('partner', found.base, false)).toEqual({ why: 'It comes with a later release.' })
+    expect(start('partner')).toMatchObject({ href: `/backtests/portfolios/partners?about=${encodeURIComponent(LIVE_RULE.strategy)}&cause=${found.cause}` })
+    expect(start('partner', null)).toMatchObject({ why: expect.stringContaining('Link a backtest configuration') })
     expect(settingPath('releases')).toBe('/config/hours#b-news')
     expect(settingPath('exit_sweep')).toBeNull()
   })

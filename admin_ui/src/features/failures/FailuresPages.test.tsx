@@ -160,7 +160,7 @@ describe('A cause', () => {
     expect(tried.getByText('2 of 7')).toBeInTheDocument()
     expect(tried.getByText('Rejected')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Its run again, changed' })).toHaveAttribute('href', '/backtests/new?again=20261110-080000-abcdef')
-    expect(screen.getByText('It comes with a later release.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Its run with it and without' })).toHaveAttribute('href', '/backtests/20261110-080000-abcdef#twins')
   })
 
   it('opens an experiment that names the cause, the strategy and the noted days', async () => {

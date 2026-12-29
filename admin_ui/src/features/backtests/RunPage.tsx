@@ -30,7 +30,7 @@ import {
 import type { SplitButtonOption } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
-import { Flag, Layers, Moon, Pencil, Radar, RotateCcw, SlidersHorizontal, Sparkles, Square, Star, Trash2 } from 'lucide-react'
+import { Flag, Layers, Layers2, Moon, Pencil, Radar, RotateCcw, SlidersHorizontal, Sparkles, Square, Star, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -40,6 +40,7 @@ import { AgentVerdict } from '@/features/agent/AgentVerdict'
 import { NEW, withAgent } from '@/features/agent/model'
 import { useSession } from '@/features/auth/auth-context'
 import { ApplyCard } from '@/features/config/ApplyCard'
+import { partnersPath } from '@/features/portfolios/portfolios'
 import { useLuxAlgoStatus } from '@/features/ta/luxalgo/useLuxAlgo'
 import { api, ApiError, isNotFound } from '@/lib/api'
 import type { BacktestRun, BacktestRunListed, ConfigSaved } from '@/lib/types'
@@ -344,6 +345,16 @@ export function RunPage() {
         description: 'The same script, days and settings on smaller and larger bars, side by side',
         icon: <Layers />,
         href: sizesPath(shown.id),
+      })
+    }
+    // Another strategy beside it on one account, looked for among those that were backtested.
+    if (shown.configuration && !shown.paper && shown.kind === 'run') {
+      options.push({
+        value: 'partners',
+        label: 'What would complement it?',
+        description: 'Which configurations make something of the sessions it does not win',
+        icon: <Layers2 />,
+        href: partnersPath({ base: shown.configuration }),
       })
     }
     // Its configuration made again after each trading day: switched on from the configuration's page.

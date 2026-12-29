@@ -15,12 +15,9 @@ import {
   formatNumber,
   formatPercent,
   Hint,
-  Matrix,
   PageHeader,
   Panel,
   QueryState,
-  SegmentedControl,
-  ShowMore,
   SignedValue,
   Table,
   TableBody,
@@ -32,7 +29,7 @@ import {
 } from 'ioiti-ui'
 import type { BadgeTone, CheckState } from 'ioiti-ui'
 import { Layers } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
@@ -41,9 +38,9 @@ import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { useSession } from '@/features/auth/auth-context'
 import { ExperimentDialog } from '@/features/failures/ExperimentDialog'
-import { APART, cellLine, cellSentence, columnLabel, matrixSentence, signedPercent, SHAPE_LABELS, SIZE_LABELS } from '@/features/marketDays/marketDays'
+import { SessionsPanel } from '@/features/marketDays/SessionsPanel'
 import { api, isNotFound } from '@/lib/api'
-import type { MarketDayMatrix, RunSizes, SizeRow, SizesCompared } from '@/lib/types'
+import type { RunSizes, SizeRow, SizesCompared } from '@/lib/types'
 
 import { isActive, RUN_NOT_FOUND } from './model'
 import { BacktestsDisabled, StateBadge } from './parts'
@@ -52,7 +49,6 @@ import { SizesDialog } from './SizesDialog'
 import { choiceSentences, coloured, costsSaid, drawnFirst, edgeSaid, namesOf, sameSaid, sizeCurves, sizeName, sizesExperiment, toggled, trialsSaid } from './sizes'
 
 const EVERY_MS = 5_000
-const DAYS_SHOWN = 15
 const VERDICT: Record<CheckState, { tone: BadgeTone; label: string }> = {
   pass: { tone: 'success', label: 'Passes' },
   open: { tone: 'neutral', label: 'Not checked whole' },
@@ -257,89 +253,6 @@ function SameTrades({ compared, name }: { compared: SizesCompared; name: (label:
   )
 }
 
-function KindMatrix({ matrix, by, name }: { matrix: MarketDayMatrix; by: string; name: (label: string) => string }) {
-  const cellOf = (row: string, column: string) => matrix.rows.find((one) => one.configuration === row)?.cells.find((cell) => cell.column === column)
-  return (
-    <>
-      <Matrix
-        aria-label={`The sizes by ${by}`}
-        corner="Bars"
-        rows={matrix.rows.map((row) => ({ id: row.configuration, label: name(row.configuration) }))}
-        columns={matrix.columns.map((column) => ({ id: column, label: columnLabel(column) }))}
-        value={(row, column) => (cellOf(row, column)?.n ? cellOf(row, column)?.mean : null)}
-        format={(value) => signedPercent(value)}
-        detail={(row, column) => {
-          const cell = cellOf(row, column)
-          return cell && cellLine(cell)
-        }}
-        isCellMuted={(row, column) => cellOf(row, column)?.few ?? false}
-        marked={matrix.rows.flatMap((row) => row.cells.filter((cell) => cell.marked).map((cell) => ({ row: row.configuration, column: cell.column, label: APART })))}
-        cellHint={(row, column) => {
-          const cell = cellOf(row, column)
-          return cell && cellSentence(cell, name(row), matrix.minimum)
-        }}
-      />
-      <p className="text-sm text-muted-foreground">{matrixSentence(matrix)} A kind is known after the close: it explains, and it chooses nothing.</p>
-    </>
-  )
-}
-
-function DayMatrix({ compared, name }: { compared: SizesCompared; name: (label: string) => string }) {
-  const id = useId()
-  const [all, setAll] = useState(false)
-  const newest = useMemo(() => [...compared.by_day].reverse(), [compared.by_day])
-  const shown = all ? newest : newest.slice(0, DAYS_SHOWN)
-  const place = new Map(compared.sizes.map((size, index) => [size.label, index]))
-  const rows = new Map(newest.map((day) => [day.day, day]))
-  return (
-    <div className="flex flex-col gap-4">
-      <div id={id}>
-        <Matrix
-          aria-label="What each size made of each session"
-          corner="Session"
-          rows={shown.map((day) => {
-            const kind = [day.shape && SHAPE_LABELS[day.shape], day.size && SIZE_LABELS[day.size].toLowerCase()].filter(Boolean).join(', ')
-            return {
-              id: day.day,
-              label: formatDay(day.day),
-              header: (
-                <span className="flex flex-col py-0.5 font-normal">
-                  <span className="whitespace-nowrap">{formatDay(day.day)}</span>
-                  {kind && <span className="text-xs text-muted-foreground">{kind}</span>}
-                </span>
-              ),
-            }
-          })}
-          columns={compared.sizes.map((size) => ({ id: size.label, label: name(size.label) }))}
-          value={(day, size) => rows.get(day)?.values[place.get(size) ?? 0]}
-          format={(value) => signedPercent(value)}
-        />
-      </div>
-      {newest.length > DAYS_SHOWN && (
-        <ShowMore shown={shown.length} total={newest.length} controls={id} onShowAll={() => setAll(true)} onShowFewer={() => setAll(false)} />
-      )}
-    </div>
-  )
-}
-
-const VIEWS = [{ value: 'shape', label: 'By shape' }, { value: 'size', label: 'By size' }, { value: 'day', label: 'Session by session' }] as const
-
-function Sessions({ compared, name }: { compared: SizesCompared; name: (label: string) => string }) {
-  const [view, setView] = useState<(typeof VIEWS)[number]['value']>('shape')
-  return (
-    <Panel
-      title="On which sessions"
-      description="A size that only does better on one kind of session is worth less than one that does everywhere."
-      action={<SegmentedControl label="How its sessions are shown" size="sm" value={view} onChange={setView} options={[...VIEWS]} />}
-    >
-      <div className="flex flex-col gap-3">
-        {view === 'day' ? <DayMatrix compared={compared} name={name} />
-          : <KindMatrix matrix={view === 'shape' ? compared.by_shape : compared.by_size} by={view === 'shape' ? 'shape of session' : 'size of session'} name={name} />}
-      </div>
-    </Panel>
-  )
-}
-
 function Family({ found, onTry }: { found: RunSizes; onTry: () => void }) {
   const name = useMemo(() => namesOf(found.sizes), [found.sizes])
   const { compared } = found
@@ -383,7 +296,17 @@ function Family({ found, onTry }: { found: RunSizes; onTry: () => void }) {
           <Panel title="Are they the same trades?" description="A size that takes the same entries a little sooner or later is not another idea. The mean of the trades of each group.">
             <SameTrades compared={compared} name={name} />
           </Panel>
-          <Sessions compared={compared} name={name} />
+          <SessionsPanel
+            title="On which sessions"
+            description="A size that only does better on one kind of session is worth less than one that does everywhere."
+            one="size"
+            several="sizes"
+            corner="Bars"
+            columns={compared.sizes.map((size) => ({ id: size.label, label: name(size.label) }))}
+            byShape={compared.by_shape}
+            bySize={compared.by_size}
+            byDay={compared.by_day}
+          />
         </>
       ) : (
         <p className="text-sm text-muted-foreground">They are set side by side once two of them are done.</p>

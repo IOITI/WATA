@@ -92,8 +92,8 @@ export function dayCause(changes: Partial<DayCauseWhole> = {}): DayCauseWhole {
       size: { quiet: NONE, normal: { with: 2, of: 11 }, expansion: { with: 4, of: 9 } },
     },
     tests: [
-      { id: 'exit_sweep', name: 'Other exits', said: 'The stop and the trailing stop, over the sessions it traded.', ready: true },
-      { id: 'two_parts', name: 'An exit in two parts', said: 'Half sold early, the rest left to run.', ready: false },
+      { id: 'exit_sweep', name: 'Other exits', said: 'The stop and the trailing stop, over the sessions it traded.' },
+      { id: 'two_parts', name: 'An exit in two parts', said: 'Half sold early, the rest left to run.' },
     ],
     base: '20261110-080000-abcdef',
     experiments: [

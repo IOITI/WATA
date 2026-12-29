@@ -77,7 +77,7 @@ describe('the menu', () => {
       sections.flatMap((section) => section.items).find((item) => item.id === id)?.children?.map((child) => child.id)
     expect(children('system')).toEqual(['cluster', 'disk', 'logs', 'audit'])
     expect(children('agent')).toEqual(['agent-memory', 'agent-artefacts', 'agent-routines', 'agent-queue'])
-    expect(children('backtests')).toEqual(['paper', 'experiments'])
+    expect(children('backtests')).toEqual(['paper', 'portfolios', 'experiments'])
     expect(children('ta-signals')).toEqual(['ta-monitor'])
     expect(children('ta-indicators')).toEqual(['ta-luxalgo'])
   })

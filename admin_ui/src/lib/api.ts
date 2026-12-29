@@ -146,6 +146,13 @@ import type {
   RuleTestAsked,
   RunSizes,
   RunTwins,
+  NewPortfolio,
+  Partners,
+  PortfolioAsked,
+  PortfolioKept,
+  PortfolioRead,
+  PortfolioWhole,
+  Portfolios,
   OwnRule,
   RunToLive,
   SaxoProviderDetails,
@@ -337,6 +344,22 @@ export interface MarketDaysParams {
   releases?: string
   /** The kinds of release that count; the four majors unless named. */
   kinds?: readonly string[]
+}
+
+/** What a partner is looked for: a configuration, or a strategy and one of its causes. */
+export interface PartnersAsked {
+  base?: string | null
+  about?: string | null
+  cause?: string | null
+  made_up?: boolean | null
+}
+
+/** What may change of a portfolio that is kept, from the revision it was read at. */
+export interface PortfolioChanges {
+  revision: string
+  name?: string
+  capital?: number
+  limits?: { loss_percent: number | null; target_percent: number | null }
 }
 
 /** Whose days, and which. */
@@ -840,6 +863,18 @@ export const api = {
   experiments: () => request<Experiments>('GET', '/api/research/experiments'),
   /** An experiment of the operator's: a hypothesis, before any run of it. */
   openExperiment: (body: OpenExperimentBody) => request<{ id: string; family: string }>('POST', '/api/research/experiments', { body }),
+  /** The portfolios kept, each in a line. */
+  portfolios: () => request<Portfolios>('GET', '/api/portfolios'),
+  portfolio: (id: string) => request<PortfolioWhole>('GET', `/api/portfolios/${encodeURIComponent(id)}`),
+  /** Several configurations on one account, read and not kept. */
+  tryPortfolio: ({ members, ...asked }: PortfolioAsked) =>
+    request<PortfolioRead>('GET', `/api/portfolios/try${query({ ...asked, members: members.map((one) => `${one.configuration}:${one.share}`).join(',') })}`),
+  /** The configurations that would complement one, on the sessions it did not win or on those of a cause. */
+  partners: (asked: PartnersAsked) => request<Partners>('GET', `/api/portfolios/partners${query({ ...asked, made_up: asked.made_up ? 'true' : null })}`),
+  savePortfolio: (body: NewPortfolio) => request<PortfolioKept>('POST', '/api/portfolios', { body }),
+  changePortfolio: (id: string, body: PortfolioChanges) => request<PortfolioWhole>('PATCH', `/api/portfolios/${encodeURIComponent(id)}`, { body }),
+  removePortfolio: (id: string, revision: string) =>
+    request<{ removed: string }>('DELETE', `/api/portfolios/${encodeURIComponent(id)}${query({ revision })}`),
   forwardChecks: () => request<ForwardChecks>('GET', '/api/research/forward'),
   forwardCheck: (id: string) => request<ForwardCheckWhole>('GET', `/api/research/forward/${encodeURIComponent(id)}`),
   startForwardCheck: (body: { experiment: string; candidate: string }) =>
