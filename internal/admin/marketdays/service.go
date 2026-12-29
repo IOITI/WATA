@@ -53,6 +53,7 @@ type Reader interface {
 type Runs interface {
 	Days(id string) ([]*pyjson.Object, error)
 	Trades(id string) ([]*pyjson.Object, error)
+	Signals(id string) ([]*pyjson.Object, error)
 	SettingsOf(id string) (*pyjson.Object, error)
 	Paper(withReports bool) *pyjson.Object
 }
@@ -73,10 +74,12 @@ type Options struct {
 	Positions func(ctx context.Context, rules []string, from, to time.Time) ([]*pyjson.Object, error)
 	// LockBox is the days kept for a candidate's last check, nil for none.
 	LockBox func() *experiments.LockBox
-	Clock   func() time.Time
-	News    *market.NewsCalendar
-	Days    *market.DaysCalendar
-	Log     *slog.Logger
+	// Kept is what the recurring failures read elsewhere in the console.
+	Kept  Kept
+	Clock func() time.Time
+	News  *market.NewsCalendar
+	Days  *market.DaysCalendar
+	Log   *slog.Logger
 	// Redact gives a text without any secret.
 	Redact func(string) string
 }
@@ -99,6 +102,7 @@ type Service struct {
 	matrices  cache[*pyjson.Object]
 	real      cache[timed[*pyjson.Object]]
 	results   cache[*pyjson.Object]
+	made      cache[map[string]*made]
 	today     map[string]timed[*daykind.Kept]
 	listing   *timed[[]*pyjson.Object]
 	paper     *timed[*pyjson.Object]
@@ -145,6 +149,19 @@ func (c *cache[V]) remember(key string, value V) {
 		c.drop()
 	}
 	c.put(key, value)
+}
+
+// within puts a value, the oldest dropped until all of them hold this much; the one put stays, whatever it holds.
+func (c *cache[V]) within(most int, key string, value V, size func(V) int) {
+	c.put(key, value)
+	held := 0
+	for _, one := range c.kept {
+		held += size(one)
+	}
+	for held > most && len(c.keys) > 1 {
+		held -= size(c.kept[c.keys[0]])
+		c.drop()
+	}
 }
 
 func (c *cache[V]) clear() { c.keys, c.kept = nil, nil }

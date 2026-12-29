@@ -52,7 +52,8 @@ type Session struct {
 func (s *Session) lost() bool { return s.Percent < -flat }
 func (s *Session) won() bool  { return s.Percent > flat }
 
-func (s *Session) noted(cause string) bool {
+// Noted says whether a note that counts names a cause of the session.
+func (s *Session) Noted(cause string) bool {
 	return slices.ContainsFunc(s.Notes, func(note *pyjson.Object) bool { return slices.Contains(note.List("causes"), any(cause)) })
 }
 
@@ -255,7 +256,7 @@ func Rows(sessions []Session, changes []Change) []*Row {
 		var results []float64
 		for i := range noted {
 			session := &noted[i]
-			if !session.noted(cause) {
+			if !session.Noted(cause) {
 				continue
 			}
 			day := session.Day.String()
@@ -312,7 +313,7 @@ func since(noted []Session, cause string, change Change) *Since {
 			side = &found.After
 		}
 		side.Of++
-		if noted[i].noted(cause) {
+		if noted[i].Noted(cause) {
 			side.With++
 		}
 	}
@@ -351,7 +352,7 @@ func Kinds(sessions []Session, cause string, shapes, sizes []string) *pyjson.Obj
 			for i := range noted {
 				if of(&noted[i]) == name {
 					counted.Of++
-					if noted[i].noted(cause) {
+					if noted[i].Noted(cause) {
 						counted.With++
 					}
 				}

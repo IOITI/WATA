@@ -32,6 +32,9 @@ func (p Pages) Routes(doors operator.Doors) {
 	g.Get("/api/market-days/calibration", p.calibration)
 	g.Post("/api/market-days/recompute", p.recompute, http.StatusAccepted)
 	g.Get("/api/market-days/notes", p.notes)
+	g.Post("/api/market-days/notes", p.note, http.StatusCreated)
+	g.Get("/api/market-days/causes", p.causes)
+	g.Get("/api/market-days/causes/{cause}", p.cause)
 	g.Get("/api/market-days/days/{day}", p.day)
 	g.Get("/api/market-days/days/{day}/alike", p.alike)
 }
@@ -111,11 +114,16 @@ func (p Pages) overview(r *http.Request, in *overviewIn) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return answered(p.Service.Overview(r.Context(), Asked{
+	found, err := p.Service.Overview(r.Context(), Asked{
 		First: in.From, Last: in.To, Asset: value(in.Asset), Window: value(in.Window), By: in.By, Releases: in.Releases,
 		Configurations: chosen, Shapes: list(in.Shapes), Sizes: list(in.Sizes), ReleaseKinds: list(in.Kinds),
 		WithoutRules: !in.Real,
-	}))
+	})
+	if err != nil {
+		return answered(nil, err)
+	}
+	noted, err := p.Service.Noted()
+	return answered(found.Set("noted", noted), err)
 }
 
 type todayIn struct {
@@ -212,6 +220,60 @@ func (p Pages) notes(_ *http.Request, in *notesIn) (any, error) {
 	return answered(p.Service.DayNotes(daynotes.Query{
 		First: in.From, Last: in.To, Cause: in.Cause, Offset: int(in.Offset), Limit: int(in.Limit),
 	}))
+}
+
+type noteIn struct {
+	Body struct {
+		Day     pytime.Date `json:"day"`
+		Asset   *string     `json:"asset" pattern:"^[a-z]{1,12}/[A-Za-z0-9._-]{1,40}$"`
+		Window  *string     `json:"window" pattern:"^[a-z0-9_]{1,24}$"`
+		Causes  []string    `json:"causes" min_length:"1" max_length:"5"`
+		Text    string      `json:"text" min_length:"1" max_length:"2000"`
+		About   *string     `json:"about" pattern:"^(rule|configuration|script):[0-9a-f]{12}$"`
+		Answers *string     `json:"answers" pattern:"^n[0-9a-f]{8}$"`
+	} `body:"json"`
+}
+
+// note writes what the operator says of a day.
+func (p Pages) note(r *http.Request, in *noteIn) (any, error) {
+	if err := p.there(); err != nil {
+		return nil, err
+	}
+	said := &in.Body
+	return answered(p.Service.AddNote(r.Context(), NoteAsked{Asset: value(said.Asset), Note: daynotes.Note{
+		Operator: true, Day: said.Day, Window: value(said.Window), Causes: said.Causes, Text: said.Text,
+		About: value(said.About), Answers: value(said.Answers),
+	}}))
+}
+
+type causesIn struct {
+	Strategy *string      `query:"strategy" pattern:"^(rule|configuration|script):[0-9a-f]{12}$"`
+	From     *pytime.Date `query:"from"`
+	To       *pytime.Date `query:"to"`
+	Asset    *string      `query:"asset" pattern:"^[a-z]{1,12}/[A-Za-z0-9._-]{1,40}$"`
+}
+
+func (in *causesIn) asked() CausesAsked {
+	return CausesAsked{Strategy: value(in.Strategy), Asset: value(in.Asset), First: in.From, Last: in.To}
+}
+
+func (p Pages) causes(r *http.Request, in *causesIn) (any, error) {
+	if err := p.there(); err != nil {
+		return nil, err
+	}
+	return answered(p.Service.Causes(r.Context(), in.asked()))
+}
+
+type causeIn struct {
+	causesIn
+	Cause string `path:"cause"`
+}
+
+func (p Pages) cause(r *http.Request, in *causeIn) (any, error) {
+	if err := p.there(); err != nil {
+		return nil, err
+	}
+	return answered(p.Service.Cause(r.Context(), in.asked(), in.Cause))
 }
 
 type dayIn struct {

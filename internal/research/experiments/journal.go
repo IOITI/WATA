@@ -63,6 +63,8 @@ const (
 
 var (
 	criterionFigure = regexp.MustCompile(`^[a-z][a-z_]{0,39}$`)
+	causeName       = regexp.MustCompile(`^[a-z][a-z_]{0,23}$`)
+	strategyName    = regexp.MustCompile(`^(rule|configuration|script):[0-9a-f]{12}$`)
 	notInFamily     = regexp.MustCompile(`[^a-z0-9]+`)
 	verdicts        = []string{Kept, Rejected, Inconclusive}
 	reviewTones     = []string{"positive", "mixed", "negative", "neutral"}
@@ -183,6 +185,9 @@ type Opening struct {
 	Criteria any
 	// Task is the research task it belongs to.
 	Task string
+	// Cause is what the days it corrects were noted for, "" for none; About the strategy whose days those are
+	// (rule:<id>, configuration:<id> or script:<id>), "" when it says none.
+	Cause, About string
 }
 
 // New opens an experiment: the event written, its id under experiment.
@@ -199,6 +204,14 @@ func (j *Journal) New(opening Opening) (*pyjson.Object, error) {
 	if pytext.Len(title) > maxTitle || pytext.Len(family) > maxFamily ||
 		len(pytext.SplitLines(title)) > 1 || len(pytext.SplitLines(family)) > 1 {
 		return nil, refuse("A title is one line of %d characters at most, a family one of %d", maxTitle, maxFamily)
+	}
+	switch {
+	case opening.Cause != "" && !causeName.MatchString(opening.Cause):
+		return nil, refuse("cause is one of the causes the days are noted for")
+	case opening.About != "" && opening.Cause == "":
+		return nil, refuse("about says whose days a cause was noted on: name the cause too")
+	case opening.About != "" && !strategyName.MatchString(opening.About):
+		return nil, refuse("about is the strategy of the cause: rule:<id>, configuration:<id> or script:<id>")
 	}
 	experiments, err := j.Experiments()
 	if err != nil {
@@ -256,6 +269,12 @@ func (j *Journal) New(opening Opening) (*pyjson.Object, error) {
 	}
 	if opening.Task != "" {
 		event.Set("task", pytext.Head(opening.Task, 40))
+	}
+	if opening.Cause != "" {
+		event.Set("cause", opening.Cause)
+	}
+	if opening.About != "" {
+		event.Set("about", opening.About)
 	}
 	return j.append(event)
 }

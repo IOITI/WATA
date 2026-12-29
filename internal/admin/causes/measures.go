@@ -101,7 +101,7 @@ var measures = map[string]struct {
 		func(s *Session, _ usual) (bool, bool) { return some(s.Facts.KnockedOut) },
 	},
 	"release": {
-		"A US release fell on that day",
+		"A US release (FOMC, CPI, NFP or PCE) fell on that day",
 		func(s *Session, _ usual) (bool, bool) { return s.Release, true },
 	},
 	"spread": {
@@ -160,7 +160,7 @@ func measure(cause string, sessions []Session, u usual) *Measured {
 		found.Met.Of++
 		if met {
 			found.Met.With++
-			if session.noted(cause) {
+			if session.Noted(cause) {
 				found.Both++
 			}
 		}
@@ -174,15 +174,18 @@ func measure(cause string, sessions []Session, u usual) *Measured {
 	return found
 }
 
-// Met says whether a session meets what measures a cause: true, false, or nil when nothing says it.
-func Met(cause string, sessions []Session, at int) any {
+// Met says of each session whether it meets what measures a cause: true, false, or nil when nothing says it.
+func Met(cause string, sessions []Session) []any {
+	found := make([]any, len(sessions))
 	by, is := measures[cause]
 	if !is {
-		return nil
+		return found
 	}
-	met, known := by.of(&sessions[at], usually(sessions))
-	if !known {
-		return nil
+	u := usually(sessions)
+	for i := range sessions {
+		if met, known := by.of(&sessions[i], u); known {
+			found[i] = met
+		}
 	}
-	return met
+	return found
 }

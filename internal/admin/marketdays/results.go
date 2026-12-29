@@ -15,6 +15,7 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/trades"
 )
 
 const (
@@ -25,7 +26,7 @@ const (
 )
 
 // What of a candidate is for the day map alone, and left out of the list of configurations.
-var mappedKeys = []string{"modelled", "chart", "experiment", "decomposes", "runs"}
+var mappedKeys = []string{"modelled", "chart", "experiment", "decomposes", "runs", "script"}
 
 var baseKeys = []string{"stress_of", "noise_of", "model_check_of", "forward_of", "calibrated_of"}
 
@@ -118,7 +119,8 @@ func (s *Service) candidates(ctx context.Context) ([]*pyjson.Object, error) {
 			"modelled", latest.Get("turbos") == "modelled", "chart", chart, "experiment", latest.Get("experiment"),
 			"decomposes", latest.Get("decomposes"), "nightly", pyjson.Truthy(item.In("nightly").Get("on")),
 			"indice", item.Get("indice"), "total_percent", latest.In("headline").Get("total_percent"),
-			"distinct", distinct, "runs", runsByDay(latest, listed(item, "runs")))
+			"distinct", distinct, "runs", runsByDay(latest, listed(item, "runs")),
+			"script", latest.In("source").Get("script"))
 		var avoids any
 		if made, err := s.Runs.SettingsOf(pytext.Str(candidate.Get("run"))); err == nil {
 			avoids = pyjson.Truthy(made.Get("news_window"))
@@ -209,15 +211,7 @@ func sizeOf(results *pyjson.Object) int { return max(1, results.In("sessions").L
 func (s *Service) keepResults(key string, found *pyjson.Object) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.results.put(key, found)
-	held := 0
-	for _, results := range s.results.kept {
-		held += sizeOf(results)
-	}
-	for held > keptSessions && len(s.results.keys) > 1 {
-		held -= sizeOf(s.results.kept[s.results.keys[0]])
-		s.results.drop()
-	}
+	s.results.within(keptSessions, key, found, sizeOf)
 }
 
 // gone says whether a run is not to be read: removed, or not to be read now.
@@ -375,10 +369,15 @@ func (s *Service) paperDays() *pyjson.Object {
 	return found
 }
 
-// lived are the sessions whose windows a rule was live for, whole.
-func (s *Service) lived(row *pyjson.Object, t trading, now float64) ([]dayresults.Session, error) {
-	zone := t.windows[0].Timezone
+// livedOf are the sessions of a rule's row since it went live.
+func (s *Service) livedOf(row *pyjson.Object, t trading, now float64) ([]dayresults.Session, error) {
 	since, _ := pyjson.Number(row.Get("since"))
+	return s.lived(since, t, now)
+}
+
+// lived are the sessions whose windows a rule was live for, whole: from one moment to another.
+func (s *Service) lived(since float64, t trading, now float64) ([]dayresults.Session, error) {
+	zone := t.windows[0].Timezone
 	first, err := daykind.SessionOf(since, zone)
 	if err != nil {
 		return nil, err
@@ -409,7 +408,7 @@ func (s *Service) realResults(ctx context.Context, row *pyjson.Object, t trading
 	if known, there := read(s, &s.real, key); there && now-known.at <= realSeconds {
 		return known.value, nil
 	}
-	lived, err := s.lived(row, t, now)
+	lived, err := s.livedOf(row, t, now)
 	if err != nil {
 		return nil, err
 	}
@@ -429,18 +428,15 @@ func (s *Service) realResults(ctx context.Context, row *pyjson.Object, t trading
 		case err != nil:
 			return nil, err
 		default:
-			found = realSessions(positions, lived)
+			found = realSessions(positions, lived, nil)
 		}
 	}
 	keep(s, &s.real, key, timed[*pyjson.Object]{now, found})
 	return found, nil
 }
 
-// realSessions is what a rule's positions made of the sessions it was live for; a window with one that is not over says
-// nothing.
-func realSessions(positions []*pyjson.Object, lived []dayresults.Session) *pyjson.Object {
-	var trades []*pyjson.Object
-	var waiting []float64
+// realTrades are a rule's positions as a run writes its trades, and when those that are not over were bought.
+func realTrades(positions []*pyjson.Object) (closed []*pyjson.Object, waiting []float64) {
 	for _, position := range positions {
 		opened, is := seconds(position.Get("execution_time_open"))
 		result := position.Get("position_total_performance_percent")
@@ -455,11 +451,20 @@ func realSessions(positions []*pyjson.Object, lived []dayresults.Session) *pyjso
 		if closed, is := seconds(position.Get("execution_time_close")); is {
 			closedAt = daykind.UTCISO(closed)
 		}
-		trades = append(trades, pyjson.Obj("id", position.Get("position_id"), "performance_percent", result,
+		reason, _ := position.Get("position_close_reason").(string)
+		closed = append(closed, pyjson.Obj("id", position.Get("position_id"), "performance_percent", result,
 			"min_performance_percent", position.Get("position_min_performance_percent"),
-			"profit_loss", position.Get("position_profit_loss"),
-			"entry", pyjson.Obj("filled_at", daykind.UTCISO(opened)), "exit", pyjson.Obj("filled_at", closedAt)))
+			"profit_loss", position.Get("position_profit_loss"), "direction", position.Get("action"),
+			"entry", pyjson.Obj("filled_at", daykind.UTCISO(opened)),
+			"exit", pyjson.Obj("filled_at", closedAt, "group", trades.ExitGroup(reason))))
 	}
+	return closed, waiting
+}
+
+// realSessions is what a rule's positions made of the sessions it was live for; a window with one that is not over says
+// nothing. most is the day's loss limit, nil when it is not told.
+func realSessions(positions []*pyjson.Object, lived []dayresults.Session, most *float64) *pyjson.Object {
+	closed, waiting := realTrades(positions)
 	var days []*pyjson.Object
 	seen := map[string]bool{}
 	for _, session := range lived {
@@ -468,7 +473,7 @@ func realSessions(positions []*pyjson.Object, lived []dayresults.Session) *pyjso
 			days = append(days, pyjson.Obj("day", session.RunDay, "status", dayresults.Tested))
 		}
 	}
-	found := dayresults.Results(days, trades, lived, daykind.EarlyMinutes, nil)
+	found := dayresults.Results(days, closed, lived, daykind.EarlyMinutes, most)
 	for _, session := range lived {
 		for _, w := range session.Windows {
 			if slices.ContainsFunc(waiting, func(at float64) bool { return w.Start <= at && at < w.End }) {
@@ -491,7 +496,7 @@ func (s *Service) paperResults(row *pyjson.Object, t trading) (*pyjson.Object, e
 	if found, there := read(s, &s.results, key); there {
 		return found, nil
 	}
-	lived, err := s.lived(row, t, s.now())
+	lived, err := s.livedOf(row, t, s.now())
 	if err != nil {
 		return nil, err
 	}

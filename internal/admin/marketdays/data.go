@@ -149,7 +149,7 @@ func RulePositions(db *postgres.DB) func(context.Context, []string, time.Time, t
 		found, err := db.Objects(ctx, fmt.Sprintf(`
 			SELECT DISTINCT ON (p.position_id) s.rule_id, p.position_id, p.action, p.position_status,
 			       p.execution_time_open, p.execution_time_close,
-			       p.position_total_performance_percent, p.position_profit_loss
+			       p.position_total_performance_percent, p.position_profit_loss, p.position_close_reason
 			FROM ta_signal s JOIN signal_journal j ON j.signal_uuid = s.signal_uuid
 			JOIN turbo_data_position p ON p.position_id = j.position_id
 			WHERE s.rule_id = ANY($1::text[]) AND p.execution_time_open >= $2 AND p.execution_time_open < $3

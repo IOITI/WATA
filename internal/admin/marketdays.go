@@ -1,11 +1,17 @@
 package admin
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/catalog"
+	"github.com/IOITI/wata/internal/admin/causes"
 	"github.com/IOITI/wata/internal/admin/marketdays"
+	"github.com/IOITI/wata/internal/admin/rulehistory"
+	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -30,10 +36,12 @@ func (c *console) marketDays() {
 		},
 		Positions: marketdays.RulePositions(c.reader),
 		LockBox:   c.journal.LockBox,
+		Kept:      marketdays.Kept{Changes: c.changesOf, Scripts: c.scriptVersions, Experiments: c.journal.Experiments},
 		Clock:     time.Now, News: market.News(), Days: market.Days(), Log: log, Redact: c.log.Secrets.Redact,
 	}
 	if c.BacktestsOn {
 		options.Runs = c.runs
+		options.Kept.Linked, options.Kept.ConfigurationOf = c.live.Linked, c.configurationOf
 		// Each with every run of it: a day is read from the newest that tested it.
 		options.Configurations = func(context.Context) (*pyjson.Object, error) { return c.nightly.Configurations(true) }
 	}
@@ -49,4 +57,55 @@ func (c *console) marketDays() {
 	c.runs.TypeDays(service.KindsBetween, service.TypingDigest)
 	c.add(marketdays.Pages{Service: service})
 	c.behind(service.Keep)
+}
+
+// What was done is looked for among this many of the audit trail's entries, and of the configuration's saves.
+const doneLookedAt = 1000
+
+// changesOf are what a signal rule ran, or was traded with, made otherwise: what its history and the audit trail say of it,
+// and the saves of the trading settings that a backtest reads, in the order of their moments.
+func (c *console) changesOf(id string) ([]causes.Change, error) {
+	rule, err := c.rules.Rule(id)
+	if err != nil {
+		return nil, err
+	}
+	lines, err := c.rules.History.Lines()
+	if err != nil {
+		return nil, err
+	}
+	audit, err := c.desk.Trail.Read(doneLookedAt)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, script := range c.scripts.All() {
+		names[script.ID] = script.Name
+	}
+	paths := []string{"trade.rules[macro_news]"}
+	for _, field := range settings.Fields {
+		if field.Source != "" {
+			paths = append(paths, catalog.PathOf(field.Source))
+		}
+	}
+	found := append(causes.OfRule(rulehistory.Timeline(lines, audit, rule.Kept, names)),
+		causes.OfSettings(c.editor.History(doneLookedAt), causes.ReadBy(paths))...)
+	slices.SortStableFunc(found, func(a, b causes.Change) int { return cmp.Compare(a.At, b.At) })
+	return found, nil
+}
+
+func (c *console) scriptVersions() []*pyjson.Object {
+	var found []*pyjson.Object
+	for _, script := range c.scripts.All() {
+		versions := make([]*pyjson.Object, len(script.Versions))
+		for i, version := range script.Versions {
+			versions[i] = pyjson.Obj("number", version.Number, "saved_at", version.SavedAt)
+		}
+		found = append(found, pyjson.Obj("id", script.ID, "name", script.Name, "versions", versions))
+	}
+	return found
+}
+
+// configurationOf is the configuration a run is of, or was: a nightly run goes once a later one takes its place.
+func (c *console) configurationOf(run string) string {
+	return cmp.Or(c.runs.ConfigurationOf(run), c.runs.Configurations.Replaced(run).Text("configuration"))
 }

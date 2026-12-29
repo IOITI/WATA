@@ -21,6 +21,8 @@ type Experiment struct {
 	Notes, ConcludedAt, Candidate any    // a text
 	Checks                        any    // an object
 	Forward, Review               *pyjson.Object
+	// Cause is what it was opened to correct, About whose days that was noted on: "" for an experiment that says none.
+	Cause, About string
 }
 
 // Run is a run of an experiment.
@@ -52,12 +54,16 @@ func (e *Experiment) Object() *pyjson.Object {
 	if e.Verdict != "" {
 		verdict = e.Verdict
 	}
-	return pyjson.Obj("id", e.ID, "title", e.Title, "hypothesis", e.Hypothesis, "family", e.Family,
+	said := pyjson.Obj("id", e.ID, "title", e.Title, "hypothesis", e.Hypothesis, "family", e.Family,
 		"plan", e.Plan, "made_by", e.MadeBy, "made_via", e.MadeVia, "task", e.Task,
 		"motivated_by", e.MotivatedBy, "criteria", e.Criteria, "opened_at", e.OpenedAt,
 		"runs", runs, "elsewhere", elsewhere, "trials", e.Trials, "verdict", verdict, "notes", e.Notes,
 		"concluded_at", e.ConcludedAt, "candidate", e.Candidate, "checks", e.Checks,
 		"forward", pyjson.ObjectOrNull(e.Forward), "review", pyjson.ObjectOrNull(e.Review))
+	if e.Cause != "" {
+		said.Set("cause", e.Cause).Set("about", pyjson.TextOrNull(e.About))
+	}
+	return said
 }
 
 // reader takes the values an event must hold, and remembers the first that is missing.
@@ -104,6 +110,7 @@ func (j *Journal) Experiments() ([]*Experiment, error) {
 				ID: key, Title: r.text("title"), Hypothesis: r.text("hypothesis"), Family: r.text("family"),
 				Plan: event.Get("plan"), MadeBy: event.Get("made_by"), MadeVia: event.Get("made_via"), Task: event.Get("task"),
 				MotivatedBy: append([]any{}, motivated...), Criteria: append([]any{}, criteria...), OpenedAt: r.text("at"),
+				Cause: event.Text("cause"), About: event.Text("about"),
 			}
 			if known {
 				found[place] = opened

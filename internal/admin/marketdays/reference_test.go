@@ -107,6 +107,11 @@ func (r runs) Trades(id string) ([]*pyjson.Object, error) {
 	return found.Objects("trades"), err
 }
 
+func (r runs) Signals(id string) ([]*pyjson.Object, error) {
+	found, err := r.run(id)
+	return found.Objects("signals"), err
+}
+
 func (r runs) SettingsOf(id string) (*pyjson.Object, error) {
 	found, err := r.run(id)
 	return found.In("settings"), err

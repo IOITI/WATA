@@ -159,6 +159,9 @@ func (c *Checks) linkOf(rule string) *pyjson.Object {
 	return found
 }
 
+// Linked is the configuration a rule is compared with, "" for none.
+func (c *Checks) Linked(rule string) string { return c.linkOf(rule).Text("configuration") }
+
 func derived(run *pyjson.Object) bool {
 	for _, key := range []string{"stress_of", "noise_of", "model_check_of", "forward_of", "calibrated_of"} {
 		if pyjson.Truthy(run.Get(key)) {

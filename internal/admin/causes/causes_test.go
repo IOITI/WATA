@@ -269,8 +269,12 @@ func TestAMeasureCountsEverySessionNotedOrNot(t *testing.T) {
 	if rowOf(t, sessions, "stop_tight").Measured != nil {
 		t.Error("a judgement is measured")
 	}
-	if Met("streak", sessions, 0) != true || Met("streak", sessions, 1) != false || Met("knock_out", sessions, 0) != nil || Met("other", sessions, 0) != nil {
-		t.Error("a session does not say what it meets")
+	for cause, want := range map[string][]any{
+		"streak": {true, false, true, false}, "knock_out": {nil, true, nil, nil}, "other": {nil, nil, nil, nil},
+	} {
+		if got := Met(cause, sessions); !slices.Equal(got, want) {
+			t.Errorf("%s is met by %v, not %v", cause, got, want)
+		}
 	}
 }
 
