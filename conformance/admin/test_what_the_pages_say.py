@@ -21,6 +21,7 @@ from conformance.admin import rare, ta
 from conformance.admin.trades import Trades, in_fours
 from conformance.admin.world import World
 from conformance.fakes.clock import Clock
+from conformance.harness import until
 from conformance.kept import fingerprint
 
 ROLE = "admin"
@@ -194,6 +195,8 @@ def test_the_engines_signals(bench, kept):
 
 
 def test_the_rules(bench, kept):
+    # The console reads each script by itself, and a rule's page says how many it has still to read.
+    until(lambda: not bench.get("/api/ta/rule-checks").json()["state"]["checking"], 60)
     held(bench, kept, "/api/ta/rules", *(f"/api/ta/rules/{RULES[0]}{part}" for part in ("", "/history", "/protections", "/rule-check")))
     held(bench, kept, *(f"/api/ta/rules/{rule}/comparison?day={day(back)}{more}" for rule in (RULES[0], RULES[2]) for back in (0, 1) for more in ("", "&tolerance=600")))
     held(bench, kept, *(f"/api/ta/rules/{RULES[0]}/days/{day(back)}/indicator" for back in (0, 1, 7)))

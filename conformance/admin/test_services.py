@@ -163,7 +163,7 @@ def test_what_the_control_service_refuses(bench):
         restart(bench, ["web_server", "trader"])
         failed, skipped = ended(bench)["steps"]
         assert (failed["state"], failed["detail"]) == ("failed", why) and (skipped["state"], skipped["detail"]) == ("skipped", "Not restarted: the plan stopped before it")
-        asked, stopped = bench.said(2)
+        asked, stopped = sorted(bench.said(2), key=lambda one: "a restart stopped" in one)  # sent side by side, in no order
         assert "restart Web server, Trader" in asked and "a restart stopped" in stopped and why in stopped, (asked, stopped)
     bench.control.containers["price_recorder"] = None
     restart(bench, ["price_recorder"])
