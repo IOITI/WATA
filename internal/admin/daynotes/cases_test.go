@@ -41,3 +41,66 @@ func TestTheNotesHoldANumberAtMostAndACutLineLosesOnlyItself(t *testing.T) {
 		t.Error(err, total())
 	}
 }
+
+// A note says which strategy it explains, and one that answers another is of its day and about the same strategy, which it
+// takes from it when it says none. The operator writes some too.
+func TestANoteIsAboutAStrategyAndAnswersAnother(t *testing.T) {
+	notes := New(t.TempDir(), func(text string) string { return text },
+		func() time.Time { return time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC) })
+	friday, monday := pytime.NewDate(2026, 10, 16), pytime.NewDate(2026, 10, 19)
+	rule, other := Rule+":0123456789ab", Script+":0123456789ab"
+	write := func(note Note) string {
+		t.Helper()
+		note.Window, note.Text = "day", "n"
+		if note.Causes == nil {
+			note.Causes = []string{"gap"}
+		}
+		found, err := notes.Add(note)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found.Text("id")
+	}
+	first := write(Note{By: "claude:desk", Day: friday, About: rule})
+	silent := write(Note{By: "claude:desk", Day: friday})
+	mine := write(Note{Operator: true, Day: friday, Answers: first, Causes: []string{"worked"}})
+	write(Note{Operator: true, Day: friday, Answers: silent, About: other})
+
+	kept, err := notes.Every()
+	if err != nil || len(kept) != 4 {
+		t.Fatal(kept, err)
+	}
+	if kept[0].Get("by") != "claude:desk" || kept[2].Get("by") != "operator" {
+		t.Errorf("by %v and %v", kept[0].Get("by"), kept[2].Get("by"))
+	}
+	if _, err := notes.Add(Note{By: "operator", Day: friday, Window: "day", Text: "n", Causes: []string{"gap"}}); err == nil {
+		t.Error("a name alone wrote under the operator's")
+	}
+	for i, want := range []string{rule, "", rule, other} {
+		if got := kept[i].Text("about"); got != want {
+			t.Errorf("note %d is about %q, not %q", i, got, want)
+		}
+	}
+	if kept[1].Has("about") || kept[1].Has("answers") {
+		t.Errorf("a note that says neither holds them: %v", kept[1])
+	}
+	if answered := Answered(kept); len(answered) != 2 || !answered[first] || !answered[silent] || answered[mine] {
+		t.Errorf("answered: %v", answered)
+	}
+
+	for said, note := range map[string]Note{
+		"its answer is about the same strategy": {Day: friday, Answers: first, About: other},
+		"a note answers one of its own day":     {Day: monday, Answers: first},
+		"No note n00000000":                     {Day: friday, Answers: "n00000000"},
+		"answers is a note's id":                {Day: friday, Answers: "first"},
+		"about is the strategy":                 {Day: friday, About: "rule:mine"},
+	} {
+		note.Operator, note.Window, note.Text, note.Causes = true, "day", "n", []string{"gap"}
+		if _, err := notes.Add(note); err == nil || !strings.Contains(err.Error(), said) {
+			t.Errorf("%q: %v", said, err)
+		}
+	}
+	if kept, _ := notes.Every(); len(kept) != 4 {
+		t.Errorf("%d notes once five were refused", len(kept))
+	}
+}

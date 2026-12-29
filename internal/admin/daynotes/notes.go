@@ -1,5 +1,5 @@
-// Package daynotes keeps what Claude and the AI agent wrote of the days of the index, one note a line of a file that
-// only grows.
+// Package daynotes keeps what the operator, Claude and the AI agent wrote of the days of the index, one note a line of a
+// file that only grows: a wrong one is answered by a later one, which then stands for it.
 package daynotes
 
 import (
@@ -31,6 +31,14 @@ const (
 	mostRuns       = 10
 	// MostListed is the most notes one reading gives.
 	MostListed = 100
+	operator   = "operator" // who the console's own notes are by
+)
+
+// What a note may be about: the strategy whose day it explains.
+const (
+	Rule          = "rule"
+	Configuration = "configuration"
+	Script        = "script"
 )
 
 // Causes are what a day may be noted for.
@@ -44,6 +52,8 @@ var (
 	experiment = regexp.MustCompile(`^[0-9a-f]{6}$`)
 	author     = regexp.MustCompile(`^(claude:[a-z0-9][a-z0-9-]{0,39}|agent:\p{Nd}{8}-\p{Nd}{6}-[0-9a-f]{6})$`)
 	window     = regexp.MustCompile(`^[a-z0-9_]{1,24}$`)
+	about      = regexp.MustCompile(`^(rule|configuration|script):[0-9a-f]{12}$`)
+	noteID     = regexp.MustCompile(`^n[0-9a-f]{8}$`)
 )
 
 // Notes are the notes kept in a folder, read and written by several goroutines at once.
@@ -153,6 +163,12 @@ func (n *Notes) Read(q Query) (*pyjson.Object, error) {
 	return pyjson.Obj("total", len(found), "offset", offset, "notes", listed, "next_offset", next, "by_cause", byCause), nil
 }
 
+// Every is all of them, in the order they were written. What is given is not to be changed.
+func (n *Notes) Every() ([]*pyjson.Object, error) { return n.all() }
+
+// IsAbout says whether a text names a strategy a note may be about: rule:<id>, configuration:<id> or script:<id>.
+func IsAbout(strategy string) bool { return about.MatchString(strategy) }
+
 // OfDays are the notes of some days, by day.
 func (n *Notes) OfDays(days []string) (map[string][]*pyjson.Object, error) {
 	notes, err := n.all()
@@ -170,13 +186,19 @@ func (n *Notes) OfDays(days []string) (map[string][]*pyjson.Object, error) {
 
 // Note is a note to be written.
 type Note struct {
-	By               string
+	By string // claude:<token> or agent:<conversation>
+	// Operator says that it is the operator's own, whatever By says: a name alone never makes it so.
+	Operator         bool
 	Day              pytime.Date
 	Window           string
 	Causes           []string
 	Text             string
 	Runs             []string
 	Experiment, Task string // "" for none
+	// About is the strategy whose day it explains, as IsAbout takes it; "" when it says none.
+	About string
+	// Answers is the note of the same day it stands for from now on, "" for none.
+	Answers string
 }
 
 func unique(values []string) []string {
@@ -191,7 +213,9 @@ func unique(values []string) []string {
 
 // Add checks a note and writes it, and gives it as written.
 func (n *Notes) Add(note Note) (*pyjson.Object, error) {
-	if !author.MatchString(note.By) {
+	if note.Operator {
+		note.By = operator
+	} else if !author.MatchString(note.By) {
 		return nil, refuse.Invalidf("A note is written by Claude (claude:<token>) or by the AI agent (agent:<conversation>)")
 	}
 	if !window.MatchString(note.Window) {
@@ -221,6 +245,12 @@ func (n *Notes) Add(note Note) (*pyjson.Object, error) {
 	if note.Task != "" && !runID.MatchString(note.Task) {
 		return nil, refuse.Invalidf("task_id is a research task's id, as task_get gives it")
 	}
+	if note.About != "" && !about.MatchString(note.About) {
+		return nil, refuse.Invalidf("about is the strategy the note explains: rule:<id>, configuration:<id> or script:<id>")
+	}
+	if note.Answers != "" && !noteID.MatchString(note.Answers) {
+		return nil, refuse.Invalidf("answers is a note's id, as the day's notes give it")
+	}
 	orNil := func(s string) any {
 		if s == "" {
 			return nil
@@ -241,9 +271,45 @@ func (n *Notes) Add(note Note) (*pyjson.Object, error) {
 	if len(kept) >= mostNotes {
 		return nil, refuse.NotPossiblef("The day notes hold 10,000 notes at most: none is removed, ask the operator")
 	}
+	if note.Answers != "" {
+		if note.About, err = answering(kept, note); err != nil {
+			return nil, err
+		}
+		written.Set("answers", note.Answers)
+	}
+	if note.About != "" {
+		written.Set("about", note.About)
+	}
 	if err := jsonfile.Append(n.path, written, pyjson.Style{Unicode: true, Compact: true}); err != nil {
 		return nil, err
 	}
 	n.kept = nil
 	return written, nil
+}
+
+// answering is what a note that answers another is about: what the other was, unless that one did not say.
+func answering(kept []*pyjson.Object, note Note) (string, error) {
+	i := slices.IndexFunc(kept, func(one *pyjson.Object) bool { return one.Get("id") == note.Answers })
+	switch {
+	case i < 0:
+		return "", refuse.NotFoundf("No note %s", note.Answers)
+	case dayOf(kept[i]) != note.Day.String():
+		return "", refuse.Invalidf("The note %s is of %s: a note answers one of its own day", note.Answers, dayOf(kept[i]))
+	}
+	of := kept[i].Text("about")
+	if of != "" && note.About != "" && note.About != of {
+		return "", refuse.Invalidf("The note %s is about %s: its answer is about the same strategy", note.Answers, of)
+	}
+	return cmp.Or(of, note.About), nil
+}
+
+// Answered are the ids of the notes that a later one stands for.
+func Answered(notes []*pyjson.Object) map[string]bool {
+	found := map[string]bool{}
+	for _, note := range notes {
+		if of := note.Text("answers"); of != "" {
+			found[of] = true
+		}
+	}
+	return found
 }
