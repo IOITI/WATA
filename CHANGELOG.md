@@ -12,6 +12,8 @@
 - **What it does not do**: hold what is sold far past its stop, a turbo knocked out or jumping between two quotes. The day's profit target goes on counting each trade as the whole stake: after a loss, a smaller winning trade can close the day at its target with the account still under its start. When what the account was worth as the day began is not known (the trader started again with a position held, and no daily report ever recorded), nothing is bought.
 - **Going back to v1.4.0** with the setting on starts and trades as before: that release does not know it, and the limit is gone.
 
+**Nothing is compared with the old Python any more.** It has run nowhere since v1.2.0, and never knew what WATA learns from now on. The answers it gave are kept, and WATA is still held to them. The services, the commands and the console are held to answers of their own, from outside and on a real database. The old code stays in the repository, untested.
+
 **On the live path:** the trader. With the setting off, which it is until you switch it on, an order is what it was.
 
 ## v1.4.0 - Backtests on the server that waits
