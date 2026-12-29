@@ -1,11 +1,7 @@
 """
-The commands the operator types on the server, each by the Python (``python -m src.…``) and by the Go (``watactl``), whatever
---runtime says: a server made up, the same folder and the same database made for each in turn. Compared: the words, the exit
-code, the files with their modes, and the rows, each opened with its reader's private key. The moments and what is drawn at
-random (tokens, states, hashes) are told apart by their places.
-
-Python's names of the command in its usage differ between versions, and the database's own errors are each driver's: neither is
-compared here, nor the traceback a command ends with where the Go says one line.
+The commands the operator types on the server (``watactl``), on a server made up. Kept (``conformance/kept.py``): the words, the
+exit code, the files with their modes, and the rows, each opened with its reader's private key. The moments and what is drawn
+at random (tokens, states, hashes) are told by their places.
 """
 
 import asyncio
@@ -18,7 +14,6 @@ import shutil
 import signal
 import stat
 import subprocess
-import sys
 import termios
 import time
 import uuid
@@ -27,14 +22,9 @@ import pytest
 
 from conformance.harness import ROOT
 from conformance.here import held_here
-from conformance.words import of_the_image
 
 DSN = os.environ.get("WATA_TEST_POSTGRES_DSN", "")
 pytestmark = pytest.mark.skipif(not DSN, reason="WATA_TEST_POSTGRES_DSN names no database that can be thrown away")
-
-PYTHON = {"web-token": "src.web_server.cli", "saxo-login": "src.saxo_authen.cli", "admin": "src.admin.cli", "vault": "src.vault"}
-# What the Python calls itself in what it says, for what the Go does: until its 3.14, by the name of its file.
-NAMED = [("cli.py", "watactl admin"), *((f"python -m {module}", f"watactl {name}") for name, module in PYTHON.items())]
 
 APP_KEY, APP_SECRET = "appkey0123456789abcdef", "appsecret0123456789abcdef"
 CHAT, BOT = "-100200300400", "123456789:" + "b" * 35
@@ -64,8 +54,8 @@ def sql(statement: str, *values, schema: str = "public") -> list:
 class Server:
     """A server made up in one folder, with a database of its own."""
 
-    def __init__(self, folder: str, schema: str):
-        self.folder, self.schema = folder, schema
+    def __init__(self, folder: str, schema: str, watactl: str, kept):
+        self.folder, self.schema, self.watactl, self._kept = folder, schema, watactl, kept
         self.config_path = f"{folder}/etc/config.json"
 
     def make(self, *, keys: bool = True, saxo_file: bool = True, web_file: bool = True, changes: dict | None = None) -> None:
@@ -136,14 +126,10 @@ class Server:
             written.write(self.cipher(salt_path, secret).encrypt(text.encode()))
 
     def environment(self, role: str) -> dict:
-        around = {
-            "PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "PYTHONPATH": f"{ROOT}:{ROOT}/src",
-            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "COLUMNS": "80", "WATA_APP_ROLE": role,
+        return {
+            "PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "COLUMNS": "80", "WATA_APP_ROLE": role,
             "WATA_CONFIG_PATH": self.config_path, "WATA_KEYS_DIR": f"{self.folder}/as/{role}", "WATA_ENV_FILE": f"{self.folder}/wata.env",
         }
-        if "LD_LIBRARY_PATH" in os.environ:
-            around["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
-        return around
 
     def files(self) -> dict:
         """Every file under etc and var/lib, and of the keys, with its mode."""
@@ -174,26 +160,34 @@ class Server:
         assert seen and all(one == seen[0] for one in seen), name
         return seen[0]
 
+    def run(self, role: str, words: list[str], typed: str = "") -> tuple[int, str, str]:
+        """A command in a container of that role: its exit code and what it says."""
+        code, out, wrong = self.as_said(role, words, typed)
+        return code, said(out), said(wrong)
+
+    def hold(self, *answers) -> None:
+        """Each is the one that is kept, but for where the server is."""
+        for answer in answers:
+            text = json.dumps(answer, default=lambda value: value.decode() if isinstance(value, bytes) else value.isoformat())
+            for own, place in ((DSN, "<postgres>"), (self.schema, "<schema>"), (os.path.realpath(self.folder), "<server>"), (self.folder, "<server>")):
+                text = text.replace(own, place)
+            self._kept(json.loads(text))
+
+    def as_said(self, role: str, words: list[str], typed: str = "") -> tuple[int, str, str]:
+        ran = subprocess.run(held_here([self.watactl, *words]), cwd=ROOT, env=self.environment(role), input=typed, capture_output=True,
+                             text=True, timeout=60, start_new_session=True)  # no terminal: what is typed is the input
+        return ran.returncode, ran.stdout, ran.stderr
+
 
 @pytest.fixture
-def server(tmp_path) -> Server:
-    made = Server(str(tmp_path / "server"), f"wata_commands_{uuid.uuid4().hex[:12]}")
+def server(tmp_path, watactl, kept) -> Server:
+    made = Server(str(tmp_path / "server"), f"wata_commands_{uuid.uuid4().hex[:12]}", watactl, kept)
     yield made
     sql(f'DROP SCHEMA IF EXISTS "{made.schema}" CASCADE')
 
 
-def command(language: str, watactl: str, words: list[str]) -> list[str]:
-    if language == "go":
-        return held_here([watactl, *words])
-    return held_here([sys.executable, "-m", PYTHON[words[0]], *words[1:]])
-
-
 def said(text: str) -> str:
-    """Words with what differs from one run to the next, or from one version of Python to another, told by its place."""
-    lines = [line for line in text.split("\n") if not re.search(r"GetPassWarning|fallback_getpass|Password input may be echoed", line)]
-    text = "\n".join(lines)
-    for pythons, own in NAMED:
-        text = text.replace(pythons, own)
+    """Words with what differs from one run to the next told by its place."""
     for pattern, place in (
         # A test's build asks a stand-in that is nowhere, in the place of Saxo's page.
         (r"https?://[^\s]*/authorize\?", "<saxo>/authorize?"),
@@ -205,53 +199,29 @@ def said(text: str) -> str:
     return text
 
 
-def run(server: Server, language: str, watactl: str, role: str, words: list[str], typed: str = "") -> tuple:
-    ran = subprocess.run(command(language, watactl, words), cwd=ROOT, env=server.environment(role), input=typed, capture_output=True,
-                         text=True, timeout=60, start_new_session=True)  # no terminal: what is typed is the input
-    return ran.returncode, of_the_image(said(ran.stdout)), of_the_image(said(ran.stderr)), ran.stdout
+def test_keys(server):
+    server.make()
+    root = f"{server.folder}/made"
+    first = server.run("admin", ["vault", "keygen", "--root", root])
+    modes = sorted((path.removeprefix(root), stat.S_IMODE(os.stat(path).st_mode))
+                   for folder, names, files in os.walk(root) for path in [folder, *(os.path.join(folder, name) for name in files)])
+    again = server.run("admin", ["vault", "keygen", f"--root={root}"])
+    wrong = server.run("admin", ["vault", "another"])
+    nothing = server.run("admin", ["vault"])
+    server.hold(first, modes, again, wrong[0], wrong[2].split("error: ")[1], nothing[2].split("error: ")[1])
 
 
-def both(server: Server, watactl: str, scenario, **made) -> None:
-    """The scenario run in each language on the server made anew, what it gives compared."""
-    seen = {}
-    for language in ("python", "go"):
-        server.make(**made)
-        seen[language] = scenario(language)
-    assert len(seen["python"]) == len(seen["go"])
-    for place, (python, go) in enumerate(zip(seen["python"], seen["go"])):
-        assert go == python, f"step {place}"
+def test_the_purge_asks_for_the_login_of_the_lines_it_says_to_delete(server):
+    """Capital.com's login, which the lines of .env alone hold then."""
+    server.make()
+    assert server.run("admin", ["vault", "migrate"])[0] == 0
+    sql("DELETE FROM credential WHERE name = 'capital.login'", schema=server.schema)
+    code, told, refused = server.run("admin", ["vault", "migrate", "--purge-old"])
+    assert code == 1 and told.startswith("Not purged: capital.login not in PostgreSQL yet."), (code, told, refused)
+    server.hold(told)
 
 
-def test_keys(server, watactl):
-    def scenario(language):
-        root = f"{server.folder}/made"
-        first = run(server, language, watactl, "admin", ["vault", "keygen", "--root", root])
-        modes = sorted((path.removeprefix(root), stat.S_IMODE(os.stat(path).st_mode))
-                       for folder, names, files in os.walk(root) for path in [folder, *(os.path.join(folder, name) for name in files)])
-        again = run(server, language, watactl, "admin", ["vault", "keygen", f"--root={root}"])
-        wrong = run(server, language, watactl, "admin", ["vault", "another"])
-        nothing = run(server, language, watactl, "admin", ["vault"])
-        return [first[:3], modes, again[:3], wrong[0], wrong[2].split("error: ")[1], nothing[2].split("error: ")[1]]
-
-    both(server, watactl, scenario)
-
-
-def test_the_purge_asks_for_the_login_of_the_lines_it_says_to_delete(server, watactl):
-    """Python goes on without a row for Capital.com's login, which the lines of .env alone hold then (docs/go-port/README.md)."""
-    def scenario(language):
-        assert run(server, language, watactl, "admin", ["vault", "migrate"])[0] == 0
-        sql("DELETE FROM credential WHERE name = 'capital.login'", schema=server.schema)
-        code, told, refused, _ = run(server, language, watactl, "admin", ["vault", "migrate", "--purge-old"])
-        if language == "go":
-            assert code == 1 and told.startswith("Not purged: capital.login not in PostgreSQL yet."), (code, told, refused)
-        else:
-            assert code == 0 and "CAPITAL_API_KEY" in told, (code, told, refused)
-        return []
-
-    both(server, watactl, scenario)
-
-
-def test_migrate_then_purge_then_export(server, watactl):
+def test_migrate_then_purge_then_export(server):
     def shown(files):
         kept = {path: entry for path, entry in files.items() if not path.startswith("keys/") and not path.endswith(".lock")}
         return {path: (mode, content.decode() if path.startswith("etc/") else "<bytes>") for path, (mode, content) in kept.items()}
@@ -264,83 +234,71 @@ def test_migrate_then_purge_then_export(server, watactl):
                    server.opened(f"saxo.{row['environment']}.tokens", row["sealed"])) for row in server.rows("saxo_token", "environment")]
         return credentials, tokens
 
-    def scenario(language):
-        vault = lambda role, *words: run(server, language, watactl, role, ["vault", *words])[:3]  # noqa: E731
-        steps = [vault("admin", "migrate", "--purge-old")[:2], vault("admin", "migrate", "--dry-run"), shown(server.files()), rows(),
-                 vault("admin", "migrate"), rows(), shown(server.files()), vault("admin", "migrate"), rows()]
-        server.write("etc/config.json.bak-20261201", open(server.config_path, encoding="utf-8").read())
-        server.write("etc/.config.candidate-abc", "{")
-        os.chmod(server.config_path, 0o600)
-        steps += [vault("admin", "migrate", "--purge-old"), shown(server.files()), vault("trader", "export-saxo")]
-        data = server.cipher("var/lib/saxo_auth/.key_salt", APP_SECRET).decrypt(server.files()["var/lib/saxo_auth/token.json"][1])
-        written, salt = shown(server.files()), "var/lib/saxo_auth/.key_salt"
-        assert (written.pop(salt)[0] == 0o600) == (language == "go")  # Python's may be read by all
-        steps += [data, written, vault("trader", "export-saxo")[:2]]  # config.json holds no app secret any more
-        sql("DELETE FROM saxo_token", schema=server.schema)
-        os.remove(f"{server.folder}/var/lib/saxo_auth/token.json")
-        steps.append(vault("trader", "export-saxo"))
-        return steps
-
-    both(server, watactl, scenario)
+    server.make()
+    vault = lambda role, *words: server.run(role, ["vault", *words])  # noqa: E731
+    steps = [vault("admin", "migrate", "--purge-old")[:2], vault("admin", "migrate", "--dry-run"), shown(server.files()), rows(),
+             vault("admin", "migrate"), rows(), shown(server.files()), vault("admin", "migrate"), rows()]
+    server.write("etc/config.json.bak-20261201", open(server.config_path, encoding="utf-8").read())
+    server.write("etc/.config.candidate-abc", "{")
+    os.chmod(server.config_path, 0o600)
+    steps += [vault("admin", "migrate", "--purge-old"), shown(server.files()), vault("trader", "export-saxo")]
+    data = server.cipher("var/lib/saxo_auth/.key_salt", APP_SECRET).decrypt(server.files()["var/lib/saxo_auth/token.json"][1])
+    written, salt = shown(server.files()), "var/lib/saxo_auth/.key_salt"
+    assert written.pop(salt)[0] == 0o600
+    steps += [data, written, vault("trader", "export-saxo")[:2]]  # config.json holds no app secret any more
+    sql("DELETE FROM saxo_token", schema=server.schema)
+    os.remove(f"{server.folder}/var/lib/saxo_auth/token.json")
+    steps.append(vault("trader", "export-saxo"))
+    server.hold(*steps)
 
 
-def test_migrate_of_what_cannot_be_moved(server, watactl):
-    def scenario(language):
-        os.remove(f"{server.folder}/var/lib/saxo_auth/.key_salt")
-        server.write("var/lib/web/token.json", "not a token file")
-        first = run(server, language, watactl, "admin", ["vault", "migrate"])[:3]
-        return [first, [row["name"] for row in server.rows("credential", "name")], sorted(server.files())]
-
-    both(server, watactl, scenario, changes={"telegram.chat_id": "x"})
+def test_migrate_of_what_cannot_be_moved(server):
+    server.make(changes={"telegram.chat_id": "x"})
+    os.remove(f"{server.folder}/var/lib/saxo_auth/.key_salt")
+    server.write("var/lib/web/token.json", "not a token file")
+    first = server.run("admin", ["vault", "migrate"])
+    server.hold(first, [row["name"] for row in server.rows("credential", "name")], sorted(server.files()))
 
 
-def test_migrate_without_keys(server, watactl):
-    def scenario(language):
-        return [run(server, language, watactl, "admin", ["vault", "migrate"])[:3], run(server, language, watactl, "admin", ["vault", "migrate", "--dry-run"])[:3]]
-
-    both(server, watactl, scenario, keys=False)
+def test_migrate_without_keys(server):
+    server.make(keys=False)
+    server.hold(server.run("admin", ["vault", "migrate"]), server.run("admin", ["vault", "migrate", "--dry-run"]))
 
 
 @pytest.mark.parametrize("keys", [True, False])
-def test_web_token(server, watactl, keys):
-    def scenario(language):
-        ask = lambda *words: run(server, language, watactl, "web_server", ["web-token", *words])  # noqa: E731
-        steps = [ask()[:3], ask("--display")[:3]]
-        made = ask("--new")
-        token = re.search(r"Token: (\S+)", made[3])[1]
-        steps += [made[:3], ask()[3].count(token)]
-        if keys:
-            row = server.rows("credential", "name")[0]
-            held = server.opened(row["name"], row["sealed"])
-            steps += [row["name"], row["set_by"], held["token"] == token, held["previous"], sorted(held), row["fingerprint"] == token[-4:]]
-        else:
-            mode, content = server.files()["var/lib/web/token.json"]
-            steps += [mode, server.cipher("var/lib/web/.webserver_key_salt", "a made-up secret of the web server").decrypt(content).decode() == token]
-        log = open(f"{server.folder}/var/log/wata-api/wata-api.log", encoding="utf-8").read()
-        lines = [line.split(" - ", 1)[1] for line in log.split("\n") if " - " in line]
-        running = [line for line in lines if line.endswith("WATA Web-server API is running")]
-        assert bool(running) == (language == "python")  # which writes it of a command
-        steps.append([line for line in lines if line not in running])
-        steps.append(ask("--what")[0])
-        return steps
-
-    both(server, watactl, scenario, keys=keys)
+def test_web_token(server, keys):
+    server.make(keys=keys)
+    ask = lambda *words: server.run("web_server", ["web-token", *words])  # noqa: E731
+    shown = lambda *words: server.as_said("web_server", ["web-token", *words])[1]  # noqa: E731
+    steps = [ask(), ask("--display")]
+    made = shown("--new")
+    token = re.search(r"Token: (\S+)", made)[1]
+    steps += [said(made), shown().count(token)]
+    if keys:
+        row = server.rows("credential", "name")[0]
+        held = server.opened(row["name"], row["sealed"])
+        steps += [row["name"], row["set_by"], held["token"] == token, held["previous"], sorted(held), row["fingerprint"] == token[-4:]]
+    else:
+        mode, content = server.files()["var/lib/web/token.json"]
+        steps += [mode, server.cipher("var/lib/web/.webserver_key_salt", "a made-up secret of the web server").decrypt(content).decode() == token]
+    log = open(f"{server.folder}/var/log/wata-api/wata-api.log", encoding="utf-8").read()
+    lines = [line.split(" - ", 1)[1] for line in log.split("\n") if " - " in line]
+    assert not any(line.endswith("WATA Web-server API is running") for line in lines)  # by a command
+    steps.append(lines)
+    steps.append(ask("--what")[0])
+    server.hold(*steps)
 
 
-def test_web_token_none_to_show(server, watactl):
-    def scenario(language):
-        return [run(server, language, watactl, "web_server", ["web-token"])[:3], sorted(server.files())]
-
-    both(server, watactl, scenario, web_file=False, saxo_file=False)
+def test_web_token_none_to_show(server):
+    server.make(web_file=False, saxo_file=False)
+    server.hold(server.run("web_server", ["web-token"]), sorted(server.files()))
 
 
-def test_saxo_login_in_a_file(server, watactl):
-    def scenario(language):
-        ask = lambda typed: run(server, language, watactl, "trader", ["saxo-login"], typed)[:3]  # noqa: E731
-        steps = [ask("a-made-up-code\n"), server.files()["var/lib/saxo_auth/saxo_auth_code.txt"], ask("\n"), ask("")]
-        return steps
-
-    both(server, watactl, scenario)
+def test_saxo_login_in_a_file(server):
+    server.make()
+    ask = lambda typed: server.run("trader", ["saxo-login"], typed)  # noqa: E731
+    steps = [ask("a-made-up-code\n"), server.files()["var/lib/saxo_auth/saxo_auth_code.txt"], ask("\n"), ask("")]
+    server.hold(*steps)
 
 
 @pytest.mark.parametrize("answer", [
@@ -348,69 +306,61 @@ def test_saxo_login_in_a_file(server, watactl):
     "  https://wata.example/api/saxo/callback?state={state}&code=a%2Dmade+up#x  ", "?code=c&state=unknown", "?state={state}",
     "two words", "",
 ])
-def test_saxo_login_handed_over(server, watactl, answer):
-    def scenario(language):
-        process = subprocess.Popen(command(language, watactl, ["saxo-login"]), cwd=ROOT, env=server.environment("trader"), text=True,
-                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
-        try:
-            opening = ""
-            while "Then paste" not in opening:
-                line = process.stdout.readline()
-                assert line, opening + process.stderr.read()
-                opening += line
-            state = re.search(r"state=([A-Za-z0-9_-]+)", opening)[1]
-            out, wrong = process.communicate(answer.format(state=state) + "\n", timeout=60)
-        finally:
-            process.kill()
-        codes = [(row["environment"], row["submitted_by"], None if row["sealed"] is None else server.opened(f"saxo.{row['environment']}.code", row["sealed"]),
-                  row["state_sha256"] is None) for row in server.rows("saxo_auth_code", "environment")]
-        return [said(opening), process.returncode, said(out), said(wrong), codes]
-
-    both(server, watactl, scenario, saxo_file=False)
+def test_saxo_login_handed_over(server, answer):
+    server.make(saxo_file=False)
+    process = subprocess.Popen(held_here([server.watactl, "saxo-login"]), cwd=ROOT, env=server.environment("trader"), text=True,
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    try:
+        opening = ""
+        while "Then paste" not in opening:
+            line = process.stdout.readline()
+            assert line, opening + process.stderr.read()
+            opening += line
+        state = re.search(r"state=([A-Za-z0-9_-]+)", opening)[1]
+        out, wrong = process.communicate(answer.format(state=state) + "\n", timeout=60)
+    finally:
+        process.kill()
+    codes = [(row["environment"], row["submitted_by"], None if row["sealed"] is None else server.opened(f"saxo.{row['environment']}.code", row["sealed"]),
+              row["state_sha256"] is None) for row in server.rows("saxo_auth_code", "environment")]
+    server.hold(said(opening), process.returncode, said(out), said(wrong), codes)
 
 
-def test_saxo_login_refused(server, watactl):
-    def scenario(language):
-        return [run(server, language, watactl, "trader", ["saxo-login"])[:3]]
-
-    both(server, watactl, scenario, saxo_file=False, changes={"authentication.saxo.app_config_object": {}})
-    both(server, watactl, scenario, saxo_file=False, keys=False)
+def test_saxo_login_refused(server):
+    for made in ({"changes": {"authentication.saxo.app_config_object": {}}}, {"keys": False}):
+        server.make(saxo_file=False, **made)
+        server.hold(server.run("trader", ["saxo-login"]))
 
 
-def test_password_and_second_factor(server, watactl):
-    def scenario(language):
-        from src.admin.auth import CredentialStore
+def test_password_and_second_factor(server):
+    server.make()
+    from src.admin.auth import CredentialStore
 
-        path = f"{server.folder}/var/lib/admin/credentials.json"
-        ask = lambda *words, typed="": run(server, language, watactl, "admin", ["admin", *words], typed)[:3]  # noqa: E731
-        steps = [ask(), ask("--enable-totp"), ask("--disable-totp"), ask("--set-password", typed="one made-up password\nanother made-up one\n"),
-                 ask("--set-password", typed="short\nshort\n"), ask("--set-password", typed="one made-up password\none made-up password\n"),
-                 CredentialStore(path).verify("one made-up password"), stat.S_IMODE(os.stat(path).st_mode), ask(), ask("--enable-totp"), ask(),
-                 sorted(json.load(open(path))), ask("--disable-totp"), sorted(json.load(open(path))), ask("--days", "x"), ask("--mcp-token")]
-        return [step if not isinstance(step, tuple) or step[0] != 2 else (2, step[2].split("error: ")[1]) for step in steps]
-
-    both(server, watactl, scenario)
+    path = f"{server.folder}/var/lib/admin/credentials.json"
+    ask = lambda *words, typed="": server.run("admin", ["admin", *words], typed)  # noqa: E731
+    steps = [ask(), ask("--enable-totp"), ask("--disable-totp"), ask("--set-password", typed="one made-up password\nanother made-up one\n"),
+             ask("--set-password", typed="short\nshort\n"), ask("--set-password", typed="one made-up password\none made-up password\n"),
+             CredentialStore(path).verify("one made-up password"), stat.S_IMODE(os.stat(path).st_mode), ask(), ask("--enable-totp"), ask(),
+             sorted(json.load(open(path))), ask("--disable-totp"), sorted(json.load(open(path))), ask("--days", "x"), ask("--mcp-token")]
+    server.hold(*[step if not isinstance(step, tuple) or step[0] != 2 else (2, step[2].split("error: ")[1]) for step in steps])
 
 
-def test_mcp_tokens(server, watactl):
-    def scenario(language):
-        ask = lambda *words: run(server, language, watactl, "admin", ["admin", "--mcp-token", *words])[:3]  # noqa: E731
-        former = {"format": 1, "tokens": [{"id": "0123abcd", "name": "former", "sha256": "a" * 64, "created_at": "2026-01-02T03:04:05Z",
-                                           "expires_at": "2026-02-02T03:04:05Z", "revoked_at": None}]}
-        server.write("var/lib/admin/mcp_tokens.json", json.dumps(former))
-        steps = [ask("list"), sorted(path for path in server.files() if "mcp" in path), ask("create", "claude-mac"), ask("create", "claude-mac"),
-                 ask("create", "Claude"), ask("create", "other", "--days", "366"), ask("create", "other", "--days=1_0"), ask("create"), ask("what"),
-                 ask("list"), ask("revoke", "claude-mac"), ask("revoke", "claude-mac"), ask("list")]
-        rows = [(row["name"], len(row["sha256"]), (row["expires_at"] - row["created_at"]).days, row["revoked_at"] is None)
-                for row in server.rows("mcp_token", "created_at")]
-        with open(f"{server.folder}/var/log/wata-admin/audit.jsonl", encoding="utf-8") as audit:
-            steps.append([said(json.dumps({**json.loads(line), "at": ""})) for line in audit])
-        return [*steps, rows]
-
-    both(server, watactl, scenario, changes={"logging.persistant.log_path": f"{server.folder}/var/log"})
+def test_mcp_tokens(server):
+    server.make(changes={"logging.persistant.log_path": f"{server.folder}/var/log"})
+    ask = lambda *words: server.run("admin", ["admin", "--mcp-token", *words])  # noqa: E731
+    former = {"format": 1, "tokens": [{"id": "0123abcd", "name": "former", "sha256": "a" * 64, "created_at": "2026-01-02T03:04:05Z",
+                                       "expires_at": "2026-02-02T03:04:05Z", "revoked_at": None}]}
+    server.write("var/lib/admin/mcp_tokens.json", json.dumps(former))
+    steps = [ask("list"), sorted(path for path in server.files() if "mcp" in path), ask("create", "claude-mac"), ask("create", "claude-mac"),
+             ask("create", "Claude"), ask("create", "other", "--days", "366"), ask("create", "other", "--days=1_0"), ask("create"), ask("what"),
+             ask("list"), ask("revoke", "claude-mac"), ask("revoke", "claude-mac"), ask("list")]
+    rows = [(row["name"], len(row["sha256"]), (row["expires_at"] - row["created_at"]).days, row["revoked_at"] is None)
+            for row in server.rows("mcp_token", "created_at")]
+    with open(f"{server.folder}/var/log/wata-admin/audit.jsonl", encoding="utf-8") as audit:
+        steps.append([said(json.dumps({**json.loads(line), "at": ""})) for line in audit])
+    server.hold(*steps, rows)
 
 
-def on_a_terminal(server: Server, language: str, watactl: str, keys: list[bytes]) -> tuple:
+def on_a_terminal(server: Server, keys: list[bytes]) -> tuple:
     """The password asked on a terminal of its own, each of ``keys`` typed once it is asked for: the exit code, what the
     terminal showed, and whether what is typed is shown again afterwards."""
     main, other = os.openpty()
@@ -419,7 +369,7 @@ def on_a_terminal(server: Server, language: str, watactl: str, keys: list[bytes]
         signal.signal(signal.SIGINT, signal.SIG_DFL)  # a shell turns it off for what it starts in the background, these tests say
         os.login_tty(0)
 
-    process = subprocess.Popen(command(language, watactl, ["admin", "--set-password"]), cwd=ROOT, env=server.environment("admin"),
+    process = subprocess.Popen(held_here([server.watactl, "admin", "--set-password"]), cwd=ROOT, env=server.environment("admin"),
                                stdin=other, stdout=other, stderr=other, preexec_fn=on_it, close_fds=True)
     shown, asked = b"", 0
 
@@ -447,10 +397,8 @@ def on_a_terminal(server: Server, language: str, watactl: str, keys: list[bytes]
 
 
 @pytest.mark.parametrize("keys", [[b"one made-up password\n", b"one made-up password\n"], [b"one made-up password\n", b"\x03"], [b"\x04"]])
-def test_password_typed_on_a_terminal(server, watactl, keys):
-    def scenario(language):
-        ran = on_a_terminal(server, language, watactl, keys)
-        assert "made-up password" not in ran[1] and ran[2], ran
-        return [ran, sorted(server.files())]
-
-    both(server, watactl, scenario)
+def test_password_typed_on_a_terminal(server, keys):
+    server.make()
+    ran = on_a_terminal(server, keys)
+    assert "made-up password" not in ran[1] and ran[2], ran
+    server.hold(ran, sorted(server.files()))

@@ -1,8 +1,7 @@
 """
-The commands of the TA engine that are run by hand, each by the Python (``python -m src.ta_engine.replay``, ``.bench`` and
-``.runner``) and by the Go (``watactl ta-replay``, ``ta-bench``, ``ta-runner``), on the real Pine runner: what they answer, what
-they refuse and their exit codes. They compare the two languages, whatever --runtime says. What a run took, and what the
-runner held, is each run's own.
+The commands of the TA engine that are run by hand (``watactl ta-replay``, ``ta-bench``, ``ta-runner``), on the real Pine runner:
+what they answer, what they refuse and their exit codes are kept (``conformance/kept.py``), but for what a run took and what the
+runner held.
 """
 
 import csv
@@ -14,7 +13,6 @@ import re
 import shutil
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -22,6 +20,7 @@ import pytest
 from conformance import backtests
 from conformance.harness import ROOT
 from conformance.here import held_here
+from conformance.kept import fingerprint
 
 RUNNER = os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")
 pytestmark = pytest.mark.skipif(not (shutil.which("node") and os.path.exists(RUNNER)), reason="Node and the built Pine runner run the scripts")
@@ -100,50 +99,62 @@ def made(tmp_path_factory) -> dict:
 
 
 @pytest.fixture(scope="module")
-def watactl(tmp_path_factory) -> str:
+def program(tmp_path_factory) -> str:
     folder = tmp_path_factory.mktemp("programs")
     subprocess.run(["go", "build", "-buildvcs=false", "-o", f"{folder}/", "./cmd/watactl"], cwd=ROOT, check=True)
     return str(folder / "watactl")
 
 
-def both(watactl: str, command: str, arguments: list[str], **around) -> list[tuple[int, str, str]]:
-    """What each language ends with, answers and says is wrong."""
-    environment = {name: value for name, value in os.environ.items() if name != "WATA_CONFIG_PATH"}
-    environment.update(TZ="UTC", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=os.pathsep.join((ROOT, os.path.join(ROOT, "src"))), **around)
+@pytest.fixture
+def watactl(program, made, kept):
+    """
+    Runs one of the commands: its exit code, and what it answers or refuses, which is held to what is kept of it with the names
+    of the scripts and of the rules in the place of their ids.
+    """
+    names = {str(made["root"]): "<folder>", **{one: f"<{name}>" for kind in ("ids", "rules") for name, one in made[kind].items()}}
 
-    def run(program):
-        done = subprocess.run(held_here([*program, *arguments]), cwd=ROOT, env=environment, capture_output=True, text=True, timeout=120)
-        return done.returncode, done.stdout, done.stderr
+    def named(text: str) -> str:
+        for one, name in names.items():
+            text = text.replace(one, name)
+        return text
 
-    with ThreadPoolExecutor(2) as pool:
-        return list(pool.map(run, ([sys.executable, "-W", "ignore", "-m", f"src.ta_engine.{command}"], [watactl, f"ta-{command}"])))
+    def run(command: str, arguments: list[str], **around) -> tuple[int, dict]:
+        environment = {**{name: value for name, value in os.environ.items() if name != "WATA_CONFIG_PATH"}, "TZ": "UTC", **around}
+        done = subprocess.run(held_here([program, f"ta-{command}", *arguments]), cwd=ROOT, env=environment, capture_output=True, text=True, timeout=120)
+        print(done.stdout)  # shown when a test fails
+        kept([done.returncode, in_short(timeless(named(done.stdout))), named(done.stderr).splitlines()])
+        return done.returncode, json.loads(done.stdout) if done.stdout else {"refused": done.stderr}
+
+    return run
 
 
 def timeless(text: str) -> str:
-    """An answer but for what its runs took and held. An answer of the runner says how many milliseconds it took: its size too."""
+    """
+    An answer but for the versions of the runner and of Node, and what its runs took and held. An answer of the runner says how
+    many milliseconds it took: its size too.
+    """
+    text = re.sub(r'"(pinets|node)": "[^"]*"', r'"\1": "its own"', text)
     text = re.sub(r'"(milliseconds|seconds|answered_bytes)": \{[^}]*\}', r'"\1": {}', text)
     return re.sub(r'"(milliseconds|seconds|answered_bytes|memory_mb|memory_at_start_mb|held_mb)": (null|[-0-9.e]+)', r'"\1": 0', text)
 
 
-def alike(done: list[tuple[int, str, str]]) -> dict:
-    """Both ended the same, with the same answer, which is given."""
-    (code, out, wrong), (our_code, ours, our_wrong) = done
-    assert code == our_code, wrong + our_wrong
-    assert timeless(ours) == timeless(out)
-    assert our_wrong == wrong
-    return json.loads(ours) if ours else {"refused": wrong}
+def in_short(text: str):
+    """An answer, its longest lists by their fingerprints."""
+    def short(value):
+        if isinstance(value, dict):
+            return {name: "its own" if name == "profile" else short(one) for name, one in value.items()}
+        return fingerprint(value) if isinstance(value, list) and len(json.dumps(value)) > 2000 else value
+
+    return short(json.loads(text)) if text else None
 
 
 def test_the_runner_is_tried(watactl):
-    done = both(watactl, "runner", [])
-    said = alike(done)
+    _, said = watactl("runner", [])
     assert said["bars"] == 50 and said["alerts"] > 0 and said["runner"]["pinets"]
 
 
 def test_a_machine_without_node_says_so(watactl):
-    done = both(watactl, "runner", [], PATH="/nowhere")
-    assert alike(done) == {"refused": "The Pine runner does not work here: No Node ('node') here\n"}
-    assert done[1][0] == 1
+    assert watactl("runner", [], PATH="/nowhere") == (1, {"refused": "The Pine runner does not work here: No Node ('node') here\n"})
 
 
 @pytest.mark.parametrize("name, arguments, holds", (
@@ -154,12 +165,12 @@ def test_a_machine_without_node_says_so(watactl):
     ("every alert as a message", ["--script", "@Cross", "--asset", "dukascopy/us100", "--bars", "5", "--from", "2026-10-13", "--messages"], {"history_days": 1}),
     ("another series", ["--script", "@Other", "--asset", "dukascopy/us100", "--from", "2026-10-13", "--map", "Up=long"], {"history_days": 1}),
 ))
-def test_a_replay_answers_alike(watactl, made, name, arguments, holds):
-    said = alike(both(watactl, "replay", [*with_ids(made, arguments, "@Fetched"), "--root", str(made["root"] / "ta"), "--prices", str(made["root"] / "prices")]))
+def test_what_a_replay_answers(watactl, made, name, arguments, holds):
+    _, said = watactl("replay", [*with_ids(made, arguments), "--root", str(made["root"] / "ta"), "--prices", str(made["root"] / "prices")])
     assert holds.items() <= said["engine"].items() and any(day["bars"] for day in said["days"]) and said["alerts"]
 
 
-def with_ids(made: dict, arguments: list[str], *rules: str) -> list[str]:
+def with_ids(made: dict, arguments: list[str]) -> list[str]:
     """The arguments with the ids of what they name: a rule after --rule, a script otherwise."""
     return [one if one[0] != "@" else (made["rules"] if place and arguments[place - 1] == "--rule" else made["ids"])[one[1:]] for place, one in enumerate(arguments)]
 
@@ -175,31 +186,21 @@ SMALL = ["--day", "2026-10-13", "--repeat", "2", "--appends", "30", "--memory-mb
     ("a script", ["--script", "@Cross", "--asset", "capital/US100", "--bars", "R60", "--messages", "--map", "Up=long", *SMALL, "--history-days", "1", "--restart-time", "21:15"]),
     ("all of a day one at a time", ["--rule", "@Cross", "--day", "2026-10-13", "--repeat", "0", "--appends", "0", "--memory-mb", "256"]),
 ))
-def test_a_benchmark_measures_the_same_runs(watactl, made, name, arguments):
+def test_what_a_benchmark_measures(watactl, made, name, arguments):
     arguments = with_ids({**made, "ids": {**made["ids"], "prices": str(made["root"] / "prices")}}, arguments)
-    done = both(watactl, "bench", [*arguments, "--root", str(made["root"] / "ta"), "--files", str(made["root"] / "files")])
-    answers = [json.loads(out) for _, out, _ in done]
-    profiles = [one.pop("profile", None) for one in answers]
-    assert timeless(json.dumps(answers[0])) == timeless(json.dumps(answers[1]))
-    assert [code for code, _, _ in done] == [0, 0] and done[0][2] == done[1][2]
-    theirs, ours = (one["measured"] for one in answers)
-    assert ours["whole"]["signals"] > 0
-    # As long as the digits of what each run took.
-    for one, other in zip(theirs["whole"]["runs"] + [theirs["continued"]["load"]], ours["whole"]["runs"] + [ours["continued"]["load"]]):
-        assert abs(one["answered_bytes"] - other["answered_bytes"]) < 4
-    # What a runner holds is of the same size, and what each run took is there. A Mac that holds them here lets neither ask
-    # `ps` for the first.
-    sizes = [theirs["memory_at_start_mb"], ours["memory_at_start_mb"]]
-    assert sizes == [None, None] if sys.platform == "darwin" else 0.5 < sizes[1] / sizes[0] < 2
-    held = [run["memory_mb"] for run in [*ours["whole"]["runs"], ours["continued"]["check"]]]
-    assert all(one is None if sizes[1] is None else one > 10 for one in held)
-    assert all(run["seconds"] > 0 for run in ours["whole"]["runs"])
-    assert (ours["continued"]["held_mb"] is None) == (sizes[1] is None)
+    code, answer = watactl("bench", [*arguments, "--root", str(made["root"] / "ta"), "--files", str(made["root"] / "files")])
+    measured = answer["measured"]
+    assert code == 0 and measured["whole"]["signals"] > 0
+    # What each run took is there, and what the runner held. A Mac that holds them here does not let `ps` be asked for it.
+    held = [run["memory_mb"] for run in [*measured["whole"]["runs"], measured["continued"]["check"]]]
+    assert (measured["memory_at_start_mb"] is None) == (sys.platform == "darwin") == (measured["continued"]["held_mb"] is None)
+    assert all(one is None if sys.platform == "darwin" else one > 10 for one in held)
+    assert all(run["seconds"] > 0 and run["answered_bytes"] > 0 for run in measured["whole"]["runs"])
     if "--profile" in arguments:
-        for profile in profiles:
-            assert {"the script's compiled code", "PineTS and the runner"} <= profile["groups"].keys() and profile["milliseconds"] > 0
-            assert any(one["code"] for one in profile["functions"]) and list(profile["functions"][0]) == ["group", "function", "milliseconds", "share_percent", "code"]
-            assert 99 < sum(group["share_percent"] for group in profile["groups"].values()) < 101
+        profile = answer["profile"]
+        assert {"the script's compiled code", "PineTS and the runner"} <= profile["groups"].keys() and profile["milliseconds"] > 0
+        assert any(one["code"] for one in profile["functions"]) and list(profile["functions"][0]) == ["group", "function", "milliseconds", "share_percent", "code"]
+        assert 99 < sum(group["share_percent"] for group in profile["groups"].values()) < 101
 
 
 @pytest.mark.parametrize("command, arguments, code", (
@@ -214,19 +215,15 @@ def test_a_benchmark_measures_the_same_runs(watactl, made, name, arguments):
     ("bench", ["--rule", "@Cross", *SMALL, "--files", "@files", "--against", "0" * 12], 1),
     ("bench", ["--rule", "@Cross", *SMALL], 1),
 ))
-def test_what_cannot_be_done_is_said_alike(watactl, made, command, arguments, code):
+def test_what_cannot_be_done_is_said(watactl, made, command, arguments, code):
     arguments = with_ids({**made, "ids": {**made["ids"], "files": str(made["root"] / "files")}}, arguments)
-    done = both(watactl, command, [*arguments, "--root", str(made["root"] / "ta"), "--prices", str(made["root"] / "prices")])
-    alike(done)
-    assert done[1][0] == code
+    assert watactl(command, [*arguments, "--root", str(made["root"] / "ta"), "--prices", str(made["root"] / "prices")])[0] == code
 
 
 def test_a_restart_time_that_is_none_is_refused(watactl, made):
-    """In the words of the settings, where Python says what its int() makes of it (docs/go-port/README.md)."""
     asked = [*with_ids(made, ["--rule", "@Cross", *SMALL]), "--files", str(made["root"] / "files"), "--root", str(made["root"] / "ta"), "--restart-time", "noon"]
-    (theirs, _, said), (ours, _, refused) = both(watactl, "bench", asked)
-    assert theirs == ours == 1 and "invalid literal for int()" in said
-    assert json.loads(refused) == {"error": "A restart time is a time of day, HH:MM (UTC), not 'noon'"}
+    code, said = watactl("bench", asked)
+    assert code == 1 and json.loads(said["refused"]) == {"error": "A restart time is a time of day, HH:MM (UTC), not 'noon'"}
 
 
 @pytest.mark.parametrize("command, arguments", (
@@ -239,7 +236,7 @@ def test_a_restart_time_that_is_none_is_refused(watactl, made):
     ("bench", ["--rule", "a", "--day", "2026-10-13", "more"]),
 ))
 def test_what_is_not_asked_as_it_should_be_is_no_command(watactl, command, arguments):
-    assert [code for code, _, _ in both(watactl, command, arguments)] == [2, 2]
+    assert watactl(command, arguments)[0] == 2
 
 
 def test_the_same_from_a_database(watactl, made, place, tmp_path):
@@ -248,7 +245,7 @@ def test_the_same_from_a_database(watactl, made, place, tmp_path):
     settings = {"trade.config.ta_engine.history_days": 1, "trade.config.ta_engine.restart_time": "21:15", "admin.persistant.ta_path": str(made["root"] / "ta")}
     config = tmp_path / "config.json"
     config.write_text(json.dumps(place.configured(settings)))
-    said = alike(both(watactl, "replay", ["--script", made["ids"]["Cross"], "--asset", "capital/US100", "--from", "2026-10-13", "--map", "Up=long"], WATA_CONFIG_PATH=str(config)))
+    _, said = watactl("replay", ["--script", made["ids"]["Cross"], "--asset", "capital/US100", "--from", "2026-10-13", "--map", "Up=long"], WATA_CONFIG_PATH=str(config))
     assert said["days"][0]["bars"] > 0 and said["signals"] > 0
-    said = alike(both(watactl, "bench", ["--rule", made["rules"]["Cross"], *SMALL], WATA_CONFIG_PATH=str(config)))
+    _, said = watactl("bench", ["--rule", made["rules"]["Cross"], *SMALL], WATA_CONFIG_PATH=str(config))
     assert said["measured"]["whole"]["signals"] > 0

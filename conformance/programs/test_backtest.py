@@ -1,15 +1,14 @@
 """
-Backtests made up from a seed, each run by the Python (``src.backtest.run``) and by the Go (``wata-backtest``): its files,
-its exit code and what it says must be the same. They compare the two languages, whatever --runtime says.
+Backtests made up from a seed, run by ``wata-backtest``: the files each leaves, its exit code and what it says are kept
+(``conformance/kept.py``), and so is a measure of the turbos (``wata-turbo-model``).
 """
 
 import json
 import os
 import random
-import re
 import shutil
 import subprocess
-import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
@@ -43,37 +42,38 @@ def program(programs) -> str:
 
 
 @pytest.fixture(scope="module")
-def compared(program, tmp_path_factory) -> dict[str, list[str]]:
-    """Where the two languages' runs differ, by their kind."""
+def runs(program, tmp_path_factory) -> dict[str, list[str]]:
+    """The folders of the runs made, two of each kind."""
     kinds = tuple(kind for kind in backtests.KINDS if kind not in SCRIPTS or runs_scripts())
-    runs = backtests.made(str(tmp_path_factory.mktemp("runs")), SEED, 2 * len(kinds), kinds)
-    found = backtests.compared(program, runs)
-    return {kind: [line for one in runs if one.kind == kind for line in found[one.folder]] for kind in kinds}
+    drawn = backtests.made(str(tmp_path_factory.mktemp("runs")), SEED, 2 * len(kinds), kinds, program)
+    with ThreadPoolExecutor(3) as pool:
+        folders = list(pool.map(lambda one: backtests.ran(program, one), drawn))
+    return {kind: [folder for one, folder in zip(drawn, folders) if one.kind == kind] for kind in kinds}
 
 
 @pytest.mark.parametrize("kind", backtests.KINDS)
-def test_both_languages_leave_the_same_files(compared, kind):
-    if kind not in compared:
+def test_what_a_run_leaves(runs, kept, kind):
+    if kind not in runs:
         pytest.skip("Node and the built Pine runner run the scripts")
-    assert not compared[kind], "\n".join(compared[kind])
+    for folder in runs[kind]:
+        print(folder)
+        kept(backtests.left(folder))
 
 
 @pytest.mark.parametrize("kind", ("journal", "sweep", "modelled", "pine"))
-def test_the_same_from_a_database(program, place, tmp_path, kind):
+def test_what_a_run_leaves_from_a_database(program, place, tmp_path, kept, kind):
     if kind in SCRIPTS and not runs_scripts():
         pytest.skip("Node and the built Pine runner run the scripts")
-    one = backtests.make(random.Random(f"{SEED}:database:{kind}"), str(tmp_path), kind)
+    one = backtests.make(random.Random(f"{SEED}:database:{kind}"), str(tmp_path), kind, program)
     place.sql(f'DROP SCHEMA "{place.schema}" CASCADE')
     place.sql(f'CREATE SCHEMA "{place.schema}"')
     place.tables()
     place.on_a_connection(lambda connection: backtests.keep_in_tables(connection, os.path.join(one.folder, "files")))
     config = tmp_path / "config.json"
     config.write_text(json.dumps(place.configured({})))
-    one = backtests.on_the_database(one, str(config))
-    found = backtests.compared(program, [one])[one.folder]
-    assert not found, "\n".join(found)
-    with open(os.path.join(one.folder, "go", "summary.json"), encoding="utf-8") as summary:
-        assert json.load(summary)["days"]["tested"], "nothing was read from the database"
+    end = backtests.left(backtests.ran(program, backtests.on_the_database(one, str(config))))
+    assert end["figures"]["days"]["tested"], "nothing was read from the database"
+    kept(end)
 
 
 @pytest.mark.parametrize("arguments, said", (
@@ -81,37 +81,37 @@ def test_the_same_from_a_database(program, place, tmp_path, kind):
     (["--data", "database"], "No database to read the recorded turbos from (WATA_CONFIG_PATH)"),
     (["--data", "model:/no/such/file"], None),
 ))
-def test_what_is_no_run_is_refused_alike(program, tmp_path, arguments, said):
-    one = backtests.make(random.Random(f"{SEED}:refused"), str(tmp_path), "journal")
+def test_what_is_no_run_is_refused(program, tmp_path, kept, arguments, said):
+    one = backtests.make(random.Random(f"{SEED}:refused"), str(tmp_path), "journal", program)
     one.arguments = arguments
-    assert not backtests.compared(program, [one])[one.folder]
-    with open(os.path.join(one.folder, "go", "said.json"), encoding="utf-8") as in_file:
-        end = json.load(in_file)
-    assert end["code"] == 2 and (said is None or end["err"].strip() == said)
+    end = backtests.left(backtests.ran(program, one))
+    kept(end)
+    assert end["code"] == 2 and (said is None or end["err"] == [said])
 
 
-def test_a_folder_without_a_run_is_refused_alike(program, tmp_path):
-    one = backtests.make(random.Random(f"{SEED}:empty"), str(tmp_path), "journal")
+def test_a_folder_without_a_run_is_refused(program, tmp_path, kept):
+    one = backtests.make(random.Random(f"{SEED}:empty"), str(tmp_path), "journal", program)
     os.remove(os.path.join(one.folder, "run", "settings.json"))
-    assert not backtests.compared(program, [one])[one.folder]
+    end = backtests.left(backtests.ran(program, one))
+    kept(end)
+    assert end["code"]
 
 
 @pytest.mark.parametrize("more", (
     ["--underlying", "capital/US100"], ["--underlying", "capital/US100", "--side", "ask", "--timezone", "America/New_York"],
     ["--underlying", "dukascopy/us100"], ["--underlying", "capital/US100", "--indice", "dax"], ["--underlying", "capital/US100", "--from", "yesterday"],
 ), ids=("bid", "ask", "nothing of the index", "no turbo", "no day"))
-def test_the_turbos_are_measured_alike(programs, tmp_path, more):
+def test_the_turbos_are_measured(programs, tmp_path, kept, more):
     """How the recorded turbos follow the index, which turbos are made up from it by: the file and what is said."""
     draw, folder = random.Random(f"{SEED}:measured"), tmp_path / "files"
     days = markets.some_days(draw, date(2026, 11, 23), "Europe/Paris", 5, hour=14, minutes=200, level=25_000.0, turbos=12)
     backtests.keep_files(draw, days, str(folder))
     asked = ["calibrate", "--from", "2026-11-23", "--to", "2026-11-27", "--data", f"files:{folder}", "--prices", str(tmp_path / "none"), *more]
-    around, found = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}, []
-    for name, command in (("python", [sys.executable, "-m", "src.backtest.turbo_model"]), ("go", [os.path.join(programs, "wata-turbo-model")])):
-        out = tmp_path / name / "calibration.json"
-        done = subprocess.run(held_here([*command, *asked, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT, timeout=60,
-                              env={**around, "TZ": "UTC", "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))})
-        content = re.sub(r'"made_at": "[^"]*"', "", out.read_text()) if out.exists() else None
-        found.append((done.returncode, done.stdout, done.stderr.strip().splitlines()[-1:], content))
-    assert found[0] == found[1]
-    assert (found[0][0] == 0) == ("--from" not in more and "dax" not in more and "dukascopy/us100" not in more)
+    around, out = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}, tmp_path / "calibration.json"
+    done = subprocess.run(held_here([os.path.join(programs, "wata-turbo-model"), *asked, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT,
+                          timeout=60, env={**around, "TZ": "UTC"})
+    measured = json.loads(out.read_text()) if out.exists() else None
+    if measured:
+        assert measured.pop("made_at")
+    kept([done.returncode, done.stdout.replace(str(tmp_path), "<folder>"), done.stderr.strip().replace(str(tmp_path), "<folder>").splitlines()[-1:], measured])
+    assert (done.returncode == 0) == ("--from" not in more and "dax" not in more and "dukascopy/us100" not in more)

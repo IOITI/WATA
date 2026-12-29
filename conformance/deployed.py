@@ -1,9 +1,7 @@
 """
 A made-up server that WATA is deployed on, as ``watadeploy`` finds it: its releases' folders, its pins, its configuration, and
-a stand-in for Docker (``fakes/docker_command.py``). It is laid down twice, and each command run on one by the Python
-(``src.release.cli``, through ``drivers/watadeploy.py``) and on the other by the Go (``cmd/watadeploy``): what they say, the
-code they end with, each call to Docker and every file they leave must be the same, but for the moments and ids of a run, and
-for what the Python said of the language that each service ran in (``WORDS``, and ``of_one_language`` of its driver).
+a stand-in for Docker (``fakes/docker_command.py``). What each command says, the code it ends with, its calls to Docker and the
+files it changes are kept (``kept.py``), but for the moments and ids of a run; what is long of it, by its fingerprint.
 """
 
 import difflib
@@ -14,17 +12,13 @@ import re
 import signal
 import stat
 import subprocess
-import sys
-import threading
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from conformance.fakes import docker_command
 from conformance.fakes.docker_command import HOLDS_PYTHON, INFRASTRUCTURE, Docker, Fault
-from conformance.harness import ROOT
 from conformance.here import held_here
-from conformance.words import of_the_image
+from conformance.kept import fingerprint
 
 OLD, NEW, NEXT = "0.59.1", "0.61.0", "0.62.0"
 OLDER = ("0.58.0", "0.52.1")
@@ -41,15 +35,6 @@ WITH_THE_RULES = ("trader1", "position_monitor1", "admin1", "price_recorder1", "
 OPEN, CLOSED, HOLIDAY = 1768550400, 1768600800, 1795698000
 BASE = "app/wata"
 REQUESTS = f"{BASE}/var/lib/admin/deploy/requests"
-
-
-# What the Python said of a language, and what is said since there is none to choose.
-WORDS = (
-    ("each container runs, and its language, written", "each container runs, written"), (r"\(apply, rollback, runtime\)", "(apply, rollback)"),
-    ("rollback,runtime,full", "rollback,full"), (r"('?)rollback\1, \1runtime\1, ", r"\1rollback\1, "),
-    ("whose Python or system alone changed", "whose Go, Node or system alone changed"), ("this release holds no Go version of it", "what it runs could not be read"),
-    (r'\n *"runtime": "\w+",', ""),
-)
 
 
 def program(role: str) -> str:
@@ -200,92 +185,126 @@ def pin(container: str, what: str = "IMAGE") -> str:
     return f"WATA_{what}_{container.upper()}"
 
 
-class Watadeploy:
-    """
-    The command in both languages: the Go is started anew each time, and the Python forked from a driver that read it once.
-    What they print goes to two files, or to a reader that has gone for a name that is empty. ``deaf``, they are started with
-    Ctrl+C ignored, as a script starts what it runs in its background. Both are held to this machine, and the stand-in for
-    Docker with them, which each command is told of by name.
-    """
+class Done:
+    """What a command did: the code it ended with, its words, what it asked of Docker."""
+
+    def __init__(self, code: int, out: str, wrong: str, calls: list[dict]):
+        self.code, self.out, self.wrong, self.calls = code, out, wrong, calls
+
+    @property
+    def made_again(self) -> list[str]:
+        """The containers that were, in order."""
+        return [call["words"][-1] for call in self.calls if "--force-recreate" in call["words"]]
+
+
+def acts(call: dict) -> bool:
+    """Whether a call changes something, or tries an image: the others are questions."""
+    words = " ".join(call["words"])
+    return bool(re.search(r"^compose .* (up|down)\b|^tag |^image (rm|prune) |^builder prune |pg_backup.sh now$| check-(image|config)\b", words))
+
+
+def in_a_line(call: dict) -> str:
+    """A call to Docker, as somebody would type it: what it is given, where from, and whether a connection that drops ends it."""
+    given = "".join(f"{name}={value} " for name, value in call["given"].items())
+    return f"{given}docker {' '.join(call['words'])}   # from {call['from']}{', and hears SIGHUP' if call['hangups'] else ''}"
+
+
+def in_short(calls: list[str], act: list[bool]) -> list[str]:
+    """The calls that act, and how many questions came before each, with their fingerprint."""
+    found, asked = [], []
+    for call, acted in [*zip(calls, act), ("", True)]:
+        if not acted:
+            asked.append(call)
+            continue
+        if asked:
+            found.append(f"{len(asked)} questions, {fingerprint(asked)}")
+        found += [call] if call else []
+        asked = []
+    return found
+
+
+def unchanged_together(out: str) -> list[str]:
+    """The lines of what is said, those of the containers that do not change made one."""
+    return re.sub(r"(?:^\S+: unchanged\n)+", lambda found: f"{', '.join(re.findall(r'^(\S+):', found[0], re.M))}: unchanged\n", out, flags=re.M).splitlines()
+
+
+def changed(before: str | None, after: str | None) -> str | list[str]:
+    """What became of a file: its new lines and those that are gone, or its fingerprint when they are many."""
+    if after is None:
+        return "gone"
+    lines = [line for line in difflib.ndiff((before or "").splitlines(), after.splitlines()) if line[:2] in ("- ", "+ ")]
+    return lines if sum(map(len, lines)) < 400 else fingerprint(after)
+
+
+class Server:
+    """The server laid down in a folder, and the commands run on it."""
 
     SECONDS = 60
 
-    def __init__(self, go: str):
-        # Started in the background of a script, this program and those that it starts would hear nothing of Ctrl+C.
-        signal.signal(signal.SIGINT, signal.default_int_handler)
-        self._go = go
-        driver = os.path.join(ROOT, "conformance", "drivers", "watadeploy.py")
-        around = {"PATH": os.environ["PATH"], "TZ": "UTC", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1",
-                  "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))}
-        signal.signal(signal.SIGHUP, signal.SIG_DFL)  # nohup leaves it ignored, by all that is started from here
-        self._python = subprocess.Popen(held_here([sys.executable, "-W", "ignore", driver]), stdin=subprocess.PIPE,
-                                        stdout=subprocess.PIPE, text=True, env=around, start_new_session=True)
+    def __init__(self, folder: str, watadeploy: str, stand_in: str, made: Made, kept: Callable[[object], None]):
+        self.folder, self.at, self._command, self._kept, self._ids = folder, CLOSED, watadeploy, kept, {}
+        self.stand_in = Docker(stand_in, folder, made.lay(folder))
+        self.files = self.left()
 
     def close(self) -> None:
-        self._python.stdin.close()
-        self._python.wait(10)
+        self.stand_in.close()
 
-    def python(self, words: list[str], folder: str, environment: dict, out: str, wrong: str, deaf: bool) -> int:
-        asked = {"words": words, "folder": folder, "environment": environment, "out": out, "wrong": wrong, "deaf": deaf}
-        late = threading.Timer(self.SECONDS, os.killpg, (self._python.pid, signal.SIGKILL))
-        late.start()
-        try:
-            self._python.stdin.write(json.dumps(asked) + "\n")
-            self._python.stdin.flush()
-            code = self._python.stdout.readline()
-        finally:
-            late.cancel()
-        assert code, f"the Python did not end within {self.SECONDS} s"
-        return int(code)
+    def path(self, name: str) -> str:
+        return os.path.join(self.folder, name)
 
-    def go(self, words: list[str], folder: str, environment: dict, out: str, wrong: str, deaf: bool) -> int:
-        command = held_here([*(("/bin/sh", "-c", 'trap "" INT; exec "$@"', "sh") if deaf else ()), self._go, *words])
+    def run(self, *words: str, at: int = 0, closed: bool = False, deaf: bool = False) -> Done:
+        """
+        One command, at a moment, the last one's unless it is given. ``closed``, what it prints goes to a reader that has gone;
+        ``deaf``, it is started with Ctrl+C ignored, as a script starts what it runs in its background.
+        """
+        self.at = at or self.at
+        self.stand_in.calls.clear()
+        done, before = self._run(words, closed, deaf), self.files
+        assert self.stand_in.strange == []
+        self.files = self.left()
+        calls, touched = [in_a_line(call) for call in done.calls], [name for name in sorted({*before, *self.files}) if self.files.get(name) != before.get(name)]
+        print(f"$ watadeploy {' '.join(words)}", *calls, *(f"{name}: {self.files.get(name)}" for name in touched), sep="\n")  # shown when a test fails
+        self._kept({
+            "command": " ".join(("watadeploy", *words)), "at": datetime.fromtimestamp(self.at, timezone.utc).strftime("%a %d %b %H:%M"), "code": done.code,
+            "out": unchanged_together(done.out), "wrong": done.wrong.splitlines(), "docker": in_short(calls, [acts(call) for call in done.calls]),
+            "files": {name: changed(before.get(name), self.files.get(name)) for name in touched},
+        })
+        return done
+
+    def _run(self, words: tuple[str, ...], closed: bool, deaf: bool) -> Done:
+        # Started in the background of a script, this program and those that it starts would hear nothing of Ctrl+C; and by
+        # nohup, nothing of a connection that drops.
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        signal.signal(signal.SIGHUP, signal.SIG_DFL)
+        environment = {"PATH": os.environ["PATH"], "TZ": "UTC", "COLUMNS": "80", "WATA_TEST_SERVER": self.folder, "WATA_TEST_MOMENT": str(self.at),
+                       **self.stand_in.environment}
+        command = held_here([*(("/bin/sh", "-c", 'trap "" INT; exec "$@"', "sh") if deaf else ()), self._command, *words])
         printed = []
-        for name in (out, wrong):
-            if name:
-                printed.append(os.open(name, os.O_WRONLY))
-            else:
+        for name in ("out", "wrong"):
+            if closed:
                 reading, writing = os.pipe()
                 os.close(reading)
                 printed.append(writing)
+            else:
+                printed.append(os.open(self.path(name), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
         try:
-            return subprocess.run(command, cwd=folder, env=environment, stdin=subprocess.DEVNULL, stdout=printed[0], stderr=printed[1],
+            code = subprocess.run(command, cwd=self.folder, env=environment, stdin=subprocess.DEVNULL, stdout=printed[0], stderr=printed[1],
                                   timeout=self.SECONDS, check=False).returncode
         finally:
             for descriptor in printed:
                 os.close(descriptor)
-
-
-class Side:
-    """The server as one of the two languages has it."""
-
-    def __init__(self, folder: str, command: Callable[..., int], stand_in: str, made: Made, words: tuple[tuple[str, str], ...] = ()):
-        self.server, self.command, self.ids, self.words = folder, command, {}, words
-        self.docker = Docker(stand_in, folder, made.lay(folder))
-
-    def path(self, name: str) -> str:
-        return os.path.join(self.server, name)
-
-    def run(self, words: tuple[str, ...], at: int, closed: bool, deaf: bool) -> tuple[int, str, str]:
-        environment = {"PATH": os.environ["PATH"], "TZ": "UTC", "COLUMNS": "80", "WATA_TEST_SERVER": self.server, "WATA_TEST_MOMENT": str(at),
-                       **self.docker.environment}
-        printed = ["", ""] if closed else [self.path("out"), self.path("wrong")]
-        for name in filter(None, printed):
-            open(name, "w").close()
-        code = self.command(list(words), self.server, environment, *printed, deaf)
-        said = []
-        for name in printed:
-            with open(name or os.devnull, encoding="utf-8") as text:
-                said.append(text.read())
-        return code, *said
+        said = ["", ""]
+        if not closed:
+            for place, name in enumerate(("out", "wrong")):
+                with open(self.path(name), encoding="utf-8") as text:
+                    said[place] = self.plainly(text.read())
+        return Done(code, *said, json.loads(self.plainly(json.dumps(self.stand_in.calls))))
 
     def plainly(self, text: str) -> str:
         """Without what a run has of its own: where its server is, its moments, and its ids, by the order they come in."""
-        for theirs, now in self.words:
-            text = re.sub(theirs, now, text)
-        text = text.replace(os.path.realpath(self.server), "<server>").replace(self.server, "<server>")
+        text = text.replace(os.path.realpath(self.folder), "<server>").replace(self.folder, "<server>")
         text = re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", "<now>", text)
-        return re.sub(r'"([0-9a-f]{16})"', lambda found: f'"<id {self.ids.setdefault(found[1], len(self.ids) + 1)}>"', text)
+        return re.sub(r'"([0-9a-f]{16})"', lambda found: f'"<id {self._ids.setdefault(found[1], len(self._ids) + 1)}>"', text)
 
     def left(self) -> dict[str, str]:
         """Every file of the server, with its rights."""
@@ -301,107 +320,28 @@ class Side:
                 elif stat.S_ISREG(about.st_mode):
                     with open(path, "rb") as data:
                         what += "\n" + data.read().decode(errors="replace")
-                found[os.path.relpath(path, self.server)] = what
+                found[os.path.relpath(path, self.folder)] = what
         return {name: self.plainly(what) for name, what in sorted(found.items())} | {"tmp": " ".join(sorted(os.listdir(self.path("tmp"))))}
 
-
-def same(words: tuple[str, ...], what: str, theirs: str, ours: str) -> None:
-    if theirs != ours:
-        lines = difflib.unified_diff(theirs.splitlines(), ours.splitlines(), "python", "go", lineterm="", n=1)
-        raise AssertionError(f"watadeploy {' '.join(words)}: {what} differs\n" + "\n".join(line[:600] for line in lines))
-
-
-class Done:
-    """What a command did, in both languages: the code it ended with, its words, what it asked of Docker."""
-
-    def __init__(self, code: int, out: str, wrong: str, calls: list[dict]):
-        self.code, self.out, self.wrong, self.calls = code, out, wrong, calls
-
-    @property
-    def made_again(self) -> list[str]:
-        """The containers that were, in order."""
-        return [call["words"][-1] for call in self.calls if "--force-recreate" in call["words"]]
-
-
-#: What a command says whose error nothing in the Python catches.
-CRASHED = "it crashed"
-
-
-class Servers:
-    """The two servers, and the commands run on them."""
-
-    def __init__(self, folder, watadeploy: Watadeploy, stand_in: str, made: Made):
-        self.sides, self.at = [], CLOSED
-        for name, command, words in (("python", watadeploy.python, WORDS), ("go", watadeploy.go, ())):
-            os.makedirs(folder / name)
-            self.sides.append(Side(str(folder / name), command, stand_in, made, words))
-        self.files = self.sides[0].left()
-
-    def close(self) -> None:
-        for side in self.sides:
-            side.docker.close()
-
-    def apart(self, *words: str, at: int = 0, closed: bool = False, deaf: bool = False) -> tuple[Done, Done]:
-        """
-        One command on each, what each did given without a comparison: where the Go does not have a fault of the Python's
-        (docs/go-port/README.md). What the two leave may differ from there on.
-        """
-        self.at = at or self.at
-        for side in self.sides:
-            side.docker.calls.clear()
-        with ThreadPoolExecutor(2) as pool:
-            ended = list(pool.map(lambda side: side.run(words, self.at, closed, deaf), self.sides))
-        found = []
-        for side, (code, out, wrong) in zip(self.sides, ended):
-            assert side.docker.strange == []
-            if "Traceback" in wrong:  # an error that nothing in the Python catches
-                wrong = CRASHED
-            found.append(Done(code, side.plainly(out), side.plainly(wrong), json.loads(side.plainly(json.dumps(side.docker.calls)))))
-        return found[0], found[1]
-
-    def run(self, *words: str, at: int = 0, closed: bool = False, deaf: bool = False, calls: bool = True) -> Done:
-        """One command, at a moment (the last one's unless it is given), its output closed or Ctrl+C ignored if that is said."""
-        theirs, ours = found = self.apart(*words, at=at, closed=closed, deaf=deaf)
-        if theirs.wrong == CRASHED:  # which the Go says in a line
-            assert re.fullmatch(r"watadeploy: .*\n", ours.wrong), ours.wrong or "the Go goes on"
-            ours.wrong = CRASHED
-        # Go never gives back a signal that it ignored: a connection that drops ends nothing from the first lock on, and in
-        # Python as long as the lock is held. All that comes after it is a status written once more.
-        heard = True
-        for call in theirs.calls:
-            heard = call["hangups"] = heard and call["hangups"]
-        told = [(of_the_image(done.out), of_the_image(done.wrong), done.code) for done in found]
-        same(words, "what it says", *(f"{out}{wrong}and ends with {code}" for out, wrong, code in told))
-        same(words, "where it says it", *(wrong for _, wrong, _ in told))
-        if calls:
-            same(words, "what it asks of Docker", *("\n".join(json.dumps(call) for call in done.calls) for done in (theirs, ours)))
-        self.files, left = (side.left() for side in self.sides)
-        same(words, "the files it leaves", *("\n".join(f"{name}: {what}" for name, what in files.items()) for files in (self.files, left)))
-        return theirs
-
-    # What a test changes, on both.
+    # What a test changes.
 
     def docker(self, **known) -> None:
-        for side in self.sides:
-            side.docker.known.update(json.loads(json.dumps(known)))
+        self.stand_in.known.update(json.loads(json.dumps(known)))
 
     def comes(self, match: str, **what) -> None:
         """Something comes to pass at a call (``Fault``), once."""
-        for side in self.sides:
-            side.docker.faults.append(Fault(match, **what))
+        self.stand_in.faults.append(Fault(match, **what))
 
     def docker_is_well(self) -> None:
         """What was to come to pass and did not will not."""
-        for side in self.sides:
-            side.docker.faults.clear()
+        self.stand_in.faults.clear()
 
     def write(self, path: str, text: str, at: float | None = None) -> None:
-        for side in self.sides:
-            os.makedirs(os.path.dirname(side.path(path)), exist_ok=True)
-            with open(side.path(path), "w", encoding="utf-8") as written:
-                written.write(text.replace("<server>", side.server))
-            if at is not None:
-                os.utime(side.path(path), (at, at))
+        os.makedirs(os.path.dirname(self.path(path)), exist_ok=True)
+        with open(self.path(path), "w", encoding="utf-8") as written:
+            written.write(text.replace("<server>", self.folder))
+        if at is not None:
+            os.utime(self.path(path), (at, at))
 
     def request(self, name: str = "0" * 32, at: float | None = None, **changes) -> str:
         """What the console leaves, but for the fields that are Ellipsis."""
@@ -410,7 +350,7 @@ class Servers:
         self.write(f"{REQUESTS}/{name}.json", json.dumps({key: value for key, value in request.items() if value is not ...}), at)
         return name
 
-    # What was left, on both.
+    # What was left.
 
     def text(self, path: str) -> str:
         return self.files[f"{BASE}/{path}"].partition("\n")[2]

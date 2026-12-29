@@ -12,6 +12,7 @@ import pytest
 
 from conformance.fakes import clock
 from conformance.harness import ROOT, Place, Runtime, go_program
+from conformance.kept import kept, pytest_runtest_call  # noqa: F401  for every test
 
 
 def pytest_addoption(parser):
