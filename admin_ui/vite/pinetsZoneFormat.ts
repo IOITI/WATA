@@ -72,24 +72,26 @@ function occurrences(code: string, piece: string): number {
   return count
 }
 
-/** A build of PineTS with every change made; throws naming the first change whose code is not there exactly once. */
-export function patchPinets(code: string, patches: PinetsPatch[] = PINETS_ZONE_PATCHES): string {
+const WITHOUT = 'Scripts that read times in a time zone run 2.4 times slower without it (see admin_ui/vite/pinetsZoneFormat.ts).'
+
+/** ``code`` with each change made; throws naming the first whose code is not there exactly once, and what is lost ``without`` it. */
+export function replaceEach(code: string, patches: PinetsPatch[], without: string): string {
   let patched = code
   for (const patch of patches) {
     const found = occurrences(patched, patch.find)
-    if (found !== 1) {
-      throw new Error(
-        `pinets changed: "${patch.what}" expects its code once, found ${found} times. ` +
-          'Scripts that read times in a time zone run 2.4 times slower without it (see admin_ui/vite/pinetsZoneFormat.ts).',
-      )
-    }
+    if (found !== 1) throw new Error(`pinets changed: "${patch.what}" expects its code once, found ${found} times. ${without}`)
     patched = patched.replace(patch.find, () => patch.replace)
   }
-  // A function declaration, so that it is there wherever it is read from, at the end of a module or of a script.
-  return `${patched}${PINETS_HELPER}`
+  return patched
 }
 
-function isPinets(id: string): boolean {
+/** A build of PineTS with every change made; throws naming the first change whose code is not there exactly once. */
+export function patchPinets(code: string, patches: PinetsPatch[] = PINETS_ZONE_PATCHES): string {
+  // A function declaration, so that it is there wherever it is read from, at the end of a module or of a script.
+  return `${replaceEach(code, patches, WITHOUT)}${PINETS_HELPER}`
+}
+
+export function isPinets(id: string): boolean {
   const path = id.split('?')[0].replaceAll('\\', '/')
   return /\/node_modules\/pinets\/dist\/pinets\.min\.[a-z.]*js$/.test(path)
 }
@@ -124,8 +126,7 @@ export function pinetsZoneFormat(): Plugin {
     buildEnd(error) {
       if (building && !error && patched === 0) {
         this.error(
-          'pinets changed: no build of PineTS came through this bundle. ' +
-            'Scripts that read times in a time zone run 2.4 times slower without it (see admin_ui/vite/pinetsZoneFormat.ts).',
+          `pinets changed: no build of PineTS came through this bundle. ${WITHOUT}`,
         )
       }
     },

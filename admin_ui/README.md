@@ -302,6 +302,11 @@ which is the source the AGPL asks to offer.
   (`worker.plugins`, and `optimizeDeps` in the dev server) and Vela-pinets' worker (`vite/velaPineWorker.ts`).
   The build stops if a new version of PineTS no longer has them; `vite/pinetsZoneFormat.test.ts` runs PineTS
   patched beside PineTS as it is around the clock changes.
+- **The runner's PineTS does the same with less work** (`vite/pinetsFaster.ts`, the runner's bundle alone, and
+  `engine/pieces.ts`): the function PineTS makes of a script is cut into pieces that Node's compiler makes fast,
+  and four places of PineTS cost what they do and no more. The live script over recorded days takes less than
+  half the time, a short one a little less than it did. `pinetsFaster.test.ts` and `pieces.test.ts` hold
+  everything a run leaves, at every bar, to what PineTS as it is leaves (`src/test/pineRuns.ts`).
 - **What can be wrong without a browser is in plain functions with tests**: `prepare.ts`, `outline.ts` (the
   alerts and plots of a script, for a rule), `data/wataBars.ts`, `editor/diagnostics.ts`, `editor/testChart.ts`
   (what the test draws: its day, the plots near the prices, an oscillator listed apart, the alerts on their

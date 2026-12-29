@@ -80,7 +80,7 @@ pinescript-v6-validator 0.4.3
   Copyright (c) 2024 Jaroslav Pantsjoha and Contributors
 Zag.js (@zag-js/*), used by Vela
   Copyright (c) 2021 Chakra UI
-acorn, acorn-walk (used by PineTS, and to build the admin)
+acorn, acorn-walk (used by PineTS and the Pine runner, and to build the admin)
   Copyright (C) 2012-2022 by various contributors
 astring (used by PineTS)
   Copyright (c) 2015, David Bonnet <david@bonnet.cc>

@@ -50,6 +50,7 @@
 import { Indicator, PineTS } from 'pinets'
 import type { Context, IPineInput } from 'pinets'
 
+import { inPieces } from './pieces'
 import { alertParts, compileFailure } from './pineRun'
 import { originOf, PrepareError, prepareScript } from './prepare'
 import type { PreparedScript } from './prepare'
@@ -582,7 +583,9 @@ export class Runner {
     let indicator = previous?.compiled === compiled ? previous.indicator : null
     if (indicator === null) {
       indicator = new Indicator(prepared.source, inputs)
-      indicator.prepare()
+      // The function every run of it calls at each bar, in pieces Node's compiler makes fast (pieces.ts).
+      const ready = indicator.prepare()
+      ready.fn = inPieces(ready.fn)
     }
     // A study never adds a bar: what it loads is never held. And it reads everything.
     const continued = request.continued === true && request.detail !== true
