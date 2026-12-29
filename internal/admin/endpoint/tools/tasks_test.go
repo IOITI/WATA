@@ -17,7 +17,7 @@ type one struct {
 	ran []string
 }
 
-func (o *one) Room(string, string, bool) (*pyjson.Object, error) {
+func (o *one) Room(string, string, int) (*pyjson.Object, error) {
 	if len(o.ran) > 0 {
 		return nil, refuse.NotPossiblef("The task has no backtest left")
 	}

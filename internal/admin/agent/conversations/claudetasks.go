@@ -725,7 +725,7 @@ func (a *Agent) noted(id, text, via string) (task *pyjson.Object, lines []*pyjso
 }
 
 // ClaudeRoom says whether Claude may ask a backtest for a task of its own now: what is left, refused in words otherwise.
-func (a *Agent) ClaudeRoom(id string, backtest bool) (*pyjson.Object, error) {
+func (a *Agent) ClaudeRoom(id string, backtests int) (*pyjson.Object, error) {
 	task, used, err := func() (*pyjson.Object, int, error) {
 		a.state.Lock()
 		defer a.state.Unlock()
@@ -741,13 +741,16 @@ func (a *Agent) ClaudeRoom(id string, backtest bool) (*pyjson.Object, error) {
 	}
 	budget := task.In("budget")
 	left := int(orZero(budget.Get("backtests"))) - used
-	if backtest && a.stamp() >= task.Text("deadline") {
+	if backtests > 0 && a.stamp() >= task.Text("deadline") {
 		return nil, refuse.NotPossiblef("%s", "The task's deadline ("+task.Text("deadline")+
 			" UTC) is past: no backtest more; conclude it with task_done")
 	}
-	if backtest && left <= 0 {
+	if backtests > 0 && left <= 0 {
 		return nil, refuse.NotPossiblef("%s", "The task's "+pytext.Str(budget.Get("backtests"))+
 			" backtests are used: conclude it with task_done, or start a task after it")
+	}
+	if backtests > left {
+		return nil, refuse.NotPossiblef("The task has %d of its backtests left, and this asks for %d: ask for fewer", left, backtests)
 	}
 	return a.left(id, task, used)
 }

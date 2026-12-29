@@ -25,9 +25,9 @@ type TaskWork interface {
 	New(ctx context.Context, asked NewTask) (*pyjson.Object, error)
 	Note(id, text, via string) (*pyjson.Object, error)
 	Take(id, via string) (*pyjson.Object, error)
-	// Room says what is left of a task Claude works on, refused unless it is one, and, when backtest, unless one may be
-	// asked for it now.
-	Room(id, via string, backtest bool) (*pyjson.Object, error)
+	// Room says what is left of a task Claude works on, refused unless it is one, and unless so many backtests may be asked
+	// for it now.
+	Room(id, via string, backtests int) (*pyjson.Object, error)
 	// Ran counts a run asked for it, and says what is left.
 	Ran(id, run, tool, via string) (*pyjson.Object, error)
 	// Done ends it. It gives the task, with "queued" and "not_queued": the titles of its next hypotheses the research
@@ -89,15 +89,15 @@ func (r *Research) claudes(ctx context.Context, task string) error {
 	if err != nil {
 		return err
 	}
-	_, err = work.Room(task, via, false)
+	_, err = work.Room(task, via, 0)
 	return err
 }
 
-// runFor is a backtest asked for a task Claude works on: refused in words before it is asked when none is left, the
-// deadline is past or the task is not Claude's. It gives what counts the run once it is made, and says what is left, and
+// runFor is so many backtests asked for a task Claude works on: refused in words before they are asked when fewer are left,
+// the deadline is past or the task is not Claude's. It gives what counts a run once it is made, and says what is left, and
 // what to call once done: one at a time, since two asked at once would both find the last backtest free. Without a task,
 // nothing is checked nor counted.
-func (r *Research) runFor(ctx context.Context, task, tool string) (count func(run string) (*pyjson.Object, error), done func(), err error) {
+func (r *Research) runFor(ctx context.Context, task, tool string, backtests int) (count func(run string) (*pyjson.Object, error), done func(), err error) {
 	if task == "" {
 		return func(string) (*pyjson.Object, error) { return nil, nil }, func() {}, nil
 	}
@@ -106,7 +106,7 @@ func (r *Research) runFor(ctx context.Context, task, tool string) (count func(ru
 		return nil, nil, err
 	}
 	r.asking.Lock()
-	if err := fault.Try(func() error { _, err := work.Room(task, via, true); return err }); err != nil {
+	if err := fault.Try(func() error { _, err := work.Room(task, via, backtests); return err }); err != nil {
 		r.asking.Unlock()
 		return nil, nil, err
 	}

@@ -25,6 +25,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/claude"
 	"github.com/IOITI/wata/internal/admin/agent/conversations"
 	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/barsizes"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/datapages"
@@ -123,6 +124,7 @@ type console struct {
 
 	memory *memory.Store       // the AI agent's, which Claude reads and writes too
 	market *marketdays.Service // the Market days
+	sizes  *barsizes.Sizes     // a run on bars of other sizes
 	checks *rulechecks.Checks  // the rule checks
 	watch  *edgeguard.Watch    // Edge Watch
 	live   *livechecks.Checks  // the live check

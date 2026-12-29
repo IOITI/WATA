@@ -421,7 +421,11 @@ func (w *world) did(t *testing.T, agent **Agent, root string, step *pyjson.Objec
 	case "claude_note":
 		return a.ClaudeNote(which(), text("text"), "desk")
 	case "claude_room":
-		return a.ClaudeRoom(which(), step.Get("backtest") == true)
+		backtests := 0
+		if step.Get("backtest") == true {
+			backtests = 1
+		}
+		return a.ClaudeRoom(which(), backtests)
 	case "claude_ran":
 		return a.ClaudeRan(which(), text("run"), text("tool"), "desk")
 	case "claude_done":

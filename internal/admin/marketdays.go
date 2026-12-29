@@ -7,11 +7,14 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/barsizes"
 	"github.com/IOITI/wata/internal/admin/catalog"
 	"github.com/IOITI/wata/internal/admin/causes"
 	"github.com/IOITI/wata/internal/admin/marketdays"
 	"github.com/IOITI/wata/internal/admin/rulehistory"
 	"github.com/IOITI/wata/internal/backtest/settings"
+	"github.com/IOITI/wata/internal/capital"
+	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -57,6 +60,25 @@ func (c *console) marketDays() {
 	c.runs.TypeDays(service.KindsBetween, service.TypingDigest)
 	c.add(marketdays.Pages{Service: service})
 	c.behind(service.Keep)
+	c.sizes = &barsizes.Sizes{
+		Runs: c.runs, Prices: history.NewAssets(history.NewDukascopy(c.Prices), c.reader, nil), Journal: c.journal,
+		Folder: c.Prices, Label: c.feedLabel, Kinds: service.KindsBetween,
+	}
+	c.add(barsizes.Pages{Sizes: c.sizes, On: c.BacktestsOn})
+}
+
+// feedLabel is what the Capital.com feed keeps an instrument's files under, "" for one it does not follow.
+func (c *console) feedLabel(epic string) string {
+	followed, err := capital.ReadSettings(c.config)
+	if err != nil {
+		return ""
+	}
+	for _, one := range followed.Instruments {
+		if one.Epic == epic {
+			return one.Label
+		}
+	}
+	return ""
 }
 
 // What was done is looked for among this many of the audit trail's entries, and of the configuration's saves.

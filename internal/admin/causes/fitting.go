@@ -18,7 +18,7 @@ var (
 	limit = Test{"limit", "Entries with a limit", "Refuse the entry whose price ran away.", false}
 	parts = Test{"two_parts", "Exits in two parts", "Sell a first part at a first target, the rest protected.", false}
 	exits = Test{"exit_sweep", "A sweep of the exits", "The stop by the target, with days held out.", true}
-	sizes = Test{"bar_sizes", "Other bar sizes", "The same run on smaller and larger bars.", false}
+	sizes = Test{"bar_sizes", "Other bar sizes", "The same run on smaller and larger bars.", true}
 	other = Test{"partner", "A partner in a portfolio", "A configuration that made money on those sessions.", false}
 	caps  = Test{"caps_off", "The run without the day's caps", "What the entries are worth without the day's target and limits.", true}
 )

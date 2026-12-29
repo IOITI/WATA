@@ -506,7 +506,7 @@
  {
   "name": "backtest_result",
   "title": "What a backtest found",
-  "description": "A run or sweep, by part. summary: what was asked, its state, figures (risk on daily results, money),\nagainst random entries, the edge's headline, stress, warnings, the daily curve, its verdict against the bar\ncheck by check, and for a run of an experiment its research: its Sharpe deflated by its family's trials, its\nresult without the days its idea came from. edge: how the asset moved\n1 to 60 minutes after each entry signal against random moments (read it first). breakdowns: the trades by\nhour, weekday, direction, exit, holding time, turbo price, regime (group= one of them). baseline: the random\nentries' totals. sweep: each combination's figures on the tuning and held-out days, with the walk-forward,\nthe probability of overfitting and the deflated Sharpe in summary. reconciliation: a journal replay set\nbeside WATA's real trades. model_check: a model check's trades paired by signal with the recorded run's\n(backtest_derive kind model_check). settings: every setting the run used. r_series: its trades as\nR-multiples (each result over its stop-loss), in the order they closed, with its trades a day: what LuxAlgo's\nprop-firm simulator takes. autopsy: what separated winners from losers, known at entry, chosen on its first\ndays and tested on the later ones. decomposition: with and without the day's caps (backtest_derive caps_off).",
+  "description": "A run or sweep, by part. summary: what was asked, its state, figures (risk on daily results, money),\nagainst random entries, the edge's headline, stress, warnings, the daily curve, its verdict against the bar\ncheck by check, and for a run of an experiment its research: its Sharpe deflated by its family's trials, its\nresult without the days its idea came from. edge: how the asset moved\n1 to 60 minutes after each entry signal against random moments (read it first). breakdowns: the trades by\nhour, weekday, direction, exit, holding time, turbo price, regime (group= one of them). baseline: the random\nentries' totals. sweep: each combination's figures on the tuning and held-out days, with the walk-forward,\nthe probability of overfitting and the deflated Sharpe in summary. reconciliation: a journal replay set\nbeside WATA's real trades. model_check: a model check's trades paired by signal with the recorded run's\n(backtest_derive kind model_check). settings: every setting the run used. r_series: its trades as\nR-multiples (each result over its stop-loss), in the order they closed, with its trades a day: what LuxAlgo's\nprop-firm simulator takes. autopsy: what separated winners from losers, known at entry, chosen on its first\ndays and tested on the later ones. decomposition: with and without the day's caps (backtest_derive caps_off).\nsizes: the run beside the same one on other bar sizes (backtest_derive bar_sizes), from any of them: the edge of\neach one's entries first, its trades and costs, whether the best stands on a plateau, what it made on later days\nthat chose nothing, whether they are the same trades, by kind of session; without another size, those to try and\nwhat each would cost.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1751,7 +1751,7 @@
  {
   "name": "backtest_derive",
   "title": "A backtest made from another",
-  "description": "From a finished run or sweep, for an open experiment. kind=\"stress\": the run again with each order later\nand each fill dearer (a sweep that chooses nothing: no trial counted). kind=\"noise_stress\": the run again\nwith each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, each level drawn four times (no\ntrial counted; summary.noise says how far the total moved). kind=\"cell\": a sweep's combination\n``cell`` made a run of its own, with random entries (already counted). kind=\"neighbours\": a sweep of\n``parameter`` (a setting, or a script input in_N) around the run's value, ``count`` steps of ``step`` each\nside (a tenth of the value by default) or the given ``values``: a plateau, or a peak among worse values?\nkind=\"model_check\": a finished run on the recorded turbos made again on turbos made up from the index (no\ntrial counted, no random entries), its trades paired by signal with the recorded ones (backtest_result part\nmodel_check): how far made-up turbos are from what was recorded, before trusting a run on them.\nkind=\"caps_off\": the run again without any cap of the day (target, levels, breakers, cooldown), its random\nentries kept (one trial): part decomposition says what the caps add and the tail they hide. task_id: as\nbacktest_start's.",
+  "description": "From a finished run or sweep, for an open experiment. kind=\"stress\": the run again with each order later\nand each fill dearer (a sweep that chooses nothing: no trial counted). kind=\"noise_stress\": the run again\nwith each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, each level drawn four times (no\ntrial counted; summary.noise says how far the total moved). kind=\"cell\": a sweep's combination\n``cell`` made a run of its own, with random entries (already counted). kind=\"neighbours\": a sweep of\n``parameter`` (a setting, or a script input in_N) around the run's value, ``count`` steps of ``step`` each\nside (a tenth of the value by default) or the given ``values``: a plateau, or a peak among worse values?\nkind=\"model_check\": a finished run on the recorded turbos made again on turbos made up from the index (no\ntrial counted, no random entries), its trades paired by signal with the recorded ones (backtest_result part\nmodel_check): how far made-up turbos are from what was recorded, before trusting a run on them.\nkind=\"caps_off\": the run again without any cap of the day (target, levels, breakers, cooldown), its random\nentries kept (one trial): part decomposition says what the caps add and the tail they hide.\nkind=\"bar_sizes\": the run of a Pine script again on bars of other ``sizes`` (R30 for a range of 30 ticks, 45S or 5\nfor a length of time; 5 more at most), each a run of its own with everything else as it was: a trial and a\nbacktest of the day's and the task's each, all of them or none. Never on the lock box's days. Part sizes sets\nthem side by side. task_id: as backtest_start's.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1806,6 +1806,21 @@
      "default": false,
      "title": "Lockbox Final",
      "type": "boolean"
+    },
+    "sizes": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sizes"
     },
     "task_id": {
      "default": "",

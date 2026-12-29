@@ -103,3 +103,28 @@ func TestTheCallsMadeBeforeARestartAreCounted(t *testing.T) {
 		t.Fatal(again.Used)
 	}
 }
+
+// A run on several bar sizes is as many backtests, and a call that asks for more than are left is not run.
+func TestEachBarSizeIsABacktest(t *testing.T) {
+	sizes := func(names ...any) *pyjson.Object { return pyjson.Obj("kind", "bar_sizes", "sizes", names) }
+	for _, one := range []struct {
+		tool  string
+		input any
+		want  int
+	}{
+		{"backtest_start", pyjson.Obj(), 1}, {"backtest_derive", pyjson.Obj("kind", "stress"), 1}, {"backtest_derive", sizes("R30", "R45", "R90"), 3},
+		{"backtest_derive", sizes(), 1}, {"backtest_derive", "cut", 1}, {"backtest_result", sizes("R30"), 0},
+	} {
+		if got := BacktestsOf(one.tool, one.input); got != one.want {
+			t.Errorf("%s %v: %d backtests, not %d", one.tool, one.input, got, one.want)
+		}
+	}
+	run := aRun(t, &counted{}, &scripted{tools: toolDefinitions(9)}, &bytes.Buffer{})
+	run.Used.Backtests = 5
+	if said := run.refusal("backtest_derive", false, false, 0, 0, 3); said != "" {
+		t.Errorf("three of the three left: %s", said)
+	}
+	if said := run.refusal("backtest_derive", false, false, 1, 1, 3); !strings.Contains(said, "may start 2 more of its 8 backtests, and this call asks for 3") {
+		t.Errorf("three of the two left: %q", said)
+	}
+}

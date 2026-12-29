@@ -35,13 +35,14 @@ const (
 	kindDraft    = "draft"
 	kindLuxAlgo  = "luxalgo"
 	kindCause    = "cause" // of a strategy's sessions: <strategy>/<cause>
+	kindSizes    = "sizes" // a run beside itself on other bar sizes, by the id of any of them
 	kindFile     = "file"
 )
 
 var (
 	subjectKinds = []string{kindRun, kindScript, kindPosition, kindSignal, kindDay, kindIncident, kindBriefing, kindRule,
-		kindChange, kindDraft, kindLuxAlgo, kindCause}
-	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo, kindCause}
+		kindChange, kindDraft, kindLuxAlgo, kindCause, kindSizes}
+	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo, kindCause, kindSizes}
 )
 
 // As Python's patterns read them, \d being any digit, but for a last line end, which its $ lets through.
@@ -129,6 +130,12 @@ func (a *Agent) subject(ctx context.Context, subject *pyjson.Object) (*pyjson.Ob
 		return a.luxalgoSubject(ctx, id)
 	case kindCause:
 		return a.causeSubject(ctx, id)
+	case kindSizes:
+		run, err := a.storedSubject(kindRun, id, nil)
+		if err != nil {
+			return nil, err
+		}
+		return run.Set("kind", kindSizes).Set("label", "Bar sizes, "+pytext.Str(run.Get("label"))), nil
 	case kindRun, kindScript, kindRule:
 		stored, err := a.storedSubject(kind, id, subject.Get("version"))
 		if err == nil && kind == kindRun && subject.Get("day") != nil {

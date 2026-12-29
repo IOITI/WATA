@@ -94,15 +94,15 @@ func TestPastItsDeadlineOrItsBacktestsNoneIsAsked(t *testing.T) {
 	if _, err := a.ClaudeRan(id, aRun, "backtest_start", claudeAt); err != nil {
 		t.Fatal(err)
 	}
-	_, err := a.ClaudeRoom(id, true)
+	_, err := a.ClaudeRoom(id, 1)
 	refusedAs(t, err, refuse.NotPossible, "1 backtests are used")
-	if left, err := a.ClaudeRoom(id, false); err != nil || left.Get("backtests_left") != 0 {
+	if left, err := a.ClaudeRoom(id, 0); err != nil || left.Get("backtests_left") != 0 {
 		t.Error("an experiment opened for it:", err)
 	}
 
 	late := a.claudesTask(t, ClaudeNew{})
 	a.w.now += 3600
-	_, err = a.ClaudeRoom(late, true)
+	_, err = a.ClaudeRoom(late, 1)
 	refusedAs(t, err, refuse.NotPossible, "is past")
 	a.w.now += claudeGrace - 1
 	if ended, err := a.ExpireClaudeTasks(); err != nil || len(ended) != 0 {

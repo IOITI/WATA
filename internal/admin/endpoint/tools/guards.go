@@ -109,7 +109,10 @@ func (r *Research) runsToday() int {
 	return done
 }
 
-func (r *Research) checkRoom(cost int64) error {
+func (r *Research) checkRoom(cost int64) error { return r.checkRoomOf(1, cost) }
+
+// checkRoomOf refuses so many runs asked at once unless there is room for them all, each of this cost.
+func (r *Research) checkRoomOf(runs int, cost int64) error {
 	limits := r.Limits
 	if r.Backtests == nil {
 		return errNoBacktests
@@ -118,8 +121,13 @@ func (r *Research) checkRoom(cost int64) error {
 		return refuse.NotPossiblef("%d of Claude's runs wait already (at most %d): backtest_wait for them, or backtest_remove one",
 			waiting, limits.WaitingRuns)
 	}
-	if done := r.runsToday(); done >= limits.RunsPerDay {
+	done := r.runsToday()
+	if done >= limits.RunsPerDay {
 		return refuse.NotPossiblef("Claude asked for %d runs today (UTC), the day's budget (admin.mcp.runs_per_day)", done)
+	}
+	if done+runs > limits.RunsPerDay {
+		return refuse.NotPossiblef("Claude asked for %d runs today (UTC) of the day's %d (admin.mcp.runs_per_day), and this asks for %d more: ask for fewer",
+			done, limits.RunsPerDay, runs)
 	}
 	if cost > int64(limits.DaySimulations) {
 		return refuse.NotPossiblef("This request simulates %s days (its trading days × combinations, or × 1 + random repetitions), "+

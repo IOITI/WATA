@@ -288,6 +288,10 @@ func made(name, text string, answer *pyjson.Object) *loop.Answer {
 	switch {
 	case (name == "backtest_start" || name == "backtest_derive") && truthy("id"):
 		found.Runs = append(found.Runs, pytext.Str(answer.Get("id")))
+	case name == "backtest_derive":
+		for _, run := range answer.Objects("runs") { // one for each bar size
+			found.Runs = append(found.Runs, run.Text("id"))
+		}
 	case name == "pine_save" && truthy("saved"):
 		found.Script = kept("id", "name", "version")
 	case name == "exp_new" && truthy("id"):

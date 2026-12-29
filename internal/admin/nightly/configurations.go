@@ -219,6 +219,10 @@ func (b *Backtests) rests(all []*listed) rests {
 				found.bases[base] = true
 			}
 		}
+		// The other bar sizes of a run are set beside it: a family without its base says nothing.
+		if base := run.Text("sizes_of"); base != "" {
+			found.bases[base] = true
+		}
 	}
 	for _, run := range b.Runs.References().All() {
 		if id, is := run.(string); is {

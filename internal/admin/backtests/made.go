@@ -30,6 +30,7 @@ const (
 	nightlyKey    = "nightly"    // a configuration's nightly run: {"configuration"}
 	forwardKey    = "forward"    // a forward check's: {"check"}, its candidate under forward_of
 	calibratedKey = "calibrated" // made again with what WATA's live trades measured: {"rule", "values"}, of calibrated_of
+	sizesKey      = "sizes_of"   // the run it is another bar size of: a strategy of its own, judged as any
 )
 
 // ownAlone are what a run made from another never takes of it: who asked for it, and what it was made for. It is an
@@ -37,7 +38,7 @@ const (
 // own again, nor a configuration's nightly run, which the next one replaces.
 var ownAlone = []string{
 	"made_by", "made_via", "experiment", "lockbox", "paper", "favourite", "remade_from", nightlyKey, forwardKey, "forward_of",
-	calibratedKey, "calibrated_of", "decomposes",
+	calibratedKey, "calibrated_of", "decomposes", sizesKey,
 }
 
 // derived is what a run made from another keeps of its request, more keys being left out.
@@ -62,7 +63,7 @@ func (r *Runs) queue(run *draft) (*pyjson.Object, error) {
 		_ = os.RemoveAll(string(made))
 		return nil, err
 	}
-	stands := r.line.join(made, run.request.Text("made_by"))
+	stands := r.line.join(made, run.request.Text("made_by"), run.request.Text(sizesKey))
 	r.line.wake()
 	return r.whole(made, stands), nil
 }

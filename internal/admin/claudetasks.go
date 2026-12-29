@@ -46,8 +46,8 @@ func (t claudesTasks) Take(id, via string) (*pyjson.Object, error) {
 	return t.agent.ClaudeTake(id, via)
 }
 
-func (t claudesTasks) Room(id, _ string, backtest bool) (*pyjson.Object, error) {
-	return t.agent.ClaudeRoom(id, backtest)
+func (t claudesTasks) Room(id, _ string, backtests int) (*pyjson.Object, error) {
+	return t.agent.ClaudeRoom(id, backtests)
 }
 
 func (t claudesTasks) Ran(id, run, tool, via string) (*pyjson.Object, error) {

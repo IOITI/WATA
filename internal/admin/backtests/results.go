@@ -145,7 +145,7 @@ func (r *Runs) ToLive(id string) (*pyjson.Object, error) {
 }
 
 // keptFiles are what the pages work out of a run and keep beside its results.
-var keptFiles = []string{propfirm.File, verdict.ResearchFile, autopsy.File, decompositionFile}
+var keptFiles = []string{propfirm.File, verdict.ResearchFile, autopsy.File, decompositionFile, SizesFile}
 
 func checkKept(name string) error {
 	if !slices.Contains(keptFiles, name) {

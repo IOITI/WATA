@@ -568,7 +568,8 @@ func (r *Run) runTools(ctx context.Context, session Session, calls []*pyjson.Obj
 	planned, starts := 0, 0
 	for i, call := range calls {
 		tool := call.Text("name")
-		if refusal := r.refusal(tool, interrupted, cut, planned, starts); refusal != "" {
+		asks := BacktestsOf(tool, call.Get("input"))
+		if refusal := r.refusal(tool, interrupted, cut, planned, starts, asks); refusal != "" {
 			if cut || interrupted {
 				// Calls made, though not run: an answer cut again and again ends at the request's limit.
 				r.Used.ToolCalls++
@@ -577,9 +578,7 @@ func (r *Run) runTools(ctx context.Context, session Session, calls []*pyjson.Obj
 			continue
 		}
 		planned++
-		if StartsBacktests(tool) {
-			starts++
-		}
+		starts += asks
 		if r.Tools.IsRead(tool) {
 			reads = append(reads, i)
 		} else {
@@ -633,7 +632,7 @@ func (r *Run) runTools(ctx context.Context, session Session, calls []*pyjson.Obj
 	return r.message("user", listed(results))
 }
 
-func (r *Run) refusal(tool string, interrupted, cut bool, planned, starts int) string {
+func (r *Run) refusal(tool string, interrupted, cut bool, planned, starts, asks int) string {
 	settings := r.Settings
 	switch {
 	case cut:
@@ -645,9 +644,12 @@ func (r *Run) refusal(tool string, interrupted, cut bool, planned, starts int) s
 		return "Not run: the operator stopped the request"
 	case r.Used.ToolCalls+planned >= settings.ToolCalls:
 		return fmt.Sprintf("Not run: this request's %d tool calls are used: answer with what you have", settings.ToolCalls)
-	case StartsBacktests(tool) && r.Used.Backtests+starts >= settings.Backtests:
+	case asks > 0 && r.Used.Backtests+starts >= settings.Backtests:
 		return fmt.Sprintf("Not run: this request may start no more backtests (%d): answer with what you have, or say "+
 			"what you would run", settings.Backtests)
+	case asks > 0 && r.Used.Backtests+starts+asks > settings.Backtests:
+		return fmt.Sprintf("Not run: this request may start %d more of its %d backtests, and this call asks for %d: ask for fewer",
+			settings.Backtests-r.Used.Backtests-starts, settings.Backtests, asks)
 	}
 	return ""
 }

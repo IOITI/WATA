@@ -62,6 +62,7 @@ type Research struct {
 	Signals    Engine
 	EdgeWatch  EdgeWatch  // nil while backtests are off
 	LiveChecks LiveChecks // nil while backtests are off
+	Sizes      Sizes      // nil while backtests are off
 	Readiness  Readiness  // nil without the rule checks
 	Memory     Memory
 	MarketDays MarketDays // nil when the admin has none

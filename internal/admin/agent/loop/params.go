@@ -26,8 +26,17 @@ const (
 	LuxAlgoCall = "luxalgo_call"
 )
 
-// StartsBacktests says whether a tool starts backtests, which a request may do so often only.
-func StartsBacktests(tool string) bool { return tool == "backtest_start" || tool == "backtest_derive" }
+// BacktestsOf is how many backtests a call starts, which a request may do so often only: one, or one for each bar size.
+func BacktestsOf(tool string, input any) int {
+	if tool != "backtest_start" && tool != "backtest_derive" {
+		return 0
+	}
+	asked, _ := input.(*pyjson.Object)
+	if tool == "backtest_derive" && asked.Get("kind") == "bar_sizes" {
+		return max(1, len(asked.List("sizes")))
+	}
+	return 1
+}
 
 const (
 	// Server-side context editing: the oldest tool results cleared once a request's prompt passes this, the last few kept.

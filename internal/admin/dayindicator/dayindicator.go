@@ -97,8 +97,8 @@ func Window(day pytime.Date, zone, restartTime string) (begin, end int64, err er
 	return of.Start, of.End, nil
 }
 
-// barsOfLabel are a rule's bars from their one word: R60 for range bars, else a timeframe.
-func barsOfLabel(label any) (*pyjson.Object, error) {
+// BarsOfLabel are a rule's bars from their one word: R60 for range bars, else a timeframe.
+func BarsOfLabel(label any) (*pyjson.Object, error) {
 	text := ""
 	if pyjson.Truthy(label) {
 		text = pytext.Str(label)
@@ -428,7 +428,7 @@ func chartOf(signal *pyjson.Object) (*pyjson.Object, bool) {
 	if !found {
 		return nil, false
 	}
-	chart, err := barsOfLabel(signal.Get("bars"))
+	chart, err := BarsOfLabel(signal.Get("bars"))
 	if err != nil {
 		return nil, false
 	}

@@ -194,6 +194,9 @@ func (a *Agent) shared(r reader, conversation string, subject *pyjson.Object) (s
 		strategy, cause, _ := strings.Cut(id, "/")
 		text, err = r.read("day_map", pyjson.Obj("part", "causes", "about", strategy, "cause", cause))
 		text = prompts.Subject("a cause noted on a strategy's sessions,", named, text)
+	case kindSizes:
+		text, err = r.read("backtest_result", pyjson.Obj("run_id", id, "part", "sizes"))
+		text = prompts.Subject("one backtest on bars of several sizes,", named, text)
 	case kindRule:
 		var listed *loop.Answer
 		if listed, err = r.call("rule_list", &pyjson.Object{}); err == nil {

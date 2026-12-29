@@ -73,6 +73,7 @@ type Requester interface {
 }
 
 const (
+	barSizes     = "bar_sizes"
 	mostCompared = 4
 	// The turbo model is measured again by Claude only when it is older than this.
 	modelFresh = 7 * 24 * time.Hour
@@ -83,10 +84,10 @@ const (
 
 var (
 	parts = []string{"summary", "edge", "breakdowns", "baseline", "sweep", "reconciliation", "model_check", "settings", "r_series",
-		"autopsy", "decomposition"}
+		"autopsy", "decomposition", "sizes"}
 	tradeOrders = []string{"time", "worst", "best"}
 	fates       = []string{"executed", "refused", "failed", "unpriced", "closed", "ignored", "not_a_signal"}
-	derivedRuns = []string{"stress", "noise_stress", "cell", "neighbours", "model_check", "caps_off"}
+	derivedRuns = []string{"stress", "noise_stress", "cell", "neighbours", "model_check", "caps_off", barSizes}
 	// The figures a run or a sweep's combination is told by in a list.
 	headlineFigures = []string{"total_percent", "trades", "win_rate", "worst_drawdown", "profit_factor", "expectancy", "sample"}
 )
@@ -540,6 +541,8 @@ func (r *Research) resultPart(ctx context.Context, runs Backtests, id, part, gro
 			return nil, err
 		}
 		return compacted(cmp.Or(found(made), note("No twin without the day's caps yet: backtest_derive kind caps_off makes one"))), nil
+	case "sizes":
+		return r.sizesOf(ctx, id)
 	case "reconciliation":
 		reconciled, err := runs.Reconciliation(id)
 		if err != nil {
@@ -777,15 +780,30 @@ func madeVia(ctx context.Context) string {
 func (r *Research) started(made *pyjson.Object, experiment string, trials int64, lockbox *pyjson.Object,
 	counted func(string) (*pyjson.Object, error), said string,
 ) (any, error) {
-	id := made.Text("id")
-	if _, err := r.Journal.RecordRun(experiment, id, made.Text("kind"), trials, lockbox != nil && lockbox.Len() > 0, said); err != nil {
-		return nil, err
-	}
-	// A research task's run (task_id): counted in its backtests, what is left said with it.
-	left, err := counted(id)
+	left, err := r.journaled(made, experiment, trials, lockbox != nil && lockbox.Len() > 0, counted, said)
 	if err != nil {
 		return nil, err
 	}
+	answer, err := r.withTrials(runLine(made), experiment, trials, left)
+	if err != nil {
+		return nil, err
+	}
+	return compacted(answer.Set("next", "backtest_wait")), nil
+}
+
+// journaled writes a run down in its experiment and counts it for its task: what is left of that.
+func (r *Research) journaled(made *pyjson.Object, experiment string, trials int64, lockbox bool,
+	counted func(string) (*pyjson.Object, error), said string,
+) (*pyjson.Object, error) {
+	id := made.Text("id")
+	if _, err := r.Journal.RecordRun(experiment, id, made.Text("kind"), trials, lockbox, said); err != nil {
+		return nil, err
+	}
+	// A research task's run (task_id): counted in its backtests, what is left said with it.
+	return counted(id)
+}
+
+func (r *Research) withTrials(answer *pyjson.Object, experiment string, trials int64, left *pyjson.Object) (*pyjson.Object, error) {
 	held, err := r.Journal.Get(experiment)
 	if err != nil {
 		return nil, err
@@ -794,11 +812,11 @@ func (r *Research) started(made *pyjson.Object, experiment string, trials int64,
 	if err != nil {
 		return nil, err
 	}
-	answer := runLine(made).Set("trials_recorded", trials).Set("family_trials", family)
+	answer.Set("trials_recorded", trials).Set("family_trials", family)
 	if left != nil && left.Len() > 0 {
 		answer.Set("task", left)
 	}
-	return compacted(answer.Set("next", "backtest_wait")), nil
+	return answer, nil
 }
 
 func (r *Research) askedBefore(key string) (string, bool) {
@@ -868,7 +886,7 @@ func (r *Research) backtestStart(ctx context.Context, a *pyjson.Object) (any, er
 	if err != nil {
 		return nil, err
 	}
-	counted, done, err := r.runFor(ctx, a.Text("task_id"), "backtest_start")
+	counted, done, err := r.runFor(ctx, a.Text("task_id"), "backtest_start", 1)
 	if err != nil {
 		return nil, err
 	}
@@ -907,7 +925,14 @@ func (r *Research) backtestDerive(ctx context.Context, a *pyjson.Object) (any, e
 	if !slices.Contains(derivedRuns, kind) {
 		return nil, refuse.NotPossiblef("kind is one of %s", strings.Join(derivedRuns, ", "))
 	}
-	counted, done, err := r.runFor(ctx, a.Text("task_id"), "backtest_derive")
+	runs := 1
+	if kind == barSizes {
+		if runs = len(listOf(a.Get("sizes"))); runs == 0 {
+			return nil, refuse.NotPossiblef("Name the sizes to try, as sizes: R30 for a range of 30 ticks, 45S or 5 for a length of time " +
+				"(backtest_result part sizes offers some, with what each would cost)")
+		}
+	}
+	counted, done, err := r.runFor(ctx, a.Text("task_id"), "backtest_derive", runs)
 	if err != nil {
 		return nil, err
 	}
@@ -958,7 +983,11 @@ func (r *Research) derive(ctx context.Context, a *pyjson.Object, kind string, co
 		}
 		return r.started(made, experimentID, trials, lockbox, counted, said)
 	}
+	repetitions, _ := pyjson.Real(objectOf(objectOf(run.Get("request")).Get("baseline")).Get("repetitions"))
+	withDraws := times(days, 1+int64(repetitions))
 	switch kind {
+	case barSizes:
+		return r.otherSizes(ctx, a, withDraws, by, counted)
 	case "stress":
 		return another(times(days, 16), 0, "stress of "+id, func() (*pyjson.Object, error) { return runs.Stress(id, backtests.Fills, by) })
 	case "noise_stress":
@@ -966,8 +995,7 @@ func (r *Research) derive(ctx context.Context, a *pyjson.Object, kind string, co
 	case "model_check":
 		return another(days, 0, "model check of "+id, func() (*pyjson.Object, error) { return runs.ModelCheck(id, by) })
 	case "caps_off":
-		repetitions, _ := pyjson.Real(objectOf(objectOf(run.Get("request")).Get("baseline")).Get("repetitions"))
-		return another(times(days, 1+int64(repetitions)), 1, "without the day's caps: "+id,
+		return another(withDraws, 1, "without the day's caps: "+id,
 			func() (*pyjson.Object, error) { return runs.WithoutCaps(id, by) })
 	case "cell":
 		cell := whole(a, "cell")

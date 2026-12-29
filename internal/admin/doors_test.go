@@ -19,19 +19,22 @@ var inPath = regexp.MustCompile(`\{[^}]*\}`)
 // newer are the routes made since the Python ("GET /api/orders/{id}"), by the guards they are behind: "session" (only those of
 // a sign-in go without), and "acting" for what acts on WATA or "editing" for what changes its configuration.
 var newer = map[string][]string{
-	"GET /api/system/cluster":             {"session"},
-	"POST /api/system/cluster/create":     {"session", "acting"},
-	"POST /api/system/cluster/start":      {"session", "acting"},
-	"POST /api/system/cluster/invite":     {"session", "acting"},
-	"POST /api/system/cluster/let-in":     {"session", "acting"},
-	"POST /api/system/cluster/turn-away":  {"session", "acting"},
-	"POST /api/system/cluster/lead":       {"session", "acting"},
-	"POST /api/system/cluster/takeover":   {"session", "acting"},
-	"POST /api/system/cluster/remove":     {"session", "acting"},
-	"GET /api/market-days/causes":         {"session"},
-	"GET /api/market-days/causes/{cause}": {"session"},
-	"POST /api/market-days/notes":         {"session"},
-	"POST /api/research/experiments":      {"session"},
+	"GET /api/system/cluster":                 {"session"},
+	"POST /api/system/cluster/create":         {"session", "acting"},
+	"POST /api/system/cluster/start":          {"session", "acting"},
+	"POST /api/system/cluster/invite":         {"session", "acting"},
+	"POST /api/system/cluster/let-in":         {"session", "acting"},
+	"POST /api/system/cluster/turn-away":      {"session", "acting"},
+	"POST /api/system/cluster/lead":           {"session", "acting"},
+	"POST /api/system/cluster/takeover":       {"session", "acting"},
+	"POST /api/system/cluster/remove":         {"session", "acting"},
+	"GET /api/market-days/causes":             {"session"},
+	"GET /api/market-days/causes/{cause}":     {"session"},
+	"POST /api/market-days/notes":             {"session"},
+	"POST /api/research/experiments":          {"session"},
+	"GET /api/backtests/{run_id}/sizes":       {"session"},
+	"GET /api/backtests/{run_id}/sizes/offer": {"session"},
+	"POST /api/backtests/{run_id}/sizes":      {"session"},
 }
 
 // A browser may hold a session of the leader's, whose pages were shown at the address of the server that waits. Signed out there

@@ -38,8 +38,9 @@ type line struct {
 	measure   Child // by this, once it is started
 }
 
-// place is a run's in the line. owner is who asked for it through an agent, "" for any other.
-type place struct{ id, owner string }
+// place is a run's in the line. owner is who asked for it through an agent, "" for any other. family is the run that this
+// one is another bar size of, "" for none: the sizes asked together take one place among those an agent may have waiting.
+type place struct{ id, owner, family string }
 
 // making is a run being made. program is nil until it is started.
 type making struct {
@@ -99,10 +100,12 @@ func (l *line) waits(id string) bool {
 }
 
 // checkRoom refuses one run more while too many wait already.
-func (r *Runs) checkRoom() error {
+func (r *Runs) checkRoom() error { return r.checkRoomFor(1) }
+
+func (r *Runs) checkRoomFor(runs int) error {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
-	if len(r.line.waiting)+len(r.line.making) >= r.Queued {
+	if len(r.line.waiting)+len(r.line.making)+runs > r.Queued {
 		return &refuse.Error{
 			Kind: refuse.NotPossible, Cause: ErrLineFull,
 			Said: fmt.Sprintf("%d backtests are waiting already: let some finish", r.Queued),
@@ -155,13 +158,18 @@ func (r *Runs) IsActive(id string) bool {
 // runs made again.
 func (r *Runs) OperatorWaiting() int { return r.WaitingOf("") }
 
-// WaitingOf is how many runs wait that this agent asked for.
+// WaitingOf is how many runs wait that this agent asked for, those of one family of bar sizes as one.
 func (r *Runs) WaitingOf(agent string) (waiting int) {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
+	families := map[string]bool{}
 	for _, one := range r.line.waiting {
-		if one.owner == agent {
-			waiting++
+		if one.owner != agent || families[one.family] {
+			continue
+		}
+		waiting++
+		if one.family != "" {
+			families[one.family] = true
 		}
 	}
 	return waiting

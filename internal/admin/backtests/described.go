@@ -116,10 +116,10 @@ func (r *Runs) standing(run folder) standing {
 }
 
 // join puts a run at the end of the line, and gives how it stands there.
-func (l *line) join(run folder, madeBy string) standing {
+func (l *line) join(run folder, madeBy, family string) standing {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.waiting = append(l.waiting, place{run.id(), madeBy})
+	l.waiting = append(l.waiting, place{run.id(), madeBy, family})
 	return l.standing(run)
 }
 
@@ -230,6 +230,9 @@ func (r *Runs) described(run folder, stands standing) *pyjson.Object {
 		"headline", headline(summary, grid),
 		"position", placeOrNull(stands.place),
 	)
+	if size := request.Get(sizesKey); pyjson.Truthy(size) {
+		of.Set(sizesKey, size)
+	}
 	if summary == nil {
 		return of
 	}
