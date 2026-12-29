@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { signal, trade } from '@/test/backtests'
+import { PARTED } from '@/test/twins'
 
 import { dayPlayed, signalMarkers, signalMoment, tradeFocus, tradeMarkers } from './dayChart'
 
@@ -49,6 +50,16 @@ describe('trades on the chart', () => {
       { id: 'buy-1', t: at(trade().entry.filled_at), shape: 'arrowUp', tone: 'info', label: 'Bought 10.48', position: 'below', price: 10.48 },
       { id: 'sell-1', t: at(trade().exit.filled_at), shape: 'arrowDown', tone: 'success', label: 'Sold 10.66 (+1.72 %)', position: 'above', price: 10.66 },
     ])
+  })
+
+  it('marks both sales of a position sold in two parts', () => {
+    expect(tradeMarkers([PARTED]).map((mark) => [mark.id, mark.t, mark.label])).toEqual([
+      ['buy-1', at(PARTED.entry.filled_at), '#1 short'],
+      ['part-1', at('2026-10-14T06:51:20Z'), '4 sold (+4.96 %)'],
+      ['sell-1', at('2026-10-14T07:07:10Z'), '+3.01 %'],
+    ])
+    // On the turbo's chart, each at its price with its own result.
+    expect(tradeMarkers([PARTED], true).slice(1)).toMatchObject([{ label: '4 sold 11 (+4.96 %)', price: 11, tone: 'success' }, { label: '6 sold 10.66 (+1.72 %)', price: 10.66 }])
   })
 
   it('brings a trade into view with a margin either side', () => {

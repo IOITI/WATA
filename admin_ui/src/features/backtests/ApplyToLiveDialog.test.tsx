@@ -41,6 +41,7 @@ const PREVIEW = {
 const SAVED: ConfigSaved = { revision: 'r2', backup: 'config.json.bak-20261116-220000', restart_required: true,
   changes: PREVIEW.changes, impact: PREVIEW.impact as ConfigSaved['impact'] }
 
+let found: RunToLive
 let sent: { method: string; path: string; body: unknown }[] = []
 let answerApply: () => Response
 
@@ -62,11 +63,12 @@ function renderDialog(session: Session = SESSION) {
 
 beforeEach(() => {
   sent = []
+  found = FOUND
   answerApply = () => new Response(JSON.stringify(SAVED), { status: 200 })
   vi.stubGlobal('fetch', vi.fn(async (path: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'
     sent.push({ method, path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined })
-    if (path === `/api/backtests/${RUN_ID}/to-live`) return new Response(JSON.stringify(FOUND), { status: 200 })
+    if (path === `/api/backtests/${RUN_ID}/to-live`) return new Response(JSON.stringify(found), { status: 200 })
     if (path === `/api/backtests/${RUN_ID}/to-live/preview`) return new Response(JSON.stringify(PREVIEW), { status: 200 })
     if (path === `/api/backtests/${RUN_ID}/to-live/apply`) return answerApply()
     if (path === '/api/backtests/options') return new Response(JSON.stringify({ fields: [] }), { status: 200 })
@@ -80,6 +82,13 @@ afterEach(() => {
 })
 
 describe("applying a run's settings to WATA", () => {
+  it('says that a rule of the backtests alone does not come with them', async () => {
+    found = { ...FOUND, backtest_only: [{ setting: 'rest_stop', label: 'Stop of the rest', unit: '', value: 'price_paid' }] }
+    renderDialog()
+    expect(await screen.findByText('WATA will not trade as this run did')).toBeInTheDocument()
+    expect(screen.getByText(/Exits in two parts: WATA has no such rule/)).toBeInTheDocument()
+  })
+
   it('ticks every setting that differs, reviews the change of config.json, and saves it with the revision reviewed', async () => {
     const user = userEvent.setup()
     const onSaved = renderDialog()

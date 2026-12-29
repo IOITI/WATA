@@ -1199,6 +1199,22 @@ The notes are written by you, by Claude, and by the daily debrief while it is on
 
 Two things it does not do. The script's inputs are the same on every size: a length of 20 bars covers less time on smaller ones, and tuning them again is a sweep of that size's run. And WATA records its prices every ten seconds: a small size, several bars of which end in the same ten seconds, is marked as finer than the prices recorded, and is not to be kept as it is.
 
+### With and without: selling in two parts, buying with a limit
+
+A backtest can trade by two rules that WATA does not have (since v1.8.0). They are for finding out whether they would be worth having. Nothing of the live trading changes.
+
+- **Exits in two parts**: a share of the position sold once it has gained enough, the rest kept with its stop moved, to the price paid unless you say otherwise.
+- **Entries with a limit**: a most that a turbo may cost, counted from its ask, how long the order waits for it, and what is done without it. An entry whose price ran away is left out.
+
+Both are settings of the New backtest form. **With and without**, on a finished run's page, is the better way in: it makes the same backtest again with one of them on, or without the one it has, and nothing else changed. The two are then read side by side:
+
+- **Trade by trade**: for two parts, where it helped (the price came back) and where it cost (the price went on). For a limit, what it left out, and first of all whether those entries were the better ones, before any exit.
+- **Until a day parts ways**: once one run has bought what the other has not, the trades that follow are no longer the same, and only the day as a whole is compared.
+- **Day by day**: how many did better, how many worse, and whether chance alone could make the difference. Under five sessions, it says too few.
+- **Without the days the idea came from**, once more, when the run is one of an experiment.
+
+Each is a try of the experiment you choose. How a limit would be filled is **a model**: WATA has never sent Saxo such an order. Every page and every answer that shows such a run says so, and a harsher case, every fill paid at the limit, is a button away. A run made with either rule cannot be a rule's reference, since your real trades never had it. What it would take to trade by them for real is written down, not built: [selling in two parts](docs/design/selling-in-two-parts.md), [buying with a limit](docs/design/buying-with-a-limit.md).
+
 ### Paper trading reports, in Backtests
 
 **Backtests › Paper trading** gathers it all (since v0.53.0): for each rule in shadow or live, and for the signals WATA received, its days on paper (each a run of its own, from an account of its own) and its **report**, one backtest of every day since it began (a rule since it was made, the signals received since their first day on paper) to the last finished trading day, its account carried from one day to the next, every trade on its page as on any backtest's. The report is made again after each finished day, once the market is closed, without random entries (it is made every night); **"Make it now"** asks for it at once. Its address, `/backtests/paper/<rule>`, always opens the newest one, and the Signal rules page leads to it ("Since 14 Oct: +1.18 % in 9 trades"). The report of the signals received sets each paper trade beside WATA's real one. **"Run again with changes"** on a report makes an ordinary backtest of the same signals: the New backtest form takes **"The signals a rule raised"** as its source, for any period, with random entries and changed settings. A report covers 365 days at most (`admin.backtests_max_period_days`), and the newest 20,000 signals of a rule.

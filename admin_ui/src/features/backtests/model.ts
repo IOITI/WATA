@@ -24,6 +24,8 @@ import type {
   ResearchFiles,
 } from '@/lib/types'
 
+import { choiceLabel } from './ownRules'
+
 /**
  * What the backtest pages work out from what the server sends. Nothing here
  * draws or asks for anything.
@@ -93,6 +95,7 @@ export const RULE_LABEL: Record<string, string> = {
   insufficient_funds: 'Account too small',
   day_limit: 'No room left in the day',
   order_rejected: 'Order not filled',
+  limit_not_reached: 'Limit not reached',
   not_a_signal: 'Not a signal',
   unknown_action: 'Unknown action',
 }
@@ -154,9 +157,10 @@ export function progressSentence(progress: BacktestProgress | null | undefined):
 }
 
 /** A setting's value as the form and the review show it. */
-export function showValue(value: BacktestValue | null | undefined, field?: Pick<BacktestField, 'kind' | 'unit'>): string {
+export function showValue(value: BacktestValue | null | undefined, field?: Pick<BacktestField, 'kind' | 'unit'> & { name?: string }): string {
   if (value === null || value === undefined) return '-'
   if (typeof value === 'boolean') return value ? 'On' : 'Off'
+  if (field?.kind === 'choice' && field.name) return choiceLabel(field.name, String(value))
   const unit = field?.unit && field.unit !== 'local time' && field.unit !== 'UTC' ? ` ${field.unit}` : ''
   return `${value}${unit}`
 }

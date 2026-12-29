@@ -2,13 +2,14 @@
 // as the engine builds them), then the run made again on those chosen, nothing else changed.
 
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, Button, Checkbox, Dialog, ErrorText, Field, Hint, Input, QueryState, Select } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Button, Checkbox, Dialog, ErrorText, Field, Hint, Input, QueryState } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 
 import { api } from '@/lib/api'
 import type { SizeOffered, SizesOffer } from '@/lib/types'
 
+import { CountedIn } from './CountedIn'
 import { askingProblem, askingSaid, notOffered, offeredSaid, sizeAsked, sizeName, waitUnknown } from './sizes'
 
 function SizeChoiceRow({ size, own, ticked, onTick }: { size: SizeOffered; own: SizeOffered | undefined; ticked: boolean; onTick: (on: boolean) => void }) {
@@ -69,8 +70,6 @@ export function SizesDialog({ runId, onClose, onExperiment, experiment }: {
     staleTime: 60_000,
     placeholderData: (before) => before,
   })
-  const experiments = useQuery({ queryKey: ['experiments'], queryFn: api.experiments })
-  const open = (experiments.data?.experiments ?? []).filter((one) => one.verdict === null)
   const offer = offerQuery.data
   const more = moreQuery.data?.sizes.filter((size) => !size.own) ?? []
   const all = [...(offer?.sizes ?? []), ...more]
@@ -147,15 +146,14 @@ export function SizesDialog({ runId, onClose, onExperiment, experiment }: {
               The bars are counted on the run’s last sessions. A smaller range costs more than it seems: half the size makes up to four times the bars, and more signals, each paying its spread.
               {unknownWait && ` ${unknownWait}`}
             </p>
-            <Field label="Count them in" description="Each size is a try of the experiment they are counted in, and lowers what its best run is worth.">
-              <Select value={joined} onChange={(event) => setCounted(event.target.value)}>
-                {!found.experiment && <option value="">No experiment: they count among themselves</option>}
-                {open.map((one) => (
-                  <option key={one.id} value={one.id}>{one.title}</option>
-                ))}
-              </Select>
-            </Field>
-            <Button size="sm" variant="ghost" className="self-start" onClick={onExperiment}>Open an experiment for them</Button>
+            <CountedIn
+              label="Count them in"
+              description="Each size is a try of the experiment they are counted in, and lowers what its best run is worth."
+              none={found.experiment ? null : 'No experiment: they count among themselves'}
+              value={joined}
+              onChange={setCounted}
+              open={{ label: 'Open an experiment for them', onClick: onExperiment }}
+            />
             {chosen.length > 0 && <p className="text-sm font-medium">{askingSaid(chosen)}</p>}
             <ErrorText error={ask.error} />
           </div>

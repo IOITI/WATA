@@ -18,6 +18,7 @@ import type {
   BacktestRemaking,
   BacktestRun,
   BacktestSweep,
+  BacktestTrade,
   BacktestTurboMeasure,
   BacktestTurboModel,
   DataAsset,
@@ -45,6 +46,7 @@ import { charts, resetCharts, seriesOf } from '@/test/fakeCharts'
 import { engines, resetVela, velas } from '@/test/fakeVela'
 import { findPart } from '@/test/parts'
 import { stubSystemTheme } from '@/test/systemTheme'
+import { limit, LIMIT_FILL, LIMITED, PARTED } from '@/test/twins'
 import { WithTrail } from '@/test/WithTrail'
 
 import { BacktestsPage } from './BacktestsPage'
@@ -374,7 +376,7 @@ function serve() {
           case 'days':
             return json({ items: [day(), day({ day: '2026-10-15', day_percent: 1.7 }), day({ day: '2026-10-16', status: 'no_recorded_turbos', trades: 0, recorded: null })] })
           case 'trades':
-            return json({ items: day14 === null || day14 === '2026-10-14' ? [trade()] : [] })
+            return json({ items: day14 === null || day14 === '2026-10-14' ? made : [] })
           case 'projection':
             return json({ usable: false, why_not: '2 day(s) to draw from: 5 at least are needed, and many more to believe it', run_id: match[1] })
           case 'signals':
@@ -483,7 +485,10 @@ const linksTo = (name: string) => screen.queryAllByRole('link', { name }).filter
 const removals = () => sent.filter((request) => request.method === 'POST' && request.path === '/api/backtests/remove')
 const favourings = () => sent.filter((request) => request.method === 'POST' && request.path === '/api/backtests/favourites').map((request) => request.body)
 
+let made: BacktestTrade[]
+
 beforeEach(() => {
+  made = [trade()]
   undoMs = 50
   resetCharts()
   resetVela()
@@ -1256,6 +1261,19 @@ describe('a run', () => {
     expect(screen.getByRole('button', { name: 'Apply to WATA' })).toBeInTheDocument()
   })
 
+  it('says a rule WATA does not trade by, and is no reference with it', async () => {
+    const source = { ...run().source, from_rule: { id: 'a00000000001', name: 'Kernel VWAP' } } as BacktestRun['source']
+    runs[RUN_ID] = run({ source, own_rules: ['limit'], assumed: [LIMIT_FILL], switched_of: 'other', switched: LIMITED })
+    renderAt(`/backtests/${RUN_ID}`)
+    expect(await screen.findByText('Entries with a limit')).toBeInTheDocument()
+    expect(screen.getByText('A limit order’s fill')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'the two side by side' })).toHaveAttribute('href', `/backtests/other/twins/${RUN_ID}`)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More actions on this run' }))
+    const reference = within(screen.getByRole('menu', { name: 'More actions on this run' })).getByRole('menuitem', { name: /^Set as the rule’s reference/ })
+    expect(reference).toHaveAttribute('aria-disabled', 'true')
+    expect(reference).toHaveTextContent('Not this run: WATA does not trade by “Entries with a limit”')
+  })
+
   it('is put among the favourites from its page, and taken out of them', async () => {
     const user = userEvent.setup()
     renderAt(`/backtests/${RUN_ID}`)
@@ -1316,7 +1334,7 @@ describe('a run', () => {
     expect(parts).toEqual([
       ['01Verdict', '#verdict'], ['02Trust', '#trust'], ['03Edge', '#edge'], ['04Stress', '#stress'], ['05Made-up turbos', '#model-check'],
       ['06Day after day', '#curves'], ['07At this pace', '#pace'], ['08Why', '#why'], ['09Where it comes from', '#breakdowns'],
-      ['10Winners and losers', '#autopsy'], ['11The day’s caps', '#caps'], ['12Trades, signals, days', '#tables'], ['13What it ran', '#setup'],
+      ['10Winners and losers', '#autopsy'], ['11With and without', '#twins'], ['12The day’s caps', '#caps'], ['13Trades, signals, days', '#tables'], ['14What it ran', '#setup'],
     ])
     for (const [, href] of parts) expect(document.getElementById((href as string).slice(1))).not.toBeNull()
     // Named by the part alone; the first is the current one until the page scrolls.
@@ -1758,6 +1776,22 @@ describe('a day of a run', () => {
     await act(() => router.navigate('/backtests'))
     expect(velas[0].destroyed).toBe(true)
     expect(engines[0].terminated).toBe(true)
+  })
+
+  it('gives both sales of a trade sold in two parts, and the limit it was bought at', async () => {
+    made = [{ ...PARTED, entry: { ...PARTED.entry, limit: limit() } }]
+    runs[RUN_ID] = run({ settings: { ...run().settings, settings: { ...run().settings.settings, first_target_percent: 4, rest_stop: 'price_paid' } } })
+    renderAt(`/backtests/${RUN_ID}/days/2026-10-14?trade=1`)
+
+    expect(await screen.findByText(/, 4 at 11 \(\+4\.96%\)$/)).toBeInTheDocument()
+    expect(screen.getByText(/, 6 at 10\.66 \(\+1\.72%\)$/)).toBeInTheDocument()
+    expect(screen.getByText(/^Limit 10\.45, counted from the ask 10\.4: filled while it waited/)).toHaveTextContent('A model: WATA has never sent a limit.')
+    await waitFor(() => expect(charts.filter((chart) => !chart.removed)).toHaveLength(1))
+    const turbo = charts.filter((chart) => !chart.removed)[0]
+    await waitFor(() => expect(seriesOf(turbo, 'Candlestick')?.markers.map((marker) => marker.text)).toEqual(['Bought 10.48', '4 sold 11 (+4.96 %)', '6 sold 10.66 (+1.72 %)']))
+    // In the table of the day's trades too.
+    expect(screen.getByText(/^4 at 11, then 6 at 10\.66, after/)).toBeInTheDocument()
+    expect(screen.getByText('First target, then Daily profit target')).toBeInTheDocument()
   })
 
   it('keeps the chart of the asset for TradingView\'s signals, which no script of WATA made', async () => {

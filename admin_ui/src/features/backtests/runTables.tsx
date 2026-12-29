@@ -19,6 +19,7 @@ import type { BacktestDay, BacktestSignal, BacktestTrade, BacktestTurbos } from 
 
 import { signalMoment } from './dayChart'
 import { DAY_STATUS_LABEL, dayStatusLabel, FATE_LABEL, heldFor, ruleLabel } from './model'
+import { limitSaid } from './ownRules'
 import { FateBadge } from './parts'
 import { tradeFlags } from './restsOn'
 
@@ -189,6 +190,19 @@ const TRADE_CSV: CsvColumn<BacktestTrade>[] = [
   { header: 'rested_on', value: (row) => (row.flags ?? []).join(' ') },
 ]
 
+const PARTS_CSV: CsvColumn<BacktestTrade>[] = [
+  { header: 'first_units', value: (row) => row.parts?.[0].units },
+  { header: 'first_sold_at', value: (row) => row.parts?.[0].filled_at },
+  { header: 'first_bid', value: (row) => row.parts?.[0].bid },
+  { header: 'first_percent', value: (row) => row.parts?.[0].performance_percent },
+]
+
+const LIMIT_CSV: CsvColumn<BacktestTrade>[] = [
+  { header: 'limit', value: (row) => row.entry.limit?.price },
+  { header: 'limit_filled', value: (row) => row.entry.limit?.filled },
+  { header: 'limit_then', value: (row) => row.entry.limit?.then },
+]
+
 /** A trade's address: its day, with it opened. */
 function tradePath(runId: string, day: string, tradeId: number): string {
   return `/backtests/${runId}/days/${day}?trade=${tradeId}`
@@ -267,6 +281,7 @@ export function TradesTable({
             <p>{formatTime(row.entry.filled_at, timezone)}</p>
             <p className="text-xs text-muted-foreground">
               {formatNumber(row.units)} × {row.entry.price}
+              {row.entry.limit && (row.entry.limit.then === 'market' ? ', at the market after its limit' : `, limit ${row.entry.limit.price}`)}
             </p>
           </div>
         ),
@@ -279,7 +294,9 @@ export function TradesTable({
         cell: ({ row }) => (
           <div className="tabular-nums">
             <p>{formatTime(row.exit.filled_at, timezone)}</p>
-            <p className="text-xs text-muted-foreground">at {row.exit.bid}, after {heldFor(row.holding_seconds)}</p>
+            <p className="text-xs text-muted-foreground">
+              {row.parts ? row.parts.map((part) => `${formatNumber(part.units)} at ${part.bid}`).join(', then ') : `at ${row.exit.bid}`}, after {heldFor(row.holding_seconds)}
+            </p>
           </div>
         ),
       },
@@ -319,7 +336,7 @@ export function TradesTable({
         filterOptions: [...new Set(trades.map((trade) => trade.exit.group))].map((group) => ({ value: group, label: group })),
         cell: ({ row }) => (
           <span className="block max-w-56 whitespace-normal" title={row.exit.reason}>
-            {row.exit.group}
+            {row.parts ? `${row.parts[0].group}, then ${row.exit.group}` : row.exit.group}
             {tradeFlags(row).length > 0 && <span className="block text-xs text-warning">{tradeFlags(row).join(' · ')}</span>}
             {row.notes.length > 0 && <span className="block text-xs text-warning">{row.notes.length} note{row.notes.length === 1 ? '' : 's'}</span>}
           </span>
@@ -328,6 +345,7 @@ export function TradesTable({
     ],
     [runId, timezone, onShow, withDay, trades],
   )
+  const csv = [...TRADE_CSV, ...(trades.some((trade) => trade.parts) ? PARTS_CSV : []), ...(trades.some((trade) => trade.entry.limit) ? LIMIT_CSV : [])]
   return (
     <div className="flex flex-col gap-2">
       <AdvancedDataTable<BacktestTrade>
@@ -344,7 +362,7 @@ export function TradesTable({
         selectable={false}
       />
       <div className="flex justify-end">
-        <ExportButton name={`wata-backtest-${runId}-trades`} rows={trades} columns={TRADE_CSV} />
+        <ExportButton name={`wata-backtest-${runId}-trades`} rows={trades} columns={csv} />
       </div>
     </div>
   )
@@ -429,7 +447,7 @@ export function SignalsTable({
             <FateBadge fate={row.fate} />
             {row.fate !== 'executed' && row.reason && (
               <p className="mt-1 text-xs text-muted-foreground" title={row.reason}>
-                {row.rule ? ruleLabel(row.rule) : row.reason}
+                {row.limit ? limitSaid(row.limit) : row.rule ? ruleLabel(row.rule) : row.reason}
               </p>
             )}
             {row.candidates && (

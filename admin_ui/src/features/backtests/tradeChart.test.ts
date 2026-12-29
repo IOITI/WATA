@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { PriceBarRow } from '@/lib/types'
 import { SETTINGS, trade } from '@/test/backtests'
+import { limit, PARTED } from '@/test/twins'
 
 import { exitSettings, tradeLevels, tradeLines, tradePath, trailingLevel } from './tradeChart'
 
@@ -31,6 +32,9 @@ describe('the exit settings of a run', () => {
       trailing_activation_percent: 5,
       trailing_drawdown_percent: 8,
       day_profit_target: 1.7,
+      first_target_percent: 0,
+      rest_stop: null,
+      rest_stop_percent: 0,
     })
     expect(exitSettings({ stoploss_percent: '-3' }).stoploss_percent).toBe(-15)
     expect(exitSettings({}).trailing_enabled).toBe(false)
@@ -53,6 +57,36 @@ describe('the levels of a trade', () => {
     // 1.017 / 1.01: the day reaches 1.7 % when this trade makes 0.69 %.
     expect(target.percent).toBeCloseTo(0.6931, 4)
     expect(target.label).toBe("Day's target (+0.69 % for this trade)")
+  })
+})
+
+describe('a trade sold in two parts, or bought with a limit', () => {
+  const settings = exitSettings({ ...SETTINGS, first_target_percent: 4, rest_stop: 'price_paid' })
+  const t = (iso: string) => Date.parse(iso)
+
+  it('says the first target and where the stop of the rest went', () => {
+    expect(tradeLevels(PARTED, settings).slice(0, 2).map((level) => [level.id, Number(level.price.toFixed(4)), level.percent])).toEqual([
+      ['first_target', 10.8992, 4],
+      ['rest_stop', 10.48, 0],
+    ])
+    // Not sold in two: its stop never moved.
+    expect(tradeLevels(trade(), settings).map((level) => level.id)).toEqual(['first_target', 'stop', 'take_profit', 'day_target'])
+  })
+
+  it('draws each stop where it stood: its own until the first sale, then the rest’s', () => {
+    // The stop at −15 % is out of the turbo's prices here: one of −1 % is drawn.
+    const lines = tradeLines(PARTED, BARS, { ...settings, stoploss_percent: -1 })
+    const spans = Object.fromEntries(lines.map((line) => [line.key, [line.points[0].t, line.points.at(-1)!.t]]))
+    expect(spans.stop).toEqual([t('2026-10-14T06:51:00Z'), t('2026-10-14T06:51:10Z')])
+    expect(spans.rest_stop).toEqual([t('2026-10-14T06:51:20Z'), t('2026-10-14T07:07:10Z')])
+  })
+
+  it('draws the limit while it waited', () => {
+    const bought = trade({ entry: { ...trade().entry, limit: limit() } })
+    expect(tradeLines(bought, BARS, settings).find((line) => line.key === 'limit')).toMatchObject({
+      label: 'Limit, on the ask', points: [{ t: t('2026-10-14T06:50:40Z'), value: 10.45 }, { t: t('2026-10-14T06:51:00Z'), value: 10.45 }],
+    })
+    expect(tradeLines(trade(), BARS, settings).some((line) => line.key === 'limit')).toBe(false)
   })
 })
 

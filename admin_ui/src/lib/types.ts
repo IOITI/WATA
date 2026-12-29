@@ -3390,6 +3390,13 @@ export interface BacktestRunListed {
   decomposes?: string | null
   /** The same run on bars of another size: the run it was made from (internal/admin/barsizes). */
   sizes_of?: string | null
+  /** The run made again with a rule put on or taken off, and which one (internal/admin/twins). */
+  switched_of?: string | null
+  switched?: SwitchedRule | null
+  /** The rules it was made with that WATA does not trade by; absent without any. */
+  own_rules?: OwnRule[]
+  /** What it rests on that is a model and was not recorded; absent without any. */
+  assumed?: AssumedModel[]
   forward?: { check: string } | null
   /**
    * A run made again with what a live rule's trades measured (src/admin/live_check_service.py): the run it was made
@@ -3922,6 +3929,8 @@ export interface BacktestSignal {
   closed_trade_ids: number[]
   candidates: { looked_at: number; quoted: number; in_range: number } | null
   selection?: BacktestCandidate[]
+  /** An entry's limit, filled or not. */
+  limit?: BacktestLimit
   // A Pine script's: the bar it was raised on and the alert.
   bar_time?: string
   bar_closed_at?: string
@@ -3974,6 +3983,35 @@ export interface BacktestTurbo {
   currency: string | null
 }
 
+/** An entry sent with a limit, and what became of it: a model, WATA has never sent one. */
+export interface BacktestLimit {
+  reference: 'ask' | 'index'
+  /** The ask it was counted from, and the most that was paid. */
+  counted_from: number
+  price: number
+  arrived_at: string
+  /** What a market order would have paid when it reached Saxo, and the least offered while it waited. */
+  offered: number | null
+  least: number | null
+  filled: 'on_arrival' | 'later' | null
+  ended: 'wait' | 'signal' | 'hours' | 'release' | 'day' | null
+  over_at: string | null
+  /** Sent at the market once the wait was over. */
+  then: 'market' | null
+}
+
+/** One of the two sales of a position sold in two parts. */
+export interface BacktestTradePart {
+  units: number
+  filled_at: string
+  bid: number
+  reason: string
+  group: string
+  kind: string
+  performance_percent: number
+  commission: number
+}
+
 export interface BacktestTrade {
   id: number
   day: string
@@ -3993,7 +4031,11 @@ export interface BacktestTrade {
     price: number
     asset_price: number | null
     candidates: BacktestCandidate[]
+    /** Only when it was bought with a limit. */
+    limit?: BacktestLimit
   }
+  /** Its two sales, only when it was sold in two parts: its result is theirs, weighted by their turbos. */
+  parts?: BacktestTradePart[]
   exit: {
     filled_at: string
     bid: number
@@ -4278,6 +4320,143 @@ export interface RunSizes {
   experiment: SizesExperiment | null
   sizes: SizeRow[]
   compared: SizesCompared | null
+}
+
+// ── a run with and without a rule of its own (internal/admin/twins) ──
+
+/** A rule that a backtest can trade by and WATA does not. */
+export type OwnRule = 'two_parts' | 'limit'
+
+export interface SwitchedRule {
+  rule: OwnRule
+  /** Put on, taken off, or every fill paid at its limit. */
+  as: 'on' | 'off' | 'harsher'
+  values: Record<string, BacktestValue>
+}
+
+export interface RuleOffered {
+  rule: OwnRule
+  /** The run has it: its twin is the run without it. */
+  on: boolean
+  /** Its fills can be paid at the limit, the harsher case. */
+  harsher: boolean
+  fields: BacktestField[]
+}
+
+export interface RunTwins {
+  run: string
+  /** The run it was made from, when it is itself a twin. */
+  of: BacktestRunListed | null
+  twins: BacktestRunListed[]
+  rules: RuleOffered[]
+  experiment: SizesExperiment | null
+}
+
+export interface TwinSide {
+  run: BacktestRunListed
+  total_percent: number | null
+  profit_loss: number | null
+  worst_drawdown: number | null
+  trades: number | null
+  random_beaten: number | null
+  repetitions: number | null
+}
+
+/** Trades that both runs made: with the rule less without it. */
+export interface TwinTogether {
+  trades: number
+  points: number | null
+  euros: number
+}
+
+/** Trades that one of the two made. */
+export interface TwinAlone {
+  trades: number
+  percent: number | null
+  euros: number
+  won: number
+  lost: number
+}
+
+export interface TwinMoved {
+  signals: number
+  mean_bp: number | null
+  hit_rate: number | null
+}
+
+export interface TwinFigures {
+  trades: {
+    both: TwinTogether
+    in_two_parts?: TwinTogether
+    helped?: TwinTogether
+    cost?: TwinTogether
+    left_out?: TwinAlone
+    /** How much less the entries of both cost with the limit. */
+    price?: { trades: number; less_percent: number } | null
+    /** From where a day parted. */
+    after: { with: TwinAlone; without: TwinAlone }
+  }
+  edge: { horizons: { minutes: number; kept: TwinMoved; left_out: TwinMoved }[]; least: number } | null
+  days: {
+    days: number
+    first: string | null
+    last: string | null
+    better_days: number
+    worse_days: number
+    with_percent: number
+    without_percent: number
+    mean_difference: number | null
+    interval: [number, number] | null
+    sign_p: number | null
+    verdict: 'ahead' | 'behind' | 'even' | 'too_few'
+    parted: number
+  }
+}
+
+export interface TwinTrade {
+  trade: number
+  price: number
+  units: number
+  percent: number
+  euros: number
+  exit: string
+  in_two_parts: boolean
+}
+
+export interface TwinRow {
+  group: 'both' | 'left_out' | 'after'
+  day: string
+  at: string
+  action: 'long' | 'short'
+  with: TwinTrade | null
+  without: TwinTrade | null
+  points: number | null
+  euros: number | null
+}
+
+export interface TwinDay {
+  day: string
+  with: number
+  without: number
+  difference: number
+  parted_at: string | null
+}
+
+/** A run and its twin side by side. */
+export interface TwinsBeside extends TwinFigures, SwitchedRule {
+  base: string
+  twin: string
+  from: string
+  to: string
+  with: TwinSide
+  without: TwinSide
+  other_rule: OwnRule | null
+  assumed: AssumedModel[]
+  notes: string[]
+  list: TwinDay[]
+  rows: TwinRow[]
+  /** Everything again without the days its experiment's idea came from. */
+  without_motivating: (TwinFigures & { left_out: string[] }) | null
 }
 
 /** Where a run's result comes from beside its twin without the day's caps, and the tail they hide (src/admin/day_tail.py). */

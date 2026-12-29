@@ -18,7 +18,7 @@ import { madeByClaude } from '@/features/system/claude'
 import type { BacktestRunListed } from '@/lib/types'
 
 import { collapseAttempts, comparable, failureLine, favouriteAction, isActive, sourceLabel, STATE_LABEL } from './model'
-import { StateBadge } from './parts'
+import { OwnRuleBadges, StateBadge } from './parts'
 import { useRemoveRuns, useRunRemoval } from './pending-removals-context'
 import { useSetFavourites } from './useFavourites'
 import { VERDICT_RANK } from './verdict'
@@ -100,6 +100,7 @@ function runColumns(
             </Badge>
           )}
           {madeByClaude(row) && <ClaudeBadge className="ml-2" />}
+          {row.own_rules && <span className="my-1 flex flex-wrap gap-1.5"><OwnRuleBadges run={row} brief /></span>}
           <p className="text-xs text-muted-foreground">{sourceLabel(row)}</p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <span>

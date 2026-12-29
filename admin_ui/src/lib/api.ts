@@ -43,6 +43,7 @@ import type {
   BacktestRequestBody,
   BacktestRun,
   BacktestRunListed,
+  BacktestValue,
   BacktestSignal,
   BacktestStorage,
   BacktestSweep,
@@ -144,6 +145,8 @@ import type {
   RuleDayIndicator,
   RuleTestAsked,
   RunSizes,
+  RunTwins,
+  OwnRule,
   RunToLive,
   SaxoProviderDetails,
   SaxoStatus,
@@ -152,6 +155,7 @@ import type {
   Signal,
   SignalTrace,
   SizesOffer,
+  TwinsBeside,
   SignalSent,
   TaComparison,
   TaEngine,
@@ -636,6 +640,12 @@ export const api = {
   /** The sizes it may be made again on, their bars counted: those named, or a few beside its own. */
   sizesOffer: (runId: string, sizes: readonly string[] = []) =>
     request<SizesOffer>('GET', `/api/backtests/${encodeURIComponent(runId)}/sizes/offer${query({ sizes: sizes.join(',') || undefined })}`),
+  /** The twins of a run, with and without a rule of its own, and what may be asked. */
+  runTwins: (runId: string) => request<RunTwins>('GET', `/api/backtests/${encodeURIComponent(runId)}/twins`),
+  twinsBeside: (runId: string, twinId: string) =>
+    request<TwinsBeside>('GET', `/api/backtests/${encodeURIComponent(runId)}/twins/${encodeURIComponent(twinId)}`),
+  askTwin: (runId: string, body: { rule: OwnRule; changes: Record<string, BacktestValue>; experiment: string | null }) =>
+    request<BacktestRunListed>('POST', `/api/backtests/${encodeURIComponent(runId)}/twins`, { body }),
   askSizes: (runId: string, body: { sizes: string[]; experiment?: string }) =>
     request<{ runs: BacktestRunListed[] }>('POST', `/api/backtests/${encodeURIComponent(runId)}/sizes`, { body }),
   makeWithoutCaps: (runId: string) => request<BacktestRunListed>('POST', `/api/backtests/${encodeURIComponent(runId)}/caps-off`),

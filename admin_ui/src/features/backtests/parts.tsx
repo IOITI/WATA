@@ -1,10 +1,11 @@
 import { Alert, AlertDescription, AlertTitle, Badge, ChangeList, Hint } from 'ioiti-ui'
 import type { ReactNode } from 'react'
 
-import type { BacktestFate, BacktestState, BacktestStatus } from '@/lib/types'
+import type { BacktestFate, BacktestRunListed, BacktestState, BacktestStatus, OwnRule } from '@/lib/types'
 
 import { FATE_LABEL, FATE_TONE, STATE_LABEL, STATE_TONE } from './model'
 import type { Change } from './model'
+import { RULE_TITLE } from './ownRules'
 import { staleDayHint } from './paperModel'
 
 /** What the pages of this section share. */
@@ -32,6 +33,36 @@ export function OlderCodeBadge({ madeWith, madeAgain }: { madeWith: string | nul
     <Hint content={staleDayHint(madeWith, madeAgain)} wrap>
       <Badge tone="warning">Older code</Badge>
     </Hint>
+  )
+}
+
+const NOT_WATAS = 'WATA does not trade by this rule: the run is a study, no reference of a live rule.'
+
+/**
+ * What a run was made with that WATA does not trade by, and what it rests on that nobody recorded: said wherever it is
+ * named. In a list, one badge a rule, a model said on it.
+ */
+export function OwnRuleBadges({ run, brief = false }: { run: Pick<BacktestRunListed, 'own_rules' | 'assumed'>; brief?: boolean }) {
+  const rules = run.own_rules ?? []
+  if (rules.length === 0) return null
+  // The only model a rule of its own brings is the limit's fill.
+  const modelled = (rule: OwnRule) => (brief && rule === 'limit' ? run.assumed?.find((model) => model.id === 'limit_fill') : undefined)
+  return (
+    <>
+      {rules.map((rule) => {
+        const model = modelled(rule)
+        return (
+          <Hint key={rule} content={model ? `${NOT_WATAS} ${model.said}` : NOT_WATAS} wrap>
+            <Badge tone={model ? 'warning' : 'neutral'} variant="outline">{RULE_TITLE[rule]}{model ? ', a model' : ''}</Badge>
+          </Hint>
+        )
+      })}
+      {!brief && run.assumed?.map((model) => (
+        <Hint key={model.id} content={model.said} wrap>
+          <Badge tone="warning" variant="outline">{model.name}</Badge>
+        </Hint>
+      ))}
+    </>
   )
 }
 

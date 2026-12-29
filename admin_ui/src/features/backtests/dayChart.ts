@@ -75,12 +75,27 @@ export function tradeMarkers(trades: readonly BacktestTrade[], atPrice = false):
             },
       )
     }
-    if (closed !== null) {
-      const tone: StatusTone = trade.performance_percent > 0 ? 'success' : trade.performance_percent < 0 ? 'danger' : 'neutral'
-      const result = `${trade.performance_percent > 0 ? '+' : ''}${trade.performance_percent.toFixed(2)} %`
+    // The first part's sale, of a position sold in two; the mark after it is the rest's.
+    const first = trade.parts && trade.parts.length > 1 ? trade.parts[0] : null
+    const parted = momentOf(first?.filled_at)
+    if (first && parted !== null) {
+      const tone: StatusTone = first.performance_percent > 0 ? 'success' : first.performance_percent < 0 ? 'danger' : 'neutral'
+      const label = `${first.units} sold${atPrice ? ` ${first.bid}` : ''} (${first.performance_percent > 0 ? '+' : ''}${first.performance_percent.toFixed(2)} %)`
       marks.push(
         atPrice
-          ? { id: `sell-${trade.id}`, t: closed, shape: 'arrowDown', tone, label: `Sold ${trade.exit.bid} (${result})`, position: 'above', price: trade.exit.bid }
+          ? { id: `part-${trade.id}`, t: parted, shape: 'arrowDown', tone, label, position: 'above', price: first.bid }
+          : { id: `part-${trade.id}`, t: parted, shape: 'circle', tone, label, position: 'above' },
+      )
+    }
+    if (closed !== null) {
+      const tone: StatusTone = trade.performance_percent > 0 ? 'success' : trade.performance_percent < 0 ? 'danger' : 'neutral'
+      const signed = (percent: number) => `${percent > 0 ? '+' : ''}${percent.toFixed(2)} %`
+      const result = signed(trade.performance_percent)
+      const rest = first ? trade.parts!.at(-1)! : null
+      const sold = rest ? `${rest.units} sold ${rest.bid} (${signed(rest.performance_percent)})` : `Sold ${trade.exit.bid} (${result})`
+      marks.push(
+        atPrice
+          ? { id: `sell-${trade.id}`, t: closed, shape: 'arrowDown', tone, label: sold, position: 'above', price: trade.exit.bid }
           : { id: `sell-${trade.id}`, t: closed, shape: 'circle', tone, label: result, position: 'above' },
       )
     }

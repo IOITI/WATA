@@ -12,6 +12,7 @@ import {
   formatNumber,
   formatPercent,
   formatTime,
+  Hint,
   isPlainClick,
   landOn,
   PageHeader,
@@ -49,6 +50,7 @@ import type { BacktestChart, BacktestRun, BacktestSignal, BacktestTrade } from '
 
 import { dayPlayed, signalMarkers, tradeFocus, tradeMarkers } from './dayChart'
 import { assetLabel, dayStatusLabel, heldFor, RUN_NOT_FOUND } from './model'
+import { limitSaid } from './ownRules'
 import { runParents } from './paperModel'
 import { BacktestsDisabled, Measure } from './parts'
 import { SignalsTable, TradesTable } from './runTables'
@@ -140,9 +142,17 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
               {formatTime(trade.entry.filled_at, timezone)}, {formatNumber(trade.units)} at {trade.entry.price}
             </Measure>
             <Measure label="Cost">{formatMoney(trade.cost, 'EUR')}</Measure>
-            <Measure label="Sold">
-              {formatTime(trade.exit.filled_at, timezone)} at {trade.exit.bid}
-            </Measure>
+            {trade.parts ? (
+              trade.parts.map((part, index) => (
+                <Measure key={part.filled_at} label={index === 0 ? 'Sold first' : 'Sold then'}>
+                  {formatTime(part.filled_at, timezone)}, {formatNumber(part.units)} at {part.bid} ({formatPercent(part.performance_percent, true)})
+                </Measure>
+              ))
+            ) : (
+              <Measure label="Sold">
+                {formatTime(trade.exit.filled_at, timezone)} at {trade.exit.bid}
+              </Measure>
+            )}
             <Measure label="Held">{heldFor(trade.holding_seconds)}</Measure>
           </dl>
           <dl className="flex flex-col gap-1.5">
@@ -156,6 +166,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
               {formatPercent(trade.max_performance_percent, true)}, {formatPercent(trade.min_performance_percent, true)}
             </Measure>
             <Measure label="Sold on">
+              {trade.parts && <><Hint content={trade.parts[0].reason} wrap><span>{trade.parts[0].group}</span></Hint>, then </>}
               <span title={trade.exit.reason}>{trade.exit.group}</span>
             </Measure>
             <Measure label="Size">
@@ -180,6 +191,12 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
             </Measure>
           </dl>
         </Columns>
+
+        {trade.entry.limit && (
+          <p className="text-sm">
+            {limitSaid(trade.entry.limit)}. <span className="text-muted-foreground">A model: WATA has never sent a limit.</span>
+          </p>
+        )}
 
         {trade.notes.length > 0 && (
           <Alert tone="warning">
@@ -212,7 +229,8 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
                 />
                 <p className="text-xs text-muted-foreground">
                   Its bid every ten seconds as the price recorder kept it. The solid line is the price paid, the dashed ones the
-                  stop-loss and the day&apos;s target (and the take-profit when it is near)
+                  stop-loss{settings.first_target_percent > 0 ? ', the first target, the stop of the rest once it moved' : ''} and the
+                  day&apos;s target (and the take-profit when it is near)
                   {settings.trailing_enabled ? ', the one that climbs in steps the trailing stop' : ''}. Below, the strategy&apos;s asset.
                 </p>
               </div>

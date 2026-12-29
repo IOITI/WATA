@@ -24,6 +24,7 @@ import type {
 } from '@/lib/types'
 
 import { PROVIDER_LABEL } from './model'
+import { MUST_BE_SAID, ruleProblems, settingShown } from './ownRules'
 
 /**
  * The form of a new backtest, as plain data: what it holds while it is
@@ -256,14 +257,20 @@ export function fieldError(field: BacktestField, text: string): string | null {
   return null
 }
 
-/** The changes of a draft that differ from the live value, read as their settings take them. */
+/** What each setting is worth in a draft, as typed: changed, or as the options give it. */
+export function typedValues(draft: Pick<BacktestDraft, 'changes'>, fields: readonly BacktestField[]): (name: string) => string {
+  return (name) => draft.changes[name] ?? String(fields.find((field) => field.name === name)?.value ?? '')
+}
+
+/** The changes of a draft that differ from the live value, read as their settings take them; none of a rule that is off. */
 export function changesOf(draft: BacktestDraft, fields: readonly BacktestField[]): Record<string, BacktestValue> {
+  const typed = typedValues(draft, fields)
   const changes: Record<string, BacktestValue> = {}
   for (const [name, text] of Object.entries(draft.changes)) {
     const field = fields.find((entry) => entry.name === name)
-    if (!field) continue
+    if (!field || !settingShown(name, typed)) continue
     const value = fieldValue(field, text)
-    if (value !== null && value !== field.value) changes[name] = value
+    if (value !== null && (value !== field.value || name === MUST_BE_SAID)) changes[name] = value
   }
   return changes
 }
@@ -440,11 +447,14 @@ export function backtestProblems(
     if (fields.alerts.length === 0 && fields.alert_calls !== 'message') problems.push('Make at least one alert of the script a signal.')
   }
   if (draft.sourceKind === 'ta_signals' && !draft.fromRule) problems.push('Choose the rule whose signals are traded.')
+  const typed = typedValues(draft, options.fields)
   for (const [name, text] of Object.entries(draft.changes)) {
     const field = options.fields.find((entry) => entry.name === name)
-    const error = field ? fieldError(field, text) : null
+    const error = field && settingShown(name, typed) ? fieldError(field, text) : null
     if (error) problems.push(`${field?.label}: ${error}`)
   }
+  const swept = draft.sweep ? draft.axes.filter((axis) => axis.kind === 'setting').map((axis) => axis.name) : []
+  problems.push(...ruleProblems(typed, new Set(Object.keys(draft.changes)), swept))
   if (draft.sweep) {
     if (draft.axes.length === 0) problems.push('A sweep tries the values of one or two settings.')
     for (const axis of draft.axes) {

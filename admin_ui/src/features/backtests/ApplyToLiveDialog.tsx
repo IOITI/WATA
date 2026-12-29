@@ -11,6 +11,7 @@ import { CONFIG_SAVED_MEANWHILE, isConfigSavedMeanwhile } from '@/lib/errorWords
 import type { BacktestField, ConfigSaved, RunSettingDifference, RunToLive } from '@/lib/types'
 
 import { differencesSaid, differenceTag, differenceValue, initiallyTicked, reviewBlocked } from './applyToLive'
+import { ownRulesOf, RULE_TITLE } from './ownRules'
 
 /**
  * A run's settings applied to WATA: the settings that differ from config.json's now, each ticked at first (WATA then
@@ -56,6 +57,7 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
   onReread: () => void
 }) {
   const { config_edit_enabled: editable } = useSession()
+  const rules = ownRulesOf(found.backtest_only.map((entry) => entry.setting))
   const [ticked, setTicked] = useState<string[]>(() => initiallyTicked(found.differences))
   const [reviewing, setReviewing] = useState(false)
   const catalog = useQuery({ queryKey: ['config-catalog'], queryFn: api.configCatalog, enabled: reviewing, staleTime: Infinity })
@@ -149,10 +151,19 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
               </ul>
             </Section>
           )}
+          {rules.length > 0 && (
+            <Alert tone="warning">
+              <AlertTitle>WATA will not trade as this run did</AlertTitle>
+              <AlertDescription>
+                {rules.map((rule) => RULE_TITLE[rule]).join(' and ')}: WATA has no such rule. What this run made rests on it, and the settings here do
+                not bring it.
+              </AlertDescription>
+            </Alert>
+          )}
           {found.backtest_only.length > 0 && (
             <p className="text-xs text-muted-foreground">
               Only a backtest has these, nothing to apply:{' '}
-              {found.backtest_only.map((entry) => `${entry.label} ${differenceValue(entry.value, entry)}`).join(' · ')}.
+              {found.backtest_only.map((entry) => `${entry.label} ${differenceValue(entry.value, entry, fields.find((field) => field.name === entry.setting))}`).join(' · ')}.
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">

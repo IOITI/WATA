@@ -32,9 +32,10 @@ import type { ScriptInputs } from '@/features/ta/signals/useScriptInputs'
 import { barsLabel } from '@/features/ta/signals/ruleModel'
 import type { RuleDraft } from '@/features/ta/signals/ruleModel'
 import { api } from '@/lib/api'
-import type { BacktestCoverage, BacktestField, BacktestOptions, DataAsset, TaRule, TaScriptSummary } from '@/lib/types'
+import type { BacktestCoverage, BacktestField, BacktestOptions, DataAsset, OwnRule, TaRule, TaScriptSummary } from '@/lib/types'
 
 import { executionChanges, executionSentence } from './execution'
+import { FieldInput } from './FieldInput'
 import {
   axisValues,
   changesOf,
@@ -51,10 +52,12 @@ import {
   strategyAssets,
   sweepCells,
   tagsOf,
+  typedValues,
   walkForwardChoices,
 } from './form'
 import type { AxisDraft, BacktestDraft, DayState } from './form'
 import { assetLabel, settingChanges, showValue } from './model'
+import { MUST_BE_SAID, RULE_TITLE, ruleHints, settingShown } from './ownRules'
 import { SettingChanges } from './parts'
 import { TagsField } from './TagsField'
 import { measureSentence, underlyingLabel } from './turboModel'
@@ -466,33 +469,16 @@ const GROUP_LABEL: Record<string, { title: string; description?: string }> = {
   engine: { title: 'How the script is run', description: 'The TA engine’s: each day of bars from a restart to the next.' },
 }
 
-function FieldInput({ field, value, onChange }: { field: BacktestField; value: string; onChange: (text: string) => void }) {
-  if (field.kind === 'boolean') {
-    return (
-      <Select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        options={[
-          { value: 'true', label: 'On' },
-          { value: 'false', label: 'Off' },
-        ]}
-      />
-    )
-  }
-  if (field.kind === 'choice') {
-    return <Select value={value} onChange={(event) => onChange(event.target.value)} options={field.choices.map((choice) => ({ value: choice, label: choice }))} />
-  }
+/** What to know of a rule that is on, under its settings. */
+function RuleHints({ rule, typed }: { rule: OwnRule; typed: (name: string) => string }) {
+  const hints = ruleHints(rule, typed)
+  if (hints.length === 0) return null
   return (
-    <Input
-      value={value}
-      type={field.kind === 'time' ? 'text' : 'number'}
-      inputMode={field.kind === 'time' ? 'numeric' : 'decimal'}
-      placeholder={field.kind === 'time' ? 'HH:MM' : undefined}
-      step={field.kind === 'integer' ? 1 : 'any'}
-      min={field.least ?? undefined}
-      max={field.most ?? undefined}
-      onChange={(event) => onChange(event.target.value)}
-    />
+    <ul className="flex flex-col gap-1 text-xs text-muted-foreground" aria-label={RULE_TITLE[rule]}>
+      {hints.map((hint) => (
+        <li key={hint.text} className={cn(hint.tone === 'warning' && 'text-warning')}>{hint.text}</li>
+      ))}
+    </ul>
   )
 }
 
@@ -529,17 +515,21 @@ export function SettingsStep({
   const groups = options.groups.filter((group) => group !== 'engine' || draft.sourceKind === 'pine')
   const setText = (field: BacktestField, text: string) => {
     const { [field.name]: _dropped, ...others } = draft.changes
-    update({ changes: text === String(field.value) ? others : { ...others, [field.name]: text } })
+    // The one setting without a default of its own is kept as typed, its default's value too.
+    const dropped = field.name === MUST_BE_SAID ? text === '' : text === String(field.value)
+    update({ changes: dropped ? others : { ...others, [field.name]: text } })
   }
+  const typed = typedValues(draft, options.fields)
   return (
     <div className="space-y-7 text-sm">
       {groups.map((group) => (
         <Part key={group} title={GROUP_LABEL[group]?.title ?? group} description={GROUP_LABEL[group]?.description}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {options.fields
-              .filter((field) => field.group === group)
+              .filter((field) => field.group === group && settingShown(field.name, typed))
               .map((field) => {
-                const text = draft.changes[field.name] ?? String(field.value)
+                const said = field.name === MUST_BE_SAID
+                const text = draft.changes[field.name] ?? (said ? '' : String(field.value))
                 const changed = field.name in draft.changes
                 const error = changed ? fieldError(field, text) : null
                 return (
@@ -551,7 +541,9 @@ export function SettingsStep({
                     <FieldInput field={field} value={text} onChange={(next) => setText(field, next)} />
                     <span className={cn('text-xs', error ? 'text-negative' : 'text-muted-foreground')}>
                       {error ??
-                        (changed ? (
+                        (said ? (
+                          'To be said: 0 is the ask itself'
+                        ) : changed ? (
                           <>
                             {field.source ? 'Live' : 'By default'}: {showValue(field.value, field)}{' '}
                             <button type="button" className="underline underline-offset-2" onClick={() => setText(field, String(field.value))}>
@@ -579,6 +571,8 @@ export function SettingsStep({
                 )
               })}
           </div>
+          {group === 'entries' && <RuleHints rule="limit" typed={typed} />}
+          {group === 'exits' && <RuleHints rule="two_parts" typed={typed} />}
           {group === 'execution' && <ExecutionMeasured draft={draft} update={update} fields={options.fields} />}
           {group === 'sizing' && (
             <p className="text-xs text-muted-foreground">

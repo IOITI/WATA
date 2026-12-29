@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.8.0 - With and without
+
+**Release date:** not released yet
+
+**Two corrections were asked for after losing days, and nothing could try them**: selling part of a position early, and refusing an entry whose price ran away. A backtest can now trade by either, and be set beside the same backtest without it.
+
+- **Exits in two parts**: a first target and the share sold there, then a stop for the rest, moved to the price paid unless you say otherwise. A trade is still one line, its result that of its two sales weighted by their turbos, and the day counts it once.
+- **Entries with a limit**: how far over the ask, how long the order waits, and nothing bought or a market order after that.
+- **With and without**, on a finished run's page: the same backtest again with one of the two rules on, or without the one it has, and nothing else changed. Read side by side: where it helped and where it cost, what the entries a limit left out were worth, then the days, better and worse, and whether chance alone could make the difference. Once a day parts ways between the two, its trades are compared no more, only the day.
+- **How a limit is filled is a model**: WATA has never sent Saxo such an order. Every run made with one says so, and its harsher case, every fill paid at the limit, is one button.
+- **A trade's day shows both sales**, the stop of the rest where it stood, and the limit while it waited.
+- **Not a reference**: WATA trades by neither rule, so a run made with one is refused as a rule's or the live reference, and "Apply to WATA" says that the rule does not come with the settings.
+- **Claude and the AI agent** can ask for them (`backtest_derive`, kinds `two_parts` and `limit`) and read the same comparison (`backtest_result`, part `twin`). The Claude Desktop skill is to be installed again.
+- **A recurring failure leads there**: both are now links among the tests that fit a cause.
+- **What it would take to trade by them for real** is written down, not built: [selling in two parts](docs/design/selling-in-two-parts.md), [buying with a limit](docs/design/buying-with-a-limit.md). Both wait for you.
+
+**Going back to v1.7.0**: the runs stay, but v1.7.0 does not know the two rules. It shows a run made with one as an ordinary run, and "Make it again" would make it without the rule.
+
+**On the live path:** nothing. A backtest that uses neither rule leaves the same files as before (600 made-up ones compared), and the runs made until now stay up to date.
+
 ## v1.7.0 - Bar sizes
 
 **Release date:** not released yet

@@ -56,7 +56,7 @@ import {
 import { ApplyToLiveDialog } from './ApplyToLiveDialog'
 import { configurationHref, configurationKey, replacedOf } from './configurations'
 import { EdgePanel } from './EdgePanel'
-import { BacktestsDisabled, StateBadge } from './parts'
+import { BacktestsDisabled, OwnRuleBadges, StateBadge } from './parts'
 import { useRemoveRuns } from './pending-removals-context'
 import { useSetFavourites } from './useFavourites'
 import { ReconciliationPanel } from './ReconciliationPanel'
@@ -68,6 +68,9 @@ import { choiceTrust } from './robustness'
 import { PropFirmPanel } from './PropFirmPanel'
 import { ProjectionPanel } from './ProjectionPanel'
 import { sizesPath } from './sizes'
+import { RULE_TITLE } from './ownRules'
+import { switchable, twinPath, twinTitle } from './twins'
+import { TwinsPanel } from './TwinsPanel'
 import { StressPanel } from './StressPanel'
 import { AutopsyPanel } from './AutopsyPanel'
 import { CapsPanel } from './CapsPanel'
@@ -108,7 +111,9 @@ function runSections(run: BacktestRun, luxalgo: boolean): PageSection[] {
     { id: 'why', label: 'Why' },
     { id: 'breakdowns', label: 'Where it comes from' },
     // A day on paper has neither: too few trades to test a cut, and no twin of its own.
-    ...(judged && !run.paper ? [{ id: 'autopsy', label: 'Winners and losers' }, { id: 'caps', label: 'The day’s caps' }] : []),
+    ...(judged && !run.paper ? [{ id: 'autopsy', label: 'Winners and losers' }] : []),
+    ...(switchable(run) ? [{ id: 'twins', label: 'With and without' }] : []),
+    ...(judged && !run.paper ? [{ id: 'caps', label: 'The day’s caps' }] : []),
     ...(luxalgo && judged ? [{ id: 'propfirms', label: 'Funded challenges' }] : []),
     { id: 'tables', label: 'Trades, signals, days' },
     { id: 'setup', label: 'What it ran' },
@@ -122,8 +127,7 @@ function projectable(run: BacktestRun): boolean {
 
 /** A finished run of a Pine script made by itself, or one of its other sizes: the server says the same (internal/admin/backtests/sizes.go). */
 function sizeable(run: BacktestRun): boolean {
-  return run.kind === 'run' && run.status.state === 'done' && run.request.source.kind === 'pine' && !run.paper && !run.stress_of && !run.noise_of
-    && !run.model_check_of && !run.forward_of && !run.calibrated_of && !run.decomposes
+  return run.request.source.kind === 'pine' && switchable(run)
 }
 
 /** As ModelCheckPanel shows itself: on a model check, or on a run of the recorded turbos. */
@@ -299,17 +303,25 @@ export function RunPage() {
   const runActions = (shown: BacktestRun): SplitButtonOption[] => {
     const done = shown.kind === 'run' && shown.status.state === 'done'
     const options: SplitButtonOption[] = []
+    // A rule WATA does not trade by: its trades are no measure of what a rule of WATA's makes, live or on paper.
+    const own = shown.own_rules?.length ? `Not this run: WATA does not trade by “${shown.own_rules.map((rule) => RULE_TITLE[rule]).join('”, “')}”` : null
     // Its script, inputs, alerts and bars made a signal rule, in shadow: reviewed in the rule's dialog first.
     if (done && shown.request.source.kind === 'pine' && !shown.stress_of && !shown.model_check_of) {
-      options.push({ value: 'rule', label: 'Make a shadow rule', icon: <Radar />, href: `/ta/signals?from-run=${shown.id}` })
+      options.push({
+        value: 'rule',
+        label: 'Make a shadow rule',
+        description: own ? 'Its signals alone: a rule’s paper days have no exit in two parts nor limit' : undefined,
+        icon: <Radar />,
+        href: `/ta/signals?from-run=${shown.id}`,
+      })
     }
     if (done && shown.source.from_rule && shown.source.kind === 'pine') {
       options.push({
         value: 'reference',
         label: reference.isSuccess ? 'The rule’s reference' : 'Set as the rule’s reference',
-        description: `The run the paper days of ${shown.source.from_rule.name} are set against`,
+        description: own ?? `The run the paper days of ${shown.source.from_rule.name} are set against`,
         icon: <Flag />,
-        disabled: reference.isSuccess || reference.isPending,
+        disabled: !!own || reference.isSuccess || reference.isPending,
         onSelect: () => reference.mutate(),
       })
     }
@@ -318,9 +330,9 @@ export function RunPage() {
       options.push({
         value: 'live-reference',
         label: reference.isSuccess ? 'The live reference' : 'Set as the live reference',
-        description: 'The run the paper days of the signals received, and WATA’s real days, are set against',
+        description: own ?? 'The run the paper days of the signals received, and WATA’s real days, are set against',
         icon: <Flag />,
-        disabled: reference.isSuccess || reference.isPending,
+        disabled: !!own || reference.isSuccess || reference.isPending,
         onSelect: () => reference.mutate(),
       })
     }
@@ -458,6 +470,7 @@ export function RunPage() {
                 <StateBadge status={run.status} />
                 {run.kind === 'sweep' && <Badge tone="neutral">{run.stress_of ? 'Stress' : run.noise_of ? 'Fill noise' : 'Sweep'}</Badge>}
                 {run.turbos === 'modelled' && <Badge tone="warning">Modelled turbos</Badge>}
+                <OwnRuleBadges run={run} />
                 {run.model_check_of && <Badge tone="neutral">Model check</Badge>}
                 {run.stress_of && (
                   <RunPeekLink id={run.stress_of} className="text-sm font-medium underline-offset-4 hover:underline">
@@ -529,6 +542,15 @@ export function RunPage() {
                     : configuration.nightly?.on
                       ? ', made again each evening.'
                       : '.'}
+                </p>
+              )}
+              {run.switched_of && run.switched && (
+                <p className="text-sm text-muted-foreground">
+                  {twinTitle(run.switched)}, the twin of another run:{' '}
+                  <Link to={twinPath(run.switched_of, run.id)} className="font-medium text-foreground underline-offset-4 hover:underline">
+                    the two side by side
+                  </Link>
+                  .
                 </p>
               )}
               {(run.sizes_of || otherSizes > 0) && (
@@ -656,6 +678,11 @@ export function RunPage() {
                         <div id="autopsy" className={ANCHORED}>
                           <AutopsyPanel runId={run.id} runName={run.name} family={run.research?.family?.name ?? null} />
                         </div>
+                        {switchable(run) && (
+                          <div id="twins" className={ANCHORED}>
+                            <TwinsPanel run={run} />
+                          </div>
+                        )}
                         <div id="caps" className={ANCHORED}>
                           <CapsPanel runId={run.id} />
                         </div>
