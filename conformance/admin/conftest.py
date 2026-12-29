@@ -46,9 +46,11 @@ def bench(request, programs, queues_said, tmp_path_factory):
     The console for the module's tests, signed in. SETTINGS there are what its configuration has of its own, by dotted
     path; made(place) there is what it puts in the made-up WATA besides; ready(bench), if it has one, waits for what no page
     may be read before. Every page is asked in that world first, but those NOT_ASKED names, and those that do not answer as
-    they should are said once the module's own tests are done.
+    they should are said once the module's own tests are done. WORLD, there, is a made-up WATA at a moment of its own, whose
+    console is on a clock that the module leads (fakes/clock.py).
     """
-    one = Bench(str(tmp_path_factory.mktemp("bench")), needed("WATA_TEST_POSTGRES_DSN"), programs, request.module)
+    folder = request.getfixturevalue("led").folder if hasattr(request.module, "WORLD") else programs
+    one = Bench(str(tmp_path_factory.mktemp("bench")), needed("WATA_TEST_POSTGRES_DSN"), folder, request.module)
     try:
         one.sign_in()
         if ready := getattr(request.module, "ready", None):

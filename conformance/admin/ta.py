@@ -2,13 +2,16 @@
 The made-up scripts, rules and measures the benches of the Technical Analysis section start from.
 """
 
+import contextlib
 import datetime
 import json
 import os
+import random
 import shutil
 import tempfile
+from unittest import mock
 
-from conformance.admin.world import NOW, ago
+from conformance.admin.world import HERE, World
 
 LONG = '{"action": "long"}'
 CROSS = f"""//@version=6
@@ -52,7 +55,7 @@ RULES = (
     ("own days", {"history_days": 3}),
 )
 
-_template = None
+_templates: dict[datetime.datetime, str] = {}
 
 
 def rule_id(bench, name: str) -> str:
@@ -60,14 +63,35 @@ def rule_id(bench, name: str) -> str:
         return next(rule["id"] for rule in json.load(file)["rules"] if rule["name"] == name)
 
 
-def template() -> str:
-    global _template
-    if _template:
-        return _template
+def ids(world: World = HERE) -> list[str]:
+    """Those of the rules, in the order in which they were made."""
+    with open(os.path.join(template(world), "rules.json"), encoding="utf-8") as file:
+        return [rule["id"] for rule in json.load(file)["rules"]]
+
+
+def template(world: World = HERE) -> str:
+    """The folder of the scripts and of the rules as they are at that moment, made once: the ids drawn are the same each time."""
+    if world.now not in _templates:
+        draw, folder = random.Random("ta"), tempfile.mkdtemp(prefix="wata-ta-")
+
+        class Now(datetime.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return world.now
+
+        with contextlib.ExitStack() as led:
+            led.enter_context(mock.patch("secrets.token_hex", lambda size: f"{draw.getrandbits(8 * size):0{2 * size}x}"))
+            for module in ("ta_scripts", "ta_rules", "rule_history"):
+                led.enter_context(mock.patch(f"src.admin.{module}.datetime", Now))
+            _make(folder, world)
+        _templates[world.now] = folder
+    return _templates[world.now]
+
+
+def _make(folder: str, world: World) -> None:
     from src.admin.rule_history import RecordedRuleStore
     from src.admin.ta_scripts import ScriptStore
 
-    folder = tempfile.mkdtemp(prefix="wata-ta-")
     scripts = ScriptStore(folder)
     scripts.create("Maths", MATHS)
     made = {name: scripts.create(name, source, description) for name, source, description in (
@@ -86,7 +110,7 @@ def template() -> str:
     path = os.path.join(folder, "rules.json")
     with open(path, encoding="utf-8") as file:
         kept = json.load(file)
-    long_ago = (NOW - datetime.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    long_ago = world.ago(days=30).strftime("%Y-%m-%dT%H:%M:%SZ")
     for rule in kept["rules"]:
         if rule["name"] != "young":
             rule.update({key: long_ago for key in ("created_at", "updated_at", "mode_changed_at", "run_changed_at") if key in rule})
@@ -95,17 +119,15 @@ def template() -> str:
     # A source changed under the pin of the rule that runs it.
     with open(os.path.join(folder, "scripts", made["Edited"]["id"], "v0001.pine"), "a", encoding="utf-8") as file:
         file.write("// changed by hand\n")
-    _template = folder
-    return folder
 
 
-def files(place) -> None:
-    shutil.copytree(template(), os.path.join(place.folder, "var", "lib", "admin", "ta"), dirs_exist_ok=True)
+def files(place, world: World = HERE) -> None:
+    shutil.copytree(template(world), os.path.join(place.folder, "var", "lib", "admin", "ta"), dirs_exist_ok=True)
 
 
-def feed(place) -> None:
+def feed(place, world: World = HERE) -> None:
     """Ten days of the Capital.com feed's bars, up to an hour before now."""
-    end = (NOW - datetime.timedelta(hours=1)).replace(second=0)
+    end = world.ago(hours=1).replace(second=0)
     start = end - datetime.timedelta(days=10)
     place.sql("CREATE TABLE IF NOT EXISTS capital_bar_10s_all PARTITION OF capital_bar_10s DEFAULT")
     place.sql("""INSERT INTO capital_instrument (epic, label, name, instrument_type, currency, decimals, opening_hours, first_seen_at,
@@ -120,8 +142,9 @@ def feed(place) -> None:
         WHERE n NOT BETWEEN 30000 AND 30500""", start, end)
 
 
-def measures(place) -> None:
+def measures(place, world: World = HERE) -> None:
     """What the TA engine wrote: its state, its ticks and runs, its signals, and what the trader made of them."""
+    ago = world.ago
     with open(os.path.join(place.folder, "var", "lib", "admin", "ta", "rules.json"), encoding="utf-8") as file:
         rules = {rule["name"]: rule for rule in json.load(file)["rules"]}
     for name, state, detail, last in (
@@ -132,9 +155,9 @@ def measures(place) -> None:
     ):
         place.sql("""INSERT INTO ta_rule_state (rule_id, updated_at, state, detail, mode, script_version, bars, last_bar_time, last_alert_at,
                      figures) VALUES ($1, $2, $3, $4, $5, 1, 1440, $6, $7, '{"run_ms": 3.5, "whole": false}'::jsonb)""",
-                  rules[name]["id"], NOW, state, detail, rules[name]["mode"], ago(minutes=1), last)
+                  rules[name]["id"], world.now, state, detail, rules[name]["mode"], ago(minutes=1), last)
     place.sql("""INSERT INTO ta_engine_state (id, updated_at, started_at, version, state, detail, figures)
-                 VALUES (1, $1, $2, '0.0.1', 'running', NULL, '{"rules": 2, "memory_mb": 412.5}'::jsonb)""", NOW, ago(hours=5))
+                 VALUES (1, $1, $2, '0.0.1', 'running', NULL, '{"rules": 2, "memory_mb": 412.5}'::jsonb)""", world.now, ago(hours=5))
     for minute in range(90):
         at = ago(minutes=minute, seconds=20)
         place.sql("""INSERT INTO ta_engine_tick (tick_at, ended_at, milliseconds, read_ms, rows_read, write_ms, covered_until, rules_on, runs,

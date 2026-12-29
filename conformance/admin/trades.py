@@ -4,11 +4,12 @@ the holes that a service killed at the wrong moment leaves. Drawn from a seed of
 """
 
 import datetime
+import itertools
 import json
 import os
 import random
 
-from conformance.admin.world import NOW, ago
+from conformance.admin.world import HERE, World
 
 DAYS = 75
 TURBOS = 9
@@ -28,7 +29,8 @@ RULES = (("a1b2c3d4e5f6", "Kernel VWAP R60"), ("0f1e2d3c4b5a", "Ranges, été"))
 class Trades:
     """What is drawn, by table."""
 
-    def __init__(self):
+    def __init__(self, at: World = HERE):
+        self.now, self.ago = at.now, at.ago
         self.draw = random.Random(os.environ.get("WATA_BENCH_SEED", "trades"))  # others are tried by hand
         self.rows: dict[str, list[dict]] = {}
         self.number = 5_000_000
@@ -37,9 +39,9 @@ class Trades:
         for i, (uic, name) in enumerate(turbos):
             self.add("price_instrument", id=i + 1, uic=uic, asset_type="WarrantOpenEndKnockOut", symbol=f"S{uic}:xpar", description=name, currency="EUR",
                      role="turbo", indice="us100", underlying_uic=1909050, direction=("long", "short")[i % 2], barrier=23000.0 + 150 * i,
-                     issuer=name.split()[0], first_seen_at=ago(days=DAYS), last_seen_at=NOW)
+                     issuer=name.split()[0], first_seen_at=self.ago(days=DAYS), last_seen_at=self.now)
         for back in range(DAYS, -1, -1):
-            self.day((NOW - datetime.timedelta(days=back)).replace(hour=0, minute=0, second=0))
+            self.day((self.now - datetime.timedelta(days=back)).replace(hour=0, minute=0, second=0))
         self.held()
 
     def add(self, table: str, **row) -> None:
@@ -65,7 +67,7 @@ class Trades:
             at = midnight + datetime.timedelta(hours=7)
             for _ in range(self.draw.randint(0, 7)):
                 at = self.later(at, 5400, 60)
-                if at < NOW - datetime.timedelta(minutes=30):
+                if at < self.now - datetime.timedelta(minutes=30):
                     at = self.signal(at)
         if midnight.weekday() < 5 and self.maybe(0.9):
             self.add("account_balance_history", date_day=midnight.date(), total_value=None if self.maybe(0.05) else round(self.draw.uniform(20, 400), 2),
@@ -115,10 +117,10 @@ class Trades:
                  bar_time=at - datetime.timedelta(seconds=draw.randint(10, 400)), bar_closed_at=at, alert_key=f"{self.id()}", alert_title=draw.choice(("Enter long", "Enter short", None)),
                  alert_message=draw.choice(("Go", '{"a": 1}', None)), action=draw.choice((action, action, action, None)), indice=indice, confidence=draw.choice((None, 1.0)), mode=mode, raised_at=raised, outcome=outcome,
                  sent_at=received if outcome == "sent" else None, http_status={"sent": 200, "failed": 503}.get(outcome), signal_uuid=uuid if outcome == "sent" else None, detail=detail)
-        if self.maybe(0.6) and at > ago(days=7):
+        if self.maybe(0.6) and at > self.ago(days=7):
             self.add("ta_rule_run", rule_id=rule, tick_at=raised, mode=mode, runner=mode, kind=draw.choice(("append", "load")), started_at=raised, ended_at=self.later(raised, 0.1),
                      done_at=self.later(raised, 0.2, 0.1), milliseconds=draw.randint(1, 3000), pinets_ms=draw.choice((None, 2)), bars_given=draw.randint(1, 9000), bars_held=draw.choice((None, 9001)),
-                     bar_closed_at=at, alerts=draw.randint(0, 9), signals=1, outcome="done", figures=json.dumps({"continued": True, "heap_mb": 12.5}))
+                     bar_closed_at=at, alerts=draw.randint(0, 9), signals=1, outcome="ok", figures=json.dumps({"continued": True, "heap_mb": 12.5}))
 
     # ── an order ──
 
@@ -173,7 +175,7 @@ class Trades:
             self.position(position, action, uic, name, price, order, opened)
             return position, order, done
         ended = self.later(opened, draw.choice((200, 800, 3000, 9000, 20000)), 20)
-        ended = min(ended, NOW - datetime.timedelta(minutes=1))
+        ended = min(ended, self.now - datetime.timedelta(minutes=1))
         result = round(draw.gauss(0.5, 6), 2)
         reason = draw.choice(REASONS)
         asked = ended
@@ -211,24 +213,24 @@ class Trades:
             if self.maybe(0.8):
                 bid = round(price * self.draw.uniform(0.985, 1.0), 2)
                 ask = round(bid * 1.004 + 0.01, 2)
-                self.add("price_bar_10s", ts=begins + datetime.timedelta(seconds=10 * i), instrument_id=uic - 99, bid_open=bid, bid_high=bid + 0.02, bid_low=bid - 0.02, bid_close=bid,
+                self.add("price_bar_10s", ts=begins + datetime.timedelta(seconds=10 * i), instrument_id=uic - 99, bid_open=bid, bid_high=round(bid + 0.02, 2), bid_low=round(bid - 0.02, 2), bid_close=bid,
                          ask_open=ask if self.maybe(0.95) else None, ask_high=ask, ask_low=ask, ask_close=ask, updates=self.draw.randint(0, 3), delayed_minutes=0)
 
     # ── what is held now ──
 
     def held(self) -> None:
         for i in range(3):
-            at = ago(minutes=20 - 5 * i, seconds=self.draw.randint(0, 50))
+            at = self.ago(minutes=20 - 5 * i, seconds=self.draw.randint(0, 50))
             uuid, action = self.uuid(), ("long", "short")[i % 2]
             position, order, done = self.trade(at, uuid, action, open_still=True)
             self.add("signal_journal", signal_uuid=uuid, action=action, indice="us100", confidence=1.0, signal_timestamp=at, received_timestamp=self.later(at, 0.2), decided_at=done, outcome="executed",
                      reason=None, position_id=position, order_id=order)
             if i != 2:
-                self.add("position_live_value", position_id=position, bid=4.4 + i, performance_percent=round(self.draw.gauss(0, 4), 2), observed_at=ago(seconds=2))
+                self.add("position_live_value", position_id=position, bid=4.4 + i, performance_percent=round(self.draw.gauss(0, 4), 2), observed_at=self.ago(seconds=2))
             if i == 1:
                 for tried in range(4):
-                    self.request(ago(seconds=90 - 20 * tried), "position_monitor", "close", uic=self.turbos[0][0], position=position, action=action, taken=False, price=4.4, reason="Stoploss hit at -8.0%")
-                self.add("position_worst", position_id=position, worst_percent=-8.0, updated_at=NOW)
+                    self.request(self.ago(seconds=90 - 20 * tried), "position_monitor", "close", uic=self.turbos[0][0], position=position, action=action, taken=False, price=4.4, reason="Stoploss hit at -8.0%")
+                self.add("position_worst", position_id=position, worst_percent=-8.0, updated_at=self.now)
 
     # ── into the database ──
 
@@ -237,11 +239,11 @@ class Trades:
 
         async def write(connection):
             for back in range(DAYS // 28 + 2):
-                await postgres.ensure_month_partitions(connection, "price_bar_10s", (NOW - datetime.timedelta(days=28 * back)).date())
+                await postgres.ensure_month_partitions(connection, "price_bar_10s", (self.now - datetime.timedelta(days=28 * back)).date())
             for table, rows in self.rows.items():
-                names = list(rows[0])
-                marks = ", ".join(f"${i}" for i in range(1, len(names) + 1))
-                await connection.executemany(f"INSERT INTO {table} ({', '.join(names)}) VALUES ({marks}) ON CONFLICT DO NOTHING", [[row[name] for name in names] for row in rows])
+                for names, same in itertools.groupby(rows, key=tuple):  # those that say the same things
+                    marks = ", ".join(f"${i}" for i in range(1, len(names) + 1))
+                    await connection.executemany(f"INSERT INTO {table} ({', '.join(names)}) VALUES ({marks}) ON CONFLICT DO NOTHING", [list(row.values()) for row in same])
 
         place.on_a_connection(write)
-        place.sql("INSERT INTO trade_risk_state (key, value_time) VALUES ('last_loss', $1)", ago(minutes=12))
+        place.sql("INSERT INTO trade_risk_state (key, value_time) VALUES ('last_loss', $1)", self.ago(minutes=12))

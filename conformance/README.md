@@ -39,9 +39,10 @@ pytest conformance/admin/test_ta.py --programs <folder>    # the programs built 
   its container starts it, its HTTP server on a port of the test's (`-listen`), its log read back (`service.says`,
   `service.lines`).
 - A test looks from outside only: never at a function.
-- **What is long to say is kept in a file** (`kept.py`): the answers of a command, or of a service's whole day, in the folder `kept`
-  beside the test. `WATA_KEEP=1 pytest <the test>` writes them anew. They hold nothing that the day, the machine or the release
-  decides, and nothing that WATA recorded: **the repository is public**, and what is asked is made up.
+- **What is long to say is kept in a file** (`kept.py`): the answers of a command, of a service's whole day, of the console's pages at
+  one moment, in the folder `kept` beside the test. `WATA_KEEP=1 pytest <the test>` writes them anew. They hold nothing that the
+  day, the machine or the release decides, and nothing that WATA recorded: **the repository is public**, and what is asked is made
+  up.
 - What the tests run of the Go is measured with `GOFLAGS="-cover -coverpkg=github.com/IOITI/wata/cmd/...,<the packages>"` (the
   programs' own among them, or nothing is written) and an empty folder as `GOCOVERDIR`, read by `go tool covdata textfmt -i=<it>`.
   A service that its test kills writes nothing.
@@ -58,7 +59,7 @@ pytest conformance/admin/test_ta.py --programs <folder>    # the programs built 
   machine alone.
 - `fakes/clock.py` makes any hour of any day come when a test wants it: `clock.shows(moment)`, for a service started with
   `clock.environment` by the program of the fixture `led`. What lasts a second still lasts one, and `clock.now()` is the
-  hour the service reads then.
+  hour the service reads then. `clock.stands(moment)` stops it there.
 - `fakes/docker.py` is Docker's Engine at a socket, and never the real one.
 - `fakes/saxo.py` is a Saxo with one account and the turbos a test gives it: its login, its REST API and its streams.
 - `services/test_ta_engine.py` lives two minutes with two engines, on the real Pine runner: the test writes the feed's rows
@@ -79,12 +80,16 @@ the files, the messages and the log. What a route computes is held among the ref
 - Every page that names nothing is asked in each world that the tests make (`everywhere.py`), which fails the module as it ends:
   what was written, and tested alone, but never put in the console shows there. A module whose world takes time to be made says
   when with `ready(bench)`.
+- `test_what_the_pages_say.py` keeps what the pages read from the database, whole, at one moment of a WATA of its own (`WORLD`), whose
+  clock stands still. Its weeks are drawn at random (`trades.py`, `ta.py`), and `rare.py` adds what the conditions of the
+  statements are there for and such weeks never hold: two rows for one thing, two things at one moment, a moment on the very bound
+  of a period. A statement written otherwise shows there, or in a Go test on a real PostgreSQL when no page asks it.
 - `test_at_once.py` asks the same thing of the console twelve times at one instant: nothing is written over, nothing drawn twice.
 - `test_whole.py`, the last, fails when one of the console's routes was asked by no test, or only refused.
 - `told.jsonl` are the runs that some of its worlds start with, made up.
 - **A test holds at any hour of any day**: GitHub runs them at all. What the console says depends on whether the market is open, a
-  session has begun, the engine has just restarted, a week-end lies between two days. A test reckons with it from `world.NOW`, or
-  closes the market whatever the hour (`runs.CLOSED`).
+  session has begun, the engine has just restarted, a week-end lies between two days. A test reckons with it from `world.NOW`,
+  closes the market whatever the hour (`runs.CLOSED`), or lives at a moment of its own (`WORLD`).
 
 ## 4. A deploy
 

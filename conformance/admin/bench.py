@@ -56,18 +56,18 @@ class Bench:
     def __init__(self, folder: str, postgres: str, programs: str, tests=None):
         self.own: dict[str, str] = {}  # what the console drew, the id of a run say, by the name the tests ask for it: <first>
         self.beside = contextlib.ExitStack()  # what stands around the console, and goes after it; a part's own is entered there too
-        self.place = None
+        self.place, at = None, getattr(tests, "WORLD", world.HERE)
         try:
             broker = self.beside.enter_context(subprocess.Popen([sys.executable, "-m", "conformance.fakes.broker"], cwd=ROOT, stdout=subprocess.PIPE, text=True))
             self.beside.callback(broker.kill)
             self.rabbitmq = broker.stdout.readline().strip()
             self.queues = Queues(self.rabbitmq)
             self.place = Place(Programs(programs), folder, postgres, self.rabbitmq)
-            self.web_server = self.beside.enter_context(Scripted(world.web_server))
-            self.watchlist = self.beside.enter_context(Scripted(world.watchlist))
+            self.web_server = self.beside.enter_context(Scripted(at.web_server))
+            self.watchlist = self.beside.enter_context(Scripted(at.watchlist))
             self.telegram = self.beside.enter_context(Telegram(world.BOT, world.CHAT))
             self.place.tables()
-            world.made(self.place)
+            at.made(self.place)
             if more := getattr(tests, "made", None):
                 more(self.place)
             changes = {**world.settings(self), **getattr(tests, "SETTINGS", {})}
