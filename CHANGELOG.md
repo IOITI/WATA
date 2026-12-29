@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.7.0 - Bar sizes
+
+**Release date:** not released yet
+
+**A strategy tuned on one size of bars never said what it owed to that size.** The same backtest can now be made again on smaller and larger bars, nothing else changed, and read side by side.
+
+- **On other bar sizes**, in a run page's menu: half, three quarters, once and a half and twice the run's own, or any other you name. Six at most, each a run of its own.
+- **What each would cost is said before it is run**: its bars a day, the time its run would take, and how long a range waits from the breakout to its signal, where the quotes were kept. One that makes too many bars for a script is refused there, not after ten minutes.
+- **Side by side**: the edge of its entries first, then trades, result, worst fall, costs and verdict; the size best on the earlier days read on the later ones; whether two sizes take the same trades; and on which kind of session each did better.
+- **Every size counts as a try**, of the experiment you choose. Without one, they are counted among themselves, and the page says so.
+- **A size finer than the prices recorded is marked** (they are kept every ten seconds): when more than half its bars end in the same ten seconds as another.
+- **Claude and the AI agent** can ask for them (`backtest_derive`, kind `bar_sizes`) and read the same figures (`backtest_result`, part `sizes`). The Claude Desktop skill is to be installed again.
+- **A recurring failure leads there**: bar sizes are now a link among the tests that fit a cause.
+
+**Going back to v1.6.0** is safe: the runs already made stay, as ordinary ones.
+
+**On the live path:** nothing. The backtests are what they were, and the runs made until now stay up to date.
+
 ## v1.6.0 - Recurring failures
 
 **Release date:** not released yet

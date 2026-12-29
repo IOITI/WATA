@@ -1,6 +1,6 @@
-// "Open an experiment on it": a hypothesis on a cause that recurs, written down before any run of it
-// (POST /api/research/experiments). The days the idea comes from are the noted ones, filled in: every run of the
-// experiment is then judged without them too, and once it is concluded its cause's page says what was noted since.
+// "Open an experiment": a hypothesis written down before any run of it (POST /api/research/experiments). From a cause
+// that recurs, the days the idea comes from are the noted ones, filled in: every run of the experiment is then judged
+// without them too, and once it is concluded its cause's page says what was noted since.
 
 import { useQuery } from '@tanstack/react-query'
 import { Button, Checkbox, Dialog, ErrorText, Field, Hint, Input, Textarea } from 'ioiti-ui'
@@ -10,13 +10,21 @@ import { useId, useState } from 'react'
 import { parseDays } from '@/features/agent/queueModel'
 import { MARKET_DAYS_KEY } from '@/features/marketDays/marketDaysQuery'
 import { api } from '@/lib/api'
-import type { DayCauseWhole, OpenExperimentBody } from '@/lib/types'
+import type { OpenExperimentBody } from '@/lib/types'
 
-import { CAUSES, experimentDraft, experimentProblem, leftOutSaid, motivatingDays } from './failures'
+import { experimentProblem } from './failures'
 
-export function ExperimentDialog({ found, onClose }: { found: DayCauseWhole; onClose: () => void }) {
+export function ExperimentDialog({ title, initial, daysSaid, onClose, onOpened }: {
+  title: string
+  /** What is filled in already. */
+  initial: OpenExperimentBody
+  /** What to know of the days filled in. */
+  daysSaid?: string | null
+  onClose: () => void
+  onOpened?: (experiment: string) => void
+}) {
   const list = useId()
-  const [draft, setDraft] = useState<OpenExperimentBody>(() => experimentDraft(found))
+  const [draft, setDraft] = useState<OpenExperimentBody>(initial)
   const [days, setDays] = useState(() => draft.motivated_by.join(', '))
   const [own, setOwn] = useState(false)
   const experiments = useQuery({ queryKey: ['experiments'], queryFn: api.experiments })
@@ -28,15 +36,17 @@ export function ExperimentDialog({ found, onClose }: { found: DayCauseWhole; onC
     invalidates: [['experiments'], MARKET_DAYS_KEY],
     failure: 'inline',
     success: () => ({ title: 'Experiment opened', description: 'Name it when a backtest of it is asked: every run then counts as a try.' }),
-    onSuccess: onClose,
+    onSuccess: (opened) => {
+      onOpened?.(opened.id)
+      onClose()
+    },
   })
   const change = (part: Partial<OpenExperimentBody>) => setDraft((before) => ({ ...before, ...part }))
-  const left = leftOutSaid(motivatingDays(found.sessions).leftOut)
   return (
     <Dialog
       open
       size="lg"
-      title={`An experiment on “${CAUSES[found.cause].label}”`}
+      title={title}
       description="A correction the data could refute, written before any run of it."
       onClose={open.isPending ? () => {} : onClose}
       footer={
@@ -75,7 +85,7 @@ export function ExperimentDialog({ found, onClose }: { found: DayCauseWhole; onC
         </Field>
         <Field
           label="The days it came from"
-          description={`Its runs are judged without them too: a correction that only holds on them is not believed.${left ? ` ${left}` : ''}`}
+          description={`Its runs are judged without them too: a correction that only holds on them is not believed.${daysSaid ? ` ${daysSaid}` : ''}`}
         >
           <Input value={days} spellCheck={false} placeholder="2026-11-11, 2026-11-12" onChange={(event) => setDays(event.target.value)} />
         </Field>

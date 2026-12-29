@@ -53,9 +53,7 @@ def ranged(told, ticks: int) -> dict:
 
 @pytest.fixture(scope="module")
 def base(bench, told) -> str:
-    """A run on range bars, of an experiment that is open."""
-    opened = bench.post("/api/research/experiments", {"title": "Bars", "hypothesis": "Another size loses less.", "family": "bars"}, status=None)
-    assert opened.status_code in (200, 201), opened.text
+    """A run on range bars, of no experiment."""
     bars = {"type": "range", "ticks": 60}
     runs.asked(bench, "base", RUNS, {**PERIOD, "source": ranged(told, 60), "indice": "us100", "baseline": {"repetitions": 5, "seed": 3}, "changes": ALIVE, "name": "Crosses"})
     assert runs.ended(bench, "base") == ["done"]
@@ -95,13 +93,21 @@ def test_what_is_refused(bench, told, base):
     for run, status in (("20200101-000000-abcdef", 404), (told["journal"], 409)):
         bench.get(f"{RUNS}/{run}/sizes", status=status)
         bench.get(f"{RUNS}/{run}/sizes/offer", status=status)
+    over = call(bench, "exp_new", {"title": "Over", "hypothesis": "It is over.", "family": "over"})["id"]
+    call(bench, "exp_conclude", {"experiment_id": over, "verdict": "rejected", "notes": "It was."})
+    for experiment, status, why in (("nothere", 404, "No experiment"), (over, 409, "is concluded")):
+        assert why in bench.post(f"{RUNS}/<base>/sizes", {"sizes": ["R30"], "experiment": experiment}, status=status).text
     assert len(sizes_of(bench)["sizes"]) == 1, "nothing was made"
 
 
 @pytest.fixture(scope="module")
 def family(bench, base) -> dict:
-    """The same run on four other sizes, once all are over."""
-    asked = bench.post(f"{RUNS}/<base>/sizes", {"sizes": ["R40", "R90", "1", "5"]}, status=202).json()["runs"]
+    """The same run on four other sizes, once all are over: tries of the experiment that the operator named."""
+    named = call(bench, "exp_new", {"title": "Bars", "hypothesis": "Another size loses less.", "family": "bars"})["id"]
+    asked = bench.post(f"{RUNS}/<base>/sizes", {"sizes": ["R40", "R90", "1", "5"], "experiment": named}, status=202).json()["runs"]
+    assert {run["experiment"] for run in asked} == {named}
+    tried = next(one for one in bench.get("/api/research/experiments").json()["experiments"] if one["id"] == named)
+    assert (tried["trials"], len(tried["runs"])) == (4, 4), tried
     for name, run in zip(("R40", "R90", "1", "5"), asked, strict=True):
         bench.own[name] = run["id"]
     assert set(runs.ended(bench, "R40", "R90", "1", "5")) == {"done"}
@@ -121,6 +127,7 @@ def test_the_same_run_on_other_bars(bench, base, family):
 
 def test_side_by_side(bench, base, family):
     assert [one["label"] for one in family["sizes"]] == ["R40", "R60", "R90", "1", "5"] and family["held"] == 5, family
+    assert family["experiment"]["title"] == "Bars", "tries of the experiment named, though the run they are made from has none"
     for one in family["sizes"]:
         run = bench.get(f"{RUNS}/{one['run']['id']}").json()
         figures = one["figures"]

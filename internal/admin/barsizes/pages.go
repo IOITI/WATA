@@ -35,11 +35,16 @@ func (p Pages) ask(r *http.Request, in *struct {
 	aRun
 
 	Body struct {
-		Sizes []string `json:"sizes" max_length:"5"`
+		Sizes      []string `json:"sizes" max_length:"5"`
+		Experiment *string  `json:"experiment" max_length:"80"`
 	} `body:"json"`
 },
 ) (any, error) {
-	made, err := p.Sizes.AskAsOperator(r.Context(), in.Run, in.Body.Sizes)
+	experiment := ""
+	if in.Body.Experiment != nil {
+		experiment = *in.Body.Experiment
+	}
+	made, err := p.Sizes.AskAsOperator(r.Context(), in.Run, in.Body.Sizes, experiment)
 	if err != nil {
 		return nil, err
 	}

@@ -143,6 +143,7 @@ import type {
   RuleChecksState,
   RuleDayIndicator,
   RuleTestAsked,
+  RunSizes,
   RunToLive,
   SaxoProviderDetails,
   SaxoStatus,
@@ -150,6 +151,7 @@ import type {
   Session,
   Signal,
   SignalTrace,
+  SizesOffer,
   SignalSent,
   TaComparison,
   TaEngine,
@@ -629,6 +631,13 @@ export const api = {
       'GET',
       `/api/backtests/${encodeURIComponent(runId)}/decomposition`,
     ),
+  /** A run and the same run on bars of other sizes, side by side. */
+  runSizes: (runId: string) => request<RunSizes>('GET', `/api/backtests/${encodeURIComponent(runId)}/sizes`),
+  /** The sizes it may be made again on, their bars counted: those named, or a few beside its own. */
+  sizesOffer: (runId: string, sizes: readonly string[] = []) =>
+    request<SizesOffer>('GET', `/api/backtests/${encodeURIComponent(runId)}/sizes/offer${query({ sizes: sizes.join(',') || undefined })}`),
+  askSizes: (runId: string, body: { sizes: string[]; experiment?: string }) =>
+    request<{ runs: BacktestRunListed[] }>('POST', `/api/backtests/${encodeURIComponent(runId)}/sizes`, { body }),
   makeWithoutCaps: (runId: string) => request<BacktestRunListed>('POST', `/api/backtests/${encodeURIComponent(runId)}/caps-off`),
   runSweepCell: (runId: string, cell: number) =>
     request<BacktestRun>('POST', `/api/backtests/${encodeURIComponent(runId)}/cells/${cell}/run`),

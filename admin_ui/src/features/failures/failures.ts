@@ -338,6 +338,7 @@ export function testStart(test: CauseTest, found: Pick<DayCauseWhole, 'base' | '
   if (!found.base) {
     return { why: found.strategy?.kind === 'rule' ? 'Link a backtest configuration to the rule, on its page, to start from its run.' : 'It has no run to start from.' }
   }
+  if (test.id === 'bar_sizes') return { href: `/backtests/${found.base}/sizes`, label: 'Its run on other sizes' }
   if (test.id === 'caps_off') return { href: `/backtests/${found.base}#caps`, label: 'The day’s caps of its run' }
   return ON_A_RUN.includes(test.id) ? { href: `/backtests/new?again=${found.base}`, label: 'Its run again, changed' } : { why: 'It comes with a later release.' }
 }

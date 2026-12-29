@@ -223,6 +223,8 @@ export interface NamedCurve {
   id: string
   name: string
   points: { day: string; value: number }[]
+  /** A colour of its own, else the one of its place among those compared. */
+  color?: string
 }
 
 /** Which line is which. Always shown: the colour of a line is not enough to know it by. */
@@ -233,7 +235,7 @@ export function CurvesLegend({ curves }: { curves: NamedCurve[] }) {
         const last = curve.points[curve.points.length - 1]
         return {
           label: curve.name,
-          color: compareColor(index),
+          color: curve.color ?? compareColor(index),
           shape: 'line' as const,
           value: last ? formatPercent(last.value, true) : undefined,
         }
@@ -243,7 +245,7 @@ export function CurvesLegend({ curves }: { curves: NamedCurve[] }) {
 }
 
 /** Several results over the same days, in percent, on one scale. A day one run did not test is no gap in its line. */
-export function CompareCurvesChart({ curves }: { curves: NamedCurve[] }) {
+export function CompareCurvesChart({ curves, marked }: { curves: NamedCurve[]; marked?: { day: string; label: string } }) {
   const values = curves.map((curve) => new Map(curve.points.map((point) => [point.day, point.value])))
   const days = [...new Set(curves.flatMap((curve) => curve.points.map((point) => point.day)))].sort()
   // Keys of their own: a curve's id could be the chart's `t`.
@@ -255,7 +257,8 @@ export function CompareCurvesChart({ curves }: { curves: NamedCurve[] }) {
     <LineChart
       aria-label="Results compared, day by day"
       data={data}
-      series={curves.map((curve, index) => ({ key: `c${index}`, label: curve.name, color: compareColor(index) }))}
+      series={curves.map((curve, index) => ({ key: `c${index}`, label: curve.name, color: curve.color ?? compareColor(index) }))}
+      markers={marked && [{ t: dayMoment(marked.day), label: marked.label }]}
       zero
       connectGaps
       {...stripOf(days.length)}

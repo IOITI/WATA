@@ -66,6 +66,7 @@ import {
   type DayMark,
   dayMarkSaid,
   dayPath,
+  experimentDraft,
   failuresPath,
   isCause,
   leftOutSaid,
@@ -438,7 +439,14 @@ export function CausePage() {
         )}
       </FilterBar>
       <QueryState query={query}>{(whole) => <Whole found={whole} />}</QueryState>
-      {found && opening === 'experiment' && <ExperimentDialog found={found} onClose={() => setOpening(null)} />}
+      {found && opening === 'experiment' && (
+        <ExperimentDialog
+          title={`An experiment on “${CAUSES[found.cause].label}”`}
+          initial={experimentDraft(found)}
+          daysSaid={leftOutSaid(motivatingDays(found.sessions).leftOut)}
+          onClose={() => setOpening(null)}
+        />
+      )}
       {found && opening === 'hypothesis' && (
         <HypothesisDialog initial={queueDraft(found)} daysSaid={leftOutSaid(motivatingDays(found.sessions).leftOut)} onClose={() => setOpening(null)} />
       )}

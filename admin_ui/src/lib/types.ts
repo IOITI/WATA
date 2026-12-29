@@ -3388,6 +3388,8 @@ export interface BacktestRunListed {
   forward_of?: string | null
   /** A run's twin without the day's caps: the run it decomposes. */
   decomposes?: string | null
+  /** The same run on bars of another size: the run it was made from (internal/admin/barsizes). */
+  sizes_of?: string | null
   forward?: { check: string } | null
   /**
    * A run made again with what a live rule's trades measured (src/admin/live_check_service.py): the run it was made
@@ -4136,6 +4138,146 @@ export interface BacktestTailFigures {
   median: number | null
   worst: number | null
   at_target_share: number | null
+}
+
+// ── a run on bars of other sizes (internal/admin/barsizes) ──
+
+/** What was counted of a size on the run's last sessions, before it was run. */
+export interface SizeCount {
+  sessions: number
+  bars_a_day: number
+  /** The most bars one engine day loads. */
+  loaded: number
+  /** The share (%) of its bars that end in the same ten seconds as another. */
+  shared_rows_percent: number | null
+  under_data: boolean
+  /** From the price leaving a range to the end of its ten seconds, the median; null when no quote of those days was kept, or for a length of time. */
+  wait_seconds: number | null
+  /** Why no run can be made on it. */
+  refused: string | null
+}
+
+export interface SizeOffered {
+  label: string
+  bars: TaRuleBars
+  own: boolean
+  /** In the family already. */
+  taken: boolean
+  counted: SizeCount
+  /** About how long its run would take, from the time the run itself took. */
+  seconds: number | null
+}
+
+export interface SizesExperiment {
+  id: string
+  title: string
+  family: string
+}
+
+export interface SizesOffer {
+  base: string
+  name: string
+  asset: string
+  sizes: SizeOffered[]
+  held: number
+  most: number
+  experiment: SizesExperiment | null
+  /** Why no size can be asked at all. */
+  refused: string | null
+}
+
+/** Something a figure rests on that is a model, and what it does not know (internal/admin/assumed). */
+export interface AssumedModel {
+  id: string
+  name: string
+  said: string
+}
+
+export interface SizeFigures {
+  edge: { tone: 'edge' | 'none' | 'unknown'; minutes: number | null; t: number | null; beaten: number | null }
+  days: number
+  bars_a_day: number | null
+  signals_a_day: number | null
+  trades: number
+  total_percent: number | null
+  per_trade_percent: number | null
+  worst_drawdown: number | null
+  random_beaten: number | null
+  costs: { spread_percent: number; over_ask_percent: number; commission_percent: number; commission: number } | null
+}
+
+export interface SizeRow {
+  label: string
+  bars: TaRuleBars
+  base: boolean
+  run: BacktestRunListed
+  counted: SizeCount | null
+  assumed: AssumedModel[]
+  figures: SizeFigures | null
+  judged?: { checks: Check[]; verdict: { tone: Check['state']; sentence: string } } | null
+}
+
+/** Its entries paired with the base's, by direction and time. */
+export interface SizeSameTrades {
+  paired: number
+  /** The entries of the side that has fewer. */
+  of: number
+  share_percent: number | null
+  within_seconds: number
+  paired_mean: { against: number | null; own: number | null }
+  alone: { against: number; against_mean: number | null; own: number; own_mean: number | null }
+}
+
+export interface SizeCompared {
+  label: string
+  total_percent: number
+  earlier_percent: number
+  later_percent: number | null
+  deflated_sharpe: BacktestDeflatedSharpe | null
+  same_trades: SizeSameTrades | null
+}
+
+/** Of the sizes of one kind: the one that did best on the earlier days, and what became of it on the later ones. */
+export interface SizeChoice {
+  bars: 'range' | 'time'
+  of: number
+  best: string
+  best_earlier: number
+  best_later: number | null
+  later_place: number | null
+  neighbours_median: number | null
+  knife_edge: boolean
+  /** The size that is best among its neighbours. */
+  robust: string
+}
+
+export interface SizesCompared {
+  days: number
+  first: string | null
+  last: string | null
+  held_out_from: string | null
+  held_out_days: number
+  trials: number
+  against: string
+  sizes: SizeCompared[]
+  choices: SizeChoice[]
+  by_day: { day: string; shape: DayShape | null; size: DaySize | null; values: number[] }[]
+  by_shape: MarketDayMatrix
+  by_size: MarketDayMatrix
+}
+
+export interface RunSizes {
+  /** The run the others were made from, null once it is gone. */
+  base: string | null
+  name: string
+  from: string
+  to: string
+  asset: BacktestAsset
+  most: number
+  held: number
+  experiment: SizesExperiment | null
+  sizes: SizeRow[]
+  compared: SizesCompared | null
 }
 
 /** Where a run's result comes from beside its twin without the day's caps, and the tail they hide (src/admin/day_tail.py). */
@@ -5322,7 +5464,7 @@ export interface AgentLastCall {
 }
 
 export interface AgentSubject {
-  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo' | 'cause'
+  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo' | 'cause' | 'sizes'
   id: string
   label: string
   version?: number | null

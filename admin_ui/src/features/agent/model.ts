@@ -119,6 +119,8 @@ export function subjectLink(subject: AgentSubject): string {
       return '/ta/indicators'
     case 'luxalgo':
       return `/ta/luxalgo/indicators/${encodeURIComponent(subject.id)}`
+    case 'sizes':
+      return `/backtests/${encodeURIComponent(subject.id)}/sizes`
     case 'cause': {
       // Its strategy, then the cause: "rule:<id>/whipsaw".
       const [strategy, cause] = subject.id.split('/')
@@ -159,6 +161,8 @@ export function subjectSaid(subject: AgentSubject): string {
       return subject.label
     case 'cause':
       return `Cause: ${subject.label}`
+    case 'sizes':
+      return `Bar sizes of ${subject.label}`
     default:
       return `Incident: ${subject.label}`
   }
@@ -186,17 +190,17 @@ export function aboutParam(subject: Pick<AgentSubject, 'kind' | 'id' | 'day' | '
   return `${subject.kind}:${subject.id}${extra ? `@${extra}` : ''}`
 }
 
-const ABOUT_KINDS = ['position', 'signal', 'day', 'incident', 'rule', 'luxalgo', 'cause'] as const
+const ABOUT_KINDS = ['position', 'signal', 'day', 'incident', 'rule', 'luxalgo', 'cause', 'sizes'] as const
 
 /** The subject the address names, or null; its label until the admin names it. */
 export function subjectOf(about: string | null): AgentSubject | null {
   // A LuxAlgo indicator's slug runs to 121 characters.
-  const match = about ? /^(position|signal|day|incident|rule|luxalgo|cause):([^@]{1,121})(?:@(.{1,16}))?$/.exec(about) : null
+  const match = about ? /^(position|signal|day|incident|rule|luxalgo|cause|sizes):([^@]{1,121})(?:@(.{1,16}))?$/.exec(about) : null
   if (!match || !(ABOUT_KINDS as readonly string[]).includes(match[1])) return null
   const [, kind, id, extra] = match
   if (kind === 'signal') return extra ? { kind, id, day: extra, label: `the signal of ${extra}` } : null
   if (kind === 'incident') return extra ? { kind, id, at: extra, label: `${id.replace(/_/g, ' ')} at ${extra} UTC` } : null
-  return { kind: kind as 'position' | 'day' | 'rule' | 'luxalgo' | 'cause', id, label: id }
+  return { kind: kind as 'position' | 'day' | 'rule' | 'luxalgo' | 'cause' | 'sizes', id, label: id }
 }
 
 /** The address that opens the agent on a new conversation about ``subject``, from the page it is on. */
@@ -813,6 +817,13 @@ export function presetsFor(kind: AgentSubject['kind'] | null, options: { luxalgo
       { label: 'What do its sessions share?', prompt: 'What do the sessions noted for this cause share that was known in time, before the entry? Look at each on its chart, count how many of the sessions that made money shared it too, and say whether it separates them. Start no backtest.' },
       { label: 'Which correction to test first?', prompt: 'Which correction of this cause is worth testing first, and why? Read its counts and what was tried against it already, and write one hypothesis the data could refute, with its criteria. Start no backtest.' },
       { label: 'Test a correction', prompt: "Test one correction of this cause: open an experiment that names it (cause, about, and its noted days in motivated_by), backtest it within your limits against the run it corrects, and judge it by the bar without those days. Conclude the experiment." },
+    ]
+  }
+  if (kind === 'sizes') {
+    return [
+      { label: 'Which size, if any?', prompt: 'Which of these bar sizes is worth keeping, if any? Read the edge of the entries first, then what the size chosen on the earlier days made of the later ones, its neighbours, and whether the sizes take the same trades. Start no backtest.' },
+      { label: 'Why do they differ?', prompt: 'Why do these sizes differ? Say whether it is other entries or the same ones sooner or later, their costs, or a few sessions, and look at the sessions where they part most on their chart. Start no backtest.' },
+      { label: 'Try the sizes in between', prompt: 'Open an experiment on the bar size of this strategy, try with bar_sizes the sizes that would tell a plateau from a knife edge, within your limits, and conclude it by the bar.' },
     ]
   }
   return [

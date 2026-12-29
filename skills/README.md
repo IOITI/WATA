@@ -10,7 +10,7 @@ nothing that runs. Nothing here ships with a release (`package.sh` never takes i
 ## What `wata-backtest-optimizer` needs
 
 - The `wata` connector (WATA's MCP endpoint, `admin.mcp_enabled`) in Claude Desktop, on **v0.114.0 or later**: the
-  research tasks, the memory's writing and the day map came with that version, and which failures recur with v1.6.0. On
+  research tasks, the memory's writing and the day map came with that version, which failures recur with v1.6.0, and the bar sizes with v1.7.0. On
   an older one, the skill says what would not be kept and asks whether to go on. After an update of WATA, quit and reopen Claude Desktop: it reads the
   connector's tools when it starts.
 - The AI agent on (`admin.ai_agent.enabled`) for the research tasks: they are its conversations. A task Claude Desktop

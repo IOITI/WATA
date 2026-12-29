@@ -103,7 +103,8 @@ export function AgentComposer({ conversation, subject, initialFiles, onStarted, 
   const placeholder = !fixed && attachments.pending.length > 0 ? 'Ask about what is attached…'
     : held.length > 1 ? 'Ask the agent…'
       : kind === 'run' ? (day ? 'Ask about this day…' : 'Ask about this run…') : kind === 'script' ? 'Ask about this script…'
-        : kind === 'luxalgo' ? 'Ask about this indicator…' : kind === 'cause' ? 'Ask about this cause…' : 'Ask the agent…'
+        : kind === 'luxalgo' ? 'Ask about this indicator…' : kind === 'cause' ? 'Ask about this cause…'
+          : kind === 'sizes' ? 'Ask about these sizes…' : 'Ask the agent…'
 
   const controls = choice && model ? (
     <>

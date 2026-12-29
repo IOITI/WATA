@@ -243,7 +243,7 @@ func (s *Sizes) Offer(ctx context.Context, id string, names []string) (*pyjson.O
 		why = err.Error()
 	}
 	return pyjson.Obj("base", of.base.Get("id"), "name", of.base.Get("name"), "asset", from.asset.String(), "sizes", rows,
-		"held", of.places(), "most", backtests.MostSizes, "experiment", s.joins(request), "refused", why), nil
+		"held", of.places(), "most", backtests.MostSizes, "experiment", s.joins(of), "refused", why), nil
 }
 
 // lockBox refuses to choose a size on the days that are kept for the last word on a candidate.
@@ -259,17 +259,23 @@ func (s *Sizes) lockBox(request *pyjson.Object) error {
 	return nil
 }
 
-// joins is the experiment that a run is of, null when it has none or when it is concluded: its other sizes are trials of it.
-func (s *Sizes) joins(request *pyjson.Object) any {
-	id := request.Text("experiment")
-	if id == "" {
-		return nil
+// joins is the open experiment that the sizes of a run are tries of: that of the run they are made from, else that of the
+// first of them that has one. Null when there is none: a concluded one takes no more tries.
+func (s *Sizes) joins(of *family) any {
+	members := of.members
+	if of.base != nil {
+		members = append([]*pyjson.Object{of.base}, members...)
 	}
-	found, err := s.Journal.Get(id)
-	if err != nil || found.Verdict != "" {
-		return nil
+	for _, run := range members {
+		id := run.Text("experiment")
+		if id == "" {
+			continue
+		}
+		if found, err := s.Journal.Get(id); err == nil && found.Verdict == "" {
+			return pyjson.Obj("id", found.ID, "title", found.Title, "family", found.Family)
+		}
 	}
-	return pyjson.Obj("id", found.ID, "title", found.Title, "family", found.Family)
+	return nil
 }
 
 // Ask makes a run again on bars of these sizes, all of them or none.
@@ -318,19 +324,25 @@ func (s *Sizes) Ask(ctx context.Context, id string, names []string, by backtests
 	return made, s.keep(base, all, counts)
 }
 
-// AskAsOperator makes them for the operator: trials of the run's experiment while it is open.
-func (s *Sizes) AskAsOperator(ctx context.Context, id string, names []string) ([]*pyjson.Object, error) {
+// AskAsOperator makes them for the operator: trials of the open experiment that is named, or of the one its sizes are tries of already.
+func (s *Sizes) AskAsOperator(ctx context.Context, id string, names []string, experiment string) ([]*pyjson.Object, error) {
 	of, err := s.family(id)
 	if err != nil {
 		return nil, err
 	}
-	by := backtests.By{}
-	if of.base != nil {
-		request, err := s.Runs.RequestOf(of.base.Text("id"))
+	by := backtests.By{Experiment: experiment}
+	if experiment != "" {
+		found, err := s.Journal.Get(experiment)
+		if errors.Is(err, experiments.ErrUnknown) {
+			return nil, refuse.NotFoundf("%s", err)
+		}
 		if err != nil {
 			return nil, err
 		}
-		joins, _ := s.joins(request).(*pyjson.Object)
+		if found.Verdict != "" {
+			return nil, refuse.NotPossiblef("The experiment “%s” is concluded: its sizes would be tries of nothing. Open another", found.Title)
+		}
+	} else if joins, is := s.joins(of).(*pyjson.Object); is {
 		by.Experiment = joins.Text("id")
 	}
 	made, err := s.Ask(ctx, id, names, by)
@@ -411,7 +423,7 @@ func (s *Sizes) Family(ctx context.Context, id string) (*pyjson.Object, error) {
 	}
 	return pyjson.Obj("base", of.base.Get("id"), "name", members[against].Run.Get("name"), "from", first.String(), "to", last.String(),
 		"asset", request.In("chart").Get("asset"), "most", backtests.MostSizes, "held", of.places(),
-		"experiment", s.joins(request), "sizes", rows, "compared", compared), nil
+		"experiment", s.joins(of), "sizes", rows, "compared", compared), nil
 }
 
 func (s *Sizes) member(run *pyjson.Object, size pine.Bars) (*Member, error) {

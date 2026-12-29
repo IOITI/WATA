@@ -79,6 +79,7 @@ const RecurringFailuresPage = lazy(() =>
 )
 const CausePage = lazy(() => import('@/features/failures/CausePage').then((module) => ({ default: module.CausePage })))
 const BacktestRunPage = lazy(() => import('@/features/backtests/RunPage').then((module) => ({ default: module.RunPage })))
+const BacktestSizesPage = lazy(() => import('@/features/backtests/SizesPage').then((module) => ({ default: module.SizesPage })))
 const BacktestDayPage = lazy(() => import('@/features/backtests/DayPage').then((module) => ({ default: module.DayPage })))
 const BacktestComparePage = lazy(() =>
   import('@/features/backtests/ComparePage').then((module) => ({ default: module.ComparePage })),
@@ -398,6 +399,14 @@ const router = createBrowserRouter(
             element={
               <ChartPage>
                 <BacktestRunPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="backtests/:runId/sizes"
+            element={
+              <ChartPage>
+                <BacktestSizesPage />
               </ChartPage>
             }
           />

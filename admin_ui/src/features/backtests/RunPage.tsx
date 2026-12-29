@@ -30,7 +30,7 @@ import {
 import type { SplitButtonOption } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
-import { Flag, Moon, Pencil, Radar, RotateCcw, SlidersHorizontal, Sparkles, Square, Star, Trash2 } from 'lucide-react'
+import { Flag, Layers, Moon, Pencil, Radar, RotateCcw, SlidersHorizontal, Sparkles, Square, Star, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -67,6 +67,7 @@ import { paperRunLine, runParents } from './paperModel'
 import { choiceTrust } from './robustness'
 import { PropFirmPanel } from './PropFirmPanel'
 import { ProjectionPanel } from './ProjectionPanel'
+import { sizesPath } from './sizes'
 import { StressPanel } from './StressPanel'
 import { AutopsyPanel } from './AutopsyPanel'
 import { CapsPanel } from './CapsPanel'
@@ -117,6 +118,12 @@ function runSections(run: BacktestRun, luxalgo: boolean): PageSection[] {
 /** A run whose days are worth drawing forward: not a day on paper (one day), not a model check (made-up turbos set against recorded ones). */
 function projectable(run: BacktestRun): boolean {
   return !run.paper?.day && !run.model_check_of
+}
+
+/** A finished run of a Pine script made by itself, or one of its other sizes: the server says the same (internal/admin/backtests/sizes.go). */
+function sizeable(run: BacktestRun): boolean {
+  return run.kind === 'run' && run.status.state === 'done' && run.request.source.kind === 'pine' && !run.paper && !run.stress_of && !run.noise_of
+    && !run.model_check_of && !run.forward_of && !run.calibrated_of && !run.decomposes
 }
 
 /** As ModelCheckPanel shows itself: on a model check, or on a run of the recorded turbos. */
@@ -232,6 +239,8 @@ export function RunPage() {
     staleTime: 60_000,
   })
   const configuration = configurationQuery.data?.configuration ?? null
+  // The same run on bars of other sizes.
+  const otherSizes = listQuery.data?.items.filter((other) => other.sizes_of === runId).length ?? 0
 
   const summary = run?.summary
   const figures = summary?.figures
@@ -313,6 +322,16 @@ export function RunPage() {
         icon: <Flag />,
         disabled: reference.isSuccess || reference.isPending,
         onSelect: () => reference.mutate(),
+      })
+    }
+    // The same on smaller and larger bars, set side by side: of a run made by itself, or of one of its sizes.
+    if (sizeable(shown)) {
+      options.push({
+        value: 'sizes',
+        label: 'On other bar sizes',
+        description: 'The same script, days and settings on smaller and larger bars, side by side',
+        icon: <Layers />,
+        href: sizesPath(shown.id),
       })
     }
     // Its configuration made again after each trading day: switched on from the configuration's page.
@@ -510,6 +529,15 @@ export function RunPage() {
                     : configuration.nightly?.on
                       ? ', made again each evening.'
                       : '.'}
+                </p>
+              )}
+              {(run.sizes_of || otherSizes > 0) && (
+                <p className="text-sm text-muted-foreground">
+                  {run.sizes_of ? 'One of the bar sizes tried of another run: ' : 'Tried on other bar sizes: '}
+                  <Link to={sizesPath(run.id)} className="font-medium text-foreground underline-offset-4 hover:underline">
+                    {run.sizes_of ? 'its sizes side by side' : `${otherSizes + 1} sizes side by side`}
+                  </Link>
+                  .
                 </p>
               )}
               <AgentVerdict about={`run:${run.id}`} />

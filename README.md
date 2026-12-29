@@ -1186,6 +1186,19 @@ Since v0.112.0 **Claude reads the page too**, and reads it with the same care:
 
 The notes are written by you, by Claude, and by the daily debrief while it is on (`admin.ai_agent.debrief_enabled`): without it, only the days somebody opens are counted. The notes written before v1.6.0 do not say whose day they tell: they are shown, and count only where the runs they name are all of one configuration. Sessions of the lock box are never counted. Claude reads the same figures (`day_map`, part `causes`).
 
+### Bar sizes: the same strategy on smaller and larger bars
+
+**On other bar sizes**, in a run page's menu (since v1.7.0), makes the same backtest again on bars of other sizes and sets them side by side. Script, inputs, days, settings, turbos and random entries stay as they were: only the bars differ.
+
+- **What each size would cost comes first**: its bars a day, counted on the run's last sessions, how long its run would take, and how long a range waits from the breakout to its signal, where the quotes of those days were kept. Half the size makes up to four times the bars, and more signals, each paying its spread. A size that makes too many bars for a script is refused before it is run.
+- **Six sizes at most**, the run's own among them. Each is a run of its own, with its page and its verdict, and counts as a try of the experiment you choose.
+- **Side by side**: whether its entries have an edge comes first, since that depends on neither the exits nor the turbos. Then its trades, its result, its worst fall, what a trade cost, and whether it can be believed.
+- **Would the best one have been chosen?** The size best on the earlier days, read on the later ones, which chose nothing; and whether the sizes beside it do well too, or it stands alone.
+- **Are they the same trades?** Two sizes that take the same entries a little sooner or later are one idea, not two.
+- **On which sessions** each did better, every cell with its number of sessions.
+
+Two things it does not do. The script's inputs are the same on every size: a length of 20 bars covers less time on smaller ones, and tuning them again is a sweep of that size's run. And WATA records its prices every ten seconds: a small size, several bars of which end in the same ten seconds, is marked as finer than the prices recorded, and is not to be kept as it is.
+
 ### Paper trading reports, in Backtests
 
 **Backtests › Paper trading** gathers it all (since v0.53.0): for each rule in shadow or live, and for the signals WATA received, its days on paper (each a run of its own, from an account of its own) and its **report**, one backtest of every day since it began (a rule since it was made, the signals received since their first day on paper) to the last finished trading day, its account carried from one day to the next, every trade on its page as on any backtest's. The report is made again after each finished day, once the market is closed, without random entries (it is made every night); **"Make it now"** asks for it at once. Its address, `/backtests/paper/<rule>`, always opens the newest one, and the Signal rules page leads to it ("Since 14 Oct: +1.18 % in 9 trades"). The report of the signals received sets each paper trade beside WATA's real one. **"Run again with changes"** on a report makes an ordinary backtest of the same signals: the New backtest form takes **"The signals a rule raised"** as its source, for any period, with random entries and changed settings. A report covers 365 days at most (`admin.backtests_max_period_days`), and the newest 20,000 signals of a rule.

@@ -53,6 +53,7 @@ Stop at the first one that fails: the ones after it would spend backtests on a c
 | A later start | `backtest_start`, the candidate with `trading_start_hour` later | 1 each, one trial each | does the goal hold when the first entry comes elsewhere in the day? |
 | Neighbours | `backtest_derive` kind `neighbours`, `parameter` the number that was chosen | 1 backtest each, a trial per value | part `sweep`: `plateau.knife_edge`, and the totals on each side of the candidate |
 | Stress | `backtest_derive` kind `stress` | 1 | the candidate's `stress` check, read again |
+| Bar sizes | `backtest_derive` kind `bar_sizes`, `sizes` such as `["R45", "R90"]` | 1 and one trial per size | part `sizes`: the edge of each, `choices`, `same_trades` |
 | Fill noise | `backtest_derive` kind `noise_stress` | 1 | `result.noise`: `lowest` and `median` by level. A total that changes sign at 0.3 % rests on its fills |
 
 A variant made to test the candidate (a later start, a neighbour, later orders) is held to the brief's goal, not to the whole bar. Nothing is chosen on it: a variant that does better is another hypothesis.
@@ -69,6 +70,15 @@ A brief of fewer than ten backtests cannot pay for them all: leave out the start
 **A later start.** For a candidate that makes its day with one or two trades: once from noon, once from the first whole hour after the US open (16 in Paris, 10 when `market_timezone` is New York's). A goal reached only by the first entry of the morning rests on one moment of each day.
 
 **Neighbours.** Every number chosen needs them: a setting, or the input a script change added. No number chosen, no neighbours. The request must have given that input a value. They start from today's live settings and the run's `changes`: one more reason for `changes` to be complete. The grid gives totals and drawdowns, not days: to hold a neighbour against the brief's daily limits, make it a run (kind `cell`).
+
+**Bar sizes.** For a candidate whose bars were never questioned, or one whose cause of failure is noise (`whipsaw`, `overtrading`, `stop_tight`). `backtest_result` part `sizes` before asking: its `offered` gives sizes with their bars a day. Two are enough to see a slope, one smaller and one larger. Then read, in this order:
+
+- the edge of each size's entries: a size without an edge is out, whatever its total;
+- `same_trades`: a size that takes half the same entries or more is the same idea, sooner or later, and proves nothing new;
+- `choices`: the size best on the earlier days (`best`), and what it made on the later ones (`best_later`, `later_place`). A `knife_edge` is refused;
+- `assumed`: a size finer than the prices recorded (more than half its bars end in ten seconds where another ends) is a diagnosis, never a candidate.
+
+The inputs are the same on every size: a length of 20 bars covers less time on smaller ones. Tuning them again is another hypothesis, and more trials.
 
 **Without its motivating days.** `research.motivated` gives the total. Look at the daily goal without them too: a change that repairs the five days it was drawn from and leaves the others as they were has been fitted to five days.
 
