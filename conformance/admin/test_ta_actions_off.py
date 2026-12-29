@@ -4,7 +4,7 @@ import json
 import os
 
 from conformance.admin import ta
-from conformance.admin.test_ta import OWN, Rules, revision, same_audit
+from conformance.admin.test_ta import Rules, revision
 
 SETTINGS = {
     "admin.actions_enabled": False, "admin.backtests_enabled": False,
@@ -27,12 +27,13 @@ def test_what_is_refused_and_what_is_not(bench):
     rules = Rules(bench)
     rules.switch("second", "live", status=403, body={"force": True, "licence_checked": True})
     rules.switch("off", "shadow")
-    listed = bench.get("/api/ta/rules", own=OWN).json()["rules"]
-    live = next(one for one in listed if one["name"] == "ready")
+    live = rules.kept("ready")
     fields = {key: live[key] for key in ("asset", "side", "bars", "inputs", "alerts", "alert_calls", "confidence_plot", "indice")}
     fields.update(script={"id": live["script"]["id"], "version": 1}, name="other")
-    bench.ask("PUT", f"/api/ta/rules/{live['id']}", status=403, each=lambda side: {"json": {**fields, "revision": revision(side)}})
+    bench.ask("PUT", f"/api/ta/rules/{live['id']}", status=403, json={**fields, "revision": revision(bench)})
+    bench.queues.taken("telegram_channel")
     rules.switch("ready", "shadow")  # leaving live is always allowed, and recorded
-    bench.same_messages("telegram_channel")
-    assert same_audit(bench)
-    bench.same_files("/app/var/lib/admin/ta", own=OWN)
+    assert "no longer live (shadow)" in bench.said()[0]
+    [entry] = bench.audited()
+    assert entry["action"] == "signal rule no longer live (shadow)", entry
+    assert (rules.kept("ready")["mode"], rules.kept("ready")["name"], rules.kept("second")["mode"]) == ("shadow", "ready", "shadow")

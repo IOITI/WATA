@@ -33,17 +33,20 @@ def made(place) -> None:
         keep(folder, _sample(world.NOW - timedelta(days=back), 12 * GB + back * 35 * MB, 700 * MB + (9 - back) * 35 * MB))
 
 
-def environment(side) -> dict:
-    return {"WATA_DISK_PATH": os.path.join(side.place.folder, "var", "lib", "disk_made")}
+def environment(bench) -> dict:
+    return {"WATA_DISK_PATH": os.path.join(bench.place.folder, "var", "lib", "disk_made")}
 
 
 def test_a_low_disk_is_said_on_telegram(bench):
-    bench.same_messages("telegram_channel", 2, near=("Timestamp",), own=("at", "sent_at"))
+    said = bench.said(2)
+    assert any("disk" in one.lower() for one in said), said
 
 
 def test_the_page(bench):
-    bench.get("/api/system/disk", near=("age_hours", "days_to_critical"))
-    bench.get("/api/system/health", near=("version", "uptime_seconds", "beat_at", "started_at"))
+    page = bench.get("/api/system/disk").json()
+    assert page["judged"]["level"] == "warning" and page["judged"]["free_percent"] == 12.5 and page["kinds"], page["judged"]
+    [disk] = [one for one in bench.get("/api/system/health").json()["services"] if one["id"] == "disk"]
+    assert disk["status"] == "warning", disk
 
 
 def test_where_it_goes(bench):
@@ -54,7 +57,7 @@ def test_where_it_goes(bench):
                  {"horizons": list(range(1, 10))}):
         bench.post("/api/system/disk/projection", body, status=422)
     for body in ({"retentions": {"saxo_retention_months": 1.5}}, {"retentions": []}, {"horizons": ["x"]}):
-        bench.ask("POST", "/api/system/disk/projection", json=body)
+        bench.post("/api/system/disk/projection", body, status=422)
 
 
 def test_what_is_refused(bench):

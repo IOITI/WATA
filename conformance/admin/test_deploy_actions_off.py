@@ -10,7 +10,7 @@ def test_the_pages_say_so(bench):
     assert not services["actions_enabled"] and not services["available"] and not services["starts_known"]
     release = bench.get("/api/system/release").json()
     assert not release["actions_enabled"] and not release["available"]
-    bench.get("/api/session", near=("version",))
+    bench.get("/api/session")
     assert not offered(bench)["available"]
 
 

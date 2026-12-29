@@ -1,7 +1,7 @@
 """
 What the console trades on paper by itself once the market is closed: the last days of the signals WATA received and of each
-signal rule in shadow or live, then their reports, each run made by its own language's programs on made-up prices; and what it
-does of them as it starts again.
+signal rule in shadow or live, then their reports, each run made by WATA's own programs on made-up prices; and what it does of
+them as it starts again.
 """
 
 import collections
@@ -9,15 +9,13 @@ import datetime
 import json
 import os
 import shutil
-import time
 
 import pytest
 
 from conformance.admin import runs
-from conformance.admin.runs import OWN, PAGES, RUNS
-from conformance.admin.world import NOW, TODAY
-from conformance.reference.console_evenings import FOURTH_RULE, THIRD_RULE, a_rule
-from conformance.reference.console_runs import OTHER_RULE, RULE
+from conformance.admin.runs import FOURTH_RULE, OTHER_RULE, PAGES, RULE, RUNS, THIRD_RULE, a_rule
+from conformance.admin.world import TODAY
+from conformance.harness import until
 
 SETTINGS = {
     "trade.config.capital_feed": {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}]},
@@ -27,7 +25,8 @@ FIRST = TODAY - datetime.timedelta(days=5)
 
 
 def ago(days: int) -> str:
-    return (NOW - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """Noon, some days ago: one day whichever the zone."""
+    return f"{TODAY - datetime.timedelta(days=days)}T12:00:00Z"
 
 
 RULES = (
@@ -36,11 +35,6 @@ RULES = (
     a_rule(THIRD_RULE, "Off", "off", ago(20)),
     a_rule(FOURTH_RULE, "Of another index", "shadow", ago(20), indice="ger40"),
 )
-
-
-@pytest.fixture(scope="module", autouse=True)
-def their_programs(programs) -> None:
-    runs.programs_beside(programs)
 
 
 def made(place) -> None:
@@ -54,40 +48,34 @@ def _all_due(place) -> None:
     runs.scripts(place, *RULES)
 
 
-def _json(side, name: str) -> dict:
-    with open(os.path.join(side.place.folder, "var", "lib", "backtests", "paper", name), encoding="utf-8") as file:
-        return json.load(file)
+def weekdays(back: int) -> list[str]:
+    """Those from some days ago to yesterday."""
+    days = (TODAY - datetime.timedelta(days=ago) for ago in range(back, 0, -1))
+    return [day.isoformat() for day in days if day.weekday() < 5]
 
 
-def _over(side, reports: set[str]) -> bool:
+def _over(bench, reports: set[str]) -> bool:
     """Every report asked, the last of what a look asks for, and nothing left to make."""
-    try:
-        kept = _json(side, "reports.json")
-    except FileNotFoundError:
-        return False
+    kept = runs.folder(bench, "paper").get("reports.json", {})
     there = {owner for owner, one in kept.items() if one.get("runs") or one.get("nothing_to")}
-    return reports <= there and runs.nothing_under_way(side)
+    return reports <= there and runs.nothing_under_way(bench)
 
 
 def named(bench, reports=("live", RULE, OTHER_RULE), seconds: float = 180) -> list[str]:
-    """Once all is made on both sides: each run by the name of its owner and its day, or its report."""
-    end = time.monotonic() + seconds
-    for side in bench.sides:
-        while not _over(side, set(reports)):
-            assert time.monotonic() < end, f"{side.name}\n{side.service.output()[-3000:]}"
-            time.sleep(0.2)
-        side.own.clear()
-        for owner, days in _json(side, "index.json").items():
-            side.own.update({f"{owner} {day}": run for day, run in days.items() if run})
-        for owner, one in _json(side, "reports.json").items():
-            side.own.update({f"{owner} report {number}": run for number, run in enumerate(one.get("runs") or [])})
-    assert set(bench.python.own) == set(bench.go.own), (sorted(bench.python.own), sorted(bench.go.own))
-    return sorted(bench.python.own)
+    """Once all is made: each run by the name of its owner and its day, or its report."""
+    until(lambda: _over(bench, set(reports)), seconds, every=0.2)
+    bench.own.clear()
+    paper = runs.folder(bench, "paper")
+    for owner, days in paper["index.json"].items():
+        bench.own.update({f"{owner} {day}": run for day, run in days.items() if run})
+    for owner, one in paper["reports.json"].items():
+        bench.own.update({f"{owner} report {number}": run for number, run in enumerate(one.get("runs") or [])})
+    return sorted(bench.own)
 
 
 @pytest.fixture(scope="module")
 def looked(bench) -> list[str]:
-    """The consoles start as the market is closed, with the days of all to trade: their first look."""
+    """The console starts as the market is closed, with the days of all to trade: its first look."""
     runs.kinds_known(bench)
     runs.started_again(bench, SETTINGS, _all_due)
     return named(bench)
@@ -95,14 +83,24 @@ def looked(bench) -> list[str]:
 
 def test_what_a_look_asked_for(bench, looked):
     """The days due of each, a live rule's since it went live, and a report each: none of the rule that is off."""
-    owners = collections.Counter(name.split()[0] for name in looked)
-    assert set(owners) == {"live", RULE, OTHER_RULE} and owners[OTHER_RULE] > owners[RULE] > 2, owners
-    runs.same_folder(bench, "paper")
+    index = runs.folder(bench, "paper")["index.json"]
+    assert {owner: sorted(days) for owner, days in index.items()} == {"live": weekdays(5), RULE: weekdays(5), OTHER_RULE: weekdays(8)}, index
+    assert sorted(name.split()[0] for name in looked if "report" in name) == sorted(["live", RULE, OTHER_RULE]), looked
+    balances = bench.place.sql("SELECT date_day::date AS day, total_value AS value FROM account_balance_history ORDER BY date_day")
     states, traded = collections.Counter(), 0
     for name in looked:
-        left = runs.same_run(bench, name)
+        left, (owner, day, *_) = runs.left(bench, name), name.split()
+        asked, capital = left["request.json"], left["settings.json"]["settings"]["capital"]
         states[left["status.json"]["state"]] += 1
         traded += len(left.get("trades.json") or [])
+        assert asked["source"]["kind"] == ("journal" if owner == "live" else "ta_signals") and asked["baseline"]["repetitions"] == 0, asked
+        if day == "report":
+            begun = {"live": weekdays(5)[0], RULE: ago(12)[:10], OTHER_RULE: ago(20)[:10]}[owner]
+            assert (asked["from"], asked["to"], asked["paper"], capital) == (begun, weekdays(5)[-1], {"rule": owner, "report": True}, 1000), (asked, capital)
+            continue
+        # A live rule's days are traded from what the account held that morning, as far as it is known.
+        held = [float(row["value"]) for row in balances if str(row["day"]) < day] or [float(balances[-1]["value"])]
+        assert (asked["from"], asked["to"], asked["paper"], capital) == (day, day, {"rule": owner, "day": day}, held[-1] if owner == OTHER_RULE else 1000), (asked, capital, held)
     # How many is the calendar's: some six for each of the five days that the US market was open on, none where it was closed, and
     # where it closed early, what the hour the tests begin leaves of them. One of the five at least was open.
     assert states["done"] == len(looked) and traded, (states, traded)
@@ -110,9 +108,21 @@ def test_what_a_look_asked_for(bench, looked):
 
 def test_the_pages(bench, looked):
     seen = collections.Counter()
-    assert set(bench.get(f"{RUNS}/paper", own=OWN).json()["rules"]) >= {RULE, OTHER_RULE}
-    bench.get(f"{RUNS}/paper/live", own=OWN)
-    assert bench.get(RUNS, own=OWN).json()["items"] == []  # the list leaves them out
+    said = bench.get(f"{RUNS}/paper").json()
+    assert set(said["rules"]) == {RULE, OTHER_RULE}, list(said["rules"])  # neither the one that is off, nor that of an index the trader does not take
+    for owner, its in (*said["rules"].items(), ("live", said["live"])):
+        assert [day["day"] for day in its["days"]] == sorted((name.split()[1] for name in looked if name.startswith(owner) and "report" not in name), reverse=True), (owner, its)
+        for day in its["days"]:
+            left = runs.left(bench, f"{owner} {day['day']}")
+            [traded] = left["days.json"]
+            assert (day["run_id"], day["trades"], day["day_percent"], day["stale"]) == (bench.own[f"{owner} {day['day']}"], len(left["trades.json"]), traded["day_percent"] if traded["status"] == "tested" else None, False), (day, traded)
+        if its["days"]:
+            assert its["report"]["run_id"] == bench.own[f"{owner} report 0"], its["report"]
+    beside = {day["day"]: day["paper_run_id"] for day in bench.get(f"{RUNS}/paper/live").json()["days"] if day["paper_run_id"]}
+    assert beside == {name.split()[1]: bench.own[name] for name in looked if name.startswith("live 2")}, beside
+    assert bench.get(RUNS).json()["items"] == []  # the list leaves them out
+    for name in (looked[0], f"{RULE} report 0"):  # and they are not made again by hand
+        assert "is made again by paper trading" in bench.post(f"{RUNS}/remake", {"runs": [f"<{name}>"]}, status=409).text
     for name in looked:
         pages = PAGES if "report" in name else ("", "/trades", "/signals", "/projection", "/to-live")
         runs.pages_of(bench, f"<{name}>", FIRST.isoformat(), seen, pages)
@@ -120,48 +130,39 @@ def test_the_pages(bench, looked):
 
 
 def test_a_report_made_now(bench, looked):
-    for owner in ("0a0a0a0a0a0a", THIRD_RULE, FOURTH_RULE, "x"):
-        bench.ask("POST", f"{RUNS}/paper/{owner}/report")
+    for owner, status, why in (("0a0a0a0a0a0a", 404, "No rule"), (THIRD_RULE, 409, "is off: its days are not traded on paper"), (FOURTH_RULE, 422, "The indice is one the trader takes"), ("x", 422, "pattern")):
+        assert why in bench.post(f"{RUNS}/paper/{owner}/report", status=status).text, owner
+    before = dict(bench.own)
     for owner in ("live", RULE):
-        # Asked, or being made already: one's maker is quicker than its answer.
-        answers = [side.ask("POST", f"{RUNS}/paper/{owner}/report") for side in bench.sides]
-        assert [answer.status_code for answer in answers] == [202, 202], [answer.text[:300] for answer in answers]
-        assert list(answers[0].json()) == list(answers[1].json())
-    names = named(bench)
-    assert f"{RULE} report 1" in names, names
-    for owner in ("live", RULE):
-        runs.same_run(bench, f"{owner} report 0")
-    runs.same_folder(bench, "paper")
+        bench.post(f"{RUNS}/paper/{owner}/report", status=202)
+    named(bench)
+    for owner in ("live", RULE):  # the one before stays beside it
+        assert bench.own[f"{owner} report 1"] == before[f"{owner} report 0"] != bench.own[f"{owner} report 0"], bench.own
+        assert runs.left(bench, f"{owner} report 0")["trades.json"] == runs.left(bench, f"{owner} report 1")["trades.json"], owner
+    assert bench.own[f"{OTHER_RULE} report 0"] == before[f"{OTHER_RULE} report 0"] and f"{OTHER_RULE} report 1" not in bench.own, bench.own
 
 
-def test_as_they_start_again(bench, looked):
+def test_as_it_starts_again(bench, looked):
     """Days made with older code are made again, once nothing else waits; the older reports let go."""
     day = max(name.split()[1] for name in looked if name.startswith(RULE) and "report" not in name)
     older = [f"{owner} {day}" for owner in (RULE, OTHER_RULE, "live") if f"{owner} {day}" in looked]
-    before = {}
-    for side in bench.sides:
-        for name in older:
-            before[side.name, name] = side.own[name]
-            path = os.path.join(side.place.folder, "var", "lib", "backtests", "runs", side.own[name], "summary.json")
-            with open(path, encoding="utf-8") as file:
-                summary = json.load(file)
-            summary["made_with"].update(code="older", version="0.1.0")
-            with open(path, "w", encoding="utf-8") as file:
-                json.dump(summary, file)
-    bench.get(f"{RUNS}/paper", own=OWN)
-    bench.get(f"{RUNS}/paper/live", own=OWN)
+    before = {name: bench.own[name] for name in older}
+    top = os.path.join(bench.place.folder, "var", "lib", "backtests", "runs")
+    for run in before.values():
+        summary = runs.left(bench, run)["summary.json"]
+        summary["made_with"].update(code="older", version="0.1.0")
+        with open(os.path.join(top, run, "summary.json"), "w", encoding="utf-8") as file:
+            json.dump(summary, file)
+
+    def stale() -> dict[str, bool]:
+        return {one["day"]: one["stale"] for one in bench.get(f"{RUNS}/paper").json()["rules"][RULE]["days"]}
+
+    assert stale() == {one: one == day for one in weekdays(5)}
     runs.started_again(bench, SETTINGS)
-    end = time.monotonic() + 60
-    for side in bench.sides:
-        while any(_json(side, "index.json")[name.split()[0]][day] == before[side.name, name] for name in older):
-            assert time.monotonic() < end, side.name
-            time.sleep(0.2)
+    until(lambda: all(runs.folder(bench, "paper")["index.json"][name.split()[0]][day] != run for name, run in before.items()), 60, every=0.2)
     names = named(bench)
-    for side in bench.sides:
-        there = os.listdir(os.path.join(side.place.folder, "var", "lib", "backtests", "runs"))
-        assert not set(before.values()) & set(there), side.name
-        assert len(there) == len(set(side.own.values())), side.name
+    there = os.listdir(top)
+    assert not set(before.values()) & set(there) and sorted(there) == sorted(set(bench.own.values()))
     for name in names:
-        runs.same_run(bench, name)
-    runs.same_folder(bench, "paper")
-    bench.get(f"{RUNS}/paper", own=OWN)
+        assert runs.left(bench, name)["summary.json"]["made_with"]["code"] == runs.CODE, name
+    assert not any(stale().values()) and not any("report 1" in name for name in names), names

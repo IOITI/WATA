@@ -1,16 +1,7 @@
 """
-Every page of the console that names nothing, asked in each of the worlds the tests make: what a page says of a service, a
-rule or a run is then held wherever there is one, and not only where a test thought of it.
+Every page of the console that names nothing, asked in each of the worlds the tests make: that a page can be read is then held
+wherever there is a service, a rule or a run to say something of, and not only where a test thought of it.
 """
-
-import time
-
-# What the consoles do behind their pages as they start is given this long to be done: the session under way is kept a
-# minute as it was first read, whatever was computed since.
-SETTLES = 75
-# What each side has by itself, and what counts up to now, whatever the page.
-OWN = ("revision", "run_id", "paper_run_id", "bytes")
-NEAR = ("version", "detail", "seconds", "age_hours", "days_to_critical", "uptime_seconds")
 
 # Left out: the events, a stream; what asks something of LuxAlgo or of the Claude API; the two addresses a sign-in comes back to.
 PAGES = (
@@ -29,15 +20,13 @@ PAGES = (
 )
 
 
-def parted(bench, without=()) -> list[str]:
-    """The pages that differ, and how, once what may settle has; ``without`` are those a world does not ask."""
-    end, left = time.monotonic() + SETTLES, dict.fromkeys((page for page in PAGES if page not in without), "")
-    while left and time.monotonic() < end:
-        for page in tuple(left):
+def wrong(bench, without=()) -> list[str]:
+    """The pages that do not answer as they should, and how; ``without`` are those a world does not ask."""
+    found = []
+    for page in PAGES:
+        if page not in without:
             try:
-                bench.get(page, status=None, own=OWN, near=NEAR)
-                del left[page]
+                bench.get(page, status=None)
             except AssertionError as different:
-                left[page] = str(different)[:1500]
-        time.sleep(0.2 if left else 0)
-    return list(left.values())
+                found.append(str(different)[:1500])
+    return found

@@ -9,14 +9,13 @@ from datetime import timedelta
 import httpx
 import pytest
 
-from conformance.admin import compare, ta, world
+from conformance.admin import ta, world
 from conformance.admin.test_config import changed
 from conformance.admin.trades import Trades
 from conformance.fakes.control import Control
 from conformance.fakes.scripted import CUT, Answer
 from conformance.harness import until
 
-CONTROLS: dict[str, Control] = {}
 # The market is closed for sure, whatever the day and the hour the tests run at.
 SETTINGS = {
     "admin.actions_enabled": True, "admin.config_edit_enabled": True,
@@ -56,28 +55,16 @@ def works_again(place):
     return works
 
 
-def environment(side) -> dict:
-    CONTROLS[side.name] = Control(side.place.folder, containers(), works_again(side.place)).__enter__()
-    return CONTROLS[side.name].environment
-
-
-@pytest.fixture(scope="module", autouse=True)
-def closed():
-    yield
-    for control in CONTROLS.values():
-        control.__exit__()
-
-
-def both(does) -> None:
-    for control in CONTROLS.values():
-        does(control)
+def environment(bench) -> dict:
+    bench.control = bench.beside.enter_context(Control(bench.place.folder, containers(), works_again(bench.place)))
+    return bench.control.environment
 
 
 class Told:
-    """The events of a kind that a side's pages are told, until it is closed."""
+    """The events of a kind that the pages are told, for as long as the console runs."""
 
-    def __init__(self, side, kind: str):
-        self.events, self._kind, self._stream = [], kind, side.browser.stream("GET", "/api/events")
+    def __init__(self, bench, kind: str):
+        self.events, self._kind, self._stream = [], kind, bench.browser.stream("GET", "/api/events")
         answer = self._stream.__enter__()
         assert answer.status_code == 200, answer.status_code
         self._reading = threading.Thread(target=self._read, args=(answer.iter_lines(),), daemon=True)
@@ -90,12 +77,12 @@ class Told:
                 if line.startswith("event:"):
                     kind = line.partition(":")[2].strip()
                 elif line.startswith("data:") and kind == self._kind:
-                    self.events.append(line.partition(":")[2].strip())
+                    self.events.append(json.loads(line.partition(":")[2]))
 
 
 def ended(bench) -> dict:
-    """The plan under way, once it has ended on both sides."""
-    until(lambda: all((side.browser.get(PAGE).json()["plan"] or {}).get("done") for side in bench.sides), 60)
+    """The plan under way, once it has ended."""
+    until(lambda: (bench.browser.get(PAGE).json()["plan"] or {}).get("done"), 60)
     return bench.get(PAGE).json()["plan"]
 
 
@@ -106,36 +93,41 @@ def restart(bench, services: list[str], *, status: int = 202, **more) -> None:
 def test_the_page(bench):
     page = bench.get(PAGE).json()
     assert page["available"] and page["starts_known"] and page["situation"]["market_open"] is False
-    bench.get("/api/session", near=("version",))
+    listed = {one["id"]: one for one in page["services"]}
+    assert set(listed) == set(containers()) and not any(one["refusal"] for one in listed.values()), listed
+    assert [name for name, one in listed.items() if not one["running"]] == ["telegram"] and listed["telegram"]["oom_killed"] is True, listed["telegram"]
+    assert listed["watchlist_manager"]["last_restart"]["detail"] == "Docker answered 500"
 
 
 def test_what_is_saved_waits_for_a_restart(bench):
-    saved = changed("trade.config.turbo_preference.max_spread_percent", 3.5)
-    bench.ask("PUT", "/api/config", each=saved, status=200, own=("revision", "backup"))
-    waiting = [one["id"] for one in bench.get(PAGE).json()["services"] if one["pending"]["paths"]]
-    assert "trader" in waiting and "telegram" not in waiting, waiting
-    assert bench.get("/api/session", near=("version",)).json()["restart_services"]
-    bench.same_messages("telegram_channel")  # the save's
+    bench.queues.taken("telegram_channel")
+    bench.ask("PUT", "/api/config", json=changed(bench, "trade.config.turbo_preference.max_spread_percent", 3.5), status=200)
+    waiting = {one["id"] for one in bench.get(PAGE).json()["services"] if one["pending"]["paths"]}
+    assert waiting == {one["id"] for one in bench.get("/api/session").json()["restart_services"]} == {"trader", "watchlist_manager"}, waiting
+    [said] = bench.said()
+    assert "Applies at the next start of: Trader, Watchlist manager." in said, said
 
 
 def test_a_plan_from_end_to_end(bench):
-    told = [Told(side, "restart_plan") for side in bench.sides]
+    bench.queues.taken("telegram_channel")
+    told = Told(bench, "restart_plan")
     everything = [service for service in containers() if service != "scheduler"]  # a job of its own may be near
     restart(bench, everything)
     restart(bench, ["telegram"], status=409)  # one at a time
     plan = ended(bench)
     assert plan["services"][-1] == "admin" and [step["state"] for step in plan["steps"]] == ["ready"] * 8 + ["restarting"], plan
-    python, go = (control.restarted for control in CONTROLS.values())
-    assert python == go == plan["services"]
-    until(lambda: all(json.loads(one.events[-1])["plan"]["done"] for one in told))
-    assert not compare.differences(*([compare.read(event) for event in one.events] for one in told))
-    assert len(told[0].events) > 20
-    bench.same_messages("telegram_channel")
-    bench.get("/api/audit")
-    bench.get("/api/session", near=("version",))
+    assert bench.control.restarted == plan["services"]
+    until(lambda: told.events[-1]["plan"]["done"])
+    # The pages follow it from the first step on: told at each change, the last time as it ended.
+    assert told.events[0]["plan"]["steps"][0]["state"] == "restarting" and len(told.events) > 20
+    assert told.events[-1]["plan"]["steps"] == plan["steps"]
+    [said] = bench.said()
+    assert "restart Web server, Telegram, Watchlist manager" in said and "The admin restarts last" in said, said
+    assert bench.audited()[-1]["action"].startswith("restart Web server, Telegram, Watchlist manager")
+    assert bench.get("/api/session").json()["restart_services"] == []  # what was saved is read at a start
     restart(bench, ["scheduler"], force=True)
     assert ended(bench)["steps"][0]["detail"] == f"Running since {NEW_START} (from its log)"
-    bench.same_messages("telegram_channel")
+    assert "restart Scheduler" in bench.said()[0]
 
 
 @pytest.mark.parametrize("body, status", (
@@ -162,71 +154,86 @@ def test_one_that_is_not_watas(bench):
 
 
 def test_what_the_control_service_refuses(bench):
-    for refused in (Answer(429, {"detail": "trader was restarted lately: again in 200 s"}), Answer(503, {"detail": "Docker could not be asked: <é>"}), Answer(500, "Internal Server Error"), CUT):
-        both(lambda control, refused=refused: control.answers("restart", refused))
+    for refused, why in (
+        (Answer(429, {"detail": "trader was restarted lately: again in 200 s"}), "trader was restarted lately: again in 200 s"),
+        (Answer(503, {"detail": "Docker could not be asked: <é>"}), "Docker could not be asked: <é>"), (Answer(500, "Internal Server Error"), "Internal Server Error"),
+        (CUT, "control service: RemoteProtocolError"),
+    ):
+        bench.control.answers("restart", refused)
         restart(bench, ["web_server", "trader"])
-        plan = ended(bench)
-        assert [step["state"] for step in plan["steps"]] == ["failed", "skipped"], plan
-        bench.same_messages("telegram_channel", 2)  # that it was asked, and that it stopped
-    both(lambda control: control.containers.update(price_recorder=None))
+        failed, skipped = ended(bench)["steps"]
+        assert (failed["state"], failed["detail"]) == ("failed", why) and (skipped["state"], skipped["detail"]) == ("skipped", "Not restarted: the plan stopped before it")
+        asked, stopped = bench.said(2)
+        assert "restart Web server, Trader" in asked and "a restart stopped" in stopped and why in stopped, (asked, stopped)
+    bench.control.containers["price_recorder"] = None
     restart(bench, ["price_recorder"])
-    ended(bench)
-    bench.same_messages("telegram_channel")
-    bench.get(PAGE)
+    [step] = ended(bench)["steps"]
+    assert (step["state"], step["detail"]) == ("skipped", "Its container is not created: its compose profile is off"), step
+    bench.said()
 
 
 def test_what_holds_a_restart_back(bench):
-    for side in bench.sides:
-        Trades().put(side.place)
-        ta.files(side.place)
-        path = os.path.join(side.place.folder, "var", "lib", "admin", "ta", "rules.json")
-        with open(path, encoding="utf-8") as file:
-            rules = json.load(file)
-        next(rule for rule in rules["rules"] if rule["name"] == "ready")["mode"] = "live"
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump(rules, file, indent=2)
-        side.place.sql("UPDATE service_heartbeat SET beat_at = now(), figures = $1::jsonb WHERE service = 'position_monitor'", json.dumps(
-            {"positions": 1, "positions_listed": 4, "close_intents": [{"position_id": "5000001", "reason": "x"}, {"position_id": 5000002}]}))
+    Trades().put(bench.place)
+    ta.files(bench.place)
+    path = os.path.join(bench.place.folder, "var", "lib", "admin", "ta", "rules.json")
+    with open(path, encoding="utf-8") as file:
+        rules = json.load(file)
+    next(rule for rule in rules["rules"] if rule["name"] == "ready")["mode"] = "live"
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(rules, file, indent=2)
+    bench.place.sql("UPDATE service_heartbeat SET beat_at = now(), figures = $1::jsonb WHERE service = 'position_monitor'", json.dumps(
+        {"positions": 1, "positions_listed": 4, "close_intents": [{"position_id": "5000001", "reason": "x"}, {"position_id": 5000002}]}))
     page = bench.get(PAGE).json()
     held = {one["id"]: one["refusal"] for one in page["services"] if one["refusal"]}
-    assert page["situation"]["positions_open"] == 3 and page["situation"]["live_rules"] == 1 and {"trader", "position_monitor"} <= set(held), page
+    assert page["situation"]["positions_open"] == 3 and page["situation"]["live_rules"] == 1, page["situation"]
+    # The most of what the database and the monitor say is open.
+    assert {name for name, why in held.items() if why == "4 positions open"} == {"web_server", "watchlist_manager", "scheduler", "trader"}, held
+    assert held["position_monitor"] == "4 positions open; 2 sales still being tried (position 5000001, 5000002), which the restart drops", held
+    already = list(bench.control.restarted)
     restart(bench, ["ta_engine", "trader", "telegram"], status=409)
     bench.post(f"{PAGE}/position_monitor/restart", {}, status=409)
+    assert bench.control.restarted == already
     bench.post(f"{PAGE}/trader/restart", {"force": True}, status=202)
     ended(bench)
-    entry = bench.get("/api/audit").json()["items"][0]
-    assert "ANYWAY" in entry["action"], entry
-    bench.same_messages("telegram_channel")
-    # A plan that is not forced reads the guards again before each step.
+    [said] = bench.said()
+    anyway = "restart Trader ANYWAY (Trader: 4 positions open)"
+    assert bench.audited()[-1]["action"] == anyway and anyway in said, said
+    # Nothing holds the telegram service back: a plan that is not forced reads the guards again before each step.
     restart(bench, ["telegram"])
-    ended(bench)
-    bench.same_messages("telegram_channel")
+    assert ended(bench)["steps"][0]["state"] == "ready" and bench.control.restarted == [*already, "trader", "telegram"]
+    bench.said()
 
 
-@pytest.mark.parametrize("answer", (
-    CUT, Answer(401, {"detail": "Not authenticated"}), Answer(500, "Internal Server Error"), Answer(200, {"services": []}), Answer(200, "not JSON"), Answer(200, []), Answer(200, {}),
-), ids=("cut", "401", "500", "none", "no JSON", "a list", "nothing"))
-def test_a_control_service_that_answers_oddly(bench, answer):
-    # Twice: Go asks once more what it read over a connection that was kept, when that one is cut.
-    both(lambda control: control.answers("services", answer, answer))
-    python, go = (side.browser.get(PAGE) for side in bench.sides)
-    both(lambda control: control._next.clear())
-    assert (python.status_code, python.headers["content-type"]) == (go.status_code, go.headers["content-type"])
-    if python.status_code == 200:
-        assert not compare.differences(compare.read(python.text), compare.read(go.text))
-    else:  # a fault of the control service's, said as one of the console's own
-        assert python.status_code == 500 and python.text == go.text
+@pytest.mark.parametrize("answer, why", (
+    (CUT, "RemoteProtocolError"), (Answer(401, {"detail": "Not authenticated"}), "answered 401"), (Answer(500, "Internal Server Error"), "answered 500"),
+    (Answer(200, {"services": []}), None),
+), ids=("cut", "401", "500", "none"))
+def test_a_control_service_that_does_not_say(bench, answer, why):
+    # Again and again: what was read over a connection that was kept is asked once more over the next, when that one is cut.
+    bench.control.answers("services", *[answer] * 20)
+    said = bench.get(PAGE).json()
+    bench.control._next.clear()
+    assert said["available"] is (why is None) and not said["starts_known"] and {one["state"] for one in said["services"]} == {None}, said
+    assert why is None or why in said["error"], said
 
 
-def test_the_same_words_in_the_log(bench):
-    lines = [[line for line in side.place.log("wata-admin").splitlines() if "service_restart" in line or "service_control" in line] for side in bench.sides]
-    python, go = ([line.split(" - ", 1)[1] for line in one] for one in lines)
-    assert python == go and python
+@pytest.mark.parametrize("answer", ("not JSON", [], {}), ids=("no JSON", "a list", "nothing"))
+def test_a_control_service_that_says_nothing_known(bench, answer):
+    """Its fault is said as one of the console's own."""
+    bench.control.answers("services", *[Answer(200, answer)] * 20)
+    said = bench.browser.get(PAGE)
+    bench.control._next.clear()
+    assert (said.status_code, said.text) == (500, "Internal Server Error")
+
+
+def test_the_words_in_the_log(bench):
+    said = [line.partition("Restart plan done: ")[2] for line in bench.log_lines() if "src.admin.service_restart - " in line]
+    assert said[1:] == ["[('scheduler', 'ready')]", *["[('web_server', 'failed'), ('trader', 'skipped')]"] * 4, "[('price_recorder', 'skipped')]", "[('trader', 'ready')]", "[('telegram', 'ready')]"], said
+    assert said[0].startswith("[('web_server', 'ready'), ") and said[0].endswith(", ('trader', 'ready'), ('admin', 'restarting')]"), said[0]
 
 
 def test_without_its_token_there_is_no_control_service(bench):
-    both(lambda control: os.remove(control.token_file))
+    os.remove(bench.control.token_file)
     page = bench.get(PAGE).json()
     assert not page["available"] and not page["starts_known"] and page["services"][0]["state"] is None
     restart(bench, ["telegram"], status=503)
-    bench.get("/api/session", near=("version",))

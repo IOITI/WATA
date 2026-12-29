@@ -1,7 +1,6 @@
 """
 The made-up trading of the bench: some weeks of signals, orders, refusals and positions, as WATA's services write them, with
-the holes that a service killed at the wrong moment leaves. Drawn from a seed of its own, so that each of the two consoles
-has the same.
+the holes that a service killed at the wrong moment leaves. Drawn from a seed of its own, so that each run has the same.
 """
 
 import datetime

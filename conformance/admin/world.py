@@ -1,6 +1,6 @@
 """
 The made-up WATA of the bench: its settings, the operator's password, what its services wrote, and what those around the
-admin answer. Each of the two admins has one of its own, made alike: nothing here may be drawn anew for the second.
+admin answer.
 """
 
 import datetime
@@ -15,8 +15,8 @@ from conformance.fakes.scripted import Answer, Asked
 PASSWORD = "a long password of the tests"
 TOKEN = "internal-token-of-the-tests"
 BOT, CHAT = "123456789:AAabcdefghijklmnopqrstuvwxyz0123456", -100123
-# WATA counts its days in Paris, and a day that ends asks both consoles for work the tests foresee by its date: what begins in
-# the last quarter of an hour of one begins on the next.
+# WATA counts its days in Paris, and a day that ends asks the console for work the tests foresee by its date: what begins in the
+# last quarter of an hour of one begins on the next.
 PARIS = zoneinfo.ZoneInfo("Europe/Paris")
 LONGEST = datetime.timedelta(minutes=15)
 
@@ -42,9 +42,9 @@ def moment(at: datetime.datetime) -> str:
     return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def settings(side) -> dict:
-    """What the example's configuration is changed by, for one side."""
-    lib = os.path.join(side.place.folder, "var", "lib")
+def settings(bench) -> dict:
+    """What the example's configuration is changed by."""
+    lib = os.path.join(bench.place.folder, "var", "lib")
     return {
         "admin.cookie_secure": False,
         "admin.trusted_proxy_hosts": ["127.0.0.1"],
@@ -52,9 +52,9 @@ def settings(side) -> dict:
             "credentials_path": ("admin", "credentials.json"), "mcp_tokens_path": ("admin", "mcp_tokens.json"), "ta_path": ("admin", "ta"),
             "agent_path": ("admin", "agent"), "backtests_path": ("backtests",), "price_history_path": ("price_history",), "backups_path": ("backups",),
         }.items()},
-        "trade.config.signal_polling.service_url": side.web_server.address,
+        "trade.config.signal_polling.service_url": bench.web_server.address,
         "trade.config.watchlist_manager.enabled": True,
-        "trade.config.watchlist_manager.service_url": side.watchlist.address,
+        "trade.config.watchlist_manager.service_url": bench.watchlist.address,
         "trade.config.watchlist_manager.directions": ["long", "short"],
         "trade.rules.allowed_indices.indice_ids": {"us100": "1909050", "dax": "1909051"},
         "trade.config.signal_sources": {"us100": "engine", "dax": "tradingview"},

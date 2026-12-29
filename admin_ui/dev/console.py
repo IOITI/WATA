@@ -54,7 +54,7 @@ from conformance.fakes.control import Control
 from conformance.fakes.leads import Leads
 from conformance.fakes.scripted import Answer, Asked, Scripted
 from conformance.fakes.telegram import Telegram
-from conformance.harness import ROOT, Place, Runtime, go_program
+from conformance.harness import ROOT, Place, Programs, go_program
 
 PASSWORD = fake_api.DEV_PASSWORD
 PORT = int(os.environ.get("FAKE_PORT") or fake_api.PORT)
@@ -330,7 +330,7 @@ def main() -> None:
     with (tempfile.TemporaryDirectory(prefix="wata-console-") as folder, postgres() as dsn, queues() as rabbitmq,
           concurrent.futures.ThreadPoolExecutor(1) as beside):
         built = beside.submit(programs, os.path.join(folder, "bin"))  # while the rows are made up
-        place = Place(Runtime("go", os.path.join(folder, "bin")), os.path.join(folder, "app"), dsn, rabbitmq)
+        place = Place(Programs(os.path.join(folder, "bin")), os.path.join(folder, "app"), dsn, rabbitmq)
         place.rabbitmq = rabbitmq
         try:
             place.tables()

@@ -1,6 +1,5 @@
 """
-The made-up scripts, rules and measures the benches of the Technical Analysis section start from. They are written once
-by the Python's own stores, and copied to both sides, so that the two have the same files, byte for byte.
+The made-up scripts, rules and measures the benches of the Technical Analysis section start from.
 """
 
 import datetime
@@ -56,8 +55,8 @@ RULES = (
 _template = None
 
 
-def rule_id(side, name: str) -> str:
-    with open(os.path.join(side.place.folder, "var", "lib", "admin", "ta", "rules.json"), encoding="utf-8") as file:
+def rule_id(bench, name: str) -> str:
+    with open(os.path.join(bench.place.folder, "var", "lib", "admin", "ta", "rules.json"), encoding="utf-8") as file:
         return next(rule["id"] for rule in json.load(file)["rules"] if rule["name"] == name)
 
 
@@ -79,7 +78,8 @@ def template() -> str:
     store = RecordedRuleStore(scripts)
     for name, changes in RULES:
         changes = dict(changes)
-        mode, young = changes.pop("mode", "shadow"), changes.pop("young", False)
+        mode = changes.pop("mode", "shadow")
+        changes.pop("young", None)
         script = made[changes.pop("script", "Cross")]
         fields = {**FIELDS, "alerts": ENTRY, **changes, "name": name, "script": {"id": script["id"], "version": 1}}
         store.create(fields, store.load()["revision"], mode=mode)
