@@ -72,6 +72,7 @@ import {
   MARKS,
   measuredSentence,
   motivatingDays,
+  namesFailure,
   queueDraft,
   recurringSaid,
   settingPath,
@@ -303,13 +304,15 @@ function Tried({ found, timezone }: { found: DayCauseWhole; timezone: string }) 
           return (
             <TableRow key={experiment.id}>
               <TableCell>
-                <TextLink href={`/backtests?experiment=${encodeURIComponent(experiment.id)}`}>{experiment.title}</TextLink>
+                <TextLink href="/backtests/experiments">{experiment.title}</TextLink>
                 <span className="block text-xs text-muted-foreground">
                   <span className="font-mono">{experiment.family}</span>, opened {formatDateTime(experiment.opened_at, timezone, false)}
                 </span>
               </TableCell>
               <TableCell>{said ? <Badge tone={said.tone}>{said.label}</Badge> : <span className="text-muted-foreground">Open</span>}</TableCell>
-              <TableCell numeric>{experiment.trials}</TableCell>
+              <TableCell numeric>
+                {experiment.trials > 0 ? <TextLink href={`/backtests?experiment=${encodeURIComponent(experiment.id)}`}>{experiment.trials}</TextLink> : 0}
+              </TableCell>
               <TableCell>
                 {experiment.candidate ? (
                   <RunPeekLink id={experiment.candidate} className="font-mono text-xs underline underline-offset-2">{experiment.candidate}</RunPeekLink>
@@ -334,7 +337,7 @@ function Whole({ found }: { found: DayCauseWhole }) {
     value: `${counted({ with: row.sessions, of: row.noted })} sessions`,
     hint: row.sessions > 0 ? `${row.weeks} week${row.weeks === 1 ? '' : 's'}, the last on ${formatDay(row.last ?? '')}` : 'Of those somebody noted',
   }
-  const changes = useMemo(() => changeItems(found.changes, timezone), [found.changes, timezone])
+  const changes = useMemo(() => changeItems(found.changes, timezone, found.cause), [found.changes, found.cause, timezone])
   return (
     <>
       <LeftOut head={found} />
@@ -349,7 +352,7 @@ function Whole({ found }: { found: DayCauseWhole }) {
         <KpiTile
           label="Since the last change"
           value={row.since ? counted(row.since.after) : '—'}
-          hint={row.since ? `${sinceSaid(row.since).label}. ${counted(row.since.before)} before it.` : 'Nothing it runs changed in these days'}
+          hint={row.since ? `${namesFailure(found.cause) ? `${sinceSaid(row.since).label}. ` : ''}${counted(row.since.before)} before it` : 'Nothing it runs changed in these days'}
         />
       </KpiGrid>
       <p className="text-sm text-muted-foreground">
@@ -379,14 +382,12 @@ function Whole({ found }: { found: DayCauseWhole }) {
           <InteractiveTimeline key={changes.map((item) => item.id).join('|')} items={changes} label="What changed" defaultExpandedIds={changes.map((item) => item.id)} className="max-w-[60rem]" />
         )}
       </Panel>
-      <Columns>
-        <Panel title="Tests that fit it" description="Each is tried in an experiment, on days the idea did not come from.">
-          <Tests found={found} />
-        </Panel>
-        <Panel title="What was tried" description="The experiments that name it, and how often it was noted once each was concluded.">
-          <Tried found={found} timezone={timezone} />
-        </Panel>
-      </Columns>
+      <Panel title="Tests that fit it" description="Each is tried in an experiment, on days the idea did not come from.">
+        <Tests found={found} />
+      </Panel>
+      <Panel title="What was tried" description="The experiments that name it, and how often it was noted once each was concluded.">
+        <Tried found={found} timezone={timezone} />
+      </Panel>
     </>
   )
 }
@@ -402,7 +403,7 @@ export function CausePage() {
   if (!known || isNotFound(query.error)) return <NotFoundState {...CAUSE_NOT_FOUND} />
   const found = query.data?.cause === cause ? query.data : undefined
   const of = found?.strategy ?? null
-  const failure = cause !== 'worked' && cause !== 'other'
+  const failure = namesFailure(cause)
   const subject = of ? { kind: 'cause' as const, id: `${of.strategy}/${cause}`, label: `${CAUSES[cause].label}, ${strategyName(of)}` } : null
   return (
     <>

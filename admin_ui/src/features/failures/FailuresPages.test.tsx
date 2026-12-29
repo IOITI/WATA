@@ -176,7 +176,7 @@ describe('A cause', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(sent('/api/research/experiments')).toEqual([
       {
-        title: 'A wider stop', hypothesis: 'It loses less on expansions', family: 'cross-stop', plan: null,
+        title: 'A wider stop', hypothesis: 'It loses less on expansions', family: 'cross-stop',
         motivated_by: ['2026-11-09', '2026-11-24'], cause: 'stop_tight', about: LIVE_RULE.strategy, new_family: false,
       },
     ])

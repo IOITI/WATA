@@ -155,6 +155,22 @@ func TestWhatCameSinceTheLastChange(t *testing.T) {
 	if rowOf(t, sessions, "gap").Since != nil {
 		t.Error("something came since no change at all")
 	}
+	// A new version of the script says nothing of the sessions that the version before it went on trading.
+	sessions = made(make([]float64, 12)...)
+	for i := range sessions {
+		note(sessions, "whipsaw", i)
+		sessions[i].Version = 1
+	}
+	saved := Change{At: sessions[5].Opens, Version: 2}
+	if found := rowOf(t, sessions, "whipsaw", saved).Since; found.Before != (Counted{5, 5}) || found.After.Of != 0 || found.Older != 7 || found.Verdict != TooEarly {
+		t.Errorf("%+v", found)
+	}
+	for i := range sessions[6:] {
+		sessions[6+i].Version = 2 + i%2
+	}
+	if found := rowOf(t, sessions, "whipsaw", saved).Since; found.After != (Counted{6, 6}) || found.Older != 1 || found.Verdict != Still {
+		t.Errorf("%+v", found)
+	}
 }
 
 func TestWhichNotesCountForAStrategy(t *testing.T) {

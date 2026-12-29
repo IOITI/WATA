@@ -57,6 +57,52 @@ def told_files(name: str) -> dict[str, object]:
     return {kept["path"].removeprefix(folder): kept["text"] if "text" in kept else kept["json"] for kept in _told()[1] if kept["path"].startswith(folder)}
 
 
+def traded(results: dict[datetime.date, list[float]], name: str, *, script: tuple[str, str, int] | None = None, hour: int = 15,
+           changes: dict | None = None) -> dict[str, object]:
+    """
+    What a finished run left in its folder, by the files' names, that made these results of its days: a trade each, bought an hour
+    after the one before from ``hour`` UTC on, a day without one having none. ``script``: its id, its name and its version.
+    """
+    files, days, changes = told_files("reference"), sorted(results), changes or {}
+    left = {file: content for file, content in files.items() if file.startswith("sources/")}
+    asked, settings, trades, signals = files["request.json"], files["settings.json"], [], []
+    rule = dict(asked["source"]["rule"])
+    if script:
+        rule["script"] = {**rule["script"], "id": script[0], "name": script[1], "version": script[2]}
+    for day in days:
+        for place, result in enumerate(results[day]):
+            number, at = len(trades) + 1, f"{day}T{hour + place:02d}:"
+            sold = round(5 * (1 + result / 100), 4)
+            signals.append({"id": number, "day": str(day), "source": "pine", "action": "long", "arrived_at": f"{at}00:10Z", "decided_at": f"{at}00:10Z", "fate": "executed",
+                            "reason": None, "rule": None, "trade_id": number, "bar_time": f"{at}00:00Z", "bar_closed_at": f"{at}00:10Z", "confidence": None,
+                            "alert": {"type": "alertcondition", "title": "Enter Long"}})
+            trades.append({"id": number, "day": str(day), "direction": "long", "signal_id": number, "turbo": {"uic": 555, "description": "Turbo"},
+                           "entry": {"decided_at": f"{at}00:10Z", "selected_at": f"{at}00:10Z", "filled_at": f"{at}00:12Z", "price": 5.0, "ask": 5.0, "selected_ask": 5.0,
+                                     "selected_bid": 4.97},
+                           "exit": {"filled_at": f"{at}20:00Z", "bid": sold, "kind": "stop_loss" if result < 0 else "take_profit", "reason": "Stoploss" if result < 0 else "Take profit"},
+                           "performance_percent": result, "max_performance_percent": max(result, 0.0), "min_performance_percent": min(result, 0.0),
+                           "profit_loss": round(result * 10, 2), "units": 200, "flags": []})
+    total = 100 * (functools.reduce(lambda made, one: made * (1 + one / 100), (one for day in days for one in results[day]), 1.0) - 1)
+    return {
+        **left,
+        "request.json": {**asked, "name": name, "from": str(days[0]), "to": str(days[-1]), "changes": changes, "tags": [], "source": {**asked["source"], "rule": rule, "from_rule": None}},
+        "settings.json": {**settings, "settings": {**settings["settings"], **changes}, "changed": changes},
+        "days.json": [{"day": str(day), "status": "tested", "trades": len(results[day]), "partial": False} for day in days],
+        "trades.json": trades, "signals.json": signals,
+        "summary.json": {"made_with": {"code": CODE, "version": "1.6.0"}, "figures": {"total_percent": round(total, 2), "trades": len(trades), "days": len(days)}},
+        "status.json": {"state": "done", "created_at": f"{days[-1]}T21:00:00Z", "finished_at": f"{days[-1]}T21:05:00Z"},
+    }
+
+
+def keep(backtests: str, run: str, files: dict[str, object]) -> None:
+    """A run's folder under that of the backtests; its request last, as the console writes it."""
+    folder = os.path.join(backtests, "runs", run)
+    for name, content in sorted(files.items(), key=lambda file: file[0] == "request.json"):
+        os.makedirs(os.path.dirname(os.path.join(folder, name)), exist_ok=True)
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as file:
+            file.write(content if isinstance(content, str) else json.dumps(content, ensure_ascii=False, indent=2))
+
+
 def _put(place, *theirs: str, under: str) -> None:
     """What was kept under a folder of told.jsonl, in the place of a server's."""
     for kept in _told()[1]:

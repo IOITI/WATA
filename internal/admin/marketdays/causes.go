@@ -236,8 +236,10 @@ func (s *Service) madeBy(ctx context.Context, config *pyjson.Object, here *studi
 		return err
 	case daynotes.Script:
 		for _, version := range of.versions {
-			if at, is := seconds(version.Get("saved_at")); is {
-				here.changes = append(here.changes, causes.Change{At: at, Kind: "version", Said: pyjson.Obj("version", version.Get("number"))})
+			// The first one changed nothing: there was no script before it.
+			if at, is := seconds(version.Get("saved_at")); is && numbered(version.Get("number")) > 1 {
+				here.changes = append(here.changes, causes.Change{At: at, Kind: "version", Version: numbered(version.Get("number")),
+					Said: pyjson.Obj("version", version.Get("number"))})
 			}
 		}
 		slices.SortStableFunc(here.changes, func(a, b causes.Change) int { return cmp.Compare(a.At, b.At) })
@@ -292,12 +294,18 @@ func (s *Service) sessionsWith(here *studied, notes map[string][]*pyjson.Object)
 		session := causes.Session{
 			Day: date, Opens: opens, Shape: kind.Text("shape"), Size: kind.Text("size"), Gap: row.In("context").Text("gap"),
 			Release: s.releaseOf(date, market.DefaultKinds, 0, 0, false).release == "with",
-			Percent: of.percent, Trades: of.trades, Facts: of.facts, Notes: notes[day],
+			Percent: of.percent, Trades: of.trades, Facts: of.facts, Version: numbered(of.version), Notes: notes[day],
 		}
 		session.Facts.AgainstTrend = of.against(session.Shape)
 		here.sessions = append(here.sessions, session)
 	}
 	return nil
+}
+
+// numbered is a script's version, 0 where there is none.
+func numbered(version any) int {
+	number, _ := pyjson.Number(version)
+	return int(number)
 }
 
 // head is what both pages say first.

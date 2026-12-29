@@ -60,7 +60,8 @@ func mapCauses(found *pyjson.Object) *pyjson.Object {
 	return present(causesHead(found).Set("rows", rows).Set("strategies", firstOf(others, strategiesSaid)).
 		Set("note", "sessions, losing and measured are counts, never without what they are out of (noted, losing_noted, of): a "+
 			"cause is a judgement written once the result was known. A session with several causes is in the row of each: never "+
-			"add two rows. since is before and after the last change; too_early is under 5 sessions noted since."))
+			"add two rows. since is before and after the last change; too_early is under 5 sessions noted since; older are "+
+			"sessions since that a run of an earlier version of the script traded, on neither side."))
 }
 
 func mapCause(found *pyjson.Object) *pyjson.Object {

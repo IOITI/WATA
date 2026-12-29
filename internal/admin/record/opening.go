@@ -56,6 +56,6 @@ func MayOpen(journal interface {
 			listed = append(listed, fmt.Sprintf("%s (%d)", one.Name, one.Trials))
 		}
 	}
-	return refuse.NotPossiblef("%s looks like the family %s (%d trials): open it in %s, or say new_family true for "+
-		"another idea. Families: %s", pytext.Repr(opening.Family), pytext.Repr(closed), trials, pytext.Repr(closed), strings.Join(listed, ", "))
+	return refuse.NotPossiblef("%s looks like the family %s (%d trials): open it in %s, or say that it is a new "+
+		"family, for another idea. Families: %s", pytext.Repr(opening.Family), pytext.Repr(closed), trials, pytext.Repr(closed), strings.Join(listed, ", "))
 }

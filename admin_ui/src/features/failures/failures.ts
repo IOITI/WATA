@@ -59,6 +59,11 @@ export const CAUSE_IDS = Object.keys(CAUSES) as DayCause[]
 const NO_FAILURE: readonly DayCause[] = ['worked', 'other']
 export const MOST_CAUSES = 5
 
+/** Whether it names a failure: whether it comes back, or was corrected, is then worth saying. */
+export function namesFailure(cause: DayCause): boolean {
+  return !NO_FAILURE.includes(cause)
+}
+
 export function isCause(text: string | undefined): text is DayCause {
   return text !== undefined && Object.hasOwn(CAUSES, text)
 }
@@ -90,7 +95,7 @@ export function causePath(cause: DayCause, asked: Partial<Asked> = {}, more: Rec
 export const KIND_LABELS: Record<StrategyKind, string> = {
   rule: 'Signal rule',
   configuration: 'Backtest configuration',
-  script: 'Script, every version',
+  script: 'Script, the newest run of any version',
 }
 
 const MODES = { live: 'live', shadow: 'in shadow', off: 'off' } as const
@@ -149,7 +154,7 @@ export function leftOutSentences(head: Pick<CausesHead, 'lockbox' | 'unread' | '
 export function partsOf(rows: readonly CauseRow[]): { noted: CauseRow[]; measured: CauseRow[]; neither: CauseRow[] } {
   const noted = rows.filter((row) => row.sessions > 0)
   const others = rows.filter((row) => row.sessions === 0)
-  const met = (row: CauseRow) => (row.measured?.with ?? 0) > 0 && !NO_FAILURE.includes(row.cause)
+  const met = (row: CauseRow) => (row.measured?.with ?? 0) > 0 && namesFailure(row.cause)
   return { noted, measured: others.filter(met), neither: others.filter((row) => !met(row)) }
 }
 
@@ -157,7 +162,7 @@ export function partsOf(rows: readonly CauseRow[]): { noted: CauseRow[]; measure
 export function recurringSaid(row: CauseRow, means: CausesHead['means']): { label: string; tone: BadgeTone; why: string } {
   const rule = `Recurring is ${means.recurring.sessions} sessions or more, in ${means.recurring.weeks} different weeks or more.`
   const seen = `Noted on ${several(row.sessions, 'session')} in ${several(row.weeks, 'week')}.`
-  if (NO_FAILURE.includes(row.cause)) {
+  if (!namesFailure(row.cause)) {
     return { label: row.cause === 'worked' ? 'No failure' : 'Not one cause', tone: 'neutral', why: 'It names no failure to correct: it is counted, and never called recurring.' }
   }
   if (row.recurring) return { label: 'Recurring', tone: 'warning', why: `${seen} ${rule}` }
@@ -175,8 +180,9 @@ export function sinceSaid(change: Pick<CauseChange, 'verdict'>): { label: string
 }
 
 /** A cause on both sides of a change, as plain counts. */
-export function sinceSentence(change: Pick<CauseChange, 'before' | 'after'>): string {
-  return `Noted on ${counted(change.before)} sessions before, on ${counted(change.after)} since.`
+export function sinceSentence(change: Pick<CauseChange, 'before' | 'after' | 'older'>): string {
+  const sides = `Noted on ${counted(change.before)} sessions before, on ${counted(change.after)} since.`
+  return change.older ? `${sides} ${change.older} session${change.older === 1 ? '' : 's'} since ran an earlier version and ${change.older === 1 ? 'says' : 'say'} nothing of this one.` : sides
 }
 
 /** What changed, in a few words. */
@@ -302,7 +308,7 @@ export function experimentDraft(found: DayCauseWhole): OpenExperimentBody {
     plan: '',
     motivated_by: motivatingDays(found.sessions).days,
     cause: found.cause,
-    about: found.strategy?.strategy ?? null,
+    about: found.strategy?.strategy,
   }
 }
 
@@ -390,17 +396,18 @@ export function weeksOf(calendar: readonly CauseDay[]): CalendarWeek[] {
 
 // ── what changed ──
 
-/** The changes as the timeline shows them, in the order they were made. */
-export function changeItems(changes: readonly CauseChange[], timeZone: string): TimelineItem[] {
+/** The changes as the timeline shows them, in the order they were made; whether each corrected the cause, where it is a failure. */
+export function changeItems(changes: readonly CauseChange[], timeZone: string, cause: DayCause): TimelineItem[] {
   return changes.map((change, index) => {
     const details = changeDetails(change).map((line) => (line.endsWith('.') ? line : `${line}.`))
-    const since = `${sinceSentence(change)} ${change.correction ? `${sinceSaid(change).label}.` : 'It changed nothing the strategy runs: it corrects nothing.'}`
+    const judged = change.correction && namesFailure(cause)
+    const verdict = judged ? ` ${sinceSaid(change).label}.` : change.correction ? '' : ' It changed nothing the strategy runs: it corrects nothing.'
     return {
       id: `${change.kind}-${index}`,
       title: changeTitle(change),
       timestamp: formatDateTime(change.at, timeZone),
-      status: change.correction && change.verdict === 'still_there' ? 'warning' : change.verdict === 'too_early' ? 'pending' : 'completed',
-      description: [...details, since].join(' '),
+      status: judged && change.verdict === 'still_there' ? 'warning' : change.verdict === 'too_early' ? 'pending' : 'completed',
+      description: `${[...details, sinceSentence(change)].join(' ')}${verdict}`,
     }
   })
 }

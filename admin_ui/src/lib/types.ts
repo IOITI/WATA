@@ -1055,8 +1055,8 @@ export interface DayNoteBody {
   window?: string
   causes: DayCause[]
   text: string
-  about?: string | null
-  answers?: string | null
+  about?: string
+  answers?: string
 }
 
 export type StrategyKind = 'rule' | 'configuration' | 'script'
@@ -1088,6 +1088,8 @@ export interface CauseChange {
   version?: number
   before: CauseCount
   after: CauseCount
+  /** Sessions noted since that a run of an earlier version of the script traded: they say nothing of this one. */
+  older?: number
   verdict: 'too_early' | 'not_seen_since' | 'still_there'
 }
 
@@ -1244,10 +1246,10 @@ export interface OpenExperimentBody {
   title: string
   hypothesis: string
   family: string
-  plan?: string | null
+  plan?: string
   motivated_by: string[]
-  cause?: DayCause | null
-  about?: string | null
+  cause?: DayCause
+  about?: string
   /** The family is another one, though its name is close to one that exists. */
   new_family?: boolean
 }

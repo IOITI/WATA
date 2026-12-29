@@ -45,6 +45,8 @@ type Session struct {
 	Percent float64
 	Trades  int
 	Facts   Facts
+	// Version is that of the script it was traded with, 0 where nothing says it.
+	Version int
 	// Notes are those that count for the strategy, as Counting gives them.
 	Notes []*pyjson.Object
 }
@@ -65,6 +67,9 @@ type Change struct {
 	Said *pyjson.Object
 	// Aside says that it is no correction, only shown on the time line: the rule taken live, say.
 	Aside bool
+	// Version is that of a script saved then, 0 for another change: a session that a run of an earlier one traded since says
+	// nothing of it.
+	Version int
 }
 
 // Counted is how many of some noted sessions carry a cause.
@@ -201,11 +206,17 @@ type Row struct {
 type Since struct {
 	Change        Change
 	Before, After Counted
-	Verdict       string
+	// Older are the sessions noted since that were traded with an earlier version: on neither side.
+	Older   int
+	Verdict string
 }
 
 func (s *Since) object() *pyjson.Object {
-	return s.Change.object().Set("before", s.Before.Object()).Set("after", s.After.Object()).Set("verdict", s.Verdict)
+	said := s.Change.object().Set("before", s.Before.Object()).Set("after", s.After.Object()).Set("verdict", s.Verdict)
+	if s.Older > 0 {
+		said.Set("older", s.Older)
+	}
+	return said
 }
 
 func (c Change) object() *pyjson.Object {
@@ -310,6 +321,10 @@ func since(noted []Session, cause string, change Change) *Since {
 	for i := range noted {
 		side := &found.Before
 		if noted[i].Opens >= change.At {
+			if noted[i].Version < change.Version {
+				found.Older++
+				continue
+			}
 			side = &found.After
 		}
 		side.Of++

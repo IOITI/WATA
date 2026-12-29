@@ -221,8 +221,18 @@ func TestTheCausesOfAConfigurationAndOfItsScript(t *testing.T) {
 		len(listedIn(sessions[0], "notes")) != 1 || len(listedIn(page, "calendar")) != 5 {
 		t.Errorf("%s", said(sessions))
 	}
-	if changes := listedIn(page, "changes"); len(changes) != 2 || changes[1].Get("version") != 2 {
+	// The first version of a script changed nothing.
+	if changes := listedIn(page, "changes"); len(changes) != 1 || changes[0].Get("version") != 2 {
 		t.Errorf("%s", said(changes))
+	}
+	// Read from a run of version 1, the session after version 2 was saved says nothing of it.
+	w = scripted()
+	w.items = []any{setup(otherSetup, 1, "recorded", [3]string{"20261112-080000-bbbbbb", "2026-11-02", "2026-11-09"})}
+	s = w.service(t)
+	write(t, s, "2026-11-09", daynotes.Note{Operator: true, Causes: []string{"whipsaw"}, About: theScript})
+	since = rowOf(t, theCauses(t, s, theScript), "whipsaw").In("since")
+	if said(since.Get("after")) != `{"with": 0, "of": 0}` || since.Get("older") != 1 {
+		t.Errorf("%s", said(since))
 	}
 }
 

@@ -30,6 +30,8 @@ FAKE_EVENING=1        the market has closed: the days on paper, their reports, t
 FAKE_CLUSTER=ready    one of several servers (conformance/fakes/cluster.py): ready, behind, no-vote, no-leader, coming, three; alone
                       is one server that a cluster may be set up on
 FAKE_PORT=8082        the console's port
+FAKE_NOTES=1          a strategy whose sessions somebody noted (fake_failures.py): Analysis > Recurring failures; with FAKE_KEPT, since it
+                      writes over the notes and the experiments kept there
 FAKE_KEPT=<folder>    where the backtests and the history downloaded stay, in the place of the checkout's var/lib
 """
 
@@ -48,6 +50,7 @@ import httpx
 
 import fake_api
 import fake_disk
+import fake_failures
 import fake_ta
 import made_up
 from conformance.fakes import cluster
@@ -238,6 +241,8 @@ def files(place: Place, scripts, now: datetime) -> None:
     fake_api.seeded_mcp_calls(fake_api.CallLog(os.path.join(log, "wata-admin", "mcp.jsonl")))
     fake_api.seed_queue(fake_api.ResearchQueue(os.path.join(lib, "admin", "agent")))
     fake_disk.write(os.path.join(lib, "disk"), now)
+    if on("FAKE_NOTES"):
+        fake_failures.keep(os.path.join(KEPT, "backtests"), scripts, now)
 
 
 async def rows(tables: made_up.Tables, now: datetime) -> None:
@@ -328,6 +333,8 @@ def several_servers(folder: str):
 
 def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    if on("FAKE_NOTES") and not os.environ.get("FAKE_KEPT"):
+        sys.exit("FAKE_NOTES writes over the notes and the experiments kept: name a folder of its own in FAKE_KEPT")
     now, around = datetime.now(timezone.utc), Around()
     with (tempfile.TemporaryDirectory(prefix="wata-console-") as folder, postgres() as dsn, queues() as rabbitmq,
           concurrent.futures.ThreadPoolExecutor(1) as beside):

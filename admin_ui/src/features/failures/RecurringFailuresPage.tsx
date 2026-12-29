@@ -54,6 +54,7 @@ import {
   dayPath,
   leftOutSentences,
   measuredSentence,
+  namesFailure,
   partsOf,
   recurringSaid,
   sinceSaid,
@@ -154,9 +155,7 @@ function CauseTable({ rows, data, period }: { rows: readonly CauseRow[]; data: D
           <TableHeaderCell>Does it come back?</TableHeaderCell>
           <TableHeaderCell numeric>Noted on</TableHeaderCell>
           <TableHeaderCell numeric>Of the losing ones</TableHeaderCell>
-          <TableHeaderCell numeric>Weeks</TableHeaderCell>
           <TableHeaderCell numeric>They made</TableHeaderCell>
-          <TableHeaderCell numeric>The worst</TableHeaderCell>
           <TableHeaderCell>Since the last change</TableHeaderCell>
         </TableRow>
       </TableHead>
@@ -176,24 +175,25 @@ function CauseTable({ rows, data, period }: { rows: readonly CauseRow[]; data: D
                   <Badge tone={said.tone}>{said.label}</Badge>
                 </Hint>
               </TableCell>
-              <TableCell numeric>{counted({ with: row.sessions, of: row.noted })}</TableCell>
-              <TableCell numeric>{counted({ with: row.losing, of: row.losing_noted })}</TableCell>
-              <TableCell numeric>{row.weeks}</TableCell>
-              <TableCell numeric>
-                <SignedValue value={row.percent} kind="percent" />
+              <TableCell numeric className="whitespace-nowrap">
+                {counted({ with: row.sessions, of: row.noted })}
+                <span className="block text-xs text-muted-foreground">{row.weeks} week{row.weeks === 1 ? '' : 's'}</span>
               </TableCell>
-              <TableCell numeric>
-                {row.worst_day ? (
-                  <TextLink href={dayPath(row.worst_day)} aria-label={`The worst, ${formatDay(row.worst_day)}`}>
+              <TableCell numeric className="whitespace-nowrap">{counted({ with: row.losing, of: row.losing_noted })}</TableCell>
+              <TableCell numeric className="whitespace-nowrap">
+                <SignedValue value={row.percent} kind="percent" />
+                {row.worst_day && (
+                  <span className="block text-xs text-muted-foreground">
+                    <TextLink href={dayPath(row.worst_day)} aria-label={`The worst, ${formatDay(row.worst_day)}`}>worst</TextLink>{' '}
                     <SignedValue value={row.worst} kind="percent" />
-                  </TextLink>
-                ) : '—'}
+                  </span>
+                )}
               </TableCell>
               <TableCell>
                 {row.since ? (
                   <Hint content={sinceSentence(row.since)}>
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <Badge tone={sinceSaid(row.since).tone}>{sinceSaid(row.since).label}</Badge>
+                      {namesFailure(row.cause) && <Badge tone={sinceSaid(row.since).tone}>{sinceSaid(row.since).label}</Badge>}
                       <span className="text-xs tabular-nums text-muted-foreground">{counted(row.since.after)}</span>
                     </span>
                   </Hint>
@@ -302,7 +302,7 @@ export function RecurringFailuresPage() {
             <>
               <p className="text-sm text-muted-foreground">
                 {strategySaid(found.strategy)}
-                {found.strategy.kind === 'rule' && ': its real trades on the sessions it was live, its days on paper before.'}
+                {found.strategy.kind === 'rule' ? ': its real trades on the sessions it was live, its days on paper before.' : '.'}
                 {found.linked && <> Beside them, the backtest linked to it: <TextLink href={strategyPath(found.linked.strategy) ?? '/backtests'}>{strategyName(found.linked)}</TextLink>.</>}
                 {path && <> <TextLink href={path}>Open it</TextLink></>}
               </p>

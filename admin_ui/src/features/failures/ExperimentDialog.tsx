@@ -21,7 +21,7 @@ export function ExperimentDialog({ found, onClose }: { found: DayCauseWhole; onC
   const [own, setOwn] = useState(false)
   const experiments = useQuery({ queryKey: ['experiments'], queryFn: api.experiments })
   const families = [...new Set((experiments.data?.experiments ?? []).map((one) => one.family))].sort()
-  const filled: OpenExperimentBody = { ...draft, plan: draft.plan?.trim() || null, motivated_by: parseDays(days), new_family: own }
+  const filled: OpenExperimentBody = { ...draft, plan: draft.plan?.trim() || undefined, motivated_by: parseDays(days), new_family: own }
   const problem = experimentProblem(filled)
   const open = useAction({
     mutationFn: () => api.openExperiment(filled),

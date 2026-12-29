@@ -113,12 +113,24 @@ describe('what changed', () => {
   })
 
   it('says of going live that it corrected nothing', () => {
-    const [changed, live] = changeItems([CHANGE, { ...CHANGE, kind: 'live', correction: false, changes: undefined }], 'Europe/Paris')
+    const [changed, live] = changeItems([CHANGE, { ...CHANGE, kind: 'live', correction: false, changes: undefined }], 'Europe/Paris', 'stop_tight')
     expect(changed).toMatchObject({ status: 'warning', description: 'Stop: 8 → 12. Noted on 4 of 12 sessions before, on 2 of 8 since. Still there.' })
     expect(live.status).toBe('completed')
     expect(live.description).toContain('it corrects nothing')
     expect(live.description).not.toContain('Still there')
     expect(changed.id).not.toBe(live.id)
+  })
+
+  it('leaves out the sessions that an earlier version of the script went on trading', () => {
+    const change = { before: { with: 5, of: 14 }, after: { with: 0, of: 0 } }
+    expect(sinceSentence({ ...change, older: 6 })).toBe('Noted on 5 of 14 sessions before, on 0 of 0 since. 6 sessions since ran an earlier version and say nothing of this one.')
+    expect(sinceSentence({ ...change, older: 1 })).toContain('1 session since ran an earlier version and says nothing')
+    expect(sinceSentence(change)).toBe('Noted on 5 of 14 sessions before, on 0 of 0 since.')
+  })
+
+  it('says of what worked only how often, as nothing there was to be corrected', () => {
+    const [changed] = changeItems([CHANGE], 'Europe/Paris', 'worked')
+    expect(changed).toMatchObject({ status: 'completed', description: 'Stop: 8 → 12. Noted on 4 of 12 sessions before, on 2 of 8 since.' })
   })
 })
 

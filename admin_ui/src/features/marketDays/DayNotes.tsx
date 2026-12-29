@@ -114,7 +114,7 @@ function NoteForm({ day, asset, answering, strategies, onWritten, onCancel }: {
   const fixed = answering?.about ?? null
   const about = fixed ?? (chosen === undefined ? strategies.find((one) => one.mode === 'live')?.strategy ?? null : chosen)
   const write = useAction({
-    mutationFn: () => api.addDayNote({ day, asset, causes: causes as DayCause[], text: text.trim(), about, answers: answering?.id }),
+    mutationFn: () => api.addDayNote({ day, asset, causes: causes as DayCause[], text: text.trim(), about: about ?? undefined, answers: answering?.id }),
     invalidates: [MARKET_DAYS_KEY],
     failure: 'inline',
     success: () => ({ title: 'Note written' }),
