@@ -2,7 +2,9 @@
 
 ## v1.9.0 - Portfolios
 
-**Release date:** not released yet
+**Release date:** 2026-12-30
+
+**Five releases in one**: v1.5.0 to v1.8.0, below, were never made by themselves. A server on v1.4.0 goes to this one at once.
 
 **One strategy asked to win on every kind of day ends up fitted to all of them.** Several of your configurations can now be read together on one account, to see whether a second one makes something of the days the first one loses.
 
@@ -15,13 +17,13 @@
 - **Claude and the AI agent** read them (`portfolio`) and keep their own (`portfolio_save`), each one counted as many tries as it was chosen among. The agent can propose one, which you keep or not. The Claude Desktop skill is to be installed again.
 - **What it would take to trade several for real** is written down, not built: [one account traded by several strategies](docs/design/several-strategies-on-one-account.md). It waits for you.
 
-**Going back to v1.8.0** is safe: the portfolios kept are left where they are, unread. Stop the forward checks of portfolios first, since v1.8.0 would take one for a run that is gone and end it.
+**Going back** is to v1.4.0 at once, and safe. Stop the forward checks of portfolios first: v1.4.0 would take one for a run that is gone and end it. It shows a run made with an exit in two parts or a limit as an ordinary run, and "Make it again" would make it without them; it leaves the new fields of notes and experiments, and the portfolios kept, unread; and it does not know the day's limit of v1.5.0.
 
-**On the live path:** nothing. Nothing is run for a portfolio but the evenings' forward checks, the backtests are what they were, and the runs made until now stay up to date.
+**On the live path:** nothing of its own. With the four below, every container of WATA but the backups' is recreated once, market closed: all of them read the configuration's new setting (v1.5.0), which is off until you switch it on. Nothing is run for a portfolio but the evenings' forward checks, the backtests are what they were, and the runs made until now stay up to date.
 
 ## v1.8.0 - With and without
 
-**Release date:** not released yet
+**Release date:** 2026-12-30, with v1.9.0
 
 **Two corrections were asked for after losing days, and nothing could try them**: selling part of a position early, and refusing an entry whose price ran away. A backtest can now trade by either, and be set beside the same backtest without it.
 
@@ -41,7 +43,7 @@
 
 ## v1.7.0 - Bar sizes
 
-**Release date:** not released yet
+**Release date:** 2026-12-30, with v1.9.0
 
 **A strategy tuned on one size of bars never said what it owed to that size.** The same backtest can now be made again on smaller and larger bars, nothing else changed, and read side by side.
 
@@ -59,7 +61,7 @@
 
 ## v1.6.0 - Recurring failures
 
-**Release date:** not released yet
+**Release date:** 2026-12-30, with v1.9.0
 
 **A strategy corrected after each losing day follows the past, and nothing said whether a failure would have come back.** The notes on the days, which Claude has written since v0.114.0, are now yours too, and counted.
 
@@ -81,7 +83,7 @@ Bar sizes, exits in two parts, entries with a limit and partner strategies are n
 
 ## v1.5.0 - A real limit on the day
 
-**Release date:** not released yet
+**Release date:** 2026-12-30, with v1.9.0
 
 **The day's loss could be passed by far.** "No entry below this day's loss" (`max_day_loss_percent`) refuses the entry after the loss, and nothing more: a day just above it still put the whole account on its next trade, whose stop then took the day well below.
 
