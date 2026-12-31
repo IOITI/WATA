@@ -111,6 +111,26 @@ func TestAConfigurationIsRefusedInPythonsWords(t *testing.T) {
 	})
 }
 
+func TestALevelOnTheWrongSideOfZeroIsRefused(t *testing.T) {
+	for _, c := range []struct{ level, value, why string }{
+		{"stoploss_percent", "15", "Stoploss percentage (15) must be below 0"},
+		{"stoploss_percent", "0", "Stoploss percentage (0) must be below 0"},
+		{"stoploss_percent", "-0.1", ""},
+		{"max_profit_percent", "-10", "Max profit percentage (-10) must be above 0"},
+		{"max_profit_percent", "0", "Max profit percentage (0) must be above 0"},
+		{"max_profit_percent", "0.1", ""},
+	} {
+		data := read(t, "etc/config_example.json")
+		change(t, data, "trade.config.position_management.performance_thresholds."+c.level, &c.value)
+		switch _, err := New(data); {
+		case c.why == "" && err != nil:
+			t.Errorf("%s of %s: %v", c.level, c.value, err)
+		case c.why != "" && (err == nil || !strings.HasPrefix(err.Error(), c.why)):
+			t.Errorf("%s of %s: %v, want %q", c.level, c.value, err, c.why)
+		}
+	}
+}
+
 func TestAFileIsReadAndItsValuesFound(t *testing.T) {
 	config, err := Load(repository + "etc/config_example.json")
 	if err != nil {

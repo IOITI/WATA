@@ -453,6 +453,14 @@ func (c *Config) checkThresholds() error {
 		return fmt.Errorf("Stoploss percentage (%s) must be less than max profit percentage (%s) in %s",
 			pytext.Str(stop), pytext.Str(profit), thresholds)
 	}
+	// A position starts a little under zero, by the spread: one sold from zero down, or from a loss up, is sold as soon as it has
+	// a price. It is what a sign forgotten makes of a level.
+	if notUnder(stop, int64(0)) {
+		return fmt.Errorf("Stoploss percentage (%s) must be below 0 in %s: a loss of 15 %% is written -15", pytext.Str(stop), thresholds)
+	}
+	if notUnder(int64(0), profit) {
+		return fmt.Errorf("Max profit percentage (%s) must be above 0 in %s", pytext.Str(profit), thresholds)
+	}
 	return nil
 }
 

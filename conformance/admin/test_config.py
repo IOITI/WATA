@@ -64,6 +64,7 @@ def test_a_change_before_it_is_saved(bench, path, value, services, warned):
     ("reporting.disk_warning_free_percent", 101, "between 1 and 50"), ("admin.session_idle_minutes", 2, "from 5 to 1440"),
     ("admin.ai_agent", {"enabled": True, "model": "none"}, "admin.ai_agent.model' must be one of claude-"), ("admin.mcp", {"shadow_rules": 1}, "must be true or false"),
     ("trade.config.signal_polling.service_url", "http://elsewhere", "can only be changed on the server"),
+    ("trade.config.position_management.performance_thresholds.stoploss_percent", 15, "a loss of 15 % is written -15"),
     ("trade.config.price_recorder", {"enabled": True, "max_instruments": 0}, "at least 1"), ("trade.rules", [], "Missing required trading rules: allowed_indices"),
     ("trade.rules", "none", "trade.rules must be a list"), ("reporting.another_password", "********", "sent masked but has no value on the server"),
 ))

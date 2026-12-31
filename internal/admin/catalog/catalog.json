@@ -1065,10 +1065,11 @@
     "trade.config.position_management.protective_stop.percent"
    ],
    "caveats": [
-    "It must be below the take-profit.",
+    "Always below zero: a loss of 15 % is written −15.",
     "Judged on Saxo's quote of the turbo, which comes about every 30 s: the sale fills at the live price, often further."
    ],
-   "unit": "%"
+   "unit": "%",
+   "maximum": -0.1
   },
   {
    "path": "trade.config.position_management.performance_thresholds.max_profit_percent",
@@ -1084,7 +1085,8 @@
     "trade.config.position_management.performance_thresholds.stoploss_percent",
     "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent"
    ],
-   "unit": "%"
+   "unit": "%",
+   "minimum": 0.1
   },
   {
    "path": "trade.config.position_management.performance_thresholds.trailing_stop.enabled",
