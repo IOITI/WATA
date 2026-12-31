@@ -123,6 +123,19 @@ required_password POSTGRES_PASSWORD 173111fd2e4299f52b050737f3f375ee4f4b9082143e
 required_password RABBITMQ_PASSWORD 23ab44d7c0b1e1c8d827094ad0080ca7a47c6d2570c5c1104c1a688cc2e3eda7 \
     "Give the broker's user a new one (docker exec rabbitmq rabbitmqctl change_password trade-app '<new>'), then set it as RABBITMQ_PASSWORD in .env, with the market closed, and restart the services (watadeploy full): the setup service writes it into config.json."
 
+# config.json, which the release is checked on before any container runs it. Docker makes a folder in the place of a file that is
+# not there, and a copy of the file then goes into that folder. A server that joins has the leader's, one that only votes none.
+CONFIG_FILE="$APP_BASE_DIR/etc/config.json"
+if [ "$MODE" != "--vote-only" ] && [ -d "$CONFIG_FILE" ]; then
+    echo "Error: $CONFIG_FILE is a folder, as Docker makes one when the file is missing: nothing was changed." >&2
+    echo "  Remove it (rmdir $CONFIG_FILE), copy your config.json there, then install again." >&2
+    exit 1
+fi
+if [ -z "$MODE" ] && [ ! -f "$CONFIG_FILE" ]; then
+    echo "Error: $CONFIG_FILE is not there: nothing was changed. Copy yours there, made from $APP_BASE_DIR/etc/config_example.json, then install again." >&2
+    exit 1
+fi
+
 if [ "$MODE" = "--vote-only" ]; then
     mkdir -p "$APP_BASE_DIR/etc"
     cat << 'EOF' > /etc/tmpfiles.d/wata.conf
@@ -677,11 +690,10 @@ if [ "$MODE" = "--joins" ]; then
     echo "It is to join a cluster. On the server that leads: watacluster invite. Then here: watacluster join CODE --name NAME"
     exit 0
 fi
-echo "Next Steps:"
-echo "1. Ensure '$APP_BASE_DIR/.env' exists and is configured."
-echo "2. Ensure '$APP_BASE_DIR/etc/config.json' exists and is configured."
-echo "3. watadeploy plan     what $VERSION changes, container by container, and what may go now"
-echo "   watadeploy apply    recreate what changed and may go now (the System page can ask for it too)"
+echo "Next steps:"
+echo "  - watadeploy plan:  what $VERSION changes, container by container, and what may go now"
+echo "  - watadeploy apply: recreate what changed and may go now (the System page can ask for it too)"
+echo "  - watastart:        on a new server, start everything"
 echo ""
 echo "You can manage the application using the following commands (available in new terminal sessions):"
 echo "  - watastart:   Start what is not running (each container on the image its pin names)"

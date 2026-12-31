@@ -1209,6 +1209,8 @@ def commands(tmp_path):
     (base / "0.61.0" / "VERSION").write_text("0.61.0")
     (base / "VERSION").write_text("0.61.0")
     (base / ".env").write_text("POSTGRES_PASSWORD=one\nRABBITMQ_PASSWORD=two\n")
+    (base / "etc").mkdir()
+    (base / "etc/config.json").write_text('{"mine": 1}')
 
     class Server:
         folder = base
@@ -1274,11 +1276,11 @@ def test_a_command_is_for_the_server_that_leads(commands, words):
 
 def test_a_new_server_joins_without_the_settings_that_the_leader_gives(commands):
     (commands.folder / ".env").unlink()
+    (commands.folder / "etc/config.json").unlink()
     assert commands.install()[1] == 1
     called, code, _ = commands.install("--joins")
     assert code == 0 and "watadeploy check-image 0.61.0" in called
     # One that has a WATA of its own is left as it is, unless it only holds the example.
-    (commands.folder / "etc").mkdir()
     (commands.folder / "etc/config_example.json").write_text("{}")
     (commands.folder / "etc/config.json").write_text("{}")
     assert commands.install("--joins")[1] == 0
@@ -1289,10 +1291,23 @@ def test_a_new_server_joins_without_the_settings_that_the_leader_gives(commands)
     assert commands.install("--else")[1] == 1
 
 
+def test_an_install_without_its_configuration_is_refused_before_docker_makes_a_folder_of_it(commands):
+    config = commands.folder / "etc/config.json"
+    config.unlink()
+    called, code, wrong = commands.install()
+    assert code == 1 and "config.json is not there: nothing was changed" in wrong and "watadeploy check-image 0.61.0" not in called
+    # What an install of before left there: the file copied over it would go inside.
+    config.mkdir()
+    for mode in ((), ("--joins",)):
+        called, code, wrong = commands.install(*mode)
+        assert code == 1 and f"rmdir {config}" in wrong and "watadeploy check-image 0.61.0" not in called, mode
+
+
 def test_a_server_that_only_votes_keeps_its_newest_releases(commands):
     """It has no Docker to ask what runs, and a disk as small as itself."""
     (commands.folder / ".env").unlink()
-    for name in ("0.9.0", "0.10.0", "0.59.1", "0.60.0", "0.62.0", "1.2", "0.60.0.old", "etc", "cluster"):
+    (commands.folder / "etc/config.json").unlink()
+    for name in ("0.9.0", "0.10.0", "0.59.1", "0.60.0", "0.62.0", "1.2", "0.60.0.old", "cluster"):
         (commands.folder / name / "bin").mkdir(parents=True)
     called, code, wrong = commands.install("--vote-only")
     assert code == 0, wrong
@@ -1308,6 +1323,7 @@ def test_a_server_that_only_votes_keeps_its_newest_releases(commands):
 def test_an_agent_is_not_made_again_while_the_vote_is_silent(commands):
     """What trades goes on by the word of the agents then, and one that was made again gives none."""
     (commands.folder / ".env").unlink()
+    (commands.folder / "etc/config.json").unlink()
     program = commands.folder / "0.61.0/bin/watacluster"
     program.write_text('#!/bin/bash\n[ "$1" != may-renew ] || { echo "The vote does not answer this server." >&2; exit 1; }\n')
     called, code, wrong = commands.install("--vote-only")
