@@ -1,0 +1,10 @@
+{
+  "Install and start": "install-and-start",
+  "What it costs, per month": "what-it-costs-per-month",
+  "`config.json`: its keys": "configjson-its-keys",
+  "Stop-loss & take-profit": "stop-loss--take-profit",
+  "Réglages de l’été": "réglages-de-lété",
+  "1. Get the files": "1-get-the-files",
+  "snake_case and `--flag`": "snake_case-and---flag",
+  "**Strong** [words](https://example.com) → *there*": "strong-words--there"
+}

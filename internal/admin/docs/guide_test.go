@@ -1,0 +1,241 @@
+package docs
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/IOITI/wata/internal/admin/catalog"
+	"github.com/IOITI/wata/internal/reference"
+)
+
+// The guide itself: that it holds together, what its pages do not say, and that what they name is there. How it is written is
+// in docs/notes/guide.md.
+
+const (
+	mostOfThePictures = 6 << 20 // they are in the console's program
+	longTitle         = 45
+	longSummary       = 130
+)
+
+func TestTheGuideHoldsTogether(t *testing.T) {
+	g := Read()
+	for _, wrong := range g.Wrong {
+		t.Error(wrong)
+	}
+	if len(g.Sections) < 3 || len(g.Pages()) < 3 {
+		t.Fatalf("%d sections and %d pages", len(g.Sections), len(g.Pages()))
+	}
+	twins, all := map[*Picture]bool{}, 0
+	for _, one := range g.pictures {
+		twins[one.Dark] = true
+	}
+	for _, one := range g.pictures {
+		all += len(one.Content)
+		switch twin := one.Dark; {
+		case twins[one] && one.shown:
+			t.Errorf("a page shows %s, which is another's dark twin: it shows the light one", one.Name)
+		case twins[one]:
+		case !one.shown:
+			t.Errorf("no page shows %s", one.Name)
+		case twin == nil:
+			t.Errorf("%s has no dark twin", one.Name)
+		case one.Width != twin.Width || one.Height != twin.Height:
+			t.Errorf("%s is %d × %d, and its dark twin %d × %d", one.Name, one.Width, one.Height, twin.Width, twin.Height)
+		}
+	}
+	if all > mostOfThePictures {
+		t.Errorf("the pictures are %d bytes, for %d at most", all, mostOfThePictures)
+	}
+}
+
+// pagesFiles are the pages as they are written, by their file.
+func pagesFiles(t *testing.T) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	for _, page := range Read().Pages() {
+		file := "docs/guide/" + page.ID() + ".md"
+		files[file] = reference.File(t, file)
+	}
+	return files
+}
+
+func TestThePagesAreWrittenForTheirFourReaders(t *testing.T) {
+	refused := []struct {
+		what    string
+		pattern *regexp.Regexp
+	}{
+		{"HTML", regexp.MustCompile(`</?[a-zA-Z!][^>]*>?`)},
+		{"a heading that is neither ## nor ###", regexp.MustCompile(`^(?:#|#{4,}) `)},
+		{"a heading in a quote or a list", regexp.MustCompile(`^\s*(?:>|[-*+] |\d+\. )\s*#{1,6} `)},
+		{"a line under a heading in place of its #", regexp.MustCompile(`^(?:=+|-+)\s*$`)},
+		{"a task list", regexp.MustCompile(`^\s*[-*+] \[[ x]\] `)},
+		{"spaces at the end of a line", regexp.MustCompile(`\s$`)},
+		{"an address of the console: a link to its page of the guide says where it is", regexp.MustCompile(`\]\(/`)},
+		{"what a version changed, which is the CHANGELOG's", regexp.MustCompile(`(?i)\b(?:since|from|until|before|as of) (?:version |release )?v?\d+\.\d+|\bv\d+\.\d+`)},
+	}
+	for file, text := range pagesFiles(t) {
+		text = strings.Replace(text, "\n<!-- pages: ", "\n", 1)
+		first := true
+		lines(text, func(line string, is kind) {
+			if first || is != isText { // the first is its title
+				first = false
+				return
+			}
+			seen := masked(line)
+			for _, one := range refused {
+				if found := one.pattern.FindString(seen); found != "" {
+					t.Errorf("%s: %s (%q in %q)", file, one.what, found, line)
+				}
+			}
+			if strings.Count(seen, "](") != len(link.FindAllString(seen, -1)) {
+				t.Errorf("%s: a link that is not read, or is cut by the end of its line: %q", file, line)
+			}
+		})
+	}
+	for _, page := range Read().Pages() {
+		if len([]rune(page.Title)) > longTitle || len([]rune(page.Summary)) > longSummary || !strings.HasSuffix(page.Summary, ".") {
+			t.Errorf("%s: a title is %d characters at most, a summary one sentence of %d at most", page.ID(), longTitle, longSummary)
+		}
+	}
+}
+
+// codes are what a page shows as code: what stands between backquotes, and the lines of its blocks.
+func codes(text string) []string {
+	var found []string
+	lines(text, func(line string, is kind) {
+		switch is {
+		case isCode:
+			found = append(found, strings.TrimSpace(line))
+		case isText:
+			for seen, from := masked(line), 0; from < len(seen); {
+				at := strings.IndexByte(seen[from:], 0)
+				if at < 0 {
+					return
+				}
+				from += at
+				to := from + len(seen[from:]) - len(strings.TrimLeft(seen[from:], "\x00"))
+				found = append(found, strings.Trim(line[from:to], "` "))
+				from = to
+			}
+		}
+	})
+	return found
+}
+
+func TestWhatThePagesNameIsThere(t *testing.T) {
+	install := reference.File(t, "deploy/install_package.sh")
+	written := reference.File(t, "deploy/.env.example") + reference.File(t, "deploy/docker-compose.yml") + reference.File(t, "etc/config_example.json")
+	var roots []string
+	setting := func(name string) bool {
+		return slices.ContainsFunc(catalog.Params(), func(one *catalog.Param) bool {
+			rest, is := strings.CutPrefix(one.Path, name)
+			return is && (rest == "" || rest[0] == '.' || rest[0] == '[')
+		})
+	}
+	for _, one := range catalog.Params() {
+		root, _, _ := strings.Cut(one.Path, ".")
+		if !slices.Contains(roots, root) {
+			roots = append(roots, root)
+		}
+	}
+	command := regexp.MustCompile(`^wata[a-z]+$`)
+	variable := regexp.MustCompile(`^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$`)
+	path := regexp.MustCompile(`^[a-z_]+(?:\.[a-z_]+|\[[a-z_]+\])+$`)
+	named := 0
+	for file, text := range pagesFiles(t) {
+		for _, code := range codes(text) {
+			first, _, _ := strings.Cut(code, " ")
+			root, _, _ := strings.Cut(code, ".")
+			switch {
+			case command.MatchString(first):
+				if named++; !strings.Contains(install, "chmod +x /usr/local/bin/"+first+"\n") {
+					t.Errorf("%s names the command %s, which the installation does not make", file, first)
+				}
+			case variable.MatchString(code):
+				if named++; !strings.Contains(written, code) {
+					t.Errorf("%s names %s, which neither .env nor the compose file nor the configuration has", file, code)
+				}
+			case path.MatchString(code) && slices.Contains(roots, root) && !strings.HasSuffix(code, ".example.com"):
+				if named++; !setting(code) {
+					t.Errorf("%s names the setting %s, which is not in the catalog", file, code)
+				}
+			}
+		}
+	}
+	if named < 10 {
+		t.Errorf("%d commands, variables and settings named, which is not how it was", named)
+	}
+}
+
+// inTheDark are the colours of a diagram's dark twin, by those of the light one.
+var inTheDark = map[string]string{
+	"#ffffff": "#171717", "#e5e5e5": "#404040", "#171717": "#fafafa", "#737373": "#a3a3a3",
+	"#2563eb": "#60a5fa", "#15803d": "#4ade80", "#b91c1c": "#f87171",
+}
+
+// A diagram is drawn once, for a light page: its dark twin is the same in other colours.
+//
+//	WATA_KEEP=1 go test ./internal/admin/docs/
+//
+// writes the twins anew.
+func TestADiagramsDarkTwinIsTheSameInOtherColours(t *testing.T) {
+	folder := filepath.Join(reference.Root(t), "docs", "guide", "pictures")
+	diagrams, err := filepath.Glob(filepath.Join(folder, "*.svg"))
+	if err != nil || len(diagrams) == 0 {
+		t.Fatal(err, len(diagrams))
+	}
+	colour := regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b`)
+	for _, file := range diagrams {
+		name := filepath.Base(file)
+		if strings.HasSuffix(name, dark+".svg") {
+			continue
+		}
+		drawn, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		twin := colour.ReplaceAllStringFunc(string(drawn), func(light string) string {
+			if inTheDark[light] == "" {
+				t.Errorf("%s: %s is no colour of a diagram", name, light)
+			}
+			return inTheDark[light]
+		})
+		beside := strings.TrimSuffix(file, ".svg") + dark + ".svg"
+		if os.Getenv("WATA_KEEP") != "" {
+			if err := os.WriteFile(beside, []byte(twin), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if kept, err := os.ReadFile(beside); err != nil || string(kept) != twin {
+			t.Errorf("%s has not its dark twin (%v): WATA_KEEP=1 go test ./internal/admin/docs/", name, err)
+		}
+	}
+}
+
+// Questions as an operator would ask them, each with the part of the guide that answers it: it is among the first three found.
+func TestTheGuideAnswersWhatOneAsks(t *testing.T) {
+	for question, answer := range map[string]string{
+		"Why did my position not sell the moment it reached the stop-loss?": "trading/exits#prices-come-about-every-30-seconds",
+		"change the stop loss":               "trading/exits#set-the-stop-loss-and-the-take-profit",
+		"what happens at the end of the day": "trading/exits#nothing-is-kept-overnight",
+		"sell everything now":                "trading/exits#sell-a-position-yourself",
+		"turbo knocked out":                  "trading/exits#what-no-exit-protects-you-from",
+		"how do I go live":                   "signals/signal-rules#switch-it-to-live",
+		"why is no signal traded":            "signals/signal-rules#when-no-signal-comes",
+		"paper trading":                      "signals/signal-rules#try-it-before-it-trades",
+		"the console does not open":          "start/install#6-open-the-console",
+		"I forgot my password":               "start/install#6-open-the-console",
+	} {
+		var found []string
+		for _, one := range Read().Search(question, 3) {
+			found = append(found, strings.TrimPrefix(one.Address(), "/docs/"))
+		}
+		if !slices.Contains(found, answer) {
+			t.Errorf("%q: %s is not among %v", question, answer, found)
+		}
+	}
+}

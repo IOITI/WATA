@@ -13,7 +13,7 @@ import (
 )
 
 // since are the tools that the Python never had.
-var since = []string{"portfolio", "portfolio_save", "propose_portfolio"}
+var since = []string{"portfolio", "portfolio_save", "propose_portfolio", "docs_search", "docs_read"}
 
 // What each state of the admin offers; the words of the definitions go on.
 func TestWhichToolsAStateOffersIsPythons(t *testing.T) {
@@ -55,10 +55,10 @@ func TestWhichToolsAStateOffersIsPythons(t *testing.T) {
 	})
 }
 
-// A review that only reads may read a portfolio: it keeps none, and proposes none.
+// A review that only reads may read a portfolio and the documentation: it keeps no portfolio, and proposes none.
 func TestAReviewReadsPortfoliosAndKeepsNone(t *testing.T) {
 	made, _ := build(t, &world{replies: &pyjson.Object{}}, &pyjson.Object{}, t.TempDir())
-	may := map[string]bool{"portfolio": true, "portfolio_save": false, "propose_portfolio": false}
+	may := map[string]bool{"portfolio": true, "portfolio_save": false, "propose_portfolio": false, "docs_search": true, "docs_read": true}
 	for _, one := range made.Definitions() {
 		if name := one.Text("name"); slices.Contains(since, name) {
 			if made.IsRead(name) != may[name] || made.ReviewsMay(name) != may[name] {

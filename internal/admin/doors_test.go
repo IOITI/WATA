@@ -45,6 +45,10 @@ var newer = map[string][]string{
 	"GET /api/portfolios/{portfolio_id}":          {"session"},
 	"PATCH /api/portfolios/{portfolio_id}":        {"session"},
 	"DELETE /api/portfolios/{portfolio_id}":       {"session"},
+	"GET /api/docs":                               {"session"},
+	"GET /api/docs/search":                        {"session"},
+	"GET /api/docs/pages/{section}/{page}":        {"session"},
+	"GET /api/docs/pictures/{name}":               {"session"},
 }
 
 // A browser may hold a session of the leader's, whose pages were shown at the address of the server that waits. Signed out there

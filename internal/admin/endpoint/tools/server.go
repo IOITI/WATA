@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/autopsy"
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/dayindicator"
+	"github.com/IOITI/wata/internal/admin/docs"
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
 	"github.com/IOITI/wata/internal/admin/endpoint/pydantic"
@@ -68,6 +69,7 @@ type Research struct {
 	Readiness  Readiness  // nil without the rule checks
 	Memory     Memory
 	MarketDays MarketDays // nil when the admin has none
+	Guide      *docs.Guide
 
 	// What status alone reads.
 	Version    string
@@ -107,7 +109,7 @@ func NewServer(research *Research, runner *endpoint.Runner) *Server {
 	s := &Server{research: research, runner: runner, tools: map[string]endpoint.Tool{}}
 	for _, family := range [][]endpoint.Tool{s.research.data(), s.research.pineTools(), s.research.backtestTools(), s.research.taskTools(),
 		s.research.experimentTools(), s.research.ruleTools(), s.research.memoryTools(),
-		s.research.dayMapTools(), s.research.marketTools(), s.research.portfolioTools(), s.statusTools()} {
+		s.research.dayMapTools(), s.research.marketTools(), s.research.portfolioTools(), s.research.docsTools(), s.statusTools()} {
 		for _, tool := range family {
 			s.tools[tool.Name] = tool
 		}

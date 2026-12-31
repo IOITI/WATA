@@ -80,6 +80,7 @@ ON_A_DAY = {"asset": "capital/US100", "start_day": "2026-10-13", "script_id": "0
 # A plausible call of each tool on a WATA with nothing recorded yet, and a part of what it answers.
 EMPTY = (
     ("status", {}, {}), ("status", {"more": 1}, {}),
+    ("docs_search", {"query": "zebra"}, {"found": []}), ("docs_search", {"query": "trailing stop", "limit": 1}, {}),
     ("data_assets", {}, {"total": 0, "items": []}), ("data_signals", {"start_day": "2026-10-13"}, {"total": 0, "items": []}),
     ("data_coverage", {"start_day": "2026-10-13", "end_day": "2026-10-14"}, {}),
     ("data_trades", {"start_day": "2026-10-13"}, {"total": 0, "items": []}), ("data_execution", {}, {"signals": 0, "orders": 0, "requests": 0}),
@@ -101,6 +102,8 @@ EMPTY = (
 
 # And those that it refuses, with the words that say why.
 REFUSED = (
+    ("docs_read", {"page": "trading/nowhere"}, "The documentation has no page trading/nowhere"),
+    ("docs_read", {"page": "trading/exits", "section": "nowhere"}, 'trading/exits has no part "nowhere"; it has what-a-percentage-means'),
     ("data_bars", {"asset": "capital/US100", "start_day": "2026-10-13"}, "No Capital.com instrument 'US100' with a bar"),
     ("data_position", {"position_id": "5001"}, "WATA has no position 5001"), ("data_coverage", {}, "Field required"),
     ("pine_get", {"script_id": "000000000000"}, NO_SCRIPT), ("pine_delete", {"script_id": "000000000000"}, NO_SCRIPT),

@@ -58,6 +58,7 @@ Read, `cat`, `head`, `tail`, `sed -n` or `grep` (`.claude/rules/notes` leads the
 | `docs/notes/ioiti-ui.md` | ioiti-ui's own guide: which component for what, the rules of the design |
 | `docs/notes/ai-agent.md` | The admin's AI agent: what it reads, proposes, remembers, and starts by itself |
 | `docs/notes/mcp.md` | Claude's MCP endpoint, its tools, research tasks worked from outside, the Claude Desktop skill |
+| `docs/notes/guide.md` | The guide (`docs/guide/`), read on GitHub, in the console, by the AI agent and Claude, and on the website: how a page is written |
 | `docs/notes/luxalgo.md` | LuxAlgo's public tools in the admin: the Library, the sign-in, the funded challenges |
 | `docs/notes/security.md` | The doors, what comes from outside, what no log line nor answer may hold, root on the host |
 | `docs/notes/credentials.md` | Sealed credentials, Saxo's login, the MCP tokens |
@@ -96,6 +97,8 @@ What you learn goes there as well: in the note of its topic, in place of what it
   `internal/admin/verdict`, what Claude's endpoint and the AI agent are told, the skill.
 - **A route of the console**: who may ask it (`newer`, `internal/admin/doors_test.go`), and a test from outside (`conformance/admin`).
 - **A page**: its entry in `MENU` (`admin_ui/src/components/navigation.ts`) and its icon; ioiti-ui's components, never the same by hand.
+- **What the operator sees or types** (a page, a button, a setting, a command of the server): its page of the guide, in the same
+  change (`guide.md`).
 - **A tool of Claude's endpoint**: `offer.json`, its function, and its row in the skill's `SKILL.md` when it writes (`mcp.md`).
 - **A service, a program that one starts, a folder it reads in the image**: the compose file, `Services` of `internal/release/shipped`, the
   map above and the System page's `serviceMap.ts` (`deploy.md`, `console.md`).

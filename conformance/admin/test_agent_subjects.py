@@ -131,6 +131,14 @@ def test_an_incident(bench):
         assert ("The lines of" in said) is bool(log) and (not log or read(said, f"The lines of {log} around {moment}")["entries"]), said
 
 
+def test_a_page_of_the_documentation(bench):
+    page = bench.get("/api/docs/pages/trading/exits").json()
+    said = about(bench, {"kind": "doc", "id": "trading/exits"})
+    assert f"The operator shares a page of WATA's documentation, {page['title']} (trading/exits), as your tools read it:" in said, said
+    assert f"\n# {page['title']}\n\n{page['summary']}\n\nIts address in the console: /docs/trading/exits." in said, said
+    bench.post(CONVERSATIONS, {"prompt": "Why?", "subject": {"kind": "doc", "id": "trading/nowhere"}}, status=404)
+
+
 def test_several_at_once(bench, told):  # noqa: F811
     attach = [{"kind": "run", "id": told["journal"]}, {"kind": "script", "id": told["crosses"]}, {"kind": "day", "id": LAST.isoformat()}]
     said = about(bench, {"kind": "rule", "id": RULE}, attach=attach)

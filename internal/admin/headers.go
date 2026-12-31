@@ -30,8 +30,9 @@ const workerPolicy = "default-src 'none'; script-src 'self' 'unsafe-eval'"
 
 var (
 	worker = regexp.MustCompile(`^/assets/(?:vela-)?pine-worker-[A-Za-z0-9_-]+\.js$`)
-	// keptPicture is a script's, asked by its version: the one answer of the API that a browser may keep.
-	keptPicture = regexp.MustCompile(`^/api/ta/scripts/[0-9a-f]{12}/picture$`)
+	// keptPicture is a script's or one of the documentation's, asked by its version: the one answer of the API that a browser
+	// may keep.
+	keptPicture = regexp.MustCompile(`^/api/(?:ta/scripts/[0-9a-f]{12}/picture|docs/pictures/[a-z0-9.-]+)$`)
 )
 
 // guarded gives every answer the headers that keep the console's pages to themselves. Nothing of the API is kept by a

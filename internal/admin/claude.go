@@ -9,6 +9,7 @@ import (
 
 	agenttools "github.com/IOITI/wata/internal/admin/agent/tools"
 	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/docs"
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
 	"github.com/IOITI/wata/internal/admin/endpoint/tools"
@@ -77,7 +78,7 @@ func (c *console) reach() *tools.Research {
 		Drawn:    c.drawn(),
 		Limits:   c.Endpoint,
 		Requests: c.requests, Bars: minutesOf(c.assets), FreeDisk: func() (float64, bool) { return freeGigabytes(c.Backtests) },
-		Now: time.Now, Signals: enginemonitor.Records{DB: c.reader, Zone: c.Zone}, Memory: c.memory, MarketDays: c.market,
+		Now: time.Now, Signals: enginemonitor.Records{DB: c.reader, Zone: c.Zone}, Memory: c.memory, MarketDays: c.market, Guide: docs.Read(),
 		Version: c.version, Code: backtests.MadeWith(), Release: c.releaseSummary, Export: c.research,
 		PineRunner: func() bool {
 			_, there := runner.FindNode("node")

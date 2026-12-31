@@ -200,6 +200,9 @@ func (a *Agent) shared(r reader, conversation string, subject *pyjson.Object) (s
 	case kindTogether:
 		text, err = r.read("portfolio", pyjson.Obj("part", "one", "portfolio_id", id))
 		text = prompts.Subject("a portfolio, several configurations on one account,", named, text)
+	case kindDoc:
+		text, err = r.read("docs_read", pyjson.Obj("page", id))
+		text = prompts.Subject("a page of WATA's documentation,", named, text)
 	case kindRule:
 		var listed *loop.Answer
 		if listed, err = r.call("rule_list", &pyjson.Object{}); err == nil {

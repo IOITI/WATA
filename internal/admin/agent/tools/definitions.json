@@ -1,6 +1,8 @@
 {
  "agent_tools": [
   "status",
+  "docs_search",
+  "docs_read",
   "data_assets",
   "data_coverage",
   "data_signals",

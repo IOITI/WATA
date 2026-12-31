@@ -29,6 +29,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/datapages"
+	"github.com/IOITI/wata/internal/admin/docs"
 	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/admin/enginemonitor"
 	"github.com/IOITI/wata/internal/admin/events"
@@ -217,6 +218,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.backtests()
 	one.evenings()
 	one.marketDays()
+	one.add(docs.Pages{Guide: docs.Read()})
 	one.claudes()
 	if err = one.agentPages(); err != nil {
 		return nil, err

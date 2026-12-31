@@ -30,7 +30,7 @@ func text(name string) string {
 
 // System is the system prompt, with the memory's rules when the agent has its memory, LuxAlgo's with its tools.
 func System(memory, luxalgo bool) string {
-	parts := []string{text("opening"), text("powers"), text("work"), text("a_day")}
+	parts := []string{text("opening"), text("powers"), text("documentation"), text("work"), text("a_day")}
 	if memory {
 		parts = append(parts, text("memory"))
 	}

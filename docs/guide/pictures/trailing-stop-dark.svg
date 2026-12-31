@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13">
+  <title>Two positions under a trailing stop that arms at 5 % and sells after giving back 8 points</title>
+  <rect x="0.5" y="0.5" width="759" height="299" rx="12" fill="#171717" stroke="#404040"/>
+  <line x1="380" y1="24" x2="380" y2="276" stroke="#404040"/>
+
+  <g>
+    <text x="28" y="36" font-size="14" font-weight="600" fill="#fafafa">Its best result is +20 %</text>
+    <line x1="28" y1="225" x2="352" y2="225" stroke="#404040"/>
+    <text x="28" y="242" fill="#a3a3a3">0 %, what was paid</text>
+    <line x1="28" y1="190" x2="352" y2="190" stroke="#a3a3a3" stroke-dasharray="4 4"/>
+    <text x="28" y="183" fill="#a3a3a3">Armed from +5 %</text>
+    <polyline points="28,225 44,232 60,218 78,222 98,204 118,209 140,190 158,168 172,174 190,140 204,150 222,112 236,120 252,85 264,102 276,96 288,124 300,141" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="252" cy="85" r="5" fill="#171717" stroke="#60a5fa" stroke-width="2.5"/>
+    <text x="252" y="70" text-anchor="middle" fill="#fafafa">Best: +20 %</text>
+    <path d="M316 85 h8 M320 85 V141 M316 141 h8" fill="none" stroke="#a3a3a3"/>
+    <text x="326" y="118" fill="#a3a3a3">8 pts</text>
+    <circle cx="300" cy="141" r="5" fill="#4ade80"/>
+    <text x="300" y="164" text-anchor="middle" font-weight="600" fill="#4ade80">Sold at +12 %</text>
+  </g>
+
+  <g>
+    <text x="408" y="36" font-size="14" font-weight="600" fill="#fafafa">Its best result is +5 %</text>
+    <line x1="408" y1="225" x2="732" y2="225" stroke="#404040"/>
+    <text x="408" y="242" fill="#a3a3a3">0 %, what was paid</text>
+    <line x1="408" y1="190" x2="732" y2="190" stroke="#a3a3a3" stroke-dasharray="4 4"/>
+    <text x="408" y="183" fill="#a3a3a3">Armed from +5 %</text>
+    <polyline points="408,225 424,231 442,216 460,220 480,206 498,211 520,197 538,202 560,190 576,201 592,197 610,214 628,210 646,230 660,246" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="560" cy="190" r="5" fill="#171717" stroke="#60a5fa" stroke-width="2.5"/>
+    <text x="560" y="175" text-anchor="middle" fill="#fafafa">Best: +5 %</text>
+    <path d="M676 190 h8 M680 190 V246 M676 246 h8" fill="none" stroke="#a3a3a3"/>
+    <text x="690" y="215" fill="#a3a3a3">8 pts</text>
+    <circle cx="660" cy="246" r="5" fill="#f87171"/>
+    <text x="660" y="270" text-anchor="middle" font-weight="600" fill="#f87171">Sold at −3 %</text>
+  </g>
+</svg>

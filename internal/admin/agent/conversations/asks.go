@@ -13,6 +13,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/transcript"
 	"github.com/IOITI/wata/internal/admin/agent/uploads"
 	"github.com/IOITI/wata/internal/admin/daynotes"
+	"github.com/IOITI/wata/internal/admin/docs"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -37,13 +38,15 @@ const (
 	kindCause    = "cause" // of a strategy's sessions: <strategy>/<cause>
 	kindSizes    = "sizes" // a run beside itself on other bar sizes, by the id of any of them
 	kindTogether = "portfolio"
+	kindDoc      = "doc" // a page of WATA's documentation: "trading/exits"
 	kindFile     = "file"
 )
 
 var (
 	subjectKinds = []string{kindRun, kindScript, kindPosition, kindSignal, kindDay, kindIncident, kindBriefing, kindRule,
-		kindChange, kindDraft, kindLuxAlgo, kindCause, kindSizes, kindTogether}
-	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo, kindCause, kindSizes, kindTogether}
+		kindChange, kindDraft, kindLuxAlgo, kindCause, kindSizes, kindTogether, kindDoc}
+	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo, kindCause, kindSizes, kindTogether,
+		kindDoc}
 )
 
 // As Python's patterns read them, \d being any digit, but for a last line end, which its $ lets through.
@@ -146,6 +149,13 @@ func (a *Agent) subject(ctx context.Context, subject *pyjson.Object) (*pyjson.Ob
 			return nil, err
 		}
 		return pyjson.Obj("kind", kindTogether, "id", id, "label", name), nil
+	case kindDoc:
+		section, name, _ := strings.Cut(id, "/")
+		page, err := docs.Read().Page(section, name)
+		if err != nil {
+			return nil, err
+		}
+		return pyjson.Obj("kind", kindDoc, "id", id, "label", page.Title), nil
 	case kindRun, kindScript, kindRule:
 		stored, err := a.storedSubject(kind, id, subject.Get("version"))
 		if err == nil && kind == kindRun && subject.Get("day") != nil {

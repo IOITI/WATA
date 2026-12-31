@@ -15,6 +15,60 @@
   }
  },
  {
+  "name": "docs_search",
+  "title": "Search WATA's documentation",
+  "description": "The parts of WATA's documentation that answer some words or a question, the best first: what a page of the console is\nfor and how it is used, what a setting does, how signals, orders, exits, backtests and research work, how WATA is\ninstalled and looked after. Each comes with its page, its heading, an excerpt and its address in the console; read it\nwith docs_read before relying on it. Search in English, the documentation's language, whatever the question's. When\nnothing is found, the contents come in its place. It says how WATA works, never what it did: the data tools say that.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "title": "Query",
+     "type": "string"
+    },
+    "limit": {
+     "default": 8,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "title": "docs_searchArguments"
+  },
+  "annotations": {
+   "title": "Search WATA's documentation",
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "docs_read",
+  "title": "A page of WATA's documentation",
+  "description": "A page of WATA's documentation in Markdown, or one part of it. page: as docs_search names it (\"trading/exits\"); without\none, the contents: each page with what it is about. section: the name that a heading ends with ({#stop-loss}), for what\nstands under that heading alone. Cite what you used by its address in the console, /docs/trading/exits#stop-loss. The\ndocumentation is the one of the release that runs.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "page": {
+     "default": "",
+     "title": "Page",
+     "type": "string"
+    },
+    "section": {
+     "default": "",
+     "title": "Section",
+     "type": "string"
+    }
+   },
+   "title": "docs_readArguments"
+  },
+  "annotations": {
+   "title": "A page of WATA's documentation",
+   "readOnlyHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "data_assets",
   "title": "Assets with prices",
   "description": "The assets WATA has prices of, each named by its ``ref`` (provider/key) for the other tools: Capital.com's\nindexes (the live feed the TA engine reads), Dukascopy's index history (long backtests), and the Saxo index\nand turbos the price recorder kept. provider=\"\" lists the indexes and counts the turbos; provider=\"saxo\"\nlists the turbos too, the last quoted first, a page at a time.",

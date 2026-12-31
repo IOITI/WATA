@@ -46,6 +46,7 @@ What Claude reaches of WATA from outside, on `/mcp` (`internal/admin/endpoint`).
 
 ## The agent's memory, from outside
 
+- **WATA's documentation is read here** (`internal/admin/endpoint/tools/docs.go`, over `internal/admin/docs`, `guide.md`): `docs_search` gives the parts that match, each with its excerpt and its address in the console, `docs_read` a page or one part of it, whole in one call. Nothing writes it.
 - **The AI agent's memory is read here, and written as Claude's** (`internal/admin/endpoint/tools/memory.go`, through `Research.Memory`, the store of `internal/admin/memory`; `admin/memory` is in the boundary's allowlist): `memory_list` and `memory_read` change nothing (`tools/tasks_test.go` holds a memory whose `Save` panics), and a read notes its caller on the entry (`read_by`): the token's name, or `agent:<conversation>`. `memory_write` (since v0.114.0) creates an entry or changes one from the revision read, as `Claude(<token>)`: what holds the agent back holds Claude back (the operator's lock and pause, a stale revision, a text `Secrets.Redact()` would change), and Claude forgets, locks and renames nothing. The agent keeps its own two tools and is never given this one.
 
 ## Research tasks worked from outside
