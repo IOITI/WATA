@@ -8,12 +8,14 @@ import { formatDateTime, formatDay, formatPercent } from 'ioiti-ui'
 import type { SpotlightSearchItem } from 'ioiti-ui'
 
 import { localDay, sourceLabel, STATE_LABEL } from '@/features/backtests/model'
+import { docId } from '@/features/docs/docs'
 import { barsLabel, MODE_LABEL } from '@/features/ta/signals/ruleModel'
 import { KIND_LABEL } from '@/features/ta/templates'
 import type {
   AgentSubject,
   BacktestRunListed,
   DailyPerformance,
+  Docs,
   Health,
   JournalEntry,
   LuxAlgoSearchResult,
@@ -32,6 +34,7 @@ export interface AttachLists {
   journal?: readonly JournalEntry[]
   days?: readonly DailyPerformance[]
   health?: Health | null
+  docs?: Docs
   /** LuxAlgo's indicators found for what is typed in its list, while the agent has LuxAlgo's tools. */
   luxalgo?: readonly LuxAlgoSearchResult[]
 }
@@ -46,6 +49,7 @@ export const CATEGORY = {
   signal: 'Signals',
   day: 'Trading days',
   incident: 'Incidents',
+  doc: 'Documentation',
   luxalgo: 'LuxAlgo Library',
 } as const
 
@@ -165,6 +169,13 @@ export function attachItems({ lists, attached, pending, room, query, timeZone, l
       offer({ kind: 'incident', id: service.id, at, label: `${service.name} at ${at} UTC` }, {
         id: `incident-${service.id}`, title: `${service.name}: ${service.status}`, category: CATEGORY.incident,
         description: service.detail, keywords: [service.id],
+      })
+    }
+  }
+  for (const section of lists.docs?.sections ?? []) {
+    for (const page of section.pages) {
+      offer({ kind: 'doc', id: docId(page), label: page.title }, {
+        id: `doc-${docId(page)}`, title: page.title, category: CATEGORY.doc, description: page.summary, keywords: [section.title],
       })
     }
   }

@@ -41,6 +41,14 @@ describe('the menu', () => {
     ])
   })
 
+  it('has the documentation as one entry at the foot of the sidebar too, its pages under their section of it', () => {
+    expect(menuEntry(ADMIN_MENU, '/docs/trading/exits')?.id).toBe('docs')
+    expect(trailFor(ADMIN_MENU, '/docs')).toEqual([{ label: 'Documentation' }])
+    expect(trailFor(ADMIN_MENU, '/docs/trading/exits', { title: 'Exits', parents: [{ label: 'Trading', href: '/docs#trading' }] })).toEqual([
+      { label: 'Documentation', href: '/docs' }, { label: 'Trading', href: '/docs#trading' }, { label: 'Exits' },
+    ])
+  })
+
   it('has the Engine monitor under the Signal rules, and the LuxAlgo Library under the Indicators', () => {
     expect(menuEntry(ADMIN_MENU, '/ta/monitor')?.id).toBe('ta-monitor')
     expect(menuEntry(ADMIN_MENU, '/ta/signals')?.id).toBe('ta-signals')
@@ -72,7 +80,7 @@ describe('the menu', () => {
   it('folds every section but Trading in the sidebar, each entry under its own', () => {
     const sections = sidebarSections(ADMIN_MENU)
     expect(sections.filter((section) => section.foldable).map((section) => section.id)).toEqual(['Analysis', 'Data', 'Technical Analysis', 'Operations'])
-    expect(sections.find((section) => section.id === 'AI agent')).toMatchObject({ place: 'footer', title: undefined })
+    for (const id of ['AI agent', 'Documentation']) expect(sections.find((section) => section.id === id)).toMatchObject({ place: 'footer', title: undefined })
     const children = (id: string) =>
       sections.flatMap((section) => section.items).find((item) => item.id === id)?.children?.map((child) => child.id)
     expect(children('system')).toEqual(['cluster', 'disk', 'logs', 'audit'])

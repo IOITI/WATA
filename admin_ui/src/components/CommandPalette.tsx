@@ -7,6 +7,7 @@ import {
   assetItems,
   configurationItems,
   conversationItems,
+  docItems,
   memoryItems,
   pageItems,
   paletteItems,
@@ -16,6 +17,7 @@ import {
 } from '@/components/commandItems'
 import { useSession } from '@/features/auth/auth-context'
 import { useHiddenRuns } from '@/features/backtests/pending-removals-context'
+import { DOCS_QUERY } from '@/features/docs/docsQuery'
 import { api } from '@/lib/api'
 import { REMEMBERED } from '@/lib/remembered'
 
@@ -61,6 +63,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   // The agent's conversations and memory: refused (403) while it is off, which lists none and is no failure.
   const conversationsQuery = useQuery({ queryKey: ['agent-conversations', 'all'], queryFn: () => api.agentConversations(), enabled: open, retry: false })
   const memoryQuery = useQuery({ queryKey: ['agent-memory'], queryFn: api.agentMemory, enabled: open, retry: false })
+  const docsQuery = useQuery({ ...DOCS_QUERY, enabled: open })
 
   const lists = useMemo(() => ({
     configurations: !backtestsEnabled ? null : configurationsQuery.data ? configurationItems(configurationsQuery.data.items) : undefined,
@@ -70,12 +73,13 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     assets: assetsQuery.data ? assetItems(assetsQuery.data.items) : undefined,
     conversations: conversationsQuery.isError ? null : conversationsQuery.data ? conversationItems(conversationsQuery.data.items) : undefined,
     memory: memoryQuery.isError ? null : memoryQuery.data ? memoryItems(memoryQuery.data.entries) : undefined,
+    docs: docsQuery.data ? docItems(docsQuery.data) : undefined,
   }), [backtestsEnabled, configurationsQuery.data, runsQuery.data, hiddenRuns, rulesQuery.data, scriptsQuery.data, assetsQuery.data, conversationsQuery.data,
-    conversationsQuery.isError, memoryQuery.data, memoryQuery.isError])
+    conversationsQuery.isError, memoryQuery.data, memoryQuery.isError, docsQuery.data])
   const items = useMemo(() => paletteItems({ query, pages: PAGES, lists }), [query, lists])
 
   // Said as the palette searches: a name typed before its list is read is not "No results".
-  const read = [configurationsQuery, runsQuery, rulesQuery, scriptsQuery, assetsQuery]
+  const read = [configurationsQuery, runsQuery, rulesQuery, scriptsQuery, assetsQuery, docsQuery]
   const loading = open && [...read, conversationsQuery, memoryQuery].some((entry) => entry.isFetching && entry.data === undefined)
   const failed = read.filter((entry) => entry.isError)
 

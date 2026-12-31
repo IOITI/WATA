@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useSession } from '@/features/auth/auth-context'
 import { useHiddenRuns } from '@/features/backtests/pending-removals-context'
+import { DOCS_QUERY } from '@/features/docs/docsQuery'
 import { api } from '@/lib/api'
 import { REMEMBERED } from '@/lib/remembered'
 import type { AgentSubject } from '@/lib/types'
@@ -61,6 +62,7 @@ export function AttachMenu({ attached, pending, room, onAttach, onDetach, onFile
   })
   const journal = useQuery({ queryKey: ['agent-attach', 'journal'], queryFn: () => api.journal({ from: daysBefore(SIGNAL_DAYS) }), enabled: open })
   const days = useQuery({ queryKey: ['agent-attach', 'days'], queryFn: () => api.performance({ from: daysBefore(POSITION_DAYS) }), enabled: open })
+  const docs = useQuery({ ...DOCS_QUERY, enabled: open })
   // LuxAlgo's indicators for what is typed in its list, once it stopped changing for a moment.
   const luxalgo = !!useAgentState().data?.luxalgo
   const [searched, setSearched] = useState('')
@@ -87,11 +89,12 @@ export function AttachMenu({ attached, pending, room, onAttach, onDetach, onFile
       scripts: scripts.data?.items, rules: rules.data?.rules,
       positions: [...(opened.data?.items ?? []), ...(closed.data?.items ?? [])],
       journal: journal.data?.items, days: [...(days.data?.daily ?? [])].reverse(), health: health.data,
+      docs: docs.data,
       luxalgo: asked && searched === luxQuery.trim() ? found.data?.results : undefined,
     },
     attached, pending, room, query, timeZone: timezone, luxalgo,
     onAttach, onDetach, onFile: chooseFiles,
-  }), [runs.data, hiddenRuns, scripts.data, rules.data, opened.data, closed.data, journal.data, days.data, health.data,
+  }), [runs.data, hiddenRuns, scripts.data, rules.data, opened.data, closed.data, journal.data, days.data, health.data, docs.data,
     asked, searched, luxQuery, found.data, attached, pending, room, query, timezone, luxalgo, onAttach, onDetach, chooseFiles])
   const full = room <= 0 && pending.size === 0 ? fullSaid(MAX_ATTACHED) : null
 
@@ -99,12 +102,12 @@ export function AttachMenu({ attached, pending, room, onAttach, onDetach, onFile
   const typedInLuxAlgo = luxQuery.trim().length >= LUXALGO_FROM_CHARS
   const loading = inLuxAlgo
     ? typedInLuxAlgo && (searched !== luxQuery.trim() || found.isFetching)
-    : [runs, scripts, rules, opened, closed, journal, days].some((entry) => entry.isFetching && entry.data === undefined)
+    : [runs, scripts, rules, opened, closed, journal, days, docs].some((entry) => entry.isFetching && entry.data === undefined)
   const failed = inLuxAlgo && typedInLuxAlgo && found.isError
 
   return (
     <>
-      <Hint content={full ?? 'Attach a run, a script, a rule, a position, a signal, a day, an incident or a file'} wrap={!!full || disabled}>
+      <Hint content={full ?? 'Attach a run, a script, a rule, a position, a signal, a day, an incident, a page of the documentation or a file'} wrap={!!full || disabled}>
         <Button type="button" size="sm" variant="ghost" aria-label="Attach" leftIcon={<Paperclip className="size-3.5" />}
           disabled={!!full || disabled} onClick={() => setOpen(true)} />
       </Hint>

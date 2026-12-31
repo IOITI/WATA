@@ -18,6 +18,7 @@ import { EventLogProvider } from '@/features/live/EventLogProvider'
 import { PendingRemovalsProvider } from '@/features/backtests/PendingRemovalsProvider'
 import { LivePill } from '@/features/dashboard/LivePill'
 import { overviewEvery } from '@/features/dashboard/overviewEvery'
+import { DocsButton } from '@/features/docs/DocsButton'
 import { EventsBell } from '@/features/live/EventsBell'
 import { FollowProvider } from '@/features/live/FollowProvider'
 import { ClosePositionDialog } from '@/features/positions/ClosePositionDialog'
@@ -35,7 +36,8 @@ const SIDEBAR_COLLAPSED_KEY = 'wata.sidebar.collapsed'
 /**
  * ioiti-ui's shell (the sidebar, the top bar with the trail of where the page is, the page) with what
  * is WATA's in it: the states the operator must not miss, summed up in one control, the live pill, the
- * palette, the bell, the operator's menu (the look, the keys, signing out), and the sidebar's badges.
+ * palette, the documentation of the page shown, the bell, the operator's menu (the look, the keys, signing out), and the
+ * sidebar's badges.
  * On a phone, one bar at the foot of the page holds them all, the menu with them.
  */
 export function AppShell() {
@@ -135,6 +137,7 @@ function Shell() {
           <>
             {livePill}
             <GoToButton onClick={() => setGoingTo(true)} />
+            <DocsButton />
             <EventsBell />
             {operator}
           </>
@@ -148,7 +151,12 @@ function Shell() {
               <EventsBell />
             </>
           ),
-          menuEnd: operator,
+          menuEnd: (
+            <>
+              <DocsButton />
+              {operator}
+            </>
+          ),
           onSearch: () => setGoingTo(true),
         }}
       />

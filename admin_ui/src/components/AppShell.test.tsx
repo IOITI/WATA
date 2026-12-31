@@ -10,6 +10,7 @@ import { AuthContext } from '@/features/auth/auth-context'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import type { AgentState, Position, ReleaseSummary, Session } from '@/lib/types'
 import { run, RUN_ID } from '@/test/backtests'
+import { DOCS } from '@/test/docs'
 import { played, resetPlayed } from '@/test/fakeWataLogo'
 import { openPosition, overview } from '@/test/overview'
 import { stubPhone } from '@/test/phone'
@@ -289,6 +290,32 @@ describe('live trading in the top bar', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^Live trading: 1 open/ })).toHaveAttribute('aria-expanded', 'false'))
     // Back on the pill. (The island shrinks into it: jsdom, which measures nothing, never ends that animation.)
     expect(screen.getByRole('button', { name: /^Live trading: 1 open/ })).toHaveFocus()
+  })
+})
+
+describe('the documentation of the page shown', () => {
+  const [start] = DOCS.sections
+  const docs = { ...DOCS, sections: [{ ...start, pages: [{ ...start.pages[0], page: 'positions', title: 'Positions and orders', explains: ['/positions'] }] }] }
+
+  it('is one press away in the top bar, its contents where no page is about this one', async () => {
+    renderShell({ bodies: { '/api/docs': docs } })
+    expect(await screen.findByRole('link', { name: 'Documentation: Positions and orders' })).toHaveAttribute('href', '/docs/start/positions')
+  })
+
+  it('is there before the contents are read, and when they cannot be', async () => {
+    renderShell()
+    // The menu's entry, and the bar's button.
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Documentation' }).map((link) => link.getAttribute('href'))).toEqual(['/docs', '/docs']))
+  })
+
+  it('is in the menu of a phone, which has no top bar', async () => {
+    stubPhone()
+    const user = userEvent.setup()
+    renderShell({ bodies: { '/api/docs': docs } })
+    await user.click(await screen.findByRole('button', { name: /^Navigation/ }))
+    const menu = within(await screen.findByRole('dialog', { name: 'Navigation' }))
+    expect(await menu.findByRole('link', { name: 'Documentation: Positions and orders' })).toHaveAttribute('href', '/docs/start/positions')
+    expect(menu.getByRole('button', { name: /^Operator/ })).toBeInTheDocument()
   })
 })
 

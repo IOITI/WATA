@@ -8,6 +8,7 @@ import {
   BookOpen,
   CalendarDays,
   ChartCandlestick,
+  CircleQuestionMark,
   FileSpreadsheet,
   FileText,
   FlaskConical,
@@ -35,6 +36,7 @@ const KIND_ICON: Partial<Record<AgentSubject['kind'], ReactNode>> = {
   day: <CalendarDays />,
   incident: <Activity />,
   luxalgo: <BookOpen />,
+  doc: <CircleQuestionMark />,
 }
 
 function fileIcon(name: string, type: AgentFile['type'] | null): ReactNode {

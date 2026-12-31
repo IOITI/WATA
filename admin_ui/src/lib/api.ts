@@ -79,6 +79,9 @@ import type {
   NewCluster,
   DiskProjection,
   DiskRetentions,
+  DocFound,
+  Docs,
+  DocWhole,
   DukascopyProviderDetails,
   ExecutionLedger,
   ExecutionTimings,
@@ -999,6 +1002,13 @@ export const api = {
   restoreAgentMemory: (seq: number) => request<AgentMemoryEntry>('POST', '/api/agent/memory/restore', { body: { seq } }),
   pauseAgentMemory: (paused: boolean) =>
     request<{ pause: AgentMemoryState['pause'] }>('POST', paused ? '/api/agent/memory/pause' : '/api/agent/memory/resume'),
+
+  // WATA's documentation, as this version of the admin holds it: it changes with a release alone.
+  docs: () => request<Docs>('GET', '/api/docs'),
+  doc: (section: string, page: string) =>
+    request<DocWhole>('GET', `/api/docs/pages/${encodeURIComponent(section)}/${encodeURIComponent(page)}`),
+  /** The parts of its pages that answer a question or some words, the best first. */
+  docsSearch: (q: string) => request<{ query: string; found: DocFound[] }>('GET', `/api/docs/search${query({ q })}`),
 
   config: () => request<ConfigDocument>('GET', '/api/config'),
   /** Every parameter of config.json, fixed for a version of WATA. */

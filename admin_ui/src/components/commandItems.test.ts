@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { DataAsset, TaRule } from '@/lib/types'
 import { run } from '@/test/backtests'
+import { DOCS } from '@/test/docs'
 
-import { assetItems, idItems, listItems, pageItems, paletteItems, ruleItems, runItems } from './commandItems'
+import { assetItems, docItems, idItems, listItems, pageItems, paletteItems, ruleItems, runItems } from './commandItems'
 import { MENU } from './navigation'
 
 describe('what the palette goes to', () => {
@@ -46,6 +47,15 @@ describe('what the palette goes to', () => {
     expect(items[0].href).toBe('/data/assets/saxo/2')
   })
 
+  it('leads to each page of the documentation, found by its section too', () => {
+    const items = docItems(DOCS)
+
+    expect(items.map((item) => [item.title, item.href])).toEqual([
+      ['Install and start', '/docs/start/install'], ['Exits', '/docs/trading/exits'], ['Market hours', '/docs/trading/market-hours'],
+    ])
+    expect(items[1]).toMatchObject({ category: 'Documentation', description: 'Why and when WATA sells a position.', keywords: ['Trading'] })
+  })
+
   it('offers a number typed as a position and as an order', () => {
     expect(idItems('5098').map((item) => [item.title, item.href])).toEqual([
       ['Position 5098', '/positions?find=5098'],
@@ -60,7 +70,7 @@ describe('what the palette goes to', () => {
 
   it('opens each kind as a list of its own, its entries always given, the ones of a feature off left out', () => {
     const runs = runItems([run()])
-    const lists = listItems({ configurations: [], runs, rules: undefined, scripts: [], assets: [], conversations: null, memory: null })
+    const lists = listItems({ configurations: [], runs, rules: undefined, scripts: [], assets: [], conversations: null, memory: null, docs: docItems(DOCS) })
 
     expect(lists.map((item) => [item.title, item.description])).toEqual([
       ['Backtest configurations', '0 configurations'],
@@ -68,6 +78,7 @@ describe('what the palette goes to', () => {
       ['Signal rules', 'Being read…'],
       ['Scripts', '0 scripts'],
       ['Assets', '0 assets'],
+      ['Documentation pages', '3 pages'],
     ])
     expect(lists.every((item) => item.category === 'Lists' && Array.isArray(item.items) && item.href === undefined)).toBe(true)
     // The same entries as at the top: one chosen in a list is found again among the ones chosen last.
@@ -79,8 +90,8 @@ describe('what the palette goes to', () => {
     const runs = runItems([run()])
 
     const empty = paletteItems({ query: '', pages, lists: { runs } })
-    expect(empty.slice(0, 7).map((item) => item.id)).toEqual(['list-configurations', 'list-runs', 'list-rules', 'list-scripts',
-      'list-assets', 'list-conversations', 'list-memory'])
+    expect(empty.slice(0, 8).map((item) => item.id)).toEqual(['list-configurations', 'list-runs', 'list-rules', 'list-scripts',
+      'list-assets', 'list-conversations', 'list-memory', 'list-docs'])
     expect(empty.map((item) => item.id)).not.toContain(runs[0].id)
 
     const typed = paletteItems({ query: '5098', pages, lists: { runs } })

@@ -4,6 +4,7 @@ import {
   CalendarClock,
   ChartCandlestick,
   ChartNoAxesCombined,
+  CircleQuestionMark,
   Cpu,
   Database,
   Disc3,
@@ -35,6 +36,7 @@ const SECTION_ICONS: Record<MenuSection, LucideIcon> = {
   Data: Database,
   'Technical Analysis': SquareFunction,
   'AI agent': Bot,
+  Documentation: CircleQuestionMark,
   Operations: Wrench,
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { DOCS } from '@/test/docs'
 import type { BacktestRunListed, DailyPerformance, Health, JournalEntry, Position, TaRule, TaScriptSummary } from '@/lib/types'
 
 import { attachFooter, attachItems, CATEGORY, LUXALGO_LIST } from './attachItems'
@@ -29,7 +30,7 @@ function items(query = '', attached: string[] = [], { pending = [] as string[], 
   const onDetach = vi.fn()
   const onFile = vi.fn()
   const { items: made, picked } = attachItems({
-    lists: { runs: [RUN], scripts: [SCRIPT], rules: [RULE], positions: [POSITION], journal: [SIGNAL], days: [DAY], health: HEALTH },
+    lists: { runs: [RUN], scripts: [SCRIPT], rules: [RULE], positions: [POSITION], journal: [SIGNAL], days: [DAY], health: HEALTH, docs: { ...DOCS, sections: [DOCS.sections[0]] } },
     attached: new Set([...attached, ...pending]), pending: new Set(pending), room, query, timeZone: 'Europe/Paris', luxalgo,
     onAttach, onDetach, onFile,
   })
@@ -41,7 +42,7 @@ describe('what the attach picker offers', () => {
     const { made, onFile } = items()
 
     expect(made.map((item) => item.category)).toEqual([CATEGORY.file, CATEGORY.run, CATEGORY.script, CATEGORY.rule,
-      CATEGORY.position, CATEGORY.signal, CATEGORY.day, CATEGORY.incident])
+      CATEGORY.position, CATEGORY.signal, CATEGORY.day, CATEGORY.incident, CATEGORY.doc])
     made[0].action!()
     expect(onFile).toHaveBeenCalledOnce()
   })
@@ -60,6 +61,7 @@ describe('what the attach picker offers', () => {
       { kind: 'day', id: '2026-10-28', label: 'the day of 2026-10-28' },
       // The health's entries not OK only, at the minute it was read (UTC).
       { kind: 'incident', id: 'trader', at: '2026-10-30 14:01', label: 'Trader at 2026-10-30 14:01 UTC' },
+      { kind: 'doc', id: 'start/install', label: 'Install and start' },
     ])
   })
 

@@ -227,7 +227,10 @@ func TestEachGroupIsUnderASectionOfTheMenuInItsOrder(t *testing.T) {
 	var menu []string
 	list := regexp.MustCompile(`MENU_SECTIONS: MenuSection\[\] = \[([^\]]*)\]`).FindSubmatch(navigation)
 	for _, one := range regexp.MustCompile(`'([^']+)'`).FindAllSubmatch(list[1], -1) {
-		menu = append(menu, string(one[1]))
+		// The documentation has nothing to set.
+		if section := string(one[1]); section != "Documentation" {
+			menu = append(menu, section)
+		}
 	}
 	if sections := texts(Object(), "sections"); !slices.Equal(sections, menu) {
 		t.Errorf("the sections are %q, those of the menu %q", sections, menu)

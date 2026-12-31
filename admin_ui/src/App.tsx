@@ -128,6 +128,10 @@ const ResearchQueuePage = lazy(() =>
   import('@/features/agent/ResearchQueuePage').then((module) => ({ default: module.ResearchQueuePage })),
 )
 
+// WATA's documentation: its contents, and a page of it.
+const DocsPage = lazy(() => import('@/features/docs/DocsPage').then((module) => ({ default: module.DocsPage })))
+const DocPage = lazy(() => import('@/features/docs/DocPage').then((module) => ({ default: module.DocPage })))
+
 /** An address of the former Prices page: to the Assets View, or to the asset it showed. */
 function PricesRedirect() {
   const location = useLocation()
@@ -346,6 +350,22 @@ const router = createBrowserRouter(
             element={
               <ChartPage>
                 <AgentConversationPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="docs"
+            element={
+              <ChartPage>
+                <DocsPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="docs/:section/:page"
+            element={
+              <ChartPage>
+                <DocPage />
               </ChartPage>
             }
           />

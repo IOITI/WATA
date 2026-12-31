@@ -5,6 +5,7 @@ import { MENU } from '@/components/navigation'
 import { KIND_LABEL as MEMORY_KIND_LABEL, memoryLink } from '@/features/agent/memoryModel'
 import { sourceLabel, STATE_LABEL } from '@/features/backtests/model'
 import { assetHref, assetKeywords, PROVIDER_LABELS } from '@/features/data/assets'
+import { docId, docPath } from '@/features/docs/docs'
 import { isSignalUuid, orderLink, positionLink, signalLink } from '@/features/positions/orderLife'
 import { instrumentLabel } from '@/features/prices/chartData'
 import { barsLabel, MODE_LABEL, rulePath } from '@/features/ta/signals/ruleModel'
@@ -15,6 +16,7 @@ import type {
   BacktestConfiguration,
   BacktestRunListed,
   DataAsset,
+  Docs,
   TaRule,
   TaScriptSummary,
 } from '@/lib/types'
@@ -79,6 +81,18 @@ export function memoryItems(entries: readonly AgentMemoryEntry[]): SpotlightSear
   }))
 }
 
+/** The documentation, page by page: each found by its title, what it is about, and its section. */
+export function docItems(docs: Docs): SpotlightSearchItem[] {
+  return docs.sections.flatMap((section) => section.pages.map((page) => ({
+    id: `doc-${docId(page)}`,
+    title: page.title,
+    category: 'Documentation',
+    description: page.summary,
+    href: docPath(page),
+    keywords: [section.title],
+  })))
+}
+
 /** A rule leads to its own page. */
 export function ruleItems(rules: readonly TaRule[]): SpotlightSearchItem[] {
   return rules.map((rule) => ({
@@ -128,6 +142,7 @@ export interface PaletteLists {
   assets?: SpotlightSearchItem[] | null
   conversations?: SpotlightSearchItem[] | null
   memory?: SpotlightSearchItem[] | null
+  docs?: SpotlightSearchItem[] | null
 }
 
 /** The lists the palette opens, in this order, each searched alone ("Backtest runs ›"). */
@@ -139,6 +154,7 @@ const LISTS: { key: keyof PaletteLists; title: string; one: string; many: string
   { key: 'assets', title: 'Assets', one: 'asset', many: 'assets', placeholder: 'An asset, a turbo’s knock-out level…' },
   { key: 'conversations', title: 'AI agent conversations', one: 'conversation', many: 'conversations', placeholder: 'A conversation’s title or subject…' },
   { key: 'memory', title: 'Memory entries', one: 'entry', many: 'entries', placeholder: 'An entry’s name or line…' },
+  { key: 'docs', title: 'Documentation pages', one: 'page', many: 'pages', placeholder: 'What a page is about…' },
 ]
 
 /**

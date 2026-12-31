@@ -14,7 +14,9 @@ rule that runs it (one not live), proposed after it; asked to make it ready for
 a signal rule, its rule check read, the events it only draws written in as
 alerts in a copy, proposed as a new version. A position, a signal, a
 day or an incident shared: an account of it, the health and logs read for an
-incident. A research task: a look at the backtests, then, at its next request,
+incident. A page of the documentation shared: what it says of the words asked
+searched, then an answer that links to the part found. A research task: a look
+at the backtests, then, at its next request,
 task_done and its conclusion. A daily debrief: an account of the day. Anything
 else: the backtests listed, then an answer.
 
@@ -50,6 +52,7 @@ _SHARED_TRADING = re.compile(r"The operator shares the (position|signal|trading 
 _SHARED_RULE = re.compile(r"The operator shares the signal rule .*?\(([0-9a-f]{12})\), as your tools")
 _SHARED_REVIEW = re.compile(r"The operator shares (a change, to review before it is saved:|an unsaved draft of the script,) ")
 _SHARED_LUXALGO = re.compile(r"The operator shares the indicator of LuxAlgo's Library .*?\(([a-z0-9][a-z0-9-]{0,120})\), as your tools")
+_SHARED_DOC = re.compile(r"The operator shares a page of WATA's documentation, .*?\(([a-z0-9-]+/[a-z0-9-]+)\), as your tools")
 _SHARED_RUN_DAY = re.compile(r"The operator shares a day of the backtest run .*?\((\d{8}-\d{6}-[0-9a-f]{6})\), as your tools")
 _DAY_OF = re.compile(r'"day":"(\d{4}-\d{2}-\d{2})"')
 # The preset "Make it ready for a signal rule" (presetsFor in admin_ui/src/features/agent/model.ts).
@@ -137,8 +140,11 @@ class FakeClaude:
                 rule, review, draft = _SHARED_RULE.search(said), _SHARED_REVIEW.search(said), _DRAFT_OF.search(said)
                 luxalgo = _SHARED_LUXALGO.search(said)
                 run_day, day = _SHARED_RUN_DAY.search(said), _DAY_OF.search(said)
+                page = _SHARED_DOC.search(said)
                 if run_day and day and subject is None:
                     subject = ("run_day", run_day.group(1), day.group(1))
+                elif page and subject is None:
+                    subject = ("doc", page.group(1))
                 elif luxalgo and subject is None:
                     subject = ("luxalgo", luxalgo.group(1))
                 elif found and subject is None:
@@ -285,6 +291,8 @@ class FakeClaude:
             return await self._draft(subject[1], subject[2], done, on_event)
         if subject and subject[0] == "luxalgo":
             return await self._luxalgo(subject[1], done, on_event)
+        if subject and subject[0] == "doc":
+            return await self._doc(subject[1], done, on_event)
         if subject and subject[0] == "change":
             return await self._turn(on_event, "The change is shared whole: I weigh what a backtest can test.", text=(
                 "**It cannot be told yet** (made up by the development admin): the setting it changes rests on 12 "
@@ -546,6 +554,19 @@ class FakeClaude:
         return await self._turn(on_event, "I have the health and the lines around the moment.", text=(
             f"## {label}\n\nWhat the lines show (made up): **a stream reconnected** and the service went on. "
             "Nothing to act on; if it comes back, restart the service from System when the market is closed."))
+
+    async def _doc(self, page: str, done: dict, on_event) -> list:
+        if "docs_search" not in done:
+            return await self._turn(on_event, "The page is shared whole: I look for the part that answers.", [
+                ("docs_search", {"query": self._prompt[:200], "limit": 3})])
+        found = self._answer_of(done, "docs_search").get("found") or []
+        part = next((one for one in found if one["page"] == page), found[0] if found else None)
+        if part is None:
+            return await self._turn(on_event, "No part of it has these words.", text=(
+                "The documentation says nothing of it (made up by the development admin)."))
+        return await self._turn(on_event, "This part answers it.", text=(
+            f"**{part['heading'] or part['title']}** (made up by the development admin)\n\n{part['excerpt']}\n\n"
+            f"It is in [{part['heading'] or part['title']}]({part['address']}), with what to set and where."))
 
     async def _task(self, done: dict, on_event) -> list:
         if _AUTOPILOT in self._prompt:

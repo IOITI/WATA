@@ -68,6 +68,24 @@ describe('a portfolio', () => {
   })
 })
 
+describe('a page of the documentation', () => {
+  it('is a subject with its page, its address and its questions', () => {
+    const subject = { kind: 'doc' as const, id: 'trading/exits', label: 'Exits' }
+    expect(subjectLink(subject)).toBe('/docs/trading/exits')
+    expect(subjectSaid(subject)).toBe('Documentation: Exits')
+    expect(subjectOf(aboutParam(subject))).toMatchObject({ kind: 'doc', id: 'trading/exits' })
+    expect(presetsFor('doc').map((preset) => preset.label)).toEqual(['Explain it simply', 'How is mine set?', 'What should I check?'])
+  })
+
+  it('is said in the steps that read it', () => {
+    expect(stepTitle('docs_search', { query: 'trailing stop' })).toBe('Searched the documentation for “trailing stop”')
+    expect(stepTitle('docs_read', { page: 'trading/exits' })).toBe('Read trading/exits in the documentation')
+    expect(stepTitle('docs_read', {})).toBe("Read the documentation's contents")
+    expect(writingTitle('docs_search')).toBe('Searching the documentation')
+    expect(writingTitle('docs_read')).toBe('Reading the documentation')
+  })
+})
+
 const time = (iso: string) => iso.slice(11, 19)
 
 function request(changes: Partial<AgentRequest> = {}): AgentRequest {

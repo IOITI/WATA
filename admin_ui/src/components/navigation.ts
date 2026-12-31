@@ -12,20 +12,21 @@ import type { Menu, MenuEntry, MenuSection as MenuSectionOptions } from 'ioiti-u
 /** The interface's name: in the sidebar, and at the end of every tab's title ("Orders · WATA Admin"). */
 export const APP_NAME = 'WATA Admin'
 
-export type MenuSection = 'Trading' | 'Analysis' | 'Data' | 'Technical Analysis' | 'AI agent' | 'Operations'
+export type MenuSection = 'Trading' | 'Analysis' | 'Data' | 'Technical Analysis' | 'AI agent' | 'Documentation' | 'Operations'
 
-export const MENU_SECTIONS: MenuSection[] = ['Trading', 'Analysis', 'Data', 'Technical Analysis', 'AI agent', 'Operations']
+export const MENU_SECTIONS: MenuSection[] = ['Trading', 'Analysis', 'Data', 'Technical Analysis', 'AI agent', 'Documentation', 'Operations']
 
 // How the sidebar draws each section. Trading stays open; the others fold under their heading, each reader's choice
-// kept by the browser, the one of the page shown always open. The AI agent is one entry, at the sidebar's foot above
-// Collapse, apart from the sections (without a heading there, it read as one of the section above's): no step of a
-// section in its trail ("Home › AI agent › Memory").
+// kept by the browser, the one of the page shown always open. The AI agent and the documentation are one entry each, at the
+// sidebar's foot above Collapse, apart from the sections (without a heading there, they read as one of the section above's):
+// no step of a section in their trails ("Home › AI agent › Memory").
 const SECTION_OPTIONS: Record<MenuSection, Omit<MenuSectionOptions<MenuSection>, 'id'>> = {
   Trading: {},
   Analysis: { foldable: true },
   Data: { foldable: true },
   'Technical Analysis': { foldable: true },
   'AI agent': { place: 'footer' },
+  Documentation: { place: 'footer' },
   Operations: { foldable: true },
 }
 
@@ -68,6 +69,8 @@ export const MENU: MenuEntry<MenuSection>[] = [
   { id: 'agent-artefacts', path: '/agent/artefacts', label: 'Artefacts', section: 'AI agent', parent: 'agent' },
   { id: 'agent-routines', path: '/agent/routines', label: 'Routines', section: 'AI agent', parent: 'agent' },
   { id: 'agent-queue', path: '/agent/queue', label: 'Research queue', section: 'AI agent', parent: 'agent' },
+  // How WATA works and is used, a page's documentation also opened from its top bar (features/docs/DocsButton.tsx).
+  { id: 'docs', path: '/docs', label: 'Documentation', section: 'Documentation' },
   { id: 'system', path: '/system', label: 'System', section: 'Operations' },
   // The servers WATA runs on, once there are several: who leads, and whether another would take over.
   { id: 'cluster', path: '/system/cluster', label: 'Cluster', section: 'Operations', parent: 'system' },

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "cd .. && PYTHONPATH=./:src/ python3 admin_ui/dev/console.py",
+    "pictures": "node dev/pictures.mjs",
     "build": "tsc -b && vite build",
     "build:runner": "vite build --config vite.runner.config.ts",
     "build:checker": "vite build --config vite.checker.config.ts",
@@ -52,6 +53,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "jsdom": "^30.1.2",
     "oxlint": "^1.81.0",
+    "playwright-core": "1.65.1",
     "typescript": "~6.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.0.3"

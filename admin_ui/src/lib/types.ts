@@ -5887,7 +5887,7 @@ export interface AgentLastCall {
 }
 
 export interface AgentSubject {
-  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo' | 'cause' | 'sizes' | 'portfolio'
+  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo' | 'cause' | 'sizes' | 'portfolio' | 'doc'
   id: string
   label: string
   version?: number | null
@@ -7377,4 +7377,44 @@ export interface NewCluster {
   folder: string
   key_id: string
   secret_key: string
+}
+
+// ── the documentation (GET /api/docs, internal/admin/docs) ──
+
+/** A page of WATA's documentation, as a list of them says it. */
+export interface DocListed {
+  section: string
+  page: string
+  title: string
+  /** What it is about, in a sentence. */
+  summary: string
+}
+
+/** Its contents: the sections and their pages, in the order they are read. */
+export interface Docs {
+  title: string
+  summary: string
+  sections: {
+    id: string
+    title: string
+    /** `explains`: the pages of the console each is about ("/exits"). */
+    pages: (DocListed & { explains: string[] })[]
+  }[]
+}
+
+/** A part of a page that answers a search; `heading` and `anchor` are null for what a page begins with. */
+export interface DocFound extends DocListed {
+  heading: string | null
+  anchor: string | null
+  excerpt: string
+}
+
+/** A page whole: its text in Markdown, whose links and pictures already lead where the console has them. */
+export interface DocWhole extends DocListed {
+  explains: string[]
+  text: string
+  /** The pictures of its text, by their address. */
+  pictures: Record<string, { width: number; height: number; dark: string | null }>
+  previous: DocListed | null
+  next: DocListed | null
 }

@@ -30,6 +30,7 @@ import type {
   BacktestHeadline,
 } from '@/lib/types'
 
+import { DOCS_PATH } from '@/features/docs/docs'
 import { portfolioPath } from '@/features/portfolios/portfolios'
 import { rulePath } from '@/features/ta/signals/ruleModel'
 
@@ -124,6 +125,8 @@ export function subjectLink(subject: AgentSubject): string {
       return `/backtests/${encodeURIComponent(subject.id)}/sizes`
     case 'portfolio':
       return portfolioPath(subject.id)
+    case 'doc':
+      return `${DOCS_PATH}/${subject.id}`
     case 'cause': {
       // Its strategy, then the cause: "rule:<id>/whipsaw".
       const [strategy, cause] = subject.id.split('/')
@@ -168,6 +171,8 @@ export function subjectSaid(subject: AgentSubject): string {
       return `Bar sizes of ${subject.label}`
     case 'portfolio':
       return `Portfolio ${subject.label}`
+    case 'doc':
+      return `Documentation: ${subject.label}`
     default:
       return `Incident: ${subject.label}`
   }
@@ -195,17 +200,17 @@ export function aboutParam(subject: Pick<AgentSubject, 'kind' | 'id' | 'day' | '
   return `${subject.kind}:${subject.id}${extra ? `@${extra}` : ''}`
 }
 
-const ABOUT_KINDS = ['position', 'signal', 'day', 'incident', 'rule', 'luxalgo', 'cause', 'sizes', 'portfolio'] as const
+const ABOUT_KINDS = ['position', 'signal', 'day', 'incident', 'rule', 'luxalgo', 'cause', 'sizes', 'portfolio', 'doc'] as const
 
 /** The subject the address names, or null; its label until the admin names it. */
 export function subjectOf(about: string | null): AgentSubject | null {
   // A LuxAlgo indicator's slug runs to 121 characters.
-  const match = about ? /^(position|signal|day|incident|rule|luxalgo|cause|sizes|portfolio):([^@]{1,121})(?:@(.{1,16}))?$/.exec(about) : null
+  const match = about ? /^(position|signal|day|incident|rule|luxalgo|cause|sizes|portfolio|doc):([^@]{1,121})(?:@(.{1,16}))?$/.exec(about) : null
   if (!match || !(ABOUT_KINDS as readonly string[]).includes(match[1])) return null
   const [, kind, id, extra] = match
   if (kind === 'signal') return extra ? { kind, id, day: extra, label: `the signal of ${extra}` } : null
   if (kind === 'incident') return extra ? { kind, id, at: extra, label: `${id.replace(/_/g, ' ')} at ${extra} UTC` } : null
-  return { kind: kind as 'position' | 'day' | 'rule' | 'luxalgo' | 'cause' | 'sizes' | 'portfolio', id, label: id }
+  return { kind: kind as 'position' | 'day' | 'rule' | 'luxalgo' | 'cause' | 'sizes' | 'portfolio' | 'doc', id, label: id }
 }
 
 /** The address that opens the agent on a new conversation about ``subject``, from the page it is on. */
@@ -329,6 +334,8 @@ const TITLES: Record<string, (input: Input) => string> = {
   day_map_note: (input) => `Noted the session of ${short(input.day)}${Array.isArray(input.causes) && input.causes.length > 0 ? `: ${input.causes.join(', ').replace(/_/g, ' ')}` : ''}`,
   market_days: () => 'Read the kinds of market days',
   edge_watch: () => 'Read Edge Watch',
+  docs_search: (input) => `Searched the documentation for “${short(input.query)}”`,
+  docs_read: (input) => (typeof input.page === 'string' && input.page ? `Read ${input.page} in the documentation` : "Read the documentation's contents"),
   rule_live_check: (input) => `Read rule ${short(input.rule_id)} live, on paper and in its backtest`,
   pine_rule_check: (input) => `Checked whether ${typeof input.script_id === 'string' && input.script_id ? `script ${input.script_id}` : 'a script'} can be a rule`,
   exp_trials: (input) => `Counted ${typeof input.trials === 'number' ? input.trials : 'some'} tries of experiment ${short(input.experiment_id)}`,
@@ -458,6 +465,8 @@ const WRITING: Record<string, string> = {
   day_map_note: 'Noting a session',
   market_days: 'Reading the kinds of market days',
   edge_watch: 'Reading Edge Watch',
+  docs_search: 'Searching the documentation',
+  docs_read: 'Reading the documentation',
   rule_live_check: 'Reading a rule live, on paper and in its backtest',
   pine_rule_check: 'Checking whether a script can be a rule',
   exp_trials: 'Counting tries',
@@ -868,6 +877,13 @@ export function presetsFor(kind: AgentSubject['kind'] | null, options: { luxalgo
       { label: 'Is it worth more than its best member?', prompt: 'Is this portfolio worth more than its best member alone? Read its checks first, then whether its members lose on the same days, what it made of the days its idea came from, and how few sessions it rests on. Start no backtest.' },
       { label: 'Which sessions still lose?', prompt: 'On which sessions do all of its members lose, and what do those sessions share? Look at two or three of them on their chart, and say whether a strategy WATA already has makes something of them (portfolio, part partners). Start no backtest.' },
       { label: 'Try other shares', prompt: 'Try other shares and one other partner of this portfolio (portfolio, part try), say how many you tried, and propose the one that holds on the later sessions, or none.' },
+    ]
+  }
+  if (kind === 'doc') {
+    return [
+      { label: 'Explain it simply', prompt: 'Explain this page in a few simple sentences, with one example in figures.' },
+      { label: 'How is mine set?', prompt: 'How is my WATA set on what this page is about? Read the page, then what WATA is set to and does now, and say in a table what applies to me, with where each thing is changed. Change nothing.' },
+      { label: 'What should I check?', prompt: 'What does this page say I should check on my WATA? Look at each of them as it is now, say what is fine and what is not, and what to do about it. Change nothing.' },
     ]
   }
   return [
