@@ -59,6 +59,8 @@ func (r realTrack) unable() string {
 		return "its reference does no better than random entries"
 	case j.Model != nil && j.Model.Reference.Sample == figures.TooFew:
 		return "its reference rests on too few trades or days (30 trades and 20 days at least)"
+	case len(j.RuleDiffers) > 0:
+		return edgewatch.AnotherRule(j.RuleDiffers) + "; make a run from the rule and set it as its reference"
 	case len(j.SettingsDiffer) > 0:
 		return "the live settings are not its reference's (" +
 			strings.Join(j.SettingsDiffer[:min(4, len(j.SettingsDiffer))], ", ") + "); make the reference again under them"
@@ -100,7 +102,11 @@ func said(judged *Judgements, age time.Duration, guardOn bool) (health.Status, s
 	})
 	if len(worrying) > 0 {
 		reasons := worrying[0].judgement.Reasons
-		return health.Warning, worrying[0].said() + ": " + strings.Join(reasons[:min(2, len(reasons))], "; ")
+		reasons = reasons[:min(2, len(reasons))]
+		if another := edgewatch.AnotherRule(worrying[0].judgement.RuleDiffers); another != "" {
+			reasons = append([]string{another}, reasons...)
+		}
+		return health.Warning, worrying[0].said() + ": " + strings.Join(reasons, "; ")
 	}
 	if guardOn && len(judged.Unwatched) > 0 {
 		var names []string

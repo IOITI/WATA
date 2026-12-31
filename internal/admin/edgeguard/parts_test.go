@@ -20,6 +20,14 @@ func TestOneSettingApartKeepsTheGuardFromActing(t *testing.T) {
 	}
 }
 
+func TestARuleThatChangedKeepsTheGuardFromActingWhateverTheSettings(t *testing.T) {
+	judgement := &edgewatch.Judgement{Verdict: edgewatch.Watch, RuleDiffers: []string{"script", "history"}, SettingsDiffer: []string{"stoploss_percent"}}
+	want := "the rule no longer runs what its reference was made with (script, days of history); make a run from the rule and set it as its reference"
+	if got := (realTrack{"The real trades of rule 'Mine'", judgement}).unable(); got != want {
+		t.Errorf("unable says %q, want %q", got, want)
+	}
+}
+
 func TestTheGuardIsOffWithoutARiskRule(t *testing.T) {
 	for _, config := range []*pyjson.Object{
 		pyjson.Obj(),

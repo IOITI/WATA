@@ -6,7 +6,7 @@
 import { formatPercent } from 'ioiti-ui'
 import type { BadgeTone, FanPoint } from 'ioiti-ui'
 
-import type { EdgeCone, EdgeOwner, EdgeTrack, EdgeVerdict } from '@/lib/types'
+import type { EdgeCone, EdgeOwner, EdgeTrack, EdgeVerdict, RulePart } from '@/lib/types'
 
 /** The verdicts in words (LABELS of edge_watch.py). */
 export const VERDICT_LABEL: Record<EdgeVerdict, string> = {
@@ -88,6 +88,21 @@ export function sampleText(sample: string | null | undefined): string | null {
   return null
 }
 
+const PART: Record<RulePart, string> = {
+  script: 'script',
+  libraries: 'libraries',
+  chart: 'asset, side or bars',
+  alerts: 'alerts',
+  history: 'days of history',
+  inputs: 'inputs',
+}
+
+/** That a rule is not what its reference was made with, and by which of its parts, in the server's words (AnotherRule of internal/admin/edgewatch); null when it is. */
+export function anotherRule(track: EdgeTrack): string | null {
+  if (!track.rule_differs?.length) return null
+  return `the rule no longer runs what its reference was made with (${track.rule_differs.map((part) => PART[part] ?? part).join(', ')})`
+}
+
 // The cone's levels drawn: where 90 % and half of the paths went, and their middle.
 const DRAWN = { p5: 5, p25: 25, median: 50, p75: 75, p95: 95 } as const
 
@@ -149,6 +164,8 @@ export function edgeUnmet(owner: EdgeOwner | null): string[] {
   if (track.verdict === 'no_model') return [`its reference cannot be watched: ${track.reasons[0] ?? ''}`]
   if (track.verdict === 'no_edge_over_random') return ['its reference does no better than random entries']
   const unmet: string[] = []
+  const another = anotherRule(track)
+  if (another) unmet.push(`${another}: make a run from the rule and set it as its reference`)
   if (track.n < READY_TRADES) unmet.push(`${track.n} paper trade(s) since its reference of ${READY_TRADES}`)
   if (track.verdict === 'broken') unmet.push("its paper trades look like random entries', not like its reference's")
   else if (track.rank !== null && track.rank < UNUSUAL) unmet.push(`its paper result is under ${UNUSUAL} % of its reference's paths`)

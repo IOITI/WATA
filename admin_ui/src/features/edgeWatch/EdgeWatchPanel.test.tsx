@@ -126,6 +126,13 @@ describe('Edge Watch’s panel', () => {
     expect(screen.getByText(/The live settings are not its reference’s \(stoploss_percent\)/)).toBeInTheDocument()
   })
 
+  it('says that a rule was changed since its reference was made', async () => {
+    const changed: EdgeOwner = { ...LIVE, owner: RULE, name: 'Kernel VWAP', mode: 'live', tracks: { real: { ...LIVE.tracks.real!, rule_differs: ['script', 'inputs'] } } }
+    renderRulePanel(RULE, { status: 200, body: changed }, { live: null, rules: {}, judged_at: '', guard: { on: true, least_trades: 20 } }, true)
+
+    expect(await screen.findByText(/^The rule no longer runs what its reference was made with \(script, inputs\): .* the edge guard does not act meanwhile\.$/)).toBeInTheDocument()
+  })
+
   it('judges a live rule’s real trades against its own reference, its paper trades beside them', async () => {
     const rule: EdgeOwner = {
       ...LIVE,

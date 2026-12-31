@@ -13,6 +13,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/admin/hours"
+	"github.com/IOITI/wata/internal/admin/livecheck"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
@@ -604,6 +605,23 @@ func sinceStart(rows []*pyjson.Object, start, testSince time.Time) (at []string,
 	return at, results, tested, nil
 }
 
+// changedSince are the parts of a rule that its reference run was not made with, by their ids: none for a run that says
+// nothing of the strategy it played.
+func (w *Watch) changedSince(rule *pine.Rule, run string, settings *pyjson.Object, with *judging) ([]string, error) {
+	request, err := w.Runs.RequestOf(run)
+	if err != nil {
+		return nil, err
+	}
+	if request.In("source").Get("kind") != "pine" {
+		return nil, nil
+	}
+	history := with.live.Get("history_days")
+	if history == nil { // the live settings were not read: nothing is said of the history
+		history = settings.Get("history_days")
+	}
+	return livecheck.SameStrategy(rule.Kept, request, settings, history).Apart(), nil
+}
+
 // owner is one owner's judgement.
 func (w *Watch) owner(ctx context.Context, owner, run string, rule *pine.Rule, with *judging) (*Entry, error) {
 	reference := w.Runs.ReferenceOf(run)
@@ -638,13 +656,18 @@ func (w *Watch) owner(ctx context.Context, owner, run string, rule *pine.Rule, w
 			}
 		}
 	}
-	differ := []string{}
+	differ, changed := []string{}, []string(nil)
 	if reference != nil {
 		settings, err := w.Runs.SettingsOf(run)
 		if err != nil {
 			return nil, err
 		}
 		differ = edgewatch.SettingsDiffer(settings, with.live)
+		if rule != nil {
+			if changed, err = w.changedSince(rule, run, settings, with); err != nil {
+				return nil, err
+			}
+		}
 	}
 	entry := &Entry{Owner: owner, Name: kept(rule, "name"), Mode: kept(rule, "mode"), Reference: reference, model: model}
 	if owner == backtests.LivePaper {
@@ -659,6 +682,7 @@ func (w *Watch) owner(ctx context.Context, owner, run string, rule *pine.Rule, w
 		}
 	}
 	entry.Paper = &Track{Judgement: edgewatch.Judge(model, results, differ), Path: Path(at, results), Stale: stale}
+	entry.Paper.Judgement.RuleDiffers = changed
 
 	var start time.Time
 	var rows []*pyjson.Object
@@ -695,6 +719,7 @@ func (w *Watch) owner(ctx context.Context, owner, run string, rule *pine.Rule, w
 		Judgement: edgewatch.JudgeRestarted(model, results, tested, differ), Path: Path(at, results),
 		Since: pytime.DateOf(start.In(with.zone)), StartedAt: start, TestSince: testSince, real: true,
 	}
+	entry.Real.Judgement.RuleDiffers = changed
 	return entry, nil
 }
 

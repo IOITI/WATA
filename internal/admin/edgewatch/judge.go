@@ -99,6 +99,26 @@ type Judgement struct {
 	// Model is the one judged against, nil without one.
 	Model          *Model
 	SettingsDiffer []string
+	// RuleDiffers are the parts of a rule that its reference was not made with (a script changed since), by their ids: its
+	// trades are then judged against another strategy's.
+	RuleDiffers []string
+}
+
+// parts are how those of a rule are named.
+var parts = map[string]string{"chart": "asset, side or bars", "history": "days of history"}
+
+// AnotherRule says that a rule is not what its reference was made with, and by which of its parts; "" when there are none.
+func AnotherRule(apart []string) string {
+	if len(apart) == 0 {
+		return ""
+	}
+	named := make([]string, len(apart))
+	for i, one := range apart {
+		if named[i] = parts[one]; named[i] == "" {
+			named[i] = one
+		}
+	}
+	return "the rule no longer runs what its reference was made with (" + strings.Join(named, ", ") + ")"
 }
 
 // Judge is the verdict on results (a track's trades since its start, in the order they closed) against model, which
@@ -324,7 +344,7 @@ func (j *Judgement) Object() *pyjson.Object {
 	if j.Model != nil {
 		reference, runID = j.Model.Reference.object(), j.Model.RunID
 	}
-	return pyjson.Obj(
+	o := pyjson.Obj(
 		"verdict", j.Verdict, "reasons", j.Reasons, "n", j.N, "cumulative", j.Cumulative,
 		"rank", pyjson.OrNull(j.Rank), "rank_bound", orNone(j.RankBound), "drawdown", j.Drawdown,
 		"drawdown_rank", pyjson.OrNull(j.DrawdownRank), "drawdown_bound", orNone(j.DrawdownBound),
@@ -332,6 +352,10 @@ func (j *Judgement) Object() *pyjson.Object {
 		"cusum_top", pyjson.OrNull(j.Top), "h", pyjson.OrNull(j.H), "alarm_at", pyjson.OrNull(j.AlarmAt),
 		"tested", j.Tested, "trades_to_tell", pyjson.OrNull(j.TradesToTell), "progress", pyjson.OrNull(j.Progress),
 		"past_horizon", j.PastHorizon, "reference", reference, "run_id", runID, "settings_differ", j.SettingsDiffer)
+	if len(j.RuleDiffers) > 0 {
+		o.Set("rule_differs", j.RuleDiffers)
+	}
+	return o
 }
 
 // Summary is the judgement without its reference's details, for lists.
@@ -341,6 +365,9 @@ func (j *Judgement) Summary() *pyjson.Object {
 		"drawdown_rank", "streak", "streak_rank", "cusum", "h", "alarm_at", "trades_to_tell", "progress", "run_id",
 		"settings_differ"} {
 		short.Set(key, all.Get(key))
+	}
+	if differs := all.Get("rule_differs"); differs != nil {
+		short.Set("rule_differs", differs)
 	}
 	var sample any
 	if j.Model != nil {
@@ -359,6 +386,8 @@ func (j *Judgement) GuardRefusal() string {
 			strconv.Itoa(GuardLeastTrades) + " it waits for"
 	case j.Model != nil && j.Model.Reference.Sample == figures.TooFew:
 		return "its reference rests on too few trades or days to pause entries on"
+	case len(j.RuleDiffers) > 0:
+		return AnotherRule(j.RuleDiffers)
 	case len(j.SettingsDiffer) > 0:
 		return "the live settings are not its reference's (" +
 			strings.Join(j.SettingsDiffer[:min(4, len(j.SettingsDiffer))], ", ") + ")"
@@ -378,6 +407,9 @@ func ReadinessUnmet(j *Judgement) []string {
 		return []string{"its reference does no better than random entries"}
 	}
 	unmet := []string{}
+	if another := AnotherRule(j.RuleDiffers); another != "" {
+		unmet = append(unmet, another+": make a run from the rule and set it as its reference")
+	}
 	if j.N < readyTrades {
 		unmet = append(unmet, strconv.Itoa(j.N)+" paper trade(s) since its reference of "+strconv.Itoa(readyTrades))
 	}
@@ -399,8 +431,12 @@ func Said(name string, j *Judgement) string {
 	if first, size := utf8.DecodeRuneInString(reasons); size > 0 {
 		reasons = string(unicode.ToUpper(first)) + reasons[size:]
 	}
-	return "📐 WATA Edge Watch, " + name + ": " + label + " after " + strconv.Itoa(j.N) + " trade(s), " +
+	said := "📐 WATA Edge Watch, " + name + ": " + label + " after " + strconv.Itoa(j.N) + " trade(s), " +
 		pynum.Signed(j.Cumulative, 2) + " %. " + reasons + "."
+	if another := AnotherRule(j.RuleDiffers); another != "" {
+		said += " Mind that " + another + "."
+	}
+	return said
 }
 
 // Label is how a verdict is said; the verdict itself when it has no words of its own.

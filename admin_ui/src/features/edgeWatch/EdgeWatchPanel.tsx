@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import type { EdgeOwner, EdgeTrack } from '@/lib/types'
 
 import {
+  anotherRule,
   drawdownText,
   fanPoints,
   mainTrack,
@@ -58,6 +59,14 @@ function Flags({ owner, track }: { owner: EdgeOwner; track: EdgeTrack }) {
   if (sample) flags.push(sample)
   if (owner.model?.reference.h1 === 'zero') {
     flags.push('Its reference has no random entries: the test is against an edge of zero, which takes longer to tell.')
+  }
+  const another = anotherRule(track)
+  if (another) {
+    flags.push(
+      `${another[0].toUpperCase()}${another.slice(1)}: these trades are set against another strategy’s backtest. Make a run from the rule and set it as its reference${
+        owner.main === 'real' ? '; the edge guard does not act meanwhile' : ''
+      }.`,
+    )
   }
   if (track.settings_differ.length > 0) {
     flags.push(

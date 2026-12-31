@@ -108,6 +108,9 @@ describe('what holds a rule back from going live (readiness_unmet of edge_watch.
     expect(edgeUnmet(owner({ verdict: 'no_model', reasons: ['its reference has 9 trade(s)'] }))).toEqual([
       'its reference cannot be watched: its reference has 9 trade(s)',
     ])
+    expect(edgeUnmet(owner({ n: 24, rule_differs: ['script', 'chart'] }))).toEqual([
+      'the rule no longer runs what its reference was made with (script, asset, side or bars): make a run from the rule and set it as its reference',
+    ])
   })
 
   it('gives the rules list its line and tone', () => {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/catalog"
+	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/admin/livecheck"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/market"
@@ -292,6 +293,9 @@ func unableOf(entry, track *pyjson.Object) string {
 	if sample == "too_few" {
 		return "its reference rests on too few trades or days (30 trades and 20 days at least)"
 	}
+	if another := edgewatch.AnotherRule(texts(track.Get("rule_differs"))); another != "" {
+		return another
+	}
 	if differ := texts(track.Get("settings_differ")); len(differ) > 0 {
 		return "the live settings are not its reference's (" + strings.Join(differ[:min(4, len(differ))], ", ") + ")"
 	}
@@ -366,6 +370,9 @@ func edgeGuard(rule *pyjson.Object, facts guardFacts) *pyjson.Object {
 		leads := switched
 		if run := entry.In("reference").Get("run_id"); pyjson.Truthy(run) {
 			leads = to("/backtests/" + pytext.Str(run))
+		}
+		if track.Has("rule_differs") {
+			leads = to("/backtests/new?rule=" + ruleID)
 		}
 		return check(id, label, fail, "On, but it cannot act on this rule: "+unable+".", leads)
 	}

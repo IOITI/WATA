@@ -2958,6 +2958,9 @@ export type EdgeVerdict =
   | 'better_than_expected'
   | 'as_expected'
 
+/** A part of what a rule runs, as a backtest is compared with it. */
+export type RulePart = 'script' | 'libraries' | 'chart' | 'alerts' | 'history' | 'inputs'
+
 /** A track judged: the live trades ('real'), or paper trades ('paper'). */
 export interface EdgeTrack {
   verdict: EdgeVerdict
@@ -2986,6 +2989,8 @@ export interface EdgeTrack {
   past_horizon?: boolean
   run_id?: string | null
   settings_differ: string[]
+  /** The parts of the rule that its reference was not made with (a script changed since); absent when there are none. */
+  rule_differs?: RulePart[]
   sample?: 'too_few' | 'few' | 'fair' | null
   stale_days?: string[]
   /** A real track's: the day its trades are judged from (a live rule's: no earlier than when it went live). */

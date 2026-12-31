@@ -27,6 +27,17 @@ func (s Strategy) Object() *pyjson.Object {
 	return pyjson.Obj("same", s.Same, "checks", checks)
 }
 
+// Apart are the parts that the run was made otherwise, by their ids.
+func (s Strategy) Apart() []string {
+	apart := []string{}
+	for _, c := range s.Checks {
+		if c.State == "fail" {
+			apart = append(apart, c.ID)
+		}
+	}
+	return apart
+}
+
 func (s *Strategy) check(id string, passed bool, detail string) {
 	state := "fail"
 	if passed {
