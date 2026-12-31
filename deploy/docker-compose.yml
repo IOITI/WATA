@@ -224,7 +224,7 @@ services:
       # Define the middleware and list allowed IPs (add /32 to the end of single IPs)
       # https://www.tradingview.com/support/solutions/43000529348-about-webhooks/
       # IP addresses of TradingView webhook servers
-      - "traefik.http.middlewares.api-ip-whitelist.ipallowlist.sourcerange=127.0.0.1/32, 83.195.218.196/32, 52.89.214.238/32, 34.212.75.30/32, 54.218.53.128/32, 52.32.178.7/32"
+      - "traefik.http.middlewares.api-ip-whitelist.ipallowlist.sourcerange=127.0.0.1/32, 52.89.214.238/32, 34.212.75.30/32, 54.218.53.128/32, 52.32.178.7/32"
       # Apply the middleware to FastAPI router
       - "traefik.http.routers.fastapi.middlewares=api-ip-whitelist"
     networks:

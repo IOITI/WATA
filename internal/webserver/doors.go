@@ -24,9 +24,10 @@ const (
 
 var inside = []string{pollPath, signalPath, warmPath, alertsPath}
 
-// known are the addresses that the rest is taken from, TradingView's among them.
+// known are the addresses that the rest is taken from: this machine's, Docker's on a Mac, and the four that TradingView sends its
+// alerts from. Traefik lets in the same ones (deploy/docker-compose.yml). None of a person's own goes here: this repository is public.
 var known = []string{
-	"127.0.0.1", "192.168.65.1", "83.195.218.196",
+	"127.0.0.1", "192.168.65.1",
 	"52.89.214.238", "34.212.75.30", "54.218.53.128", "52.32.178.7",
 }
 
