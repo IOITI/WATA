@@ -234,6 +234,39 @@ func TestTheGuideIsSearched(t *testing.T) {
 	}
 }
 
+// What one asks is seldom in the form the guide has it: "why was it refused" for "what refuses an entry".
+func TestAWordIsFoundInAnyOfItsForms(t *testing.T) {
+	for _, forms := range [][]string{
+		{"refuse", "refuses", "refused", "refusing"}, {"stop", "stops", "stopped", "stopping"}, {"size", "sizes", "sized", "sizing"},
+		{"sell", "sells", "sold", "selling", "sale"}, {"buy", "buys", "bought", "buying"}, {"trade", "trades", "traded", "trading"},
+		{"use", "used", "using"}, {"entry", "entries"}, {"try", "tries", "tried", "trying"}, {"miss", "misses", "missed", "missing"},
+		{"index", "indices", "indexes"}, {"set", "sets", "setting", "settings"}, {"lose", "loses", "lost", "losing"},
+		{"close", "closes", "closed", "closing"}, {"add", "adds", "added", "adding"}, {"needs", "need", "needed"},
+	} {
+		for _, form := range forms {
+			if got := whatIs(form); got != whatIs(forms[0]) {
+				t.Errorf("%s is %q, and %s %q", form, got, forms[0], whatIs(forms[0]))
+			}
+		}
+	}
+	for _, others := range [][2]string{{"note", "not"}, {"date", "data"}, {"rate", "ratio"}, {"speed", "spe"}, {"string", "str"}, {"loss", "lose"}} {
+		if whatIs(others[0]) == whatIs(others[1]) {
+			t.Errorf("%s and %s are both %q", others[0], others[1], whatIs(others[0]))
+		}
+	}
+}
+
+func TestWordsTogetherAreFoundFirst(t *testing.T) {
+	g := aGuide(map[string]string{"trading/size.md": "# Size\n\nHow much is bought.\n\n## A zebra apart\n\nThe crocodile comes later.\n\n## Others\n\nA zebra and a crocodile."})
+	if found := g.Search("zebra crocodile", 2); len(found) != 2 || found[0].Part.Title != "A zebra apart" {
+		t.Errorf("a heading weighs more than two words together: %+v", found)
+	}
+	g = aGuide(map[string]string{"trading/size.md": "# Size\n\nHow much is bought.\n\n## First\n\nThe crocodile, then a zebra.\n\n## Second\n\nA zebra and a crocodile."})
+	if found := g.Search("zebra crocodile", 2); len(found) != 2 || found[0].Part.Title != "Second" {
+		t.Errorf("two words together: %+v", found)
+	}
+}
+
 func TestAnExcerptShowsWhatWasSearched(t *testing.T) {
 	long := strings.Repeat("Nothing of it is here. ", 30)
 	size := "# Size\n\nHow much is bought.\n\n"
