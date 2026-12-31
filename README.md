@@ -615,7 +615,7 @@ A service reads `config.json` when it starts. The System page lists WATA's conta
 - **The control service** (`service_control1`, started with the admin's `admin` profile) holds Docker's socket so that the admin does not. It is reached by the admin alone, on a network of their own with no way out (`control-net`), with a token both are given as a compose secret: `var/lib/service_control/token`, made by the install script at the first install, root's alone. Its code makes two calls of Docker's API, on the ten containers of WATA's compose file (checked by their compose label and their image): what a container is doing, and its restart. Never PostgreSQL, RabbitMQ, Traefik, the backups or itself. The socket answers anything to whoever holds it, read-only or not: these two calls are all that limits it.
 - **A restart is held back** while it could cost a trade, unless "Restart anyway" is ticked, which the audit trail records:
   - the trading path (web server, trader, position monitor, scheduler, watchlist manager) while a position is open, in the database or as Saxo lists it to the position monitor, or while the market is open by WATA's hours, as a deploy is;
-  - the position monitor while it is still trying to sell a position (the restart drops that);
+  - the position monitor while it is still trying to sell a position (the restart puts that off);
   - the scheduler within two minutes of one of its jobs (it works out its schedule at its start);
   - the TA engine while a live rule runs and the market is open;
   - the admin while a backtest or one of Claude's studies runs (they stop with it).

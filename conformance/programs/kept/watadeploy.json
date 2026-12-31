@@ -16392,7 +16392,7 @@
     "  capital_feed1: unchanged",
     "  ta_engine1: unchanged",
     "  scheduler1: unchanged",
-    "  position_monitor1: code (1 file: cmd/wata-position-monitor/main.go) → pending (1 sale still being tried (position None), which the restart drops)",
+    "  position_monitor1: code (1 file: cmd/wata-position-monitor/main.go) → pending (1 sale still being tried (position None), which the restart puts off)",
     "  trader1: unchanged",
     "  service_control1: unchanged",
     "  admin1: unchanged",
@@ -16407,7 +16407,7 @@
     "app/wata/release/manifests/22fcc0cff43246db7e783b470752f94feefbc2526bda6c21ccaa57f18d396c9b.json": "3084 characters, 011e2cb0a9674ea4",
     "app/wata/release/manifests/b97cbdf79a70a6e2a5004c43d8698f0ea0dfca3d269255fb1f43e831f8ca397a.json": "3085 characters, fbb9b644459b1f4c",
     "app/wata/release/status": ["+ drwxr-xr-x"],
-    "app/wata/release/status/status.json": "6058 characters, bfce99ca1976fd74",
+    "app/wata/release/status/status.json": "6064 characters, 536d90a9942965e7",
     "app/wata/release/status/status.json.lock": ["+ -rw-r--r--"]
    }
   }
@@ -16462,7 +16462,7 @@
     "  capital_feed1: unchanged",
     "  ta_engine1: unchanged",
     "  scheduler1: unchanged",
-    "  position_monitor1: code (1 file: cmd/wata-position-monitor/main.go) → pending (2 sales still being tried (position 7, 8), which the restart drops)",
+    "  position_monitor1: code (1 file: cmd/wata-position-monitor/main.go) → pending (2 sales still being tried (position 7, 8), which the restart puts off)",
     "  trader1: unchanged",
     "  service_control1: unchanged",
     "  admin1: unchanged",
@@ -16477,7 +16477,7 @@
     "app/wata/release/manifests/22fcc0cff43246db7e783b470752f94feefbc2526bda6c21ccaa57f18d396c9b.json": "3084 characters, 011e2cb0a9674ea4",
     "app/wata/release/manifests/b97cbdf79a70a6e2a5004c43d8698f0ea0dfca3d269255fb1f43e831f8ca397a.json": "3085 characters, fbb9b644459b1f4c",
     "app/wata/release/status": ["+ drwxr-xr-x"],
-    "app/wata/release/status/status.json": "6060 characters, 61b8172a3919a171",
+    "app/wata/release/status/status.json": "6066 characters, e5b0d393b6709864",
     "app/wata/release/status/status.json.lock": ["+ -rw-r--r--"]
    }
   }

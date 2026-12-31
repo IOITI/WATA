@@ -33,7 +33,7 @@ import { useSession } from '@/features/auth/auth-context'
 import { useFollow } from '@/features/live/follow-context'
 import { api } from '@/lib/api'
 import { actionLabel } from '@/lib/labels'
-import type { JsonObject } from '@/lib/types'
+import type { JsonObject, JsonValue } from '@/lib/types'
 
 import { JournalPanel } from './JournalPanel'
 import { sourceNotes } from './signalSources'
@@ -42,8 +42,8 @@ const ACTION_OPTIONS = [
   { value: 'close-position', label: 'Close all positions', description: 'What the scheduler sends at the end of the day' },
   { value: 'close-long', label: 'Close long positions' },
   { value: 'close-short', label: 'Close short positions' },
-  { value: 'long', label: 'Open long', description: 'Buys a turbo, like a TradingView alert' },
-  { value: 'short', label: 'Open short', description: 'Buys a turbo, like a TradingView alert' },
+  { value: 'long', label: 'Open long', description: 'Buys a turbo, as a strategy’s signal does' },
+  { value: 'short', label: 'Open short', description: 'Buys a turbo, as a strategy’s signal does' },
 ]
 
 const OPEN_ACTIONS = new Set(['long', 'short'])
@@ -62,6 +62,16 @@ function allowedIndices(config: JsonObject | undefined): string[] {
     if (indices && typeof indices === 'object' && !Array.isArray(indices)) return Object.keys(indices)
   }
   return []
+}
+
+/** Whether an entry the trader refuses still sells the positions held the other way (CloseOnRefusedEntry of internal/rules): yes, unless the configuration says false. */
+function sellsWhenRefused(config: JsonObject | undefined): boolean {
+  let found: JsonValue | undefined = config
+  for (const key of ['trade', 'config', 'position_management', 'close_on_refused_entry']) {
+    if (!found || typeof found !== 'object' || Array.isArray(found)) return true
+    found = found[key]
+  }
+  return found !== false
 }
 
 function SendSignal() {
@@ -172,11 +182,20 @@ function SendSignal() {
           opens ? (
             <>
               The trader will try to open a <strong>{action}</strong> position on <strong>{selectedIndice}</strong>
-              {confidenceValue !== undefined && <> with confidence {confidenceValue}</>}, exactly as for a TradingView
-              alert. <strong>It also closes every position it already has open</strong>, whatever the indice.
-              Depending on the sizing mode that happens before the new order is placed, so they can be closed even if
-              that order then fails. Its rules apply first (market hours, daily limits, cooldown): if one refuses the
-              signal, nothing is opened or closed. Check the trader log and the positions for the outcome.
+              {confidenceValue !== undefined && <> with confidence {confidenceValue}</>}, exactly as for a
+              strategy’s signal. <strong>It also closes every position it already has open</strong>, whatever the
+              indice. Depending on the sizing mode that happens before the new order is placed, so they can be closed
+              even if that order then fails. Its rules apply first (market hours, daily limits, cooldown).{' '}
+              {sellsWhenRefused(configQuery.data?.config) ? (
+                <>
+                  If one refuses the signal, nothing is opened, but{' '}
+                  <strong>a position held the other way is still closed</strong>, unless it is the signal’s confidence
+                  that is too low.
+                </>
+              ) : (
+                'If one refuses the signal, nothing is opened or closed.'
+              )}{' '}
+              Check the trader log and the positions for the outcome.
             </>
           ) : (
             <>

@@ -188,7 +188,7 @@ def test_what_holds_a_restart_back(bench):
     assert page["situation"]["positions_open"] == 3 and page["situation"]["live_rules"] == 1, page["situation"]
     # The most of what the database and the monitor say is open.
     assert {name for name, why in held.items() if why == "4 positions open"} == {"web_server", "watchlist_manager", "scheduler", "trader"}, held
-    assert held["position_monitor"] == "4 positions open; 2 sales still being tried (position 5000001, 5000002), which the restart drops", held
+    assert held["position_monitor"] == "4 positions open; 2 sales still being tried (position 5000001, 5000002), which the restart puts off", held
     already = list(bench.control.restarted)
     restart(bench, ["ta_engine", "trader", "telegram"], status=409)
     bench.post(f"{PAGE}/position_monitor/restart", {}, status=409)

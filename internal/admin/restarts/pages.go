@@ -21,7 +21,7 @@ import (
 var costs = map[string]string{
 	"web_server":        "The latest signal it keeps for each indice is emptied, and a webhook arriving meanwhile is refused.",
 	"trader":            "A signal arriving while it starts again is taken only if it is still recent once the trader polls.",
-	"position_monitor":  "Sales still being tried are dropped, and no exit is decided until its stream is back (seconds).",
+	"position_monitor":  "Sales still being tried wait, and no exit is decided, until its stream is back (seconds).",
 	"scheduler":         "A job due while it starts again is missed.",
 	"watchlist_manager": "Until it has found the turbos again, the trader searches Saxo itself (seconds more per entry).",
 	"telegram":          "Messages wait in the queue meanwhile, and are sent once it is back.",

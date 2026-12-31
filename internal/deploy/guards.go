@@ -176,7 +176,7 @@ func (s *Situation) held(service string) []string {
 	switch service {
 	case "position_monitor":
 		if len(s.CloseIntents) > 0 {
-			reasons = append(reasons, fmt.Sprintf("%s still being tried (position %s), which the restart drops",
+			reasons = append(reasons, fmt.Sprintf("%s still being tried (position %s), which the restart puts off",
 				Count(len(s.CloseIntents), "sale"), strings.Join(s.CloseIntents, ", ")))
 		}
 	case "scheduler":

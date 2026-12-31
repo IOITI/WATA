@@ -191,6 +191,9 @@ func TestTheMonitorsFiguresAreReadAsTheDeployDoes(t *testing.T) {
 	})
 }
 
+// putOff is what a sale still being tried is said to become: the next monitor goes on with it, which none did in Python.
+var putOff = reference.Renamed{Was: "which the restart drops", Is: "which the restart puts off"}
+
 func TestTheGuardsAreTheDeploys(t *testing.T) {
 	reference.Each(t, "guards", func(c struct {
 		situation
@@ -214,7 +217,7 @@ func TestTheGuardsAreTheDeploys(t *testing.T) {
 			}
 		}
 		return nil
-	})
+	}, putOff)
 }
 
 func TestTheOrderIsTheDeploys(t *testing.T) {
@@ -309,5 +312,5 @@ func TestThePlansAreTheDeploys(t *testing.T) {
 		return c.is(fmt.Sprintf("a plan of %d containers, wanted %v, force %v", len(containers), c.Wanted, c.Force), got, err, func(a, b planned) bool {
 			return a.Steps == b.Steps && a.Summary == b.Summary && slices.Equal(a.Said, b.Said)
 		})
-	})
+	}, putOff)
 }

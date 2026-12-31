@@ -101,7 +101,7 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
       error={conflictText(mutation.error) ?? mutation.error}
       warning={
         goingLive
-          ? `The web server keeps one signal per indice, whoever sends it: switch TradingView's alerts for ${change?.rule.indice} off first, or both will trade it.`
+          ? `Its signals are traded with the account’s money. ${change?.rule.indice} has to take the engine’s signals first (Configuration › Signals): TradingView’s alerts for it are then ignored.`
           : undefined
       }
       description={

@@ -376,7 +376,7 @@ describe('the Signal rules page', () => {
     sent = []
     await user.selectOptions(select, 'live')
     const dialog = await screen.findByRole('dialog', { name: 'Switch Cross on US100 to live' })
-    expect(within(dialog).getByText(/switch TradingView's alerts for us100 off first/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/us100 has to take the engine’s signals first .* TradingView’s alerts for it are then ignored\./)).toBeInTheDocument()
     expect(within(dialog).getByText('“Up” → long')).toBeInTheDocument()
     // Whether it is ready, as far as the page knows: the engine fails to run it, no signal journaled yet.
     const ready = within(dialog).getByRole('list', { name: 'Is it ready?' })
