@@ -1320,6 +1320,23 @@ def test_an_agent_is_not_made_again_while_the_vote_is_silent(commands):
     assert starts["command"].endswith("systemctl restart watacluster.service") and waits["command"].endswith("watacluster at-work")
 
 
+@pytest.mark.parametrize("ends", [0, 2, 4])
+def test_a_deploy_that_fails_is_not_said_to_be_installed(tmp_path, ends):
+    tools, bin = tmp_path / "deploy/tools", tmp_path / "bin"
+    (tools / "ansible/inventory").mkdir(parents=True)
+    (tools / "ansible/inventory/inventory.ini").write_text("[wata_server]\n")
+    (tmp_path / "VERSION").write_text("0.61.0")
+    script = tools / "deploy_app_to_your_server.sh"
+    script.write_text(open("deploy/tools/deploy_app_to_your_server.sh").read())
+    script.chmod(0o755)
+    bin.mkdir()
+    (bin / "ansible-playbook").write_text(f'#!/bin/bash\necho "$*"\nexit {ends}\n')
+    (bin / "ansible-playbook").chmod(0o755)
+    done = subprocess.run([script, "-e", "apply=none"], cwd=tools, env={"PATH": f"{bin}:/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
+    assert done.returncode == ends and "deploy_app.yml -i ansible/inventory/inventory.ini -e apply=none" in done.stdout
+    assert ("0.61.0 is installed" in done.stdout) is (ends == 0) and ("did not go to its end" in done.stderr) is (ends != 0)
+
+
 def test_every_command_of_the_server_may_be_run():
     script = open("deploy/install_package.sh").read()
     written = re.findall(r"^cat << '?EOF'? > /usr/local/bin/(\w+)$", script, re.M)
