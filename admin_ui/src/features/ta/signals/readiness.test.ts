@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EdgeOwner, EdgeTrack, EdgeWatchList, RuleCheckSummary, TaRule, TaRuleState } from '@/lib/types'
+import { readIn2026 } from '@/test/readIn2026'
 
 import { edgeOf, holdingBack, liveReadiness, scriptAsRule, weekdaysBetween } from './readiness'
 
@@ -45,6 +46,8 @@ function edge(track: Partial<EdgeTrack> = {}): EdgeOwner {
     },
   }
 }
+
+readIn2026()
 
 describe('whether a rule is ready to go live', () => {
   it('counts the weekdays after a day', () => {

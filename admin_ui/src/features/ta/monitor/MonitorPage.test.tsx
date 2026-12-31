@@ -8,6 +8,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { AuthContext } from '@/features/auth/auth-context'
 import type { BacktestPaper, Session, TaEngine, TaMonitor, TaMonitorNow } from '@/lib/types'
 import { monitorPeriod, NOW } from '@/test/monitor'
+import { readIn2026 } from '@/test/readIn2026'
 import { WithTrail } from '@/test/WithTrail'
 
 import { MonitorPage } from './MonitorPage'
@@ -73,6 +74,8 @@ function renderPage(address = '/ta/monitor', session: Session = SESSION) {
     </QueryClientProvider>,
   )
 }
+
+readIn2026()
 
 beforeEach(() => {
   now = NOW

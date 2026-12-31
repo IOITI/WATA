@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { InstrumentAvailability, PriceAvailability, PriceInstrument } from '@/lib/types'
+import { readIn2026 } from '@/test/readIn2026'
 
 import { availabilityOf, flagText, instrumentFacts, isFlagged, quotedShare } from './availability'
 
@@ -25,6 +26,8 @@ function recorded(missing: Partial<InstrumentAvailability> = {}): InstrumentAvai
 function period(items: PriceAvailability['items'], to = '2026-10-12'): PriceAvailability {
   return { from: '2026-10-12', to, timezone: PARIS, max_days: 7, items }
 }
+
+readIn2026()
 
 describe('a Dukascopy history', () => {
   const HISTORY = {

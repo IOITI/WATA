@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { TaComparisonRow, TaRule } from '@/lib/types'
 import { run } from '@/test/backtests'
+import { readIn2026 } from '@/test/readIn2026'
 
 import {
   barsLabel,
@@ -53,6 +54,8 @@ const META = [
   { id: 'in_1', name: 'Source', title: 'Source', varId: 'src', type: 'source', defval: 'close' },
   { id: 'in_2', name: 'Show', title: 'Show', varId: 'show', type: 'bool', defval: true },
 ] as IPineInput[]
+
+readIn2026()
 
 describe('a signal rule', () => {
   it('says its bars, the versions it could run, and what makes signals', () => {

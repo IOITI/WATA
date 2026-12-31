@@ -9,6 +9,7 @@ import { AuthContext } from '@/features/auth/auth-context'
 import type { BacktestPaper, BacktestRun, DataAsset, LivePaperDay, Session, TaRule } from '@/lib/types'
 import { day, OPTIONS, PAPER_REPORT_ID, PAPER_RULE, paperReport, trade } from '@/test/backtests'
 import { findPart, getPart } from '@/test/parts'
+import { readIn2026 } from '@/test/readIn2026'
 import { resetCharts } from '@/test/fakeCharts'
 import { stubSystemTheme } from '@/test/systemTheme'
 import { WithTrail } from '@/test/WithTrail'
@@ -156,6 +157,8 @@ function renderAt(address: string) {
 }
 
 const address = () => screen.getByRole('status', { name: 'address' }).textContent
+
+readIn2026()
 
 beforeEach(() => {
   stubSystemTheme(false)

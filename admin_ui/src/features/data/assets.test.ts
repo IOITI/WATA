@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { DataAsset } from '@/lib/types'
+import { readIn2026 } from '@/test/readIn2026'
 
 import {
   assetHref,
@@ -29,6 +30,8 @@ const HISTORY: DataAsset = {
   first_t: 1789430400, last_t: 1790121590, last_bid: 25000, last_ask: 25001.5, status: 'downloaded', days: 3,
   first_day: '2026-09-15', last_day: '2026-09-22',
 }
+
+readIn2026()
 
 describe('an asset as a row of the table', () => {
   it('carries its name and its type among its own fields, where the search finds them', () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { BacktestPaper, TaMonitorStep } from '@/lib/types'
 import { monitorRule, NOW } from '@/test/monitor'
+import { readIn2026 } from '@/test/readIn2026'
 
 import {
   addressParams,
@@ -32,6 +33,8 @@ import {
   wholeNowLabel,
   zoneOffset,
 } from './monitorModel'
+
+readIn2026()
 
 describe('the address of the Engine monitor', () => {
   it('reads a period and a rule, and takes the defaults for what it leaves out or says wrong', () => {
