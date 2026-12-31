@@ -17,8 +17,8 @@ WATA sells a position whole, at the market price, as soon as one of these is tru
 | A signal | One the other way, or one that asks to close | Signals, and Exits for a refused one |
 | You | You choose **Close** on the position | |
 
-Two services do it. The **position monitor** watches the prices, and sells for every reason here but two: on a signal and
-at the close of the day, the **trader** sells, then the position monitor takes over what is left.
+Two services do it. The **position monitor** watches the prices, and sells for every reason here but two: on a signal and at
+the close of the day, the **trader** sells, then the position monitor takes over what is left.
 
 WATA only sells what it bought. A position you bought yourself at Saxo is left alone: no level, no close of the day.
 
@@ -26,8 +26,8 @@ WATA only sells what it bought. A position you bought yourself at Saxo is left a
 
 A result is counted on **the price paid for the turbo**, not on the index and not on your account.
 
-A turbo bought at €10.00 with a stop-loss at −15 % is sold once it is worth €8.50 or less. With a take-profit at 60 %, it
-is sold from €16.00.
+A turbo bought at €10.00 with a stop-loss at −15 % is sold once it is worth €8.50 or less. With a take-profit at 60 %, it is
+sold from €16.00.
 
 A turbo is bought at Saxo's asking price and judged on the price Saxo would buy it back at. A position therefore starts a
 little under zero, by the spread.
@@ -43,10 +43,10 @@ On each price, the position monitor asks in this order and stops at the first ye
 
 That reason is the one written beside the trade, on Telegram and in the console.
 
-A price seldom crosses two levels at once: the level it meets first is the one that sells. **For a gain, that is usually
-the day's target.** WATA is installed with a target of 1.7 %, a trailing stop that watches from 5 % and a take-profit at
-60 %. On a day that starts at zero, a position is therefore sold at about +1.7 %, long before the two others. To let a
-gain run, raise the day's target first.
+A price seldom crosses two levels at once: the level it meets first is the one that sells.
+**For a gain, that is usually the day's target.** WATA is installed with a target of 1.7 %, a trailing stop that watches
+from 5 % and a take-profit at 60 %. On a day that starts at zero, a position is therefore sold at about +1.7 %, long before
+the two others. To let a gain run, raise the day's target first.
 
 ## Set the stop-loss and the take-profit
 
@@ -57,8 +57,8 @@ gain run, raise the day's target first.
    holds the restart back, because no exit is decided while the position monitor starts again.
 
 > [!NOTE]
-> A stop-loss is written with its minus sign: −15 for a loss of 15 %. WATA refuses one at zero or above, and a
-> take-profit at zero or under.
+> A stop-loss is written with its minus sign: −15 for a loss of 15 %. WATA refuses one at zero or above, and a take-profit
+> at zero or under.
 
 The new levels apply to the positions already held too: one that is past a new stop-loss is sold on the first price after
 the restart.
@@ -81,8 +81,8 @@ at +12 %. One whose best was only +5 % is sold at −3 %:
 ![Two positions under the same trailing stop. The first rises to +20 % and is sold at +12 %. The second rises to +5 % and is sold at −3 %.](../pictures/trailing-stop.svg)
 
 > [!TIP]
-> For the stop to stand above the price you paid, set the second number below the first. In a fast market the sale can
-> still end lower.
+> For the stop to stand above the price you paid, set the second number below the first. In a fast market the sale can still
+> end lower.
 
 ## Sell at a target for the day
 
@@ -96,24 +96,24 @@ it under the target: otherwise a position bought after the target can be sold ag
 Both are on the page **Day targets and limits**, with the losses at which WATA stops buying for the day.
 
 > [!NOTE]
-> A target of 0 does not switch it off: positions are then sold as soon as the day is not at a loss. To do without a
-> target, set 100.
+> A target of 0 does not switch it off: positions are then sold as soon as the day is not at a loss. To do without a target,
+> set 100.
 
-## Prices come about every 30 seconds
+## Why a sale can end below the stop-loss
 
 Saxo sends a new price for a turbo about every 30 seconds. Two things follow:
 
-- **A sale can end further than its level.** The stop-loss is noticed on a price Saxo sent, but the order is filled at the
-  price of that moment. In a fast market the difference can be several points, and far more when Saxo stops quoting the
-  turbo for minutes.
-- **A position just bought waits for a new price.** The price standing at the purchase may be older than the purchase, so
-  no result is judged on it. The close of the day and the sale before a US release do not wait.
+- **A position is not sold the moment it reaches a level.** WATA sees the stop-loss on the next price Saxo sends, and the
+  order is filled at the price of that moment. In a fast market the sale can end several points below the level, and far
+  more when Saxo stops quoting the turbo for minutes.
+- **A position just bought waits for a new price.** The price standing at the purchase may be older than the purchase, so no
+  result is judged on it. The close of the day and the sale before a US release do not wait.
 
 ### Judge positions between two prices
 
 If the [Capital.com feed](../start/install.md#add-the-optional-services) runs, WATA can estimate a turbo's price from the
-index between two of Saxo's prices, and judge every level on it each second. The setting is **Judge positions on the
-index between Saxo's quotes**, off unless you switch it on.
+index between two of Saxo's prices, and judge every level on it each second. The setting is
+**Judge positions on the index between Saxo's quotes**, off unless you switch it on.
 
 It works while WATA trades a single index. Without a fresh price of that index, or once Saxo's last price is more than 90
 seconds old, nothing is estimated and the position monitor waits for Saxo, as when the setting is off.
@@ -121,8 +121,8 @@ seconds old, nothing is estimated and the position monitor waits for Saxo, as wh
 ## Nothing is kept overnight
 
 At **Close of the day**, every position still open is sold. If one is left a minute later, the position monitor sells it,
-and keeps trying until Saxo no longer lists it. On a day when the US market closes early, the sale comes as long before
-that close as **Close of the day** is before **Trading ends at**.
+and keeps trying until Saxo no longer lists it. On a day when the US market closes early, the sale comes as long before that
+close as **Close of the day** is before **Trading ends at**.
 
 ### Sell before a US release
 
@@ -144,11 +144,11 @@ quoting a turbo for minutes: nothing can be sold meanwhile. To hold nothing thro
 ## Sell a position yourself
 
 On the Dashboard or in **Positions**, choose **Close** on the position's row, then slide to confirm. The position monitor
-sells it right away, and the result shows on the page and on Telegram. If it has not taken the request within a minute,
-the request is dropped and you keep the position.
+sells it right away, and the result shows on the page and on Telegram. If it has not taken the request within a minute, the
+request is dropped and you keep the position.
 
-If the position monitor is down, open **Signals**, then under **Send a signal** choose **Close all positions**: the trader
-sells them itself. You can also sell at Saxo, and WATA records it.
+To sell everything at once, or when the position monitor is down, open **Signals**, then under **Send a signal** choose
+**Close all positions**: the trader sells them itself. You can also sell at Saxo, and WATA records it.
 
 ## When a sale does not go through
 
@@ -161,8 +161,8 @@ Telegram tells you, less often as time goes on.
 > [!CAUTION]
 > The levels above live in WATA, not at Saxo. While WATA is stopped, or its server is down, nothing sells.
 
-- **A knock-out.** When the index touches the turbo's barrier, the turbo ends and Saxo closes it. No stop-loss acts
-  before that if the price jumps.
+- **A knock-out.** When the index touches the turbo's barrier, the turbo ends and Saxo closes it. No stop-loss acts before
+  that if the price jumps.
 - **A login that Saxo asks for again.** Nothing is bought or sold until you sign in. Telegram tells you: open **System**,
   then **Saxo connection**.
 - **A server that stops.** An outside watcher can warn you: enter its address in **Configuration**, **Credentials**, then
@@ -174,8 +174,8 @@ Telegram tells you, less often as time goes on.
 
 **Exits**, under Analysis, sorts your closed trades by what closed them. Read three things there:
 
-- **By exit**: which reason earns and which one costs. A signal and the close of the day share a line, **Signal or end of
-  day**. **Closed at Saxo** is what WATA did not sell: a knock-out, or a sale you made there.
+- **By exit**: which reason earns and which one costs. A signal and the close of the day share a line,
+  **Signal or end of day**. **Closed at Saxo** is what WATA did not sell: a knock-out, or a sale you made there.
 - **Given back**: the average distance between a trade's best result and its close. A large one is a reason to try a
   trailing stop in a backtest.
 - **By what decided the exit**: whether Saxo's price or the estimate on the index closed the trade.

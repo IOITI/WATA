@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13">
+  <title>The way of a signal: from a signal rule or TradingView to the web server, then to the trader, which buys at Saxo; the position monitor reads Saxo's prices and sells</title>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#737373" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="759" height="329" rx="12" fill="#ffffff" stroke="#e5e5e5"/>
+  <rect x="204.5" y="24.5" width="387" height="206" rx="10" fill="none" stroke="#e5e5e5" stroke-dasharray="4 4"/>
+  <text x="218" y="46" fill="#737373">WATA</text>
+
+  <g fill="#ffffff" stroke="#737373">
+    <rect x="24.5" y="64.5" width="140" height="54" rx="8"/>
+    <rect x="24.5" y="152.5" width="140" height="54" rx="8"/>
+    <rect x="636.5" y="64.5" width="99" height="142" rx="8"/>
+  </g>
+  <g fill="#ffffff" stroke="#2563eb" stroke-width="1.5">
+    <rect x="224.5" y="108.5" width="140" height="54" rx="8"/>
+    <rect x="432.5" y="64.5" width="140" height="54" rx="8"/>
+    <rect x="432.5" y="152.5" width="140" height="54" rx="8"/>
+  </g>
+  <g text-anchor="middle">
+    <g font-weight="600" fill="#171717">
+      <text x="94.5" y="88">Your signal rules</text>
+      <text x="94.5" y="176">TradingView</text>
+      <text x="294.5" y="132">Web server</text>
+      <text x="502.5" y="88">Trader</text>
+      <text x="502.5" y="176">Position monitor</text>
+      <text x="686" y="139">Saxo</text>
+    </g>
+    <g font-size="12" fill="#737373">
+      <text x="94.5" y="106">scripts on live prices</text>
+      <text x="94.5" y="194">its alerts</text>
+      <text x="294.5" y="150">keeps the newest</text>
+      <text x="502.5" y="106">checks, then buys</text>
+      <text x="502.5" y="194">watches, then sells</text>
+    </g>
+  </g>
+
+  <g fill="none" stroke="#737373" stroke-width="1.5" marker-end="url(#head)">
+    <path d="M165 91 H188 Q196 91 196 99 V118 Q196 126 204 126 H222"/>
+    <path d="M165 179 H188 Q196 179 196 171 V153 Q196 145 204 145 H222"/>
+    <path d="M365 135 H390 Q398 135 398 127 V99 Q398 91 406 91 H430"/>
+    <path d="M573 91 H634"/>
+    <path d="M573 187 H634"/>
+    <path d="M636 169 H575"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#737373">
+    <text x="612" y="84">buys</text>
+    <text x="612" y="162">prices</text>
+    <text x="612" y="203">sells</text>
+  </g>
+
+  <path d="M398 231 V258" fill="none" stroke="#737373" stroke-width="1.5" marker-end="url(#head)"/>
+  <g fill="#ffffff" stroke="#737373">
+    <rect x="184.5" y="260.5" width="130" height="44" rx="8"/>
+    <rect x="332.5" y="260.5" width="130" height="44" rx="8"/>
+    <rect x="480.5" y="260.5" width="130" height="44" rx="8"/>
+  </g>
+  <g text-anchor="middle" font-weight="600" fill="#171717">
+    <text x="249.5" y="287">Database</text>
+    <text x="397.5" y="287">Console</text>
+    <text x="545.5" y="287">Telegram</text>
+  </g>
+</svg>

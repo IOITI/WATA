@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/IOITI/wata/internal/admin/catalog"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/reference"
 )
 
@@ -142,6 +143,11 @@ func TestWhatThePagesNameIsThere(t *testing.T) {
 			roots = append(roots, root)
 		}
 	}
+	// The Nasdaq 100 as a script asks for it: CAPITAL_US100.
+	asset := func(name string) bool {
+		ticker, is := pine.ParseTicker(name)
+		return is && strings.EqualFold(ticker.Key, "us100")
+	}
 	command := regexp.MustCompile(`^wata[a-z]+$`)
 	variable := regexp.MustCompile(`^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$`)
 	path := regexp.MustCompile(`^[a-z_]+(?:\.[a-z_]+|\[[a-z_]+\])+$`)
@@ -156,7 +162,7 @@ func TestWhatThePagesNameIsThere(t *testing.T) {
 					t.Errorf("%s names the command %s, which the installation does not make", file, first)
 				}
 			case variable.MatchString(code):
-				if named++; !strings.Contains(written, code) {
+				if named++; !strings.Contains(written, code) && !asset(code) {
 					t.Errorf("%s names %s, which neither .env nor the compose file nor the configuration has", file, code)
 				}
 			case path.MatchString(code) && slices.Contains(roots, root) && !strings.HasSuffix(code, ".example.com"):
@@ -219,16 +225,27 @@ func TestADiagramsDarkTwinIsTheSameInOtherColours(t *testing.T) {
 // Questions as an operator would ask them, each with the part of the guide that answers it: it is among the first three found.
 func TestTheGuideAnswersWhatOneAsks(t *testing.T) {
 	for question, answer := range map[string]string{
-		"Why did my position not sell the moment it reached the stop-loss?": "trading/exits#prices-come-about-every-30-seconds",
-		"change the stop loss":               "trading/exits#set-the-stop-loss-and-the-take-profit",
-		"what happens at the end of the day": "trading/exits#nothing-is-kept-overnight",
-		"sell everything now":                "trading/exits#sell-a-position-yourself",
-		"turbo knocked out":                  "trading/exits#what-no-exit-protects-you-from",
-		"how do I go live":                   "signals/signal-rules#switch-it-to-live",
-		"why is no signal traded":            "signals/signal-rules#when-no-signal-comes",
-		"paper trading":                      "signals/signal-rules#try-it-before-it-trades",
-		"the console does not open":          "start/install#6-open-the-console",
-		"I forgot my password":               "start/install#6-open-the-console",
+		"Why did my position not sell the moment it reached the stop-loss?": "trading/exits#why-a-sale-can-end-below-the-stop-loss",
+		"change the stop loss":              "trading/exits#set-the-stop-loss-and-the-take-profit",
+		"is a position kept overnight":      "trading/exits#nothing-is-kept-overnight",
+		"sell everything now":               "trading/exits#sell-a-position-yourself",
+		"turbo knocked out":                 "start/what-it-is#what-a-turbo-is",
+		"what happens when a service stops": "start/how-it-works#when-a-service-stops",
+		"how do I go live":                  "signals/signal-rules#switch-it-to-live",
+		"no signal comes from my rule":      "signals/signal-rules#when-no-signal-comes",
+		"paper trading":                     "signals/signal-rules#try-it-before-it-trades",
+		"the console does not open":         "start/install#6-open-the-console",
+		"what is a turbo":                   "start/what-it-is#what-a-turbo-is",
+		"can I lose all my money":           "start/what-it-is",
+		"the services of WATA":              "start/how-it-works#the-services",
+		"what if the trader is down":        "start/how-it-works#when-a-service-stops",
+		"where are my files kept":           "start/how-it-works#where-things-are-kept",
+		"how much memory for the server":    "start/what-you-need#a-server",
+		"create a telegram bot":             "start/what-you-need#a-telegram-bot",
+		"what does it cost":                 "start/what-you-need#what-it-costs",
+		"Saxo asks me to sign in again":     "start/connect-saxo#when-saxo-asks-you-to-sign-in-again",
+		"SaxoTraderGO signs me out":         "start/connect-saxo#prices-in-real-time",
+		"use the simulation account":        "start/connect-saxo#the-simulation-account",
 	} {
 		var found []string
 		for _, one := range Read().Search(question, 3) {

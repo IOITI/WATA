@@ -7,7 +7,11 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 
 ## Start
 
+- [What WATA is, and its risks](start/what-it-is.md): An assistant that buys and sells Saxo's turbos by your rules, and what can go wrong when it does.
+- [How it works](start/how-it-works.md): The services that make WATA, the way of a signal through them, and what happens when one of them stops.
+- [What you need](start/what-you-need.md): The server, the accounts and the budget to plan before you install WATA.
 - [Install and start](start/install.md): Put WATA on a server of yours, from an empty Ubuntu machine to a console you can sign in to.
+- [Connect Saxo](start/connect-saxo.md): Make Saxo's app, give it to WATA, sign in, and know what to do the day Saxo asks you to sign in again.
 
 ## Trading
 
