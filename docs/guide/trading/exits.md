@@ -56,9 +56,9 @@ gain run, raise the day's target first.
 4. Save. Once the market is closed and nothing is held, restart those services from the same page. Before that the console
    holds the restart back, because no exit is decided while the position monitor starts again.
 
-> [!WARNING]
-> Mind the minus sign of the stop-loss. WATA accepts 15 in place of −15, and then sells every position that is not above
-> +15 %.
+> [!NOTE]
+> A stop-loss is written with its minus sign: −15 for a loss of 15 %. WATA refuses one at zero or above, and a
+> take-profit at zero or under.
 
 The new levels apply to the positions already held too: one that is past a new stop-loss is sold on the first price after
 the restart.

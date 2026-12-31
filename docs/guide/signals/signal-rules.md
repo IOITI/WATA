@@ -68,7 +68,7 @@ On the rule's page, **Going live** says whether it is ready:
 | --- | --- |
 | A week in shadow | 5 weekdays have gone by since it was put in shadow, and since the last change of its script, inputs, asset or bars |
 | Signals journaled | The rule has raised at least one |
-| Its paper trades, as its reference led to expect | The reference beats random entries, and at least 20 paper trades made after its last day look like it |
+| Its paper trades, as its reference led to expect | The reference was made with what the rule runs today, it beats random entries, and at least 20 paper trades made after its last day look like it |
 | Run by the engine without fault | The engine reports no error |
 | Its script as a rule | It has alerts, and does not repaint. If it may, the test on recorded bars must clear it first |
 
@@ -101,8 +101,8 @@ slide to go live. Your trading hours apply too, though the list does not show th
   and says where the differences come from. Choose **Link a backtest** there first.
 - **Edge Watch** judges its real trades as well. With **Pause entries when Edge Watch says the live trades are broken**
   switched on, WATA pauses all new entries once 20 real trades or more look like chance, until you resume them. It needs a
-  reference that beats random entries, made under your live settings, over 30 trades and 20 days at least. **Protections**,
-  on the rule's page, says whether it can act.
+  reference that beats random entries, made with what the rule runs today, under your live settings, over 30 trades and 20
+  days at least. **Protections**, on the rule's page, says whether it can act.
 - **Changing it** acts at once: the rule stays live, and WATA trades the change from its next bar. None of the checks above
   is made again. To try a change first, take the rule off live.
 - **Taking it off live** is always possible: choose **Shadow** or **Off** in the same list. It closes nothing, and the
@@ -110,8 +110,9 @@ slide to go live. Your trading hours apply too, though the list does not show th
 - **Two rules live on two indexes** share what WATA holds: an entry or a close of one sells the other's position too.
 
 > [!IMPORTANT]
-> After a change of the script or its inputs, make a new backtest from the rule and set it as the reference. Until then
-> Edge Watch compares the new version with the old one's backtest, and does not say so.
+> After a change of the script, its inputs or its bars, make a new backtest from the rule and set it as the reference.
+> Until then Edge Watch says that the rule no longer runs what its reference was made with, and WATA does not pause the
+> entries on that comparison.
 
 A live rule cannot be deleted. Take it off live first.
 

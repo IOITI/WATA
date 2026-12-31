@@ -103,7 +103,7 @@ cd deploy/tools
 ```
 
 The release is unpacked on the server, its images are built, and it is checked against your `config.json`. A release that
-fails is not installed: look for `fatal` in what the command writes, since its last line says `is installed` all the same.
+fails is not installed: the command then ends with an error, and the line with `fatal` above it says why.
 
 On a new server, the end reads `no container (watastart makes it)` for most services. That is expected: nothing runs yet.
 
@@ -175,7 +175,8 @@ A service reads its switch as it starts, so go in this order:
 | `Unzip the application package` fails | `unzip` is not on the server (step 1) |
 | `POSTGRES_PASSWORD is not set in /app/wata/.env` | Fill the line in (step 2) |
 | `did not pass its checks` | Look for the lines that begin with `FAILED`: they say what is wrong, in `config.json` or in the release |
-| `is a directory`, about `config.json` | The file was missing at the first try, and Docker made a folder in its place. Remove that folder, then copy the file again (step 2) |
+| `config.json is not there: nothing was changed` | Copy yours to the server (step 2), then send the release again |
+| `config.json is a folder` | Docker makes one when it looks for the file and does not find it. Remove it with `rmdir /app/wata/etc/config.json`, then copy the file (step 2) |
 | `Inventory file ansible/inventory/inventory.ini does not exist` | Copy the example first (step 4) |
 
 ## The next releases
