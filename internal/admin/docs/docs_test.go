@@ -267,6 +267,15 @@ func TestWordsTogetherAreFoundFirst(t *testing.T) {
 	}
 }
 
+// The part whose heading says what is searched and nothing else comes before one that says it among other things, though
+// that one's text has the words more often.
+func TestTheHeadingThatSaysNothingElseIsFoundFirst(t *testing.T) {
+	g := aGuide(map[string]string{"trading/size.md": "# Size\n\nHow much is bought.\n\n## Check the zebras made up\n\nA zebra, a zebra and a zebra.\n\n## What a zebra is\n\nAn animal.\n"})
+	if found := g.Search("what is a zebra", 2); len(found) != 2 || found[0].Part.Title != "What a zebra is" {
+		t.Errorf("Found: %v", found)
+	}
+}
+
 func TestAnExcerptShowsWhatWasSearched(t *testing.T) {
 	long := strings.Repeat("Nothing of it is here. ", 30)
 	size := "# Size\n\nHow much is bought.\n\n"

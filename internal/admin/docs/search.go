@@ -32,6 +32,7 @@ const (
 	againAtMost  = 0.6
 	begun        = 0.7 // of a word whose beginning alone is searched
 	together     = 0.5 // more, for two words that follow one another as they do in the search: "stop-loss", "end of the day"
+	nothingElse  = 1.5 // times more, for a heading that says what is searched and nothing else: "What a turbo is"
 )
 
 // unsaid are the words that say nothing of what is searched, left out unless the search has no other.
@@ -62,6 +63,7 @@ type index struct{ entries []*entry }
 type entry struct {
 	page    *Page
 	part    *Part
+	heading []string           // what the words of its heading are, those that say nothing left out
 	text    string             // without its marks
 	words   []word             // the text's
 	weights map[string]float64 // by what a word is
@@ -108,6 +110,11 @@ func indexed(pages []*Page) *index {
 			one := &entry{
 				page: page, part: part, text: plain(part.Text),
 				weights: map[string]float64{}, written: map[string]string{}, pairs: map[pair]float64{},
+			}
+			for _, w := range wordsOf(part.Title) {
+				if !unsaid[w.written] {
+					one.heading = append(one.heading, w.is)
+				}
 			}
 			heavier := func(text string, weight float64) {
 				words := wordsOf(text)
@@ -181,6 +188,9 @@ func (g *Guide) Search(query string, most int) []Found {
 		for i := 1; i < len(asked); i++ {
 			score += together * (rarity[i-1] + rarity[i]) * entry.pairs[pair{asked[i-1].is, asked[i].is}]
 		}
+		if entry.headed(asked) {
+			score *= nothingElse
+		}
 		if score > 0 {
 			found = append(found, scored{entry, score * (had / whole) * (had / whole)})
 		}
@@ -197,6 +207,13 @@ func (g *Guide) Search(query string, most int) []Found {
 		}
 	}
 	return best
+}
+
+// headed says whether the heading of a part has no word that is not searched.
+func (e *entry) headed(asked []word) bool {
+	return len(e.heading) > 0 && !slices.ContainsFunc(e.heading, func(is string) bool {
+		return !slices.ContainsFunc(asked, func(one word) bool { return one.is == is })
+	})
 }
 
 // weight is what a word searched weighs in a part: 0 where it is not.
