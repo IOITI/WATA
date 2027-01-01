@@ -207,7 +207,7 @@ function ReportContent({ report, past = false }: { report: Report; past?: boolea
       <Panel title="Recent periods" bodyClassName="pt-2">
         <PeriodTable rows={cumulative} periodHeader="Period" />
       </Panel>
-      <Panel title="Weeks" description="The last ten weeks that had a closed trade." bodyClassName="pt-2">
+      <Panel title="Weeks" description="The last ten weeks, but those without a closed trade." bodyClassName="pt-2">
         <PeriodTable rows={weeks} periodHeader="Week" />
       </Panel>
       <Panel title="Months" bodyClassName="pt-2">
@@ -219,7 +219,7 @@ function ReportContent({ report, past = false }: { report: Report; past?: boolea
 
       <Panel
         title="Milestones"
-        description="When the account would reach each milestone if it kept growing at its average return so far. A projection, not a forecast."
+        description="When the account would reach each milestone if each week, or each month, were the average one so far, every trade counted as the whole account. A projection, not a forecast."
         bodyClassName="pt-3"
       >
         <Milestones report={report} />

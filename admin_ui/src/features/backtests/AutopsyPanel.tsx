@@ -73,7 +73,7 @@ function FileHypothesis({ held, autopsy, run }: {
     )
   }
   return (
-    <Hint content={file.error ? describe(file.error) : 'A hypothesis to test on other days, in an experiment of its own: the research autopilot takes it in its turn'}>
+    <Hint content={file.error ? describe(file.error) : 'A hypothesis to test on other days, in an experiment of its own: the research autopilot takes it in its turn, while it is on'}>
       <Button variant="ghost" size="sm" pending={file.isPending} leftIcon={<ListPlus className="size-3.5" />}
         aria-label={`Add “${held.said}” to the research queue`} onClick={() => file.mutate()}>
         Add to the research queue

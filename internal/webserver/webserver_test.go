@@ -266,7 +266,7 @@ func TestAConversationIsHeldAsPythonHoldsIt(t *testing.T) {
 			return reference.Different("said on stdout", got, c.Said)
 		}
 		return nil
-	})
+	}, reference.Renamed{Was: "received from from", Is: "received from"})
 }
 
 func laidOut(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{Indent: 1})) }

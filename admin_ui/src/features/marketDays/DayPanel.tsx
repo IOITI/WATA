@@ -360,7 +360,7 @@ function Detail({
       )}
       {detail.us !== 'closed' && <DayNotes key={detail.day} day={detail.day} asset={detail.asset} lockbox={detail.lockbox} />}
       <p className="text-xs text-muted-foreground">
-        Times are {marketCity}'s, the market's own{detail.trading_timezone !== detail.market_timezone ? `; ${cityOf(detail.trading_timezone)}'s are in the hints` : ''}.
+        Times are {marketCity}'s, whose clock your market hours follow{detail.trading_timezone !== detail.market_timezone ? `; ${cityOf(detail.trading_timezone)}'s are in the hints` : ''}.
       </p>
     </div>
   )

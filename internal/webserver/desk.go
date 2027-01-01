@@ -95,7 +95,7 @@ func (d *desk) alert(r *http.Request, in *alerted) (any, error) {
 		return nil, err
 	}
 	if wrong != nil {
-		d.log.Warn(fmt.Sprintf("Invalid data received from from %s: %s", hostOf(r), wrong))
+		d.log.Warn(fmt.Sprintf("Invalid data received from %s: %s", hostOf(r), wrong))
 		return refused(http.StatusBadRequest, "Bad Request")
 	}
 	one, undated := signalOf(data, received)

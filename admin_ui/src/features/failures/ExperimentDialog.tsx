@@ -35,7 +35,7 @@ export function ExperimentDialog({ title, initial, daysSaid, onClose, onOpened }
     mutationFn: () => api.openExperiment(filled),
     invalidates: [['experiments'], MARKET_DAYS_KEY],
     failure: 'inline',
-    success: () => ({ title: 'Experiment opened', description: 'Name it when a backtest of it is asked: every run then counts as a try.' }),
+    success: () => ({ title: 'Experiment opened', description: 'Ask the AI agent or Claude to try it: each run they make for it counts as a try.' }),
     onSuccess: (opened) => {
       onOpened?.(opened.id)
       onClose()

@@ -15,14 +15,18 @@ import (
 const (
 	leastForShare = 5
 	agent         = "the AI agent"
+	operator      = "the operator"
 )
 
-// MakerOf is who made an experiment: the admin's AI agent (any of its conversations), an MCP token by its name, or
-// unknown.
+// MakerOf is who made an experiment: the admin's AI agent (any of its conversations), an MCP token by its name, the
+// operator, or unknown.
 func MakerOf(experiment *experiments.Experiment) string {
 	via, _ := experiment.MadeVia.(string)
 	if strings.HasPrefix(via, "agent:") {
 		return agent
+	}
+	if via == "" && experiment.MadeBy == "operator" { // opened on a page of the console
+		return operator
 	}
 	return cmp.Or(via, "unknown")
 }

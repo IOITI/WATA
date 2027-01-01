@@ -138,7 +138,7 @@ export function AssetStep({
           <BarsFields draft={draft.rule} update={updateRule} rangeNote={rangeHint(draft.rule.ticks, tick)} />
         </div>
         <Fold open={chosen?.provider === 'saxo'}>
-          <p className="text-xs text-muted-foreground">Saxo quotes the index only from 15:30 to 22:15: the strategy has no bar before.</p>
+          <p className="text-xs text-muted-foreground">Saxo quotes the index only from 9:30 to 16:15 in New York, 15:30 to 22:15 in Paris: the strategy has no bar before.</p>
         </Fold>
       </Part>
     </div>
@@ -150,7 +150,7 @@ export function AssetStep({
 /** What makes the signals, in the order they are offered: another answer's fields come from its side. */
 const SOURCES = [
   ['pine', 'A Pine script', 'Run as the TA engine runs a signal rule: day by day, each alert counting once its bar closed.'],
-  ['journal', 'The signals WATA received', 'TradingView’s, as the trader received them, each beside what WATA did of it.'],
+  ['journal', 'The signals WATA received', 'As the trader received them, from TradingView or from a live rule, each beside what WATA did of it.'],
   ['ta_signals', 'The signals a rule raised', 'As the TA engine journaled them, live or in shadow: no script is run again. What paper trading trades.'],
 ] as const
 

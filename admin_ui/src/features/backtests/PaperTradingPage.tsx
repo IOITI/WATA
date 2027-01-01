@@ -57,7 +57,7 @@ export function PaperTradingPage() {
             {shown.length === 0 && (
               <Alert tone="neutral">
                 <AlertDescription>
-                  No rule is in shadow: paper trading starts the evening after one is put in shadow on the{' '}
+                  No rule is in shadow: paper trading starts the night after one is put in shadow on the{' '}
                   <Link className="font-medium underline-offset-4 hover:underline" to="/ta/signals">
                     Signal rules
                   </Link>{' '}
@@ -90,7 +90,7 @@ export function PaperTradingPage() {
             <Panel
               id={paperSectionId(LIVE_OWNER)}
               title="The signals WATA received"
-              description="TradingView’s alerts, as the trader received them, traded on paper under the live settings: each day beside the real one."
+              description="As the trader received them, from TradingView or from a live rule, traded on paper under the live settings: each day beside the real one."
             >
               <PaperReport
                 owner={LIVE_OWNER}

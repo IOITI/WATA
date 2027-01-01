@@ -578,7 +578,7 @@ func (a *Agent) checkRoom() error {
 	}
 	if pause.Len() > 0 {
 		return refuse.NotPossiblef("%s", "The AI agent is paused (since "+pytext.Str(pause.Get("since"))+
-			"): resume it from its Activity page")
+			"): resume it from the AI agent page")
 	}
 	spent, err := a.monthSpent()
 	if err != nil {

@@ -348,7 +348,7 @@ export function LuxAlgoPage() {
             {!luxalgo.enabled && (
               <Panel title="LuxAlgo's tools are switched off">
                 <p className="text-sm text-text-secondary">
-                  Switch <code>admin.luxalgo_enabled</code> on (Configuration, Technical Analysis, LuxAlgo): this page and the AI agent then read
+                  Switch <code>admin.luxalgo_enabled</code> on (Configuration, TA engine, LuxAlgo): this page and the AI agent then read
                   LuxAlgo&apos;s Library, market trackers and prop-firm tools through the admin. It applies at the admin&apos;s next start.
                 </p>
                 <div className="mt-3">

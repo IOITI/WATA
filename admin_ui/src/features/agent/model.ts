@@ -881,9 +881,9 @@ export function askRefusal(state: AgentState | undefined): string | null {
   if (!state.enabled) return 'The AI agent is off: switch it on in Configuration › AI agent, then restart the admin.'
   if (state.broken) return state.broken
   if (state.key === false) return 'No Claude API key is set: set it in Configuration › AI agent.'
-  if (state.pause) return 'The agent is paused: resume it from its Activity page.'
+  if (state.pause) return 'The agent is paused: resume it from the AI agent page.'
   if (state.month && state.month.spent_usd >= state.month.budget_usd) {
-    return `This month's budget of ${costText(state.month.budget_usd)} is spent: raise it in Configuration › AI agent.`
+    return `This month's budget of ${costText(state.month.budget_usd)} is spent: raise it in Configuration › AI agent, then restart the admin.`
   }
   return null
 }

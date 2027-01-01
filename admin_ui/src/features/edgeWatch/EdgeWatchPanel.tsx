@@ -187,7 +187,7 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
       title="Edge Watch: broken, or just unlucky?"
       description={
         live
-          ? 'WATA’s real trades since the live reference, set against where that backtest’s trades went when its days are drawn again, and against what random entries made of the same days.'
+          ? 'WATA’s real trades since the live reference, but those of a live rule with a reference of its own, set against where that backtest’s trades went when its days are drawn again, and against what random entries made of the same days.'
           : real || liveRule
             ? 'Its real trades since it went live and since its reference, set against where that backtest’s trades went when its days are drawn again, and against what random entries made of the same days; its paper trades beside them.'
             : 'Its paper trades since its reference, set against where that backtest’s trades went when its days are drawn again, and against what random entries made of the same days.'

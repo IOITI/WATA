@@ -126,7 +126,7 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
       <p className="text-xs text-muted-foreground">
         The recorder reads its settings when it starts: once saved, its page offers to restart it, which leaves the
         trading services as they are. Switching it on for the first time also needs <code>recorder</code> in{' '}
-        <code>COMPOSE_PROFILES</code>, then <code>watastop</code> and <code>watastart</code> on the server: a container
+        <code>COMPOSE_PROFILES</code>, then <code>watastart</code> on the server, which makes its container: one
         not created cannot be restarted.
       </p>
       {save.error && (

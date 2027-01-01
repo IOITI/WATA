@@ -109,7 +109,7 @@ function SaxoProvider({ provider, onEdit }: { provider: SaxoProviderDetails; onE
         <Alert tone="danger" role="alert">
           <AlertDescription>
             Switched on in the configuration, and not recording. On the server, <code>recorder</code> must be in{' '}
-            <code>COMPOSE_PROFILES</code> (then <code>watastop</code>, <code>watastart</code>), or the recorder restarted,
+            <code>COMPOSE_PROFILES</code> (then <code>watastart</code>), or the recorder restarted,
             from the <Link className="underline underline-offset-2" to="/system">System</Link> page&apos;s containers.
           </AlertDescription>
         </Alert>
@@ -325,7 +325,7 @@ function SettingUp() {
         </li>
         <li>
           On the server, add <code>capital</code> to <code>COMPOSE_PROFILES</code> in <code>/app/wata/.env</code>, switch
-          the feed on here, then <code>watastop</code> and <code>watastart</code>.
+          the feed on here, then <code>watastart</code>, which makes its container and touches nothing that runs.
         </li>
         <li>
           To see what Capital.com gives the key: <code>docker exec capital_feed1 /app/bin/wata-capital-feed probe --epic US100</code>{' '}
@@ -381,7 +381,7 @@ function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetail
             ) : (
               <>
                 Switched on in the configuration, and not recording. On the server, <code>capital</code> must be in{' '}
-                <code>COMPOSE_PROFILES</code> (then <code>watastop</code>, <code>watastart</code>), or the feed
+                <code>COMPOSE_PROFILES</code> (then <code>watastart</code>), or the feed
                 restarted, from the <Link className="underline underline-offset-2" to="/system">System</Link> page&apos;s
                 containers.
               </>

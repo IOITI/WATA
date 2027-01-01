@@ -18,6 +18,12 @@ import (
 	"github.com/IOITI/wata/internal/reference"
 )
 
+// activityPage are the words that sent to a page by a name that it does not have.
+var activityPage = []reference.Renamed{
+	{Was: `The whole of it: AI agent \u203a Activity.`, Is: "The whole of it: the AI agent page."},
+	{Was: ` AI agent \u203a Activity.`, Is: " See the AI agent page."},
+}
+
 func object(raw json.RawMessage) *pyjson.Object {
 	value, err := pyjson.Unmarshal(raw)
 	if err != nil {
@@ -50,7 +56,7 @@ func TestTheMessagesArePythons(t *testing.T) {
 			return reference.Different(string(c.Note)+" "+string(c.Conversation), got, c.Want)
 		}
 		return nil
-	})
+	}, activityPage...)
 }
 
 type agent struct {
@@ -189,5 +195,5 @@ func TestTheTellersLivesArePythons(t *testing.T) {
 			return reference.Different("the file at the end", files, c.Files)
 		}
 		return nil
-	})
+	}, activityPage...)
 }

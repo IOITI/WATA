@@ -107,7 +107,7 @@ export const VIEW_LABELS: Record<MarketDayView, string> = {
 /** The views by when what they read is known: only what is known in time could ever be acted on. */
 export const VIEW_GROUPS: readonly { label: string; views: readonly MarketDayView[] }[] = [
   { label: 'Known once the session is over', views: ['shape', 'size'] },
-  { label: 'Known before the open', views: ['gap', 'before', 'release', 'release_kind'] },
+  { label: 'Known by the open', views: ['gap', 'before', 'release', 'release_kind'] },
   { label: 'Known an hour in', views: ['early_size', 'early_shape'] },
 ]
 

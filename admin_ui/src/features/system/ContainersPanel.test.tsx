@@ -181,7 +181,7 @@ describe('the containers panel', () => {
     state = servicesState({
       available: false,
       starts_known: false,
-      error: 'No control service runs beside this admin: restart the services on the server (watastart)',
+      error: 'No control service runs beside this admin: restart the services on the server (docker restart)',
     })
     renderPanel()
 

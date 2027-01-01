@@ -341,7 +341,7 @@ def test_a_refused_login_is_said_once_and_the_account_left_alone(capital, telegr
     capital.login = {**LOGIN, "password": "changed since"}
     feed = start()
     told = until(lambda: queue.taken("telegram_channel"), 30)
-    where = "CAPITAL_API_KEY, CAPITAL_IDENTIFIER and CAPITAL_PASSWORD in .env"
+    where = "the one in Configuration, Credentials"
     message = f"WATA Capital.com feed: Capital.com refused the login (error.invalid.details). Check {where}, then restart the feed."
     assert [json.loads(body) for body, _ in told] == [{"message": message}]
     in_the_next_ten_seconds()

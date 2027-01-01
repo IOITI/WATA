@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/features/auth/auth-context'
 import type { Credential, Credentials, Session } from '@/lib/types'
 import { CATALOG, configFile } from '@/test/configCatalog'
+import { readIn2026 } from '@/test/readIn2026'
 import { WithTrail } from '@/test/WithTrail'
 
 import { ConfigPage } from './ConfigPage'
@@ -186,6 +187,8 @@ afterEach(() => {
 })
 
 describe('what is said of a credential', () => {
+  readIn2026()
+
   it('says where the services read it now', () => {
     const [telegram, webhook] = credentials().items
 

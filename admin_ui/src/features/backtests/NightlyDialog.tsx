@@ -93,8 +93,8 @@ export function NightlyDialog({
           Once the market is closed, its latest run is asked again with the same settings, script and inputs, its days
           stretched to the day just over; the signals WATA received, or a rule’s, are read again for the new days. Once
           it is done, the nightly run before it is removed, unless it is a favourite, a reference, stressed or checked,
-          or carries the AI agent’s verdict. Runs you asked for yourself are never removed. What each evening’s run
-          found stays in its history.
+          or carries the AI agent’s verdict. Runs you asked for yourself are never removed, but one made with “Bring
+          it up to date”. What each evening’s run found stays in its history.
         </p>
         {most < 365 && (
           <p className="text-warning">

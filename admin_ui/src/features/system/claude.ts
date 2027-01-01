@@ -37,12 +37,12 @@ export function endpointState(state: McpState): EndpointState {
     return {
       tone: 'danger',
       label: 'No token',
-      detail: 'The tokens file cannot be read, so no token opens the endpoint: move it away on the server and make a token again.',
+      detail: 'The tokens cannot be read from PostgreSQL: none opens the endpoint until they can be.',
     }
   }
   const active = state.tokens.filter((token) => token.state === 'active').length
   if (active === 0) {
-    return { tone: 'neutral', label: 'No token', detail: 'Open, but no valid token: make one on the server (watamcptoken create <name>).' }
+    return { tone: 'neutral', label: 'No token', detail: 'Open, but no valid token: make one here, or on the server (watamcptoken create <name>).' }
   }
   return { tone: 'success', label: 'Open', detail: `${active} valid token${active === 1 ? '' : 's'}, over WireGuard on the admin port.` }
 }

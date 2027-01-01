@@ -14,6 +14,9 @@
 - **Three texts follow what WATA does.** A restart of the position monitor puts off the sales still being tried, it does not drop them. A signal sent by hand and refused may still sell the position held the other way. Going live no longer asks you to switch TradingView's alerts off, since an index takes its signals from one source alone.
 - **The settings say what they do, in four more places.** The pause after a loss follows any position that ended at a loss, not the stop-loss alone. The price range of the turbos is that of their bid. The day that the limits count ends at midnight UTC, whatever the trading timezone. On the dashboard, a session that can have no look says why, rather than "too early" all day long.
 - **The webhook is open to TradingView's four addresses and to the server itself**, and to nobody else.
+- **Starting a recorder no longer asks you to stop WATA.** To switch on Saxo's price recorder or the Capital.com feed, the console said `watastop`, then `watastart`: the first stops all trading, and the second alone does the work.
+- **About thirty other texts say what WATA does, and where things are.** Among them: Capital.com's login is in Configuration, Credentials, and no longer in `.env`; the message that no signal came speaks of the TA engine's signals too, and the setting says that its minutes run through nights and weekends; a run on made-up turbos no longer speaks of recorded ones; the milestones say how they are worked out.
+- **The track record of the experiments names the operator.** Those you opened yourself were under "unknown".
 
 **Going back to v1.9.0** is safe.
 

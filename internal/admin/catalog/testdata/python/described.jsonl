@@ -162,7 +162,6 @@
 {"part": "params", "at": 60, "name": "trade.config.signal_sources", "digest": "f1ff3e6ba731b269"}
 {"part": "params", "at": 61, "name": "trade.rules[signal_validation]", "digest": "6daec65f742b22c4"}
 {"part": "params", "at": 62, "name": "trade.rules[signal_validation].rule_config.max_signal_age_seconds", "digest": "508dc0b6afb43e86"}
-{"part": "params", "at": 63, "name": "reporting.signal_silence_minutes", "digest": "da0f2528ee1daef5"}
 {"part": "params", "at": 64, "name": "trade.config.trading_mode", "digest": "de22b27e75994f3e"}
 {"part": "params", "at": 65, "name": "trade.config.signal_polling.service_url", "digest": "a67be15d49635973"}
 {"part": "params", "at": 66, "name": "trade.config.signal_polling.interval_ms", "digest": "8b23c33237d1395c"}
@@ -198,13 +197,11 @@
 {"part": "params", "at": 96, "name": "trade.config.general.websocket.refresh_rate_ms", "digest": "fa03e1d0d2063792"}
 {"part": "params", "at": 97, "name": "trade.config.price_recorder.enabled", "digest": "fe69d3314a747647"}
 {"part": "params", "at": 98, "name": "trade.config.price_recorder.refresh_interval_seconds", "digest": "1e6782bdad505d10"}
-{"part": "params", "at": 99, "name": "trade.config.price_recorder.max_instruments", "digest": "d42a3fdc9fcc8467"}
 {"part": "params", "at": 100, "name": "trade.config.price_recorder.refresh_rate_ms", "digest": "c5db125c2d422087"}
 {"part": "params", "at": 101, "name": "trade.config.price_recorder.instruments", "digest": "77be4703e59bfa70"}
 {"part": "params", "at": 102, "name": "trade.config.price_recorder.retention_months", "digest": "394e0131f7fb0a8b"}
 {"part": "params", "at": 103, "name": "trade.config.price_recorder.alert_after_seconds", "digest": "6b00997a4cd1f626"}
 {"part": "params", "at": 104, "name": "trade.config.price_recorder.record_volume", "digest": "f269717e59d19682"}
-{"part": "params", "at": 105, "name": "trade.config.capital_feed.enabled", "digest": "63fe6b8047852d7e"}
 {"part": "params", "at": 106, "name": "trade.config.capital_feed.environment", "digest": "39df4ffcb108c2de"}
 {"part": "params", "at": 107, "name": "trade.config.capital_feed.instruments", "digest": "20809b12c5b0707b"}
 {"part": "params", "at": 108, "name": "trade.config.capital_feed.minute_volume", "digest": "5b9407e54ec926ee"}
@@ -222,7 +219,6 @@
 {"part": "params", "at": 120, "name": "trade.config.ta_engine.run_timeout_seconds", "digest": "ac6a51c83551bb05"}
 {"part": "params", "at": 121, "name": "trade.config.ta_engine.runner_memory_mb", "digest": "a70b2211a1263369"}
 {"part": "params", "at": 122, "name": "trade.config.ta_engine.shadow_runner_memory_mb", "digest": "e32fbffe32da5a6d"}
-{"part": "params", "at": 123, "name": "trade.config.ta_engine.shadow_seconds_per_tick", "digest": "03dba2ae454974fe"}
 {"part": "params", "at": 124, "name": "trade.config.ta_engine.request_timeout_seconds", "digest": "106ad04c5ca5a1f2"}
 {"part": "params", "at": 125, "name": "trade.config.ta_engine.monitoring_days", "digest": "0ef61c71dfe61df2"}
 {"part": "params", "at": 126, "name": "reporting.milestones_eur", "digest": "34c2963624bf184d"}
@@ -241,7 +237,6 @@
 {"part": "params", "at": 139, "name": "admin.backtests_max_period_days", "digest": "804142d245b57eec"}
 {"part": "params", "at": 140, "name": "admin.backtests_signal_cache_mb", "digest": "96c70dcf1ebbdebf"}
 {"part": "params", "at": 141, "name": "admin.luxalgo_enabled", "digest": "170f98cc24edca27"}
-{"part": "params", "at": 142, "name": "admin.mcp_enabled", "digest": "a76f2bad9e02219e"}
 {"part": "params", "at": 143, "name": "admin.mcp.shadow_rules", "digest": "7d0dabf8bde5b286"}
 {"part": "params", "at": 144, "name": "admin.mcp.max_waiting_runs", "digest": "d50d479e25068808"}
 {"part": "params", "at": 145, "name": "admin.mcp.runs_per_day", "digest": "1ba7c6b9fafc6034"}
@@ -268,12 +263,10 @@
 {"part": "params", "at": 166, "name": "admin.ai_agent.max_task_usd", "digest": "303db5e906999019"}
 {"part": "params", "at": 167, "name": "admin.ai_agent.max_task_backtests", "digest": "ff5cfa33250a4434"}
 {"part": "params", "at": 168, "name": "admin.ai_agent.max_task_hours", "digest": "ca8e6c8b885497d1"}
-{"part": "params", "at": 169, "name": "admin.ai_agent.debrief_enabled", "digest": "faa81d25669eef4f"}
 {"part": "params", "at": 170, "name": "admin.ai_agent.debrief_model", "digest": "e8adf19be512435f"}
 {"part": "params", "at": 171, "name": "admin.ai_agent.debrief_effort", "digest": "400bb4967d05d828"}
 {"part": "params", "at": 172, "name": "admin.ai_agent.debrief_max_usd", "digest": "494b6a07a4112b50"}
 {"part": "params", "at": 173, "name": "admin.ai_agent.debrief_telegram", "digest": "37794203ceae1a7e"}
-{"part": "params", "at": 174, "name": "admin.ai_agent.briefing_enabled", "digest": "0382bf72342257e3"}
 {"part": "params", "at": 175, "name": "admin.ai_agent.briefing_model", "digest": "2fdf575b09261563"}
 {"part": "params", "at": 176, "name": "admin.ai_agent.briefing_effort", "digest": "edc91a3f6cf92e1c"}
 {"part": "params", "at": 177, "name": "admin.ai_agent.briefing_max_usd", "digest": "4f531d4abab96aeb"}

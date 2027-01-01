@@ -198,15 +198,14 @@ function CatalogDialog({
             {item.state === 'available' && item.entry.id === 'saxo' && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Switches the recorder on in the configuration. On the server, <code>recorder</code> must then be added to{' '}
-                <code>COMPOSE_PROFILES</code>, and the application stopped and started (<code>watastop</code>,{' '}
-                <code>watastart</code>).
+                <code>COMPOSE_PROFILES</code>, then <code>watastart</code> makes its container.
               </p>
             )}
             {item.state === 'available' && item.entry.id === 'capital' && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Switches the feed on in the configuration. Its login is set in Configuration, Credentials (a key made
                 in Capital.com&rsquo;s settings, a demo account is enough); on the server, <code>capital</code> is added to{' '}
-                <code>COMPOSE_PROFILES</code>, and the application is stopped and started.
+                <code>COMPOSE_PROFILES</code>, then <code>watastart</code> makes its container.
               </p>
             )}
             {item.state === 'available' && item.entry.id === 'dukascopy' && (

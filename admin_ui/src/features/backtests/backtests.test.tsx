@@ -1549,7 +1549,7 @@ describe('a run', () => {
     })
     renderAt(`/backtests/${RUN_ID}`)
 
-    expect(await screen.findByRole('progressbar', { name: 'Trading the recorded turbos: day 3 of 3 (2026-10-16).' })).toHaveAttribute('aria-valuenow', '2')
+    expect(await screen.findByRole('progressbar', { name: 'Trading the turbos: day 3 of 3 (2026-10-16).' })).toHaveAttribute('aria-valuenow', '2')
     expect(screen.getByText('2026-10-15: 1 trade')).toBeInTheDocument()
     expect(screen.queryByText('Can it be believed?')).not.toBeInTheDocument()
 

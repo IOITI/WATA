@@ -151,7 +151,7 @@ export function progressSentence(progress: BacktestProgress | null | undefined):
   if (!progress) return 'Starting.'
   if (progress.phase === 'signals') return 'Running the script over the days of the period.'
   if (progress.phase === 'days') {
-    return `Trading the recorded turbos: day ${Math.min(progress.done + 1, progress.total)} of ${progress.total}${progress.day ? ` (${progress.day})` : ''}.`
+    return `Trading the turbos: day ${Math.min(progress.done + 1, progress.total)} of ${progress.total}${progress.day ? ` (${progress.day})` : ''}.`
   }
   return 'Writing what it found.'
 }
@@ -308,7 +308,7 @@ export function randomSentence(found: BacktestAgainstRandom): string {
   const entries = `${found.entries} signal${found.entries === 1 ? '' : 's'} of entry`
   return (
     `The same days traded ${found.repetitions} times with its ${entries} put at random moments of the hours they came at, long or short by a coin, ` +
-    `on the same recorded turbos and under the same rules: half of them ended above ${signed(found.median)}, ` +
+    `on the same turbos and under the same rules: half of them ended above ${signed(found.median)}, ` +
     `${found.level} in 100 between ${signed(found.low)} and ${signed(found.high)}.`
   )
 }
@@ -333,7 +333,7 @@ export function roomSentences(figures: Pick<BacktestFigures, 'winners_lowest' | 
 
 /** What the days of a run were: how many tested, and why the others were not. */
 export function daysSentence(days: BacktestSummary['days']): string {
-  const parts = [`${days.tested} of the ${days.asked} day${days.asked === 1 ? '' : 's'} asked had turbos recorded and were traded`]
+  const parts = [`${days.tested} of the ${days.asked} day${days.asked === 1 ? '' : 's'} asked were traded`]
   const statuses = days.by_status ?? {}
   if (statuses.no_recorded_turbos) parts.push(`${statuses.no_recorded_turbos} had no turbo recorded`)
   if (statuses.no_strategy_bars) parts.push(`${statuses.no_strategy_bars} had no bars of the strategy's asset`)

@@ -228,7 +228,7 @@ export function PartnersPage() {
         <HypothesisDialog
           initial={pairDraft(found, filing, cause)}
           onClose={() => setFiling(null)}
-          onFiled={() => toast({ title: 'In the research queue', description: 'The autopilot tries it in its turn.' })}
+          onFiled={() => toast({ title: 'In the research queue', description: 'The autopilot tries it in its turn, while it is on.' })}
         />
       )}
     </>

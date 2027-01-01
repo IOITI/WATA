@@ -38,7 +38,7 @@ var ofContainer = []string{
 	"restarting", "last_restart",
 }
 
-const noControl = "No control service runs beside this admin: restart the services on the server (watastart)"
+const noControl = "No control service runs beside this admin: restart the services on the server (docker restart)"
 
 // Pages are those of the services.
 type Pages struct {

@@ -1593,7 +1593,7 @@
    "group": "signals",
    "label": "Say when no signal came for",
    "kind": "int",
-   "help": "Said on Telegram when no signal came for this long in trading hours. Empty: never.",
+   "help": "Said on Telegram, in trading hours, once no signal came for this long: the nights and the weekends count. Empty: never.",
    "readers": ["trader"],
    "unit": "min",
    "minimum": 1,
@@ -2032,7 +2032,7 @@
    "group": "recorder",
    "label": "Instruments recorded at most",
    "kind": "int",
-   "help": "The turbos recorded at once, nearest to the index first.",
+   "help": "The instruments followed at once, the indices included: past it, the turbos seen longest ago are let go.",
    "readers": ["price_recorder"],
    "minimum": 1,
    "optional": true,
@@ -2116,7 +2116,7 @@
    "caveats": ["A value the service refuses leaves it idle with a message, never the trader stopped: it checks its own section."],
    "also_needs": [
     "capital in COMPOSE_PROFILES of /app/wata/.env (watastart then creates the container).",
-    "The Capital.com login (CAPITAL_API_KEY, CAPITAL_IDENTIFIER, CAPITAL_PASSWORD in /app/wata/.env, until it moves to PostgreSQL)."
+    "The Capital.com login, in Configuration, Credentials."
    ],
    "optional": true,
    "default": false
@@ -2370,7 +2370,7 @@
    "group": "ta",
    "label": "Shadow rules' time per tick",
    "kind": "int",
-   "help": "At most this long of each ten-second tick goes to the shadow rules, after the live ones.",
+   "help": "Once the shadow rules took this long of a ten-second tick, after the live ones, the others wait for the next one. A run under way goes on to its end.",
    "readers": ["ta_engine"],
    "unit": "s",
    "minimum": 1,
@@ -2632,7 +2632,7 @@
    "readers": ["admin"],
    "risk": "none",
    "effects": ["Claude can then run backtests and Pine studies inside the limits below; nothing it does trades."],
-   "also_needs": ["A token (watamcptoken on the server)."],
+   "also_needs": ["A token, made on the System page or with watamcptoken on the server."],
    "optional": true,
    "default": false
   },
@@ -2996,11 +2996,11 @@
    "group": "agent",
    "label": "Daily debrief",
    "kind": "bool",
-   "help": "Each trading day, once the market is closed, the agent writes an account of the day: its trades, its signals, what Saxo refused and the day traded on paper, kept as a conversation on AI agent › Activity.",
+   "help": "Each trading day, once the market is closed, the agent writes an account of the day: its trades, its signals, what Saxo refused and the day traded on paper, kept as a conversation on the AI agent page.",
    "readers": ["admin"],
    "risk": "none",
    "caveats": [
-    "A day without a trade, a signal or a refusal is noted in a line, without a call to the API.",
+    "Nothing is written of a day without a trade, a signal or a refusal.",
     "Nothing is written while the agent is paused, without a key, or once the month's budget is spent."
    ],
    "also_needs": ["admin.ai_agent.enabled"],
@@ -3061,7 +3061,7 @@
    "group": "agent",
    "label": "Morning briefing",
    "kind": "bool",
-   "help": "Before each trading day's start, the agent writes a short briefing of the day ahead: the US market's day and its releases, the rules that run, what needs you (the health, Saxo's login, a pause, what changed since the close) and the day before in a line, kept on AI agent › Activity.",
+   "help": "Before each trading day's start, the agent writes a short briefing of the day ahead: the US market's day and its releases, the rules that run, what needs you (the health, Saxo's login, a pause, what changed since the close) and the day before in a line, kept on the AI agent page.",
    "readers": ["admin"],
    "risk": "none",
    "caveats": [

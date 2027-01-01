@@ -183,7 +183,7 @@ export function AgentActivityPage() {
                 {data.pause && (
                   <Alert tone="warning">
                     <AlertDescription>
-                      Paused since {formatDateTime(data.pause.since, timezone, false)}: no new request starts; those under way go on to their end.
+                      Paused since {formatDateTime(data.pause.since, timezone, false)}: nothing new can be asked; what was asked before goes on to its end.
                     </AlertDescription>
                   </Alert>
                 )}

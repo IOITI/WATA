@@ -46,9 +46,9 @@ describe('what a run is', () => {
   it('says where it is while it runs', () => {
     expect(progressSentence(null)).toBe('Starting.')
     expect(progressSentence({ phase: 'signals', done: 0, total: 3, day: null })).toBe('Running the script over the days of the period.')
-    expect(progressSentence({ phase: 'days', done: 1, total: 3, day: '2026-10-15' })).toBe('Trading the recorded turbos: day 2 of 3 (2026-10-15).')
+    expect(progressSentence({ phase: 'days', done: 1, total: 3, day: '2026-10-15' })).toBe('Trading the turbos: day 2 of 3 (2026-10-15).')
     // Past the last day, it does not count a day more than there are.
-    expect(progressSentence({ phase: 'days', done: 3, total: 3, day: null })).toBe('Trading the recorded turbos: day 3 of 3.')
+    expect(progressSentence({ phase: 'days', done: 3, total: 3, day: null })).toBe('Trading the turbos: day 3 of 3.')
     expect(progressSentence({ phase: 'report', done: 3, total: 3, day: null })).toBe('Writing what it found.')
   })
 
@@ -134,7 +134,7 @@ describe('how far a run can be trusted', () => {
   it('says what the random entries were', () => {
     expect(randomSentence(SUMMARY.against_random!)).toBe(
       'The same days traded 20 times with its 113 signals of entry put at random moments of the hours they came at, long or short by a coin, ' +
-        'on the same recorded turbos and under the same rules: half of them ended above +5.19%, 90 in 100 between −26.15% and +5.25%.',
+        'on the same turbos and under the same rules: half of them ended above +5.19%, 90 in 100 between −26.15% and +5.25%.',
     )
   })
 
@@ -148,9 +148,9 @@ describe('how far a run can be trusted', () => {
   })
 
   it('says which days were traded and why the others were not', () => {
-    expect(daysSentence(SUMMARY.days)).toBe('3 of the 3 days asked had turbos recorded and were traded.')
+    expect(daysSentence(SUMMARY.days)).toBe('3 of the 3 days asked were traded.')
     expect(daysSentence({ asked: 5, tested: 2, by_status: { tested: 2, no_recorded_turbos: 2, closed: 1 } })).toBe(
-      '2 of the 5 days asked had turbos recorded and were traded; 2 had no turbo recorded; 1 the market was closed.',
+      '2 of the 5 days asked were traded; 2 had no turbo recorded; 1 the market was closed.',
     )
   })
 })

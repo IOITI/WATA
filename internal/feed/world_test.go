@@ -450,11 +450,18 @@ func digest(content []byte) string {
 	return hex.EncodeToString(sum[:])[:16]
 }
 
+// loginWas is where the Python sent to for a login that is refused. What is kept of its answers is shortened to digests: the
+// words of today are put back to these before they are compared.
+const loginWas = "CAPITAL_API_KEY, CAPITAL_IDENTIFIER and CAPITAL_PASSWORD in .env"
+
 // told are the notes of someone in the order of their moments, as they are kept.
 func (w *world) told(whom, how string) []string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	notes := slices.Clone(w.notes[whom])
+	for i := range notes {
+		notes[i].what = strings.ReplaceAll(notes[i].what, loginIs, loginWas)
+	}
 	slices.SortStableFunc(notes, func(a, b noted) int { return cmp.Or(cmp.Compare(a.at, b.at), strings.Compare(a.what, b.what)) })
 	lines := make([]string, len(notes))
 	for i, one := range notes {

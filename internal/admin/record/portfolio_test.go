@@ -21,3 +21,20 @@ func TestAPortfoliosCheckCounts(t *testing.T) {
 		t.Errorf("held %d, broken %d, too early %d", total.Held(), total.Broken(), total.TooEarly())
 	}
 }
+
+// One opened on a page of the console came through no token, and is the operator's all the same.
+func TestWhoMadeAnExperiment(t *testing.T) {
+	for _, c := range []struct {
+		by, via any
+		want    string
+	}{
+		{"operator", nil, "the operator"},
+		{"claude", "agent:20261201-090000-aaaaaa", "the AI agent"},
+		{"claude", "claude-mac", "claude-mac"},
+		{nil, nil, "unknown"},
+	} {
+		if got := MakerOf(&experiments.Experiment{MadeBy: c.by, MadeVia: c.via}); got != c.want {
+			t.Errorf("made by %v through %v: %s, where %s was expected", c.by, c.via, got, c.want)
+		}
+	}
+}

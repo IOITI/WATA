@@ -162,8 +162,8 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
       <p className="text-xs text-muted-foreground">
         The feed reads its settings when it starts: once saved, its page offers to restart it, which leaves the
         trading services as they are. Switching it on for the first time also needs its login (Configuration,
-        Credentials) and <code>capital</code> in <code>COMPOSE_PROFILES</code>, then <code>watastop</code> and{' '}
-        <code>watastart</code> on the server: a container not created cannot be restarted.
+        Credentials) and <code>capital</code> in <code>COMPOSE_PROFILES</code>, then <code>watastart</code>{' '}
+        on the server, which makes its container: one not created cannot be restarted.
       </p>
       {save.error && (
         <Alert tone="danger" role="alert">

@@ -137,6 +137,6 @@ func answer(ctx context.Context, c *config.Config, log *logging.Log, renew bool,
 	fmt.Fprintln(out, "New TradingView webhook token, kept in PostgreSQL:")
 	fmt.Fprintf(out, "Token: %s\n", token)
 	fmt.Fprintf(out, "The one before is still accepted for %d minutes: change TradingView's alerts meanwhile, then restart "+
-		"the web server (System page, or watastop and watastart).\n", int(vault.Grace(vault.WebhookToken).Minutes()))
+		"the web server (System page, or docker restart web_server1).\n", int(vault.Grace(vault.WebhookToken).Minutes()))
 	return nil
 }

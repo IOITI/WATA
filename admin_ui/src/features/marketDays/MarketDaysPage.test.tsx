@@ -249,7 +249,7 @@ describe('the Market days page', () => {
     // Every view, by when what it reads is known.
     expect(within(view).getAllByRole('group').map((group) => group.getAttribute('label'))).toEqual([
       'Known once the session is over',
-      'Known before the open',
+      'Known by the open',
       'Known an hour in',
     ])
     expect(within(view).getAllByRole('option')).toHaveLength(8)

@@ -122,6 +122,7 @@ export function ForwardCheckPage() {
                 {!judged && (
                   <p className="text-sm text-muted-foreground">
                     Its first run is asked once the market is closed, after the day&apos;s nightly runs, while nothing else waits.
+                    The days of the lock box are not judged.
                   </p>
                 )}
                 {check.last?.error && (

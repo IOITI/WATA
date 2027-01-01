@@ -360,7 +360,7 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
         </ChartCard>
         <ChartCard
           title="Memory"
-          description="The most each held in a bar of time: the container (its file cache left out), the runners (Node), the engine (Python)."
+          description="The most each held in a bar of time: the container (its file cache left out), the runners (Node), the engine itself."
         >
           {memory.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">Memory is read on the server alone (Linux, cgroup v2).</p>

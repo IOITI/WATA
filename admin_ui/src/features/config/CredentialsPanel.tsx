@@ -412,7 +412,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
         confirmLabel="Remove"
         pending={removal.isPending}
         error={removal.error}
-        warning="The services that read it do without it from their next start."
+        warning={credential.name === 'anthropic.api' ? 'The AI agent does without it at once.' : 'The services that read it do without it from their next start.'}
         description={<p>Its row is removed from PostgreSQL. Until it is set again, its old place is read, where there is one: {credential.old_place}.</p>}
         onConfirm={() => removal.mutate()}
         onClose={() => {

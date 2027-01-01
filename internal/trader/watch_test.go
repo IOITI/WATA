@@ -94,11 +94,11 @@ func TestSignalsThatStoppedAreSaidOnceInTradingHours(t *testing.T) {
 		}
 		check(31 * time.Minute) // outside the trading hours
 		open = true
-		check(0, "No signal for 31 min (the last at 00:00): TradingView's alerts may have stopped.")
+		check(0, "No signal for 31 min (the last at 00:00): TradingView's alerts, or the TA engine's signals, may have stopped.")
 		check(time.Hour) // once
 		w.heard()
 		check(29 * time.Minute)
-		check(2*time.Minute, "No signal for 31 min (the last at 01:31): TradingView's alerts may have stopped.")
+		check(2*time.Minute, "No signal for 31 min (the last at 01:31): TradingView's alerts, or the TA engine's signals, may have stopped.")
 	})
 }
 

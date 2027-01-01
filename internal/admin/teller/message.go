@@ -174,10 +174,10 @@ func message(note, conversation *pyjson.Object) (string, bool) {
 		}
 		start := mark + " WATA's " + what + " " + of
 		if text != "" {
-			return start + ":\n\n" + SaidOf(text) + "\n\nThe whole of it: AI agent \u203a Activity.", true
+			return start + ":\n\n" + SaidOf(text) + "\n\nThe whole of it: the AI agent page.", true
 		}
 		why := or(conversation.Get("error"), "it ended without an answer")
-		return start + " could not be written: " + ended(why) + " AI agent \u203a Activity.", true
+		return start + " could not be written: " + ended(why) + " See the AI agent page.", true
 	}
 	reason := asked.Get("detail")
 	if !pyjson.Truthy(reason) {

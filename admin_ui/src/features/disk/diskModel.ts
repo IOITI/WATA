@@ -58,7 +58,7 @@ export const RETENTION_FIELDS: RetentionField[] = [
   { key: 'dukascopy_retain_days', label: "Dukascopy's history", unit: 'days', zero: 'every day', href: '/data/providers/dukascopy', where: "Dukascopy's settings" },
   { key: 'signal_cache_mb', label: 'Pine answers kept', unit: 'MB', href: '/config', where: 'Configuration › Backtests' },
   { key: 'research_keep_days', label: 'Research export', unit: 'days', href: '/backtests', where: 'The Backtests page' },
-  { key: 'ta_monitoring_days', label: 'Engine monitoring', unit: 'days', href: '/config', where: 'Configuration › Technical Analysis' },
+  { key: 'ta_monitoring_days', label: 'Engine monitoring', unit: 'days', href: '/config', where: 'Configuration › TA engine' },
 ]
 
 export const FIELD_OF = Object.fromEntries(RETENTION_FIELDS.map((field) => [field.key, field])) as Record<DiskRetentionKey, RetentionField>

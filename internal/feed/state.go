@@ -20,7 +20,7 @@ const (
 	// again is how recent the last bar must be for the feed to be recording again.
 	again = 30 * time.Second
 	// loginIs is where a login that is refused is put right.
-	loginIs = "CAPITAL_API_KEY, CAPITAL_IDENTIFIER and CAPITAL_PASSWORD in .env"
+	loginIs = "the one in Configuration, Credentials"
 )
 
 // writeState writes what the feed is doing, for the console: the age of it says whether the feed runs at all. Not while

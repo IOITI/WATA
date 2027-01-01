@@ -587,7 +587,7 @@
    "TradingView webhook token: <secret>\n\nUse it in your webhook URL as a query parameter:\nExample: https://your-server.com/webhook?token=YOUR_TOKEN\n",
    ""
   ],
-  "New TradingView webhook token, kept in PostgreSQL:\nToken: <secret>\nThe one before is still accepted for 60 minutes: change TradingView's alerts meanwhile, then restart the web server (System page, or watastop and watastart).\n",
+  "New TradingView webhook token, kept in PostgreSQL:\nToken: <secret>\nThe one before is still accepted for 60 minutes: change TradingView's alerts meanwhile, then restart the web server (System page, or docker restart web_server1).\n",
   1,
   "webhook.token",
   "console",

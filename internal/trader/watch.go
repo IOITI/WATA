@@ -154,7 +154,7 @@ func (w *watch) look(ctx context.Context) {
 
 func (w *watch) lookForSignals(ctx context.Context) {
 	if last, silent, due := w.silent(pytime.Now()); due {
-		w.tell(ctx, fmt.Sprintf("No signal for %d min (the last at %s): TradingView's alerts may have stopped.", int(silent.Minutes()), w.clock(last)))
+		w.tell(ctx, fmt.Sprintf("No signal for %d min (the last at %s): TradingView's alerts, or the TA engine's signals, may have stopped.", int(silent.Minutes()), w.clock(last)))
 	}
 }
 

@@ -704,7 +704,7 @@ export function MarketDaysPage() {
               </>
             )}
             <p className="text-xs text-muted-foreground">
-              A session is a weekday of {cityOf(data.market_timezone)}, the market's own time
+              A session is a weekday of {cityOf(data.market_timezone)}, whose clock your market hours follow
               {data.market_timezone !== data.trading_timezone
                 ? `; nothing here is read on ${cityOf(data.trading_timezone)}'s clock but the hints that say so`
                 : ''}
