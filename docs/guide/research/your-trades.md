@@ -51,8 +51,8 @@ a pause, a position you closed by hand.
 
 ## Report
 
-It holds the figures that Telegram receives each evening at 22:00, in WATA's time zone. They are those of today, and of all
-that came before.
+It holds the figures that [Telegram](../operating/telegram.md#the-daily-report) receives each evening at 22:00, in WATA's
+time zone. They are those of today, and of all that came before.
 
 - **Recent periods**, **Weeks**, **Months** and **Years** sum the trades up in the same columns. **Compounded** is the
   performance; **Net profit** is the money.

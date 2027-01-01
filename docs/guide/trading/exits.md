@@ -163,8 +163,8 @@ Telegram tells you, less often as time goes on.
 
 - **A knock-out.** When the index touches the turbo's barrier, the turbo ends and Saxo closes it. No stop-loss acts before
   that if the price jumps.
-- **A login that Saxo asks for again.** Nothing is bought or sold until you sign in. Telegram tells you: open **System**,
-  then **Saxo connection**.
+- **A login that Saxo asks for again.** Nothing is bought or sold until you sign in. [Telegram](../operating/telegram.md)
+  tells you: open **System**, then **Saxo connection**.
 - **A server that stops.** An outside watcher can warn you: enter its address in **Configuration**, **Credentials**, then
   restart the position monitor.
 - **Stop placed at Saxo.** This setting asks Saxo to hold a stop order for each new position. It has never been tried

@@ -44,7 +44,7 @@ WATA trades the signals it is given. Choose one of these for each index:
 | Where they come from | What it takes |
 | --- | --- |
 | **Your own signal rules** | A Pine script, and an account at Capital.com for the live prices of the index. A demo account gives the same prices |
-| **TradingView's alerts** | A plan of TradingView that can send webhooks: the free one can't |
+| **TradingView's alerts** | A plan of TradingView that can send webhooks, which the free one can't, with two-factor sign-in switched on there |
 
 For Capital.com, switch on two-factor authentication, then make a key under **Settings**, **API integrations**. It asks for
 a password of the key's own, which is not the account's, and shows the key once.
@@ -62,7 +62,7 @@ version of `admin_ui/.nvmrc`, Ansible and `zip`. The server compiles nothing.
 | Claude's API, on [Anthropic's platform](https://platform.claude.com) | The console's [AI agent](../ai/the-ai-agent.md). You pay for what it uses, within a budget you set |
 | Claude Code or Claude Desktop | [Claude](../ai/claude-mcp.md) reads WATA's research and runs backtests for you |
 | LuxAlgo, for free | The source of its indicators, to use as scripts of yours |
-| A storage bucket (S3) | Copies of the database outside your server, and the vote between two servers |
+| A storage bucket (S3) | Copies of the database [outside your server](../operating/backups-and-disk.md#send-them-off-the-server), and the vote between [two servers](../operating/several-servers.md) |
 
 ## What it costs
 

@@ -39,8 +39,8 @@ you can take days out.
    long it lasts: 90 days unless you say otherwise, a year at most.
 3. Copy the token before you close the window. It is shown once.
 
-The door is at the address of your console, followed by `/mcp`. If you reach the console through a VPN, Claude needs the
-same VPN.
+The door is at the address of your console, followed by `/mcp`. If you reach the console through
+[a VPN](../operating/access.md#from-a-phone-or-an-address-that-changes), Claude needs the same VPN.
 
 > [!CAUTION]
 > Whoever holds the token can read your trades. Keep it as you would a password: never in a shared folder, a repository or a

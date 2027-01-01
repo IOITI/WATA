@@ -2,8 +2,6 @@
 
 Put WATA on a server of yours, from an empty Ubuntu machine to a console you can sign in to.
 
-<!-- pages: /system -->
-
 WATA runs on one Linux server, in Docker. You build a release on your own computer, send it to the server with one command,
 and start it there. Every later release goes the same way.
 
@@ -127,8 +125,12 @@ there are expected:
 2. Run `wataadmintotp` too. It shows a key to add to an authenticator app, which then gives a code for each sign-in.
 3. Open the console's address in your browser, `https://admin.example.com`.
 
-If the page does not open, your address is probably not in `ADMIN_ALLOWED_IPS`. A change of `.env` is read after `watastop`,
-then `watastart`. Once WATA trades, do that with no position open: while it is stopped, it sells nothing.
+If the page does not open, your address is probably not in `ADMIN_ALLOWED_IPS`. Correct the line, then have the console's
+container made again, as [Access to the console](../operating/access.md#let-an-address-in) says. That page also puts the
+console on your phone.
+
+Any other change of `.env` is read after `watastop`, then `watastart`. Once WATA trades, do that with no position open:
+while it is stopped, it sells nothing.
 
 ## 7. Connect Saxo, with new entries paused
 
@@ -184,3 +186,12 @@ A service reads its switch as it starts, so go in this order:
 Repeat steps 3 and 4. WATA goes on running meanwhile: each service that the release changes is replaced alone, when it is
 safe to. Those that trade or record prices wait until the market is closed, and those that trade until no position is open.
 **System** shows what waits, under **Release**: apply it there once the market is closed.
+[Releases](../operating/releases.md) says the rest, and how to go back to the one before.
+
+## Before it trades with real money
+
+- [Send the backups off the server](../operating/backups-and-disk.md#send-them-off-the-server), and keep a copy of your
+  files.
+- Give it an [outside watcher](what-you-need.md#accounts-you-may-add): nothing else tells you that the whole server is down.
+- Read [If a position is open](../operating/when-something-goes-wrong.md#if-a-position-is-open) once, before the day you
+  need it.

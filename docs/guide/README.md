@@ -51,3 +51,20 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 - [What it may propose](ai/what-it-may-propose.md): Which changes the AI agent can prepare for you, what each one becomes once you apply it, and what it can never do.
 - [Memory, tasks and routines](ai/memory-and-routines.md): What the AI agent remembers, the work you can leave it alone with, and what it can write for you each day.
 - [Claude through MCP](ai/claude-mcp.md): Let Claude Code or Claude Desktop, on your own computer, research strategies on your server with the prices it recorded.
+
+## Operating
+
+- [Day to day](operating/day-to-day.md): See that WATA is well, start a service again, change a setting, and read the logs and the audit trail.
+- [Releases](operating/releases.md): Give WATA a new release without stopping it, say when each service takes it, and go back if it goes wrong.
+- [Access to the console](operating/access.md): Choose who can open the console, reach it from your phone, and get back in when it refuses you.
+- [Security and credentials](operating/security.md): What protects WATA, where each password and key is kept, and how to change one.
+- [Backups and disk](operating/backups-and-disk.md): Keep copies of what WATA holds, away from the server too, bring one back when it counts, and keep room on the disk.
+- [Several servers](operating/several-servers.md): Keep a second server in step with the first, so that WATA goes on trading when one of them fails.
+- [Telegram](operating/telegram.md): What WATA tells you on Telegram, what it leaves out, and the questions its bot answers.
+- [When something goes wrong](operating/when-something-goes-wrong.md): Look after an open position first, then find what is wrong, and put WATA right.
+
+## Reference
+
+- [Server commands](reference/server-commands.md): Every command that WATA adds to your server, what it does, and what to know before you run it.
+- [The webhook](reference/webhook.md): How TradingView's alerts reach WATA: the address, the message, and what to look at when nothing comes.
+- [Glossary](reference/glossary.md): The words of this guide and of the console, each in a line or two.

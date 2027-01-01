@@ -2,6 +2,8 @@
 
 Make Saxo's app, give it to WATA, sign in, and know what to do the day Saxo asks you to sign in again.
 
+<!-- pages: /config/saxo -->
+
 WATA never sees your password at Saxo. You make an **app** at Saxo, which stands for WATA, then sign in on Saxo's own page
 and allow that app to trade for you. WATA renews that login by itself afterwards.
 

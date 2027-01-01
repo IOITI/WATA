@@ -80,6 +80,7 @@ of yours.
 The position monitor is the one to look after. While it is down, only a signal or the close of the day sells, and the
 console's **Close** is refused: [Sell a position yourself](../trading/exits.md#sell-a-position-yourself) says what to do.
 
-The console's top bar says when a service is down. Do not count on Telegram for it: a service that is down writes nothing.
-Give WATA an [outside watcher](what-you-need.md#accounts-you-may-add): it writes to you once the position monitor no longer
-hears Saxo, whether the monitor, the network or the whole server has stopped.
+The console's top bar says when a service is down, and
+[When something goes wrong](../operating/when-something-goes-wrong.md) says what to do then. Do not count on Telegram for
+it: a service that is down writes nothing. Give WATA an [outside watcher](what-you-need.md#accounts-you-may-add): it writes
+to you once the position monitor no longer hears Saxo, whether the monitor, the network or the whole server has stopped.

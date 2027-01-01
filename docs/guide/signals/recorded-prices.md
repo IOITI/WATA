@@ -30,6 +30,7 @@ the day ends, 150 at most at a time.
 2. On the server, add `recorder` to `COMPOSE_PROFILES`, in `/app/wata/.env`, then run `watastart`.
 
 A trading day takes about 35 MB of disk. In the same window, **Keep** says for how many months; at 0, every day stays.
+[The disk](../operating/backups-and-disk.md#the-disk) says how long yours will do.
 
 ## Record Capital.com
 
