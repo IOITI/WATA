@@ -23,10 +23,15 @@ else: the backtests listed, then an answer.
 Its memory (seed_memory, at the start): a run shared has the entries its
 memory's list names read first, and a finding about the run saved before the
 answer.
+
+For the guide's pictures (FAKE_PICTURES=1) a run is read as the agent reads
+one (_weighed): its days, a limit on losses in a row tried for real, and an
+answer whose every figure comes from the two runs.
 """
 
 import asyncio
 import base64
+import itertools
 import json
 import re
 import secrets
@@ -39,6 +44,8 @@ from src.admin.agent_memory import Author
 from src.admin.agent_skeptic import SkepticReviews
 from src.admin.agent.settings import EFFORTS
 from src.admin.ta_rules import LIVE, RuleStore
+
+from fake_clock import PICTURES
 
 KEY = "sk-ant-dev-" + "0" * 32
 # A piece of text every so often: slow enough to see it come.
@@ -276,7 +283,7 @@ class FakeClaude:
         if subject and subject[0] == "run_day":
             return await self._run_day(subject[1], subject[2], done, on_event)
         if subject and subject[0] == "run":
-            return await self._run(subject[1], done, on_event)
+            return await (self._weighed if PICTURES else self._run)(subject[1], done, on_event)
         if subject and subject[0] == "script" and _READY in self._prompt:
             return await self._ready(subject[1], done, on_event)
         if subject and subject[0] == "script" and _DESCRIBE in self._prompt:
@@ -361,6 +368,60 @@ class FakeClaude:
             f"## Not believable yet\n\nIt rests on **too few days** to be believed, whatever its total; see {link}.\n\n"
             "| Check | Result |\n| --- | --- |\n| Trades | under 30 |\n| Days | under 20 |\n| Stress | read above |\n\n"
             "- Run it again over every recorded day\n- Then look at the edge of its entries before its total\n"))
+
+    async def _weighed(self, run_id: str, done: dict, on_event) -> list:
+        """A run weighed for the guide's pictures: where it loses, its days ended after losses in a row, and what that is worth."""
+        run = self._backtests.read(run_id)
+        worst = min(run["days"], key=lambda one: one["day_percent"] or 0)
+        streak = max(len(list(trades)) for lost, trades in itertools.groupby(
+            trade["performance_percent"] < 0 for trade in run["trades"] if trade["day"] == worst["day"]) if lost)
+        if "backtest_days" not in done:
+            return await self._turn(on_event, "The edge of its entries before its total, then its days one by one.", [
+                ("backtest_result", {"run_id": run_id, "part": "edge"}), ("backtest_days", {"run_id": run_id})])
+        if "exp_new" not in done:
+            return await self._turn(on_event, f"One day lost {streak} trades in a row: ending a day at three is worth a test.", [
+                ("exp_new", {"title": "No entry after three losses in a row", "family": "day-design", "motivated_by": [worst["day"]],
+                             "hypothesis": "A day without a new entry after three losses in a row: the worst days lose less",
+                             "criteria": [{"figure": "worst_drawdown", "bound": "at_least", "value": -20}]})])
+        if "backtest_start" not in done:
+            asked, rule = run["request"], run["request"]["source"]["rule"]
+            return await self._turn(on_event, "The same run with that limit, on the same days.", [("backtest_start", {
+                "experiment_id": self._answer_of(done, "exp_new").get("id", ""), "request": {
+                    "name": f"{asked['name']}, no entry after 3 losses", **{key: asked[key] for key in ("from", "to", "indice")},
+                    "source": {"kind": "pine", "script": {key: rule["script"][key] for key in ("id", "version")}, "asset": rule["asset"],
+                               "side": rule["side"], "bars": rule["bars"], "inputs": [{key: one[key] for key in ("id", "value")} for one in rule["inputs"]],
+                               "alerts": rule["alerts"]},
+                    "changes": {**asked["changes"], "max_consecutive_losses": 3}, "baseline": {"repetitions": 100}}})])
+        other = self._answer_of(done, "backtest_start").get("id", "")
+        if "backtest_wait" not in done:
+            return await self._turn(on_event, "I wait for it to end.", [("backtest_wait", {"run_ids": [other]})])
+        summaries = [found["summary"] for found in (run, self._backtests.read(other))]
+        if "show_chart" not in done:
+            totals = [{one["day"]: one["cumulative"] for one in found["curve"]} for found in summaries]
+            return await self._turn(on_event, "Drawn, the two say it at a glance.", [("show_chart", {
+                "title": "Its total, day after day", "kind": "line", "unit": "%", "zero": True,
+                "series": [{"key": "run", "label": "This run"}, {"key": "limited", "label": "No entry after 3 losses"}],
+                "points": [{"t": day, "run": total, "limited": totals[1].get(day)} for day, total in totals[0].items()],
+                "source": f"backtest_days of {run_id} and {other}"})])
+        if "set_verdict" not in done:
+            return await self._turn(on_event, "I say it where the run is shown.", [("set_verdict", {
+                "about": f"run:{run_id}", "tone": "mixed", "line": "Not to be believed yet: one day takes back most of what the others won."})])
+        figures, beaten = [found["figures"] for found in summaries], [found["against_random"]["beaten"] for found in summaries]
+
+        def said(value: float) -> str:
+            return f"{value:+.2f} %".replace("-", "−")
+
+        when = datetime.fromisoformat(worst["day"])
+        return await self._turn(on_event, "I have both runs.", text=(
+            f"**Not to be believed yet.** It beats {beaten[0]:.0f} % of random runs, where 95 % is the bar, and its entries show no edge.\n\n"
+            f"It wins {figures[0]['winning_days']} days of {figures[0]['days']}, about {figures[0]['median_day']:.1f} % each: the day's target stops "
+            f"it there. One day takes most of it back, {when.day} {when:%B}: {streak} losses in a row, {said(worst['day_percent'])}. I ran it again "
+            "with no new entry once a day has lost three in a row:\n\n| | This run | No entry after 3 losses |\n| --- | ---: | ---: |\n"
+            + "".join(f"| {name} | {said(figures[0][key])} | {said(figures[1][key])} |\n" for name, key in (
+                ("Total", "total_percent"), ("Worst drawdown", "worst_drawdown")))
+            + f"| Random runs beaten | {beaten[0]:.0f} % | {beaten[1]:.0f} % |\n\n"
+            f"Better, but the idea comes from that very day, so these days cannot prove it. I propose no change yet: "
+            f"[this second run](/backtests/{other}) is worth making again in a month, on days it has not seen."))
 
     async def _run_day(self, run_id: str, day: str, done: dict, on_event) -> list:
         """A day of a run: shared with its chart already; the hours after the US open looked at again, then explained."""

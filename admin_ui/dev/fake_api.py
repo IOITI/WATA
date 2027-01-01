@@ -124,6 +124,7 @@ from src.configuration import ConfigurationManager
 from src.message_helper import build_daily_trading_report_payload
 
 import fake_capital
+import fake_clock
 import fake_disk
 import fake_prices
 import fake_recorded
@@ -208,7 +209,7 @@ def build_history(today: date) -> tuple[list[dict], list[dict]]:
         if day.weekday() >= 5:
             continue
         opened_at = datetime(day.year, day.month, day.day, 7, 30, tzinfo=timezone.utc)
-        for _ in range(rng.randint(0, 4)):
+        for _ in range(min(rng.randint(0, 4), 1 if fake_clock.PICTURES and days_ago == 0 else 4)):
             name, symbol, action = rng.choice(INSTRUMENTS)
             opened_at += timedelta(minutes=rng.randint(20, 150))
             closed_at = opened_at + timedelta(minutes=rng.randint(4, 90))
@@ -292,16 +293,19 @@ def build_history(today: date) -> tuple[list[dict], list[dict]]:
     # One position still open, taken a moment ago.
     name, symbol, action = INSTRUMENTS[0]
     opened_at = datetime.now(timezone.utc) - timedelta(minutes=18)
+    uic, price = positions[-1]["instrument_uic"], 8.42
+    if fake_clock.PICTURES:
+        uic, price = fake_prices.BY_ID[2]["uic"], fake_prices.held(opened_at.timestamp(), 0)[0]
     positions.append({
         **positions[-1],
         "action": action,
         "position_id": "5999999",
         "position_amount": 260,
-        "position_open_price": 8.42,
+        "position_open_price": price,
         "position_close_price": None,
         "position_close_reason": None,
         "position_profit_loss": None,
-        "position_total_open_price": 2189.2,
+        "position_total_open_price": round(260 * price, 2),
         "position_total_close_price": None,
         "position_total_performance_percent": None,
         "position_max_performance_percent": 3.1,
@@ -313,11 +317,12 @@ def build_history(today: date) -> tuple[list[dict], list[dict]]:
         "related_order_id": [],
         "instrument_name": name,
         "instrument_symbol": symbol,
+        "instrument_uic": uic,
     })
     marks = order_marks(marks_rng, "open", opened_at)
     orders.append({**orders[-1], "order_id": "7999999", "position_id": "5999999", "buy_sell": "Buy",
                    "order_kind": "main", "order_time": marks["sent_at"].replace(microsecond=0),
-                   "order_amount": 260, "instrument_price": 8.42, "order_cost": 2.19,
+                   "order_amount": 260, "instrument_price": price, "order_cost": 2.19, "instrument_uic": uic,
                    "instrument_name": name, "instrument_symbol": symbol, "action": action, **marks})
     return positions, orders
 
@@ -488,7 +493,7 @@ def build_requests(positions: list[dict], orders: list[dict]) -> tuple[list[dict
 
     # The open position: Saxo has been refusing its sell for a few minutes.
     still_open = by_position.get(STILL_REFUSED)
-    if still_open is not None:
+    if still_open is not None and not fake_clock.PICTURES:
         sale = {
             "buy_sell": "Sell", "position_id": STILL_REFUSED, "action": still_open["action"],
             "instrument_uic": still_open["instrument_uic"], "instrument_name": still_open["instrument_name"],
@@ -802,6 +807,10 @@ class FakeQueries:
         result = []
         for position in positions:
             performance = round(1.4 + 1.6 * math.sin(self._ticks / 4), 2)
+            if fake_clock.PICTURES:
+                _, results = fake_prices.held(position["execution_time_open"].timestamp(), time.time())
+                performance, so_far = results[-1], {"position_max_performance_percent": max(results), "position_min_performance_percent": min(results)}
+                next(one for one in self.positions if one["position_id"] == position["position_id"]).update(so_far)
             result.append({
                 **position,
                 "live_bid": round(position["position_open_price"] * (1 + performance / 100), 2),
@@ -1395,7 +1404,7 @@ class FakeServices:
             "watchlist": {
                 "price_last_updated_at": utc_stamp(now - timedelta(seconds=3)),
                 "search_refreshed_at": utc_stamp(now - timedelta(minutes=2)),
-                "stale": direction == "short",
+                "stale": direction == "short" and not fake_clock.PICTURES,
             },
         }
 
@@ -1406,7 +1415,7 @@ class FakeServices:
             "ready": True,
             "configured_targets": 2,
             "warm_entries": 2,
-            "stale_entries": 1,
+            "stale_entries": 0 if fake_clock.PICTURES else 1,
             "active_stream_subscriptions": 2,
             "desired_stream_subscriptions": 2,
             "last_refresh_completed_at": utc_stamp(now - timedelta(minutes=2)),
@@ -1547,6 +1556,8 @@ class FakeRelease(Release):
         rules = ["src/trade/rules.py", "src/trade/fresh_quote.py"]
 
         def entry(container, role, kind="unchanged", version=self.NEWEST, reasons=None, group=None):
+            if fake_clock.PICTURES:
+                kind, reasons, group = "unchanged", None, None
             return {"container": container, "role": role, "kind": kind,
                     "when": "pending" if kind == "change" else "skip", "version": version,
                     "target": self.NEWEST if kind in ("change", "optional") else None, "reasons": reasons or {},

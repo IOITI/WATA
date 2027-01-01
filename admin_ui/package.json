@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "cd .. && PYTHONPATH=./:src/ python3 admin_ui/dev/console.py",
+    "dev:pictures": "FAKE_PICTURES=1 FAKE_AI=1 FAKE_LUXALGO=1 npm run dev:api",
     "pictures": "node dev/pictures.mjs",
     "build": "tsc -b && vite build",
     "build:runner": "vite build --config vite.runner.config.ts",

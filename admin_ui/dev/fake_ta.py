@@ -25,6 +25,8 @@ from src.admin.script_details import OPERATOR, ScriptDetails
 from src.admin.ta_rules import LIVE, OFF, RuleStore, bars_label
 from src.admin.ta_scripts import ScriptStore
 
+from fake_clock import PICTURES
+
 EMA_CROSS = """//@version=6
 indicator("EMA cross", overlay = true)
 
@@ -215,7 +217,7 @@ def seed_rule(store: ScriptStore) -> None:
     rules.set_mode(made["rule"]["id"], LIVE, made["revision"])
     live = made["rule"]["id"]
     rules.create(
-        {**fields, "name": "Claude · EMA cross 10 s", "bars": {"type": "time", "timeframe": "10S"}, "indice": "us500"},
+        {**fields, "name": "Claude · EMA cross 10 s", "bars": {"type": "time", "timeframe": "10S"}, "indice": "us100" if PICTURES else "us500"},
         rules.load()["revision"], made_by="claude",
     )
     shadow = rules.create({**fields, "name": "EMA cross 9/21 in shadow", "inputs": []}, rules.load()["revision"])["rule"]
@@ -288,7 +290,8 @@ class FakeEngine:
             signals.append(signal)
             moment += timedelta(minutes=rng.randint(35, 140))
             action = "short" if action == "long" else "long"
-        return signals
+        # One in three of the live rule's today, for the pictures: the day keeps room for another trade.
+        return signals[::3] if PICTURES and rule["mode"] == LIVE and day.date() == now.date() else signals
 
     def _days(self, now: datetime, start, end) -> list[datetime]:
         days = []
@@ -378,7 +381,7 @@ class FakeEngine:
 
     def _let_go(self, rule: dict, now: datetime) -> datetime | None:
         """When its runner let its run go for its heap: the shadow rule on ten-second bars, two hours ago, after the daily restart."""
-        if self._seconds_of(rule) != 10 or rule["mode"] == LIVE:
+        if self._seconds_of(rule) != 10 or rule["mode"] == LIVE or PICTURES:
             return None
         moment = now - timedelta(hours=2)
         return moment if moment > now - timedelta(hours=_hours_since_restart(now)) else None

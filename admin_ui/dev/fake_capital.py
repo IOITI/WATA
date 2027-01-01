@@ -21,6 +21,7 @@ from src.capital_feed.live import LiveBar, bar_row
 from src.price_recorder.bars import BAR_SECONDS, BarBuilder, Quote, bucket_start
 
 import fake_prices
+from fake_clock import PICTURES
 
 EPIC = "US100"
 REF = f"capital/{EPIC}"
@@ -36,7 +37,7 @@ OPENING_HOURS = parse_opening_hours(HOURS)
 SPREAD = 1.8
 # Recorded since six weeks before the server started: enough sessions for the Market days page to type them
 # (a session's range is set against the ten before it).
-HISTORY_DAYS = 45
+HISTORY_DAYS = 75 if PICTURES else 45
 STARTED = time.time()
 
 # The ten seconds closed while the server ran, as the feed would have written them.
@@ -59,7 +60,8 @@ def _made_up_bar(bucket: int) -> list:
     quotes = [quote_at(bucket + offset * 2.4) for offset in range(5)]
     bids = [quote[0] for quote in quotes]
     asks = [quote[1] for quote in quotes]
-    return [bucket, bids[0], max(bids), min(bids), bids[-1], asks[0], max(asks), min(asks), asks[-1], 3 + bucket // 10 % 7]
+    return [bucket, bids[0], max(bids), min(bids), bids[-1], asks[0], max(asks), min(asks), asks[-1],
+            fake_prices.updates_at(bucket) if PICTURES else 3 + bucket // 10 % 7]
 
 
 def ten_second_bars(start: datetime, end: datetime, now: datetime) -> list[list]:

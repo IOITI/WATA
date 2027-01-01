@@ -15,6 +15,9 @@ runner (npm run build:runner), on the made-up days recorded; their runs stay und
 The history that is downloaded stays under var/lib/price_history, and really comes from Dukascopy. What the console does
 of an evening waits for the market to close here too, but with FAKE_EVENING.
 
+FAKE_NOW=2026-12-17T16:42   the day and the hour it is, in Paris, and goes on from: this machine's unless set (fake_clock.py)
+FAKE_PICTURES=1       the day the guide's pictures are taken on (npm run dev:pictures), with nothing to look into and an index that goes
+                      as a market does; its backtests end with it
 FAKE_SAXO_EXPIRED=1   Saxo's login has lapsed: the way to renew it
 FAKE_TOTP=1           a one-time code to sign in; its key is printed
 FAKE_SELL_REFUSED=1   Saxo refuses the first sale asked from the pages
@@ -44,6 +47,8 @@ import signal
 import subprocess
 import sys
 import tempfile
+
+import fake_clock  # isort: skip  # before whatever reads the time
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -63,12 +68,16 @@ from conformance.harness import ROOT, Place, Programs, go_program
 PASSWORD = fake_api.DEV_PASSWORD
 PORT = int(os.environ.get("FAKE_PORT") or fake_api.PORT)
 TOKEN = "internal-token-of-the-development-console"
-KEPT = os.environ.get("FAKE_KEPT") or os.path.join(ROOT, "var", "lib")
 SAXO_APP = {"app_key": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6", "app_secret": "0" * 32}
 
 
 def on(flag: str) -> bool:
     return os.environ.get(flag) == "1"
+
+
+def kept(place: Place) -> str:
+    """Where the backtests and the history downloaded stay: the checkout's, but on the pictures' day, which is the same each time."""
+    return os.environ.get("FAKE_KEPT") or os.path.join(place.folder if fake_clock.PICTURES else ROOT, "var", "lib")
 
 
 # ── what it is made with ──
@@ -97,8 +106,11 @@ def programs(folder: str) -> str:
     def go(*asked: str) -> str:
         return subprocess.run(["go", *asked], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout
 
-    led = [f"./cmd/{go_program(name)}" for name in ("admin", "study", "backtest", "turbo_model")]
-    go("build", "-tags", "conformance", "-buildvcs=false", "-o", folder + os.sep, *led)
+    led = [go_program(name) for name in ("admin", "study", "backtest", "turbo_model")]
+    if fake_clock.ASKED:
+        fake_clock.build(ROOT, led, folder)
+    else:
+        go("build", "-tags", "conformance", "-buildvcs=false", "-o", folder + os.sep, *(f"./cmd/{program}" for program in led))
     go("build", "-buildvcs=false", "-o", folder + os.sep, f"./cmd/{go_program('dukascopy')}")
     with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as manifest:
         json.dump({"backtests": go("run", "./internal/tools/programs", "-backtests").strip()}, manifest)
@@ -213,7 +225,7 @@ def settings(place: Place, web_server: str, watchlist: str) -> dict:
         **{f"admin.persistant.{name}_path": path for name, path in {
             "credentials": os.path.join(admin, "credentials.json"), "mcp_tokens": os.path.join(admin, "mcp_tokens.json"), "ta": os.path.join(admin, "ta"),
             "agent": os.path.join(admin, "agent"), "backups": os.path.join(place.folder, "var", "lib", "backups"),
-            "backtests": os.path.join(KEPT, "backtests"), "price_history": os.path.join(KEPT, "price_history"),
+            "backtests": os.path.join(kept(place), "backtests"), "price_history": os.path.join(kept(place), "price_history"),
         }.items()},
         "trade.config.signal_polling.service_url": web_server, "trade.config.watchlist_manager.service_url": watchlist,
         **{f"trade.config.{service}.enabled": True for service in ("price_recorder", "capital_feed", "ta_engine")},
@@ -242,7 +254,7 @@ def files(place: Place, scripts, now: datetime) -> None:
     fake_api.seed_queue(fake_api.ResearchQueue(os.path.join(lib, "admin", "agent")))
     fake_disk.write(os.path.join(lib, "disk"), now)
     if on("FAKE_NOTES"):
-        fake_failures.keep(os.path.join(KEPT, "backtests"), scripts, now)
+        fake_failures.keep(os.path.join(kept(place), "backtests"), scripts, now)
 
 
 async def rows(tables: made_up.Tables, now: datetime) -> None:
@@ -261,7 +273,7 @@ def claude(place: Place, scripts):
     import made_up_claude
 
     place.seal("anthropic.api", {"key": made_up_claude.KEY})
-    with made_up_claude.api(scripts, os.path.join(place.folder, "var", "lib", "admin", "agent"), os.path.join(KEPT, "backtests")) as address:
+    with made_up_claude.api(scripts, os.path.join(place.folder, "var", "lib", "admin", "agent"), os.path.join(kept(place), "backtests")) as address:
         yield {"WATA_ANTHROPIC_API": address}
 
 
@@ -355,6 +367,7 @@ def main() -> None:
                     **telegram.environment, **control.environment, **to_claude, **to_luxalgo, **to_agent, "WATA_TEST_SAXO": saxos_page.address,
                     "WATA_TEST_RELEASES": lib, "WATA_DISK_PATH": os.path.join(lib, "disk"),
                     **({"WATA_KEYS_DIR": os.path.join(folder, "no-keys")} if on("FAKE_NO_KEYS") else {}),
+                    **(fake_clock.environment(folder) if fake_clock.ASKED else {}),
                 }
 
                 def start():

@@ -40,6 +40,10 @@ class Runs:
                 found.append({**request, "id": run, "status": status})
         return found
 
+    def read(self, run: str) -> dict:
+        """What a finished run found."""
+        return {name: json.load(open(os.path.join(self._folder, run, f"{name}.json"), encoding="utf-8")) for name in ("request", "summary", "days", "trades")}
+
 
 class Api:
     """The API as an ASGI application."""

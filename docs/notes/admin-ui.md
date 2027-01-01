@@ -46,5 +46,6 @@ npx ioiti-ui guide ../docs/notes/ioiti-ui.md   # ioiti-ui's guide, written again
 npm run dev:api       # the console as the server runs it (Go) over a made-up WATA on 127.0.0.1:8082 (password printed at start; dev/console.py: needs Go and pgserver, FAKE_EVENING=1 closes the market)
 FAKE_CLUSTER=ready npm run dev:api   # the same on one of several servers (the stories: conformance/fakes/cluster.py)
 FAKE_AI=1 npm run dev:api   # the same with the AI agent on, its answers made up (dev/fake_ai.py): nothing reaches Anthropic
+FAKE_NOW=2026-12-24T15:10 npm run dev:api   # the same at another hour, in Paris (dev/fake_clock.py); dev:pictures is the guide's pictures' day (guide.md)
 npm run dev           # Vite dev server, proxies /api to it
 ```

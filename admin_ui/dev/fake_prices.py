@@ -9,10 +9,14 @@ period get the same prices, and nothing is kept in memory.
 """
 
 import functools
+import itertools
 import math
+import random
 from datetime import datetime, timedelta, timezone
 
 import pytz
+
+from fake_clock import PICTURES
 
 BAR_SECONDS = 10
 TRADING_TIMEZONE = pytz.timezone("Europe/Paris")
@@ -66,9 +70,45 @@ KNOCK_OUT_SLIDE_MINUTES = 20
 DAILY_VOLUMES = {2: 15300.0, 3: 2100.0, 5: 4200.0}
 
 
+# For the pictures the index goes as a market does, a walk drawn for each day, the same on every start: how lively it is from each
+# hour of Paris on (Europe's morning, the US releases, New York's open, its afternoon), and how far a day ends from its level.
+PACES = ((0, 0.35), (8, 0.8), (14, 0.95), (15, 1.1), (16, 1.6), (17, 1.1), (21, 0.9), (22, 0.5))
+LEVEL, AWAY = 25000, 270
+# Chosen for its 17 December 2026 (fake_clock.py): two modest trades, a long held that gains, and sessions of every kind before it.
+SEED = 1420
+
+
+@functools.lru_cache(100)
+def _paces(day: int) -> list[float]:
+    """Each hour's of a day of UTC, counted from 1970."""
+    first = _local(day * 86400).hour
+    return [next(pace for start, pace in reversed(PACES) if start <= (first + hour) % 24) for hour in range(24)]
+
+
+@functools.lru_cache(100)
+def _walk(day: int) -> list[float]:
+    """The index at each second of that day: from a level drawn for it to the next day's."""
+    draw = random.Random(f"{SEED} day {day}")
+    lively = 0.68 * draw.lognormvariate(0, 0.25)
+    paces = [pace for pace in _paces(day) for _ in range(3600)]
+    walked = list(itertools.accumulate(draw.gauss(0, pace * lively) for pace in paces))
+    shares = list(itertools.accumulate(pace * pace for pace in paces))
+    first, last = (LEVEL + random.Random(f"{SEED} level {one}").uniform(-AWAY, AWAY) for one in (day, day + 1))
+    return [first + gone + (last - first - walked[-1]) * share / shares[-1] for gone, share in zip(walked, shares)]
+
+
+def updates_at(t: int, seconds: int = BAR_SECONDS) -> int:
+    """How many quotes of the index came in the seconds from ``t`` on, when it goes as a market does."""
+    day, second = divmod(t, 86400)
+    return 1 + int(seconds * 2.4 * _paces(day)[second // 3600] * (0.4 + 0.6 * (t // BAR_SECONDS * 2654435761 % 1000) / 1000))
+
+
 @functools.lru_cache(100_000)  # a day's, asked again for each turbo
 def index_at(t: float) -> float:
     """A wandering index level: slow swings, quicker ones, and a little noise."""
+    if PICTURES:
+        day, second = divmod(int(t), 86400)
+        return _walk(day)[second]
     noise = ((int(t * 10) * 2654435761) % 1000) / 1000 - 0.5
     return (
         25000
@@ -93,6 +133,12 @@ def bid_ask_at(instrument: dict, t: float) -> tuple[float, float]:
         if left < KNOCK_OUT_SLIDE_MINUTES:
             bid = max(round(bid * max(left, 0) / KNOCK_OUT_SLIDE_MINUTES, 2), 0.01)
     return bid, round(bid + 0.05, 2)
+
+
+def held(opened: float, now: float) -> tuple[float, list[float]]:
+    """What the first turbo was bought at, and what holding it gave since then, in percent, every ten seconds: when the index goes as a market does."""
+    paid = bid_ask_at(BY_ID[2], opened)[1]
+    return paid, [round((bid_ask_at(BY_ID[2], t)[0] / paid - 1) * 100, 2) for t in range(int(opened), int(now) + 1, BAR_SECONDS)]
 
 
 @functools.lru_cache(100_000)
@@ -270,7 +316,7 @@ def volume_days(instrument_id: int, start: datetime, end: datetime, now: datetim
 
 
 # How long the made-up recorder has been running: the first bar of every instrument is that far back.
-RECORDED_DAYS = 30
+RECORDED_DAYS = 60 if PICTURES else 30
 
 
 def assets(now: datetime, instrument_id: int | None = None) -> list[dict]:

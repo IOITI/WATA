@@ -15,11 +15,12 @@ from datetime import date, datetime, timedelta, timezone
 
 import fake_capital
 import fake_prices
+from fake_clock import PICTURES
 from src.capital_feed.day_files import day_path as capital_day_path
 from src.capital_feed.day_files import write_day_file as write_capital_day
 from src.price_recorder.export import COLUMNS
 
-DAYS = 14
+DAYS = 34 if PICTURES else 14
 BAR_SECONDS = 10
 
 

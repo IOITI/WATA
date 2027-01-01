@@ -6,6 +6,7 @@ paths:
   - "conformance/admin/test_docs.py"
   - "admin_ui/src/features/docs/**"
   - "admin_ui/dev/pictures.mjs"
+  - "admin_ui/dev/fake_clock.py"
 ---
 
 # WATA's guide
@@ -40,9 +41,13 @@ only theirs.
   `Markdown`, which reads what GitHub reads of these.
 - A link leads to a page of the guide, by its file, or to a site. A page of the console is named, and the guide's page about it linked.
 - **A picture** is in `docs/guide/pictures/`: `x.webp`, at twice the size it is shown at, and `x-dark.webp`, its dark twin. Both are taken
-  by `admin_ui/dev/pictures.mjs` from the made-up console, never by hand nor from a real one: a line of `PICTURES` says the page and what
-  of it is taken. A diagram is an SVG in the colours of `inTheDark` (`internal/admin/docs/guide_test.go`), its twin written by the test.
-  GitHub shows the light one.
+  by `admin_ui/dev/pictures.mjs` from the made-up console, never by hand nor from a real one: a line of `PICTURES` says the page, what of it
+  is taken, and what is done on it first. What the page shows and the made-up WATA does not start with (a backtest, a conversation with the
+  agent) is asked of the console by the script. The made-up WATA is then on a day of its own, 17 December 2026 at 16:42 in Paris
+  (`FAKE_PICTURES=1`, `dev/fake_clock.py`): the same figures each time, nothing to look into, and an index that goes as a market does, its
+  walk's seed chosen for a day worth showing (`SEED` of `dev/fake_prices.py`). Its figures are in the texts beside the pictures: read them
+  again once a picture is taken anew. The README and the website show the same pictures. GitHub shows the light one in a page of the guide.
+- **A diagram** is an SVG in the colours of `inTheDark` (`internal/admin/docs/guide_test.go`), its dark twin written by the test.
 - **The pages of the settings (`reference/settings-*.md`) are never written by hand**: `internal/admin/docs/settings_test.go` makes them
   from the catalog and from `etc/config_example.json`, and says which groups each holds (`settingsPages`). So the catalog's words are read
   outside the console too: none says "this page". `reference/claude-tools.md` is by hand, a line for each tool of `tools.json`, which says
@@ -61,6 +66,7 @@ every group of settings has its page of the guide.
 ```bash
 go test ./internal/admin/docs/               # the guide holds together
 WATA_KEEP=1 go test ./internal/admin/docs/   # writes the settings' pages and the dark twins of the diagrams anew
-# In admin_ui/, beside `npm run dev:api`, with this machine's Chrome
-npm run pictures -- exits-settings           # takes a picture anew, or all of them when none is named
+# In admin_ui/, with this machine's Chrome
+npm run dev:pictures                         # the made-up WATA on the pictures' day, left running
+npm run pictures -- exits-settings           # beside it: takes a picture anew, or all of them when none is named
 ```
