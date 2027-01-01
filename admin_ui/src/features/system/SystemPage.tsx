@@ -23,6 +23,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
+import { useLandOnceDrawn } from '@/components/useLandOnceDrawn'
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { useSession } from '@/features/auth/auth-context'
@@ -35,6 +36,8 @@ import { LicencesPanel } from './LicencesPanel'
 import { ReleasePanel } from './ReleasePanel'
 import { SaxoCallbackOutcome, SaxoPanel } from './SaxoPanel'
 import { MAP_HEIGHT, MAP_LINKS, MAP_WIDTH, serviceMap } from './serviceMap'
+import { useRelease } from './useRelease'
+import { useServices } from './useServices'
 
 // The page that says more of a service, where there is one.
 const SERVICE_PAGES: Record<string, string> = { ta_engine: '/ta/monitor', disk: '/system/disk', cluster: '/system/cluster' }
@@ -182,6 +185,9 @@ export function SystemPage() {
   const { timezone, version, actions_enabled: actionsEnabled } = useSession()
   const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
   const health = healthQuery.data
+  // What stands above Saxo's panel, which the top bar leads to: the panels read it through the same queries.
+  const [release, services] = [useRelease(), useServices()]
+  useLandOnceDrawn(!healthQuery.isPending && !release.isPending && !services.isPending)
 
   return (
     <>

@@ -208,7 +208,7 @@ describe('eventLink', () => {
     expect(eventLink({ type: 'order_refused', position_id: '5098' })).toBe('/orders?find=5098')
     expect(eventLink({ type: 'signal_decided', action: 'long' })).toBe('/signals')
     expect(eventLink({ type: 'service_status', name: 'Trader' })).toBe('/system')
-    expect(eventLink({ type: 'saxo_authorisation_required' })).toBe('/system')
+    expect(eventLink({ type: 'saxo_authorisation_required' })).toBe('/system#saxo')
     expect(eventLink({ type: 'backtest_finished', run_id: '20261023-113051-b0a6b4' })).toBe('/backtests/20261023-113051-b0a6b4')
     expect(eventLink({ type: 'prices_fetch_finished', state: 'done' })).toBe('/data/providers/dukascopy')
     expect(eventLink({ type: 'something_new' })).toBeNull()

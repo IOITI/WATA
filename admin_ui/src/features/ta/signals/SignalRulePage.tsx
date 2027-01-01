@@ -21,7 +21,6 @@ import {
   Hint,
   Input,
   InteractiveTimeline,
-  landOn,
   lastDays,
   PageHeader,
   Panel,
@@ -35,11 +34,12 @@ import {
   useMainScroll,
 } from 'ioiti-ui'
 import { ChartSpline, ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { ClaudeBadge } from '@/components/status'
+import { useLandOnceDrawn } from '@/components/useLandOnceDrawn'
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AgentVerdict } from '@/features/agent/AgentVerdict'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
@@ -178,7 +178,6 @@ function TestAsItRuns({ rule }: { rule: TaRule }) {
 export function SignalRulePage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { hash } = useLocation()
   const [params, setParams] = useSearchParams()
   const { timezone, actions_enabled: actionsEnabled, backtests_enabled: backtestsEnabled } = useSession()
   const rulesQuery = useQuery({ queryKey: ['ta-rules'], queryFn: api.taRules, refetchOnWindowFocus: false })
@@ -236,12 +235,8 @@ export function SignalRulePage() {
     enabled: rule?.mode === 'live',
   })
 
-  // An address that names a part of the page (#paper) is brought to it once the rule is drawn, however long that took:
-  // the shell does it too, but waits for it a few seconds only.
-  const drawn = Boolean(rule)
-  useEffect(() => {
-    if (drawn && hash) landOn(document.getElementById(decodeURIComponent(hash.slice(1))), { block: 'start' })
-  }, [drawn, hash])
+  // An address that names a part of the page (#paper): in sight once the rule is drawn.
+  useLandOnceDrawn(Boolean(rule))
 
   if (rules && !rule) return <NotFoundState {...RULE_NOT_FOUND} />
 

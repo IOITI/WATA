@@ -76,9 +76,9 @@ export function stateItems({ health, session, live, silent }: StateFacts): State
   const items: StateItem[] = []
   const saxo = health?.services.find((service) => service.id === SAXO_SERVICE_ID)
   if (saxo?.status === 'down') {
-    items.push({ id: 'saxo', tone: 'danger', icon: createElement(KeyRound), label: 'Saxo: authorise', detail: SAXO_AUTHORISE_HINT, href: '/system' })
+    items.push({ id: 'saxo', tone: 'danger', icon: createElement(KeyRound), label: 'Saxo: authorise', detail: SAXO_AUTHORISE_HINT, href: '/system#saxo' })
   } else if (saxo?.status === 'ok') {
-    items.push({ id: 'saxo', tone: 'ok', label: 'Saxo: authorised', href: '/system' })
+    items.push({ id: 'saxo', tone: 'ok', label: 'Saxo: authorised', href: '/system#saxo' })
   }
   if (health) items.push(servicesItem(health.services.filter((service) => service.id !== SAXO_SERVICE_ID)))
 

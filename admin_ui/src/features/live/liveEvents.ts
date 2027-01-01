@@ -241,7 +241,7 @@ export function eventLink(event: LiveEvent): string | null {
       return '/system/cluster'
     case 'saxo_authorisation_required':
     case 'saxo_authorised':
-      return '/system'
+      return '/system#saxo'
     case 'backtest_finished': {
       const run = text(event.run_id)
       return run ? `/backtests/${encodeURIComponent(run)}` : '/backtests'

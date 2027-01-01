@@ -249,6 +249,7 @@ export function SaxoPanel() {
 
   return (
     <Panel
+      id="saxo"
       title={
         <span className="inline-flex items-center gap-2">
           <BrandMark brand="saxo" />

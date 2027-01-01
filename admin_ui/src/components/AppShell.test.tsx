@@ -176,7 +176,7 @@ describe('the states not to miss, in the top bar', () => {
     const panel = await openStatus(user)
     // The health summary has arrived: every service up, Saxo's login with them.
     expect(await panel.findByRole('link', { name: /All services up/ })).toHaveAttribute('href', '/system')
-    expect(panel.getByRole('link', { name: /Saxo: authorised/ })).toHaveAttribute('href', '/system')
+    expect(panel.getByRole('link', { name: /Saxo: authorised/ })).toHaveAttribute('href', '/system#saxo')
     // jsdom has no event stream: the page polls, said in grey, asking nothing.
     expect(panel.getByText('Polling')).toBeInTheDocument()
     expect(panel.queryByText('Restart needed')).not.toBeInTheDocument()
@@ -192,7 +192,8 @@ describe('the states not to miss, in the top bar', () => {
     expect(button).toHaveTextContent('Saxo: authorise')
     const panel = await openStatus(user)
     const saxo = panel.getByRole('link', { name: /Saxo: authorise/ })
-    expect(saxo).toHaveAttribute('href', '/system')
+    // The panel that signs in, not the top of a page where it is the sixth one down.
+    expect(saxo).toHaveAttribute('href', '/system#saxo')
     expect(saxo).toHaveTextContent(/nothing can be traded/)
     // The services apart from it are up: the trouble is said once.
     expect(panel.getByRole('link', { name: /All services up/ })).toBeInTheDocument()
@@ -447,7 +448,7 @@ describe('on a phone, one bar at the foot of the page', () => {
     renderShell({ saxo: 'down' })
 
     await user.click(await screen.findByRole('button', { name: 'Status: Saxo: authorise' }))
-    expect(within(await screen.findByRole('dialog', { name: 'Status' })).getByRole('link', { name: /Saxo: authorise/ })).toHaveAttribute('href', '/system')
+    expect(within(await screen.findByRole('dialog', { name: 'Status' })).getByRole('link', { name: /Saxo: authorise/ })).toHaveAttribute('href', '/system#saxo')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Status' })).not.toBeInTheDocument())
 

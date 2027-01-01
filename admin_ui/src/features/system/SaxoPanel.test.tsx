@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthContext } from '@/features/auth/auth-context'
+import { eventLink } from '@/features/live/liveEvents'
 import type { SaxoStatus, Session } from '@/lib/types'
 import { findAlert, queryAlert } from '@/test/alerts'
 
@@ -125,6 +126,15 @@ describe('the Saxo panel', () => {
     expect(screen.getByText('Refresh token expires')).toBeInTheDocument()
     expect(screen.getByText(/by the position monitor/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Open Saxo/ })).not.toBeInTheDocument()
+  })
+
+  it('is the part of the page that the top bar and the events lead to', async () => {
+    renderPanel()
+
+    const title = await screen.findByRole('heading', { name: /Saxo connection/ })
+    for (const link of [eventLink({ type: 'saxo_authorisation_required' }), eventLink({ type: 'saxo_authorised' })]) {
+      expect(document.getElementById(link!.split('#')[1])).toContainElement(title)
+    }
   })
 
   it('opens a login link made for this login, which comes back to the admin by itself', async () => {

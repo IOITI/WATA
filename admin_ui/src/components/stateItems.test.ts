@@ -30,7 +30,7 @@ const quiet = (items: ReturnType<typeof stateItems>) => items.map(({ id, tone, l
 describe('the states of the top bar', () => {
   it('are quiet while all is well: Saxo authorised, the services up, the page told live', () => {
     expect(quiet(stateItems({ session: SESSION, health: health([service('saxo', 'Saxo', 'ok'), service('trader', 'Trader', 'ok')]), live: true }))).toEqual([
-      { id: 'saxo', tone: 'ok', label: 'Saxo: authorised', href: '/system' },
+      { id: 'saxo', tone: 'ok', label: 'Saxo: authorised', href: '/system#saxo' },
       { id: 'services', tone: 'ok', label: 'All services up', href: '/system' },
       { id: 'live', tone: 'ok', label: 'Live updates', href: undefined },
     ])
@@ -38,7 +38,7 @@ describe('the states of the top bar', () => {
 
   it("say Saxo's login to fix apart from the services, and nothing of it while it is unknown", () => {
     const items = stateItems({ session: SESSION, health: health([service('saxo', 'Saxo', 'down'), service('trader', 'Trader', 'ok')]), live: true })
-    expect(items[0]).toMatchObject({ id: 'saxo', tone: 'danger', label: 'Saxo: authorise', detail: SAXO_AUTHORISE_HINT, href: '/system' })
+    expect(items[0]).toMatchObject({ id: 'saxo', tone: 'danger', label: 'Saxo: authorise', detail: SAXO_AUTHORISE_HINT, href: '/system#saxo' })
     expect(items[1]).toMatchObject({ id: 'services', tone: 'ok' })
     expect(stateItems({ session: SESSION, health: health([service('saxo', 'Saxo', 'unknown')]), live: true }).some((item) => item.id === 'saxo')).toBe(false)
   })

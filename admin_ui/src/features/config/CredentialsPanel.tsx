@@ -195,7 +195,7 @@ function SaxoAppInUse({ environment }: { environment: SaxoEnvironment }) {
         ? `In use: the services trade on the ${environment} account. `
         : `Not in use: the services trade on the ${inUse} account (saxo_auth.env, set on the server). `}
       Its login:{' '}
-      <Link className="underline underline-offset-2" to="/system">
+      <Link className="underline underline-offset-2" to="/system#saxo">
         System page, Saxo connection
       </Link>
       .

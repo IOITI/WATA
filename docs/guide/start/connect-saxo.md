@@ -58,7 +58,7 @@ longer than it lasts, or when Saxo refuses to renew it. The panel says until whe
 > Until you have signed in, nothing can be bought **or sold**. If a position is open, sell it on Saxo's own site or app.
 
 You are told in three places: Telegram says it once, then every half hour, the console's top bar reads **Saxo: authorise**,
-and **System** asks for it. Sign in again as in step 3.
+and **System** asks for it. Open the top bar's line: it leads to the panel. Sign in again as in step 3.
 
 Without the console, a command on the server does the same. It prints the link to open, then asks for the address where Saxo
 sent your browser:
