@@ -1,14 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { markdownHeadings, menuEntry } from 'ioiti-ui'
+import { markdownHeadings } from 'ioiti-ui'
 import { describe, expect, it } from 'vitest'
 
-import { ADMIN_MENU } from '@/components/navigation'
 import type { ConfigCatalog } from '@/lib/types'
 import { DOCS, EXITS_PAGE } from '@/test/docs'
 
-import { configGroupOf, docId, docPath, explainedBy, isDocsPage, pictureOf, placeSaid, sectionPath } from './docs'
+import { configGroupOf, docId, docPath, explainedBy, isDocsPage, isPlace, pictureOf, placeSaid, sectionPath } from './docs'
 
 const REPOSITORY = join(process.cwd(), '..')
 const CATALOG: ConfigCatalog = JSON.parse(readFileSync(join(REPOSITORY, 'internal/admin/catalog/catalog.json'), 'utf8'))
@@ -65,6 +64,21 @@ describe('the documentation of a page of the console', () => {
     // Two pages about one address: the first in the order they are read.
     expect(explained('/system', docs)).toBe('start/dashboard')
   })
+
+  it('tells the page of a record from the list it is in, and from the pages beside it', () => {
+    const [start, trading] = DOCS.sections
+    const docs = { ...DOCS, sections: [
+      { ...start, pages: [{ ...start.pages[0], page: 'list', explains: ['/backtests', '/backtests/new'] }] },
+      { ...trading, pages: [
+        { ...trading.pages[0], page: 'run', explains: ['/backtests/*'] },
+        { ...trading.pages[1], page: 'sizes', explains: ['/backtests/*/sizes', '/backtests/paper'] },
+      ] },
+    ] }
+    expect(['/backtests', '/backtests/', '/backtests/new'].map((at) => explained(at, docs))).toEqual(['start/list', 'start/list', 'start/list'])
+    expect(['/backtests/20261104-1', '/backtests/20261104-1/days/2026-11-03'].map((at) => explained(at, docs))).toEqual(['trading/run', 'trading/run'])
+    expect(['/backtests/20261104-1/sizes', '/backtests/paper', '/backtests/paper/r1'].map((at) => explained(at, docs)))
+      .toEqual(['trading/sizes', 'trading/sizes', 'trading/sizes'])
+  })
 })
 
 describe('what the documentation calls the console’s pages', () => {
@@ -75,6 +89,11 @@ describe('what the documentation calls the console’s pages', () => {
     // Until the catalog is read.
     expect(placeSaid('/config/exits')).toBe('Configuration')
     expect([configGroupOf('/config/exits'), configGroupOf('/config'), configGroupOf('/exits')]).toEqual(['exits', null, null])
+  })
+
+  it('opens those of the menu and the settings, not a record’s', () => {
+    expect(['/exits', '/config/exits', '/backtests/paper'].map(isPlace)).toEqual([true, true, true])
+    expect(['/backtests/*', '/backtests/new', '/nowhere'].map(isPlace)).toEqual([false, false, false])
   })
 })
 
@@ -87,7 +106,7 @@ describe('a picture', () => {
   })
 })
 
-// The guide itself, docs/guide: what it says of the console's pages, held by the menu and the settings' groups.
+// The guide itself, docs/guide: what it says of the console's pages, held by the router's addresses and the settings' groups.
 describe('the guide', () => {
   const guide = join(REPOSITORY, 'docs/guide')
   const pages = readdirSync(guide, { recursive: true, encoding: 'utf8' })
@@ -96,12 +115,16 @@ describe('the guide', () => {
 
   it('explains pages that the console has', () => {
     expect(pages.length).toBeGreaterThan(0)
+    const routes = [...readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8').matchAll(/\bpath="([^"]+)"/g)]
+      .map(([, path]) => `/${path.replace(/:\w+/g, '*')}`)
+    expect(routes.length).toBeGreaterThan(40)
+    const isShown = (address: string) => address === '/' || routes.some((route) => route === address || route.startsWith(`${address}/`))
     const groups = CATALOG.groups.map((group) => group.id)
     for (const { file, text } of pages) {
       const addresses = (/^<!-- pages: (.*) -->$/m.exec(text)?.[1] ?? '').split(', ').filter(Boolean)
       for (const address of addresses) {
         const group = configGroupOf(address)
-        expect(group ? groups.includes(group) : menuEntry(ADMIN_MENU, address)?.path === address, `${file}: ${address}`).toBe(true)
+        expect(group ? groups.includes(group) : isShown(address), `${file}: ${address}`).toBe(true)
       }
     }
   })

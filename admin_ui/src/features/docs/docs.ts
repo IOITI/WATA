@@ -42,17 +42,33 @@ export function docsPages(docs: Docs | undefined) {
  */
 export function explainedBy(docs: Docs | undefined, pathname: string): DocListed | null {
   let nearest: DocListed | null = null
-  let length = 0
+  let most = 0
   for (const page of docsPages(docs)) {
     for (const address of page.explains) {
-      const holds = pathname === address || (address !== '/' && pathname.startsWith(`${address}/`))
-      if (holds && address.length > length) {
+      const near = nearness(address, pathname)
+      if (near > most) {
         nearest = page
-        length = address.length
+        most = near
       }
     }
   }
   return nearest
+}
+
+/**
+ * How much of a page's address one of the documentation says, 0 where the page is not under it. A `*` stands for any one step:
+ * "/backtests/*" is a run's page, and says less of "/backtests/paper" than the address that names it.
+ */
+function nearness(address: string, pathname: string): number {
+  const shown = pathname.split('/').slice(1)
+  const steps = address.split('/').slice(1)
+  if (!steps.every((step, at) => (step === '*' ? Boolean(shown[at]) : step === shown[at]))) return 0
+  return steps.reduce((sum, step) => sum + (step === '*' ? 1 : 2), 0)
+}
+
+/** Whether a page of the documentation can open an address it is about: the menu's and the settings', not a record's ("/backtests/*"). */
+export function isPlace(address: string): boolean {
+  return configGroupOf(address) !== null || menuEntry(ADMIN_MENU, address)?.path === address
 }
 
 /** The group of the Configuration page an address leads to: "/config/exits" to `exits`. */

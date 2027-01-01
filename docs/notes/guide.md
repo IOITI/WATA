@@ -32,7 +32,7 @@ only theirs.
 
 - It begins with `# Title`, then its summary (one sentence, 130 characters at most), then
   `<!-- pages: /exits, /config/exits -->`: the console's pages it explains, which their "Documentation" button opens. No YAML
-  before the title: GitHub draws it as a table.
+  before the title: GitHub draws it as a table. A `*` stands for one step of an address: `/backtests/*` is a run's own page.
 - What to do first, then why. Short sentences, a term explained where it first comes, the words of the console in **bold** as the
   console writes them. Headings are `##` and `###`.
 - **How WATA is now**: what a version changed is the CHANGELOG's. No figure of the real account (`security.md`).

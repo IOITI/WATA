@@ -25,7 +25,7 @@ import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { api, isNotFound } from '@/lib/api'
 import type { DocListed, DocWhole } from '@/lib/types'
 
-import { configGroupOf, docId, docPath, DOCS_PATH, pictureOf, placeSaid, sectionPath } from './docs'
+import { configGroupOf, docId, docPath, DOCS_PATH, isPlace, pictureOf, placeSaid, sectionPath } from './docs'
 import { DOCS_QUERY } from './docsQuery'
 
 const DOC_NOT_FOUND = {
@@ -100,7 +100,7 @@ export function DocPage() {
           found && subject && (
             <>
               <AskAgentLink subject={subject} />
-              <OpenExplained addresses={found.explains} />
+              <OpenExplained addresses={found.explains.filter(isPlace)} />
             </>
           )
         }
