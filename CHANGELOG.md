@@ -2,7 +2,9 @@
 
 ## v1.10.0 - The guide
 
-**Release date:** not released yet
+**Release date:** 2027-01-01
+
+**Two releases in one**: v1.9.1, below, was never made by itself. A server on v1.9.0 goes to this one at once.
 
 **WATA was explained by a README of 1,652 lines and by a website that described the Python.** It now has one guide, written anew from what WATA does, and read in four places: in the console, on GitHub, on the website, and by the AI agent and Claude.
 
@@ -15,13 +17,13 @@
 - **Every picture comes from a made-up WATA**, in light and in dark. None shows a figure of an account.
 - **The website is made with the same guide**, and with the console's own design. Its former addresses lead to the new pages.
 
-**Going back to v1.9.1** is safe. It still reads a conversation about a page of the documentation, without the way back to that page.
+**Going back** is to v1.9.0 at once, and safe. It still reads a conversation about a page of the documentation, without the way back to that page.
 
-**On the live path:** nothing. The console's container alone is recreated; every container of WATA but the backups' is, market closed, when v1.9.1 comes with it. The AI agent's conversations under way lose what it thought in its earlier answers, as with any release that changes its tools.
+**On the live path:** nothing of its own. With v1.9.1, every container of WATA but the backups' is recreated once, market closed. The AI agent's conversations under way lose what it thought in its earlier answers, as with any release that changes its tools.
 
 ## v1.9.1 - Found while writing the guide
 
-**Release date:** not released yet
+**Release date:** 2027-01-01, with v1.10.0
 
 **Writing WATA's guide meant reading what WATA does, and some of it was not as the console said.** It is corrected.
 
