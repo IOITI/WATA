@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.10.1 - Four corrections
+
+**Release date:** 2027-01-01
+
+**Writing the guide also showed four behaviours that nobody would expect.** They are corrected.
+
+- **A release stops when the database could not be copied first.** `watadeploy apply` and `watadeploy full` take a copy before they replace anything, and went on when that copy had failed. They now replace nothing, and say so, in the console and on Telegram too. To do without a copy on purpose, `--no-dump` on the server, which `watadeploy full` takes as well.
+- **Pausing the AI agent holds the requests that wait their turn.** They still ran, and cost. They now wait until you resume, even if the console restarts meanwhile. One under way goes on to its end, and you can stop it.
+- **A research task is held by the pause, no longer ended by it.** It goes on when you resume, and the time it was held does not count in its hours.
+- **Once the month's budget is spent, nothing more starts.** A question that was waiting ends with the reason, and can be taken up again. A research task ends with it.
+- **A script reads the same hours on Charts as in a rule.** There and on a script's **Chart** tab, `hour`, `dayofweek` and the sessions without a time zone followed your own clock: a script could look right, and fire an hour off as a rule. They are now read in UTC, as the rule and its backtests read them. The hours written under the chart are still yours.
+- **The console says when the day's target leaves a trailing stop nothing to do.** One that starts at the target or above it only acts on a day already at a loss, since on any other the target sells first. You are told when you change one of the two. WATA was installed that way, a trailing stop from 5 % under a target of 1.7 %: a new one now has its trailing stop off. Your own settings do not change.
+
+**Going back to v1.10.0** is safe. What a pause of the AI agent holds starts there.
+
+**On the live path:** nothing. The console and the container of the backups are recreated, whatever the market. The backtests are what they were, and the runs made until now stay up to date.
+
 ## v1.10.0 - The guide
 
 **Release date:** 2027-01-01
