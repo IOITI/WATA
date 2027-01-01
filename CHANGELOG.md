@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.11.0 - Where a position is sold
+
+**Release date:** not released
+
+**With a position open, no page said where WATA would sell it.** A day at +0.80 % with a target of 1.70 % and a position at +3 %: WATA was about to sell, and nothing on the page said so. The console now says it everywhere the position is shown.
+
+- **Each open position says where it is sold**: the lower and the higher result, each with its price and its reason (the stop-loss, the trailing stop, the take-profit, the day's target), the time at which it is sold whatever its price, and how far the index is from the knock-out. The levels are the ones the position monitor sells at, asked of the same rule.
+- **The dashboard has a card for each position**, with its result written once and large, and its chart from the purchase on: the recorded prices of the turbo, the price paid and the levels on it. It started empty each time the page opened.
+- **"If sold now"**, under the day's performance, says what the day would be with what is held: the figure WATA compares with the day's target. The bar follows it. The days before are bars, so that a losing one is seen.
+- **"Today" lists the day's signals**, what WATA did with each, why, and the trade it gave, with the day's session and the next day off. The services are shown only while one needs a look.
+- **On a phone, the position comes first.**
+- **Closing by hand can hold back the next entry**: "Also pause new entries", off unless you tick it, since the next signal could buy again right after. The sale leaves first and waits for nothing.
+
+**Nine small things misled where real money is decided.** They are corrected.
+
+- **"Saxo: authorise" leads to the panel that signs you in**, and no longer to the top of the System page, five panels above it.
+- **Taking a rule out of shadow says the days it loses** before it does: its five weekdays start again.
+- **"Apply to WATA" says the run's verdict first**, when it fails its checks too.
+- **A check that failed is said in words of failure**: "no better than random entries", where "beats random entries" named a run that does not.
+- **Live is blue and shadow grey.** Red and amber are for what fails or waits. The live rules come first.
+- **A setting's warning is on its row**, before it is opened.
+- **In a sweep, a press on a cell chooses it**, and a button runs it. One press started a backtest and left the page.
+- **"What execution cost" names the days it covers**, and a cost has no plus, which read as a gain.
+- **Compare names the rule** whose signals a run traded.
+
 ## v1.10.1 - Four corrections
 
 **Release date:** 2027-01-01

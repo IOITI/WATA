@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, DateRangeFilter, ExportButton, FilterBar, Freshness, PageHeader, param, QueryState, rangeParams, TabPanel, Tabs } from 'ioiti-ui'
+import { AdvancedDataTable, DateRangeFilter, ExportButton, FilterBar, Freshness, PageHeader, param, QueryState, rangeParams, TabPanel, Tabs, useNow } from 'ioiti-ui'
 import { RouterLink, useAddress, useAddressParam, useAddressRange, useAddressTable } from 'ioiti-ui/react-router'
 import { useMemo, useState } from 'react'
 
@@ -7,14 +7,15 @@ import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AgentVerdict } from '@/features/agent/AgentVerdict'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { useSession } from '@/features/auth/auth-context'
+import { localDay } from '@/features/backtests/model'
 import { api } from '@/lib/api'
 import type { PositionsParams } from '@/lib/api'
 import type { Position } from '@/lib/types'
 
 import { POSITION_CSV, positionColumns } from './columns'
 import { ExportPositions } from './ExportPositions'
-import { LivePositionChart } from './LivePositionChart'
 import { PositionChart } from './PositionChart'
+import { PositionExits } from './PositionExits'
 import { PositionOrders } from './PositionOrders'
 
 type StatusFilter = 'open' | 'closed' | 'all'
@@ -45,6 +46,17 @@ const TABLE_TEXT: Record<StatusFilter, { title: string; emptyTitle: string; empt
 const PAGE_SIZE = 20
 // The column that filters: its values are in the address under its name, and asked of the server by it.
 const FILTERS = ['action']
+
+/** A position still open, under its row: where WATA sells it, and its turbo since the purchase. */
+function Held({ position, timeZone }: { position: Position; timeZone: string }) {
+  const now = useNow(15_000)
+  return (
+    <>
+      <PositionExits position={position} timeZone={timeZone} now={now} />
+      <PositionChart position={position} today={localDay(new Date(now).toISOString(), timeZone)} />
+    </>
+  )
+}
 
 export function PositionsPage() {
   const { timezone, actions_enabled: actionsEnabled } = useSession()
@@ -157,7 +169,7 @@ export function PositionsPage() {
                     <AgentVerdict about={`position:${row.position_id}`} />
                     <AskAgentLink subject={{ kind: 'position', id: row.position_id }} />
                   </div>
-                  {row.position_status === 'Open' ? <LivePositionChart position={row} /> : <PositionChart position={row} />}
+                  {row.position_status === 'Open' ? <Held position={row} timeZone={timezone} /> : <PositionChart position={row} />}
                   <PositionOrders positionId={row.position_id} />
                 </div>
               )}

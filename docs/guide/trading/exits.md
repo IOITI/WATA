@@ -48,6 +48,9 @@ A price seldom crosses two levels at once: the level it meets first is the one t
 day that starts at zero, a position is therefore sold at about +1.7 %, long before the take-profit. To let a gain run, raise
 the day's target first.
 
+You need not work it out: on the dashboard, the card of an open position says
+[the two results one of which sells it](dashboard.md#follow-what-is-open), with its price and its reason.
+
 ## Set the stop-loss and the take-profit
 
 1. Open **Configuration**, then **Exits**.
@@ -61,7 +64,8 @@ the day's target first.
 > at zero or under.
 
 The new levels apply to the positions already held too: one that is past a new stop-loss is sold on the first price after
-the restart.
+the restart. Until then, the position's card shows the new levels and says that the position monitor still sells by those it
+started with.
 
 ![The settings Stop-loss, at −15 %, and Take-profit, at 60 %, each with the services that read it and a button that says what it changes.](../pictures/exits-settings.webp)
 
@@ -147,9 +151,12 @@ quoting a turbo for minutes: nothing can be sold meanwhile. To hold nothing thro
 
 ## Sell a position yourself
 
-On the Dashboard or in **Positions**, choose **Close** on the position's row, then slide to confirm. The position monitor
+On the **Dashboard** or in **Positions**, choose **Close** beside the position, then slide to confirm. The position monitor
 sells it right away, and the result shows on the page and on Telegram. If it has not taken the request within a minute, the
 request is dropped and you keep the position.
+
+The next signal can buy again at once. To stay out, tick **Also pause new entries** before you slide: the sale leaves first,
+then new entries are [paused](protections.md#pause-new-entries) until you resume them.
 
 To sell everything at once, or when the position monitor is down, open **Signals**, then under **Send a signal** choose
 **Close all positions**: the trader sells them itself. You can also sell at Saxo, and WATA records it.

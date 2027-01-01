@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { ActionBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
 import { CloseButton } from '@/features/positions/ClosePositionButton'
+import { soldAtLine } from '@/features/positions/exits'
 import { PositionLiveValue } from '@/features/positions/PositionLiveValue'
 import { unrealisedProfitLoss } from '@/features/positions/unrealised'
 import { api } from '@/lib/api'
@@ -121,9 +122,10 @@ export function LivePill({ silent = false, onClose }: { silent?: boolean; onClos
               <ActionBadge action={position.action} />
             </div>
             <div className="flex items-end justify-between gap-2">
-              <PositionLiveValue position={position} timeZone={timezone} />
+              <PositionLiveValue position={position} timeZone={timezone} align="start" />
               {actionsEnabled && <CloseButton onClick={() => onClose(position)} />}
             </div>
+            {!stale && position.exits && <p className="text-muted-foreground">{soldAtLine(position.exits)}</p>}
           </div>
         ))}
         <div className="space-y-1 border-t border-border/60 pt-2">

@@ -230,6 +230,8 @@ def settings(place: Place, web_server: str, watchlist: str) -> dict:
         "trade.config.signal_polling.service_url": web_server, "trade.config.watchlist_manager.service_url": watchlist,
         **{f"trade.config.{service}.enabled": True for service in ("price_recorder", "capital_feed", "ta_engine")},
         "trade.config.signal_sources": {"us100": "engine"},
+        # Beyond what the made-up position makes: one that WATA would have sold is not open.
+        "trade.rules.day_trading.percent_profit_wanted_per_days": 6.0,
         # Where Saxo's page sends the browser back: the page that Vite serves.
         "authentication.saxo.app_config_object": {"AppName": "WATA", "RedirectUrls": ["http://localhost:5173/api/saxo/callback"]},
         "telegram.bot_token": "", "telegram.chat_id": "",

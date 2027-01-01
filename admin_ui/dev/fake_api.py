@@ -135,11 +135,12 @@ HOST = "127.0.0.1"
 PORT = 8082
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Named as Saxo names a turbo: the level it is knocked out at is read in it.
 INSTRUMENTS = [
-    ("TURBO LONG NASDAQ-100 KO 24150 SG", "SG-NDX-L1", "long"),
-    ("TURBO LONG NASDAQ-100 KO 24300 BNP", "BNP-NDX-L2", "long"),
-    ("TURBO SHORT NASDAQ-100 KO 25900 SG", "SG-NDX-S1", "short"),
-    ("TURBO SHORT NASDAQ-100 KO 26050 BNP", "BNP-NDX-S2", "short"),
+    ("NASDAQ 100 Turbo Long 24150 SG", "SG-NDX-L1", "long"),
+    ("NASDAQ 100 Turbo Long 24300 BNP", "BNP-NDX-L2", "long"),
+    ("NASDAQ 100 Turbo Short 25900 SG", "SG-NDX-S1", "short"),
+    ("NASDAQ 100 Turbo Short 26050 BNP", "BNP-NDX-S2", "short"),
 ]
 CLOSE_REASONS = [
     "Performance (Trailing Stop: peak 9.1%, now 0.8% (dd 8.3% >= 8%))",
@@ -293,9 +294,7 @@ def build_history(today: date) -> tuple[list[dict], list[dict]]:
     # One position still open, taken a moment ago.
     name, symbol, action = INSTRUMENTS[0]
     opened_at = datetime.now(timezone.utc) - timedelta(minutes=18)
-    uic, price = positions[-1]["instrument_uic"], 8.42
-    if fake_clock.PICTURES:
-        uic, price = fake_prices.BY_ID[2]["uic"], fake_prices.held(opened_at.timestamp(), 0)[0]
+    uic, price = fake_prices.BY_ID[2]["uic"], fake_prices.held(opened_at.timestamp(), 0)[0]
     positions.append({
         **positions[-1],
         "action": action,
@@ -807,8 +806,9 @@ class FakeQueries:
         result = []
         for position in positions:
             performance = round(1.4 + 1.6 * math.sin(self._ticks / 4), 2)
-            if fake_clock.PICTURES:
-                _, results = fake_prices.held(position["execution_time_open"].timestamp(), time.time())
+            _, results = fake_prices.held(position["execution_time_open"].timestamp(), time.time())
+            # As its turbo is recorded, unless the index has gone where WATA would have sold it (the day's target of console.py).
+            if min(results) > -14 and max(results) < 5:
                 performance, so_far = results[-1], {"position_max_performance_percent": max(results), "position_min_performance_percent": min(results)}
                 next(one for one in self.positions if one["position_id"] == position["position_id"]).update(so_far)
             result.append({
@@ -1338,15 +1338,18 @@ class FakeServices:
 
     def __init__(self, queries: FakeQueries):
         self._queries = queries
-        now = datetime.now(timezone.utc)
         self._seq = 0
         self._signals: dict[str, dict] = {}
-        self._store({"action": "long", "indice": "us100", "confidence": 0.9}, now - timedelta(minutes=18))
-        self._store({"action": "close-position", "indice": "n/a"}, now - timedelta(hours=14))
+        # The latest of each index, those the trader dealt with: the newest of the journal.
+        for indice in ("us100", "n/a"):
+            last = next((entry for entry in queries.journal if entry["indice"] == indice), None)
+            if last is not None:
+                payload = {key: last[key] for key in ("action", "indice", "confidence") if last[key] is not None}
+                self._store(payload, last["received_timestamp"], last["signal_uuid"])
 
-    def _store(self, payload: dict, when: datetime) -> str:
+    def _store(self, payload: dict, when: datetime, signal_uuid: str | None = None) -> str:
         self._seq += 1
-        signal_uuid = str(uuid.uuid4())
+        signal_uuid = signal_uuid or str(uuid.uuid4())
         self._signals[payload["indice"]] = {
             "signal_timestamp": utc_stamp(when),
             "alert_timestamp": utc_stamp(when),
@@ -1393,9 +1396,9 @@ class FakeServices:
     async def watchlist_best(self, indice, direction):
         now = datetime.now(timezone.utc)
         if direction == "short":
-            name, symbol, bid = "TURBO SHORT NASDAQ-100 KO 25900 SG", "SG-NDX-S1", 9.12
+            name, symbol, bid = INSTRUMENTS[2][0], INSTRUMENTS[2][1], 9.12
         else:
-            name, symbol, bid = "TURBO LONG NASDAQ-100 KO 24150 SG", "SG-NDX-L1", 8.47
+            name, symbol, bid = INSTRUMENTS[0][0], INSTRUMENTS[0][1], 8.47
         return {
             "selected_instrument": {
                 "description": name, "symbol": symbol, "currency": "EUR",

@@ -80,7 +80,7 @@ again on later sessions.
 ## What today looks like
 
 While a session goes on, its first 30 and 60 minutes are read by the same rules, and the dashboard says it under
-**Next entry**. The panel of the day tells how often such a look was right, against always naming the usual ending. Read
+**Today**. The panel of the day tells how often such a look was right, against always naming the usual ending. Read
 that line before you lean on it. No rule of WATA reads the look: it decides nothing.
 
 ## Set the thresholds

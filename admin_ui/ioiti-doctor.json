@@ -17,7 +17,6 @@
       "src/features/backtests/RunsTable.tsx": 1,
       "src/features/backtests/formSteps.tsx": 1,
       "src/features/backtests/runTables.tsx": 5,
-      "src/features/dashboard/DashboardPage.tsx": 2,
       "src/features/data/HistoryPanel.tsx": 1,
       "src/features/data/ProvidersPage.tsx": 1,
       "src/features/live/NotificationToggle.tsx": 1,

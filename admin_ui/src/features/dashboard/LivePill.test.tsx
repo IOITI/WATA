@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ToastProvider } from 'ioiti-ui'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import type { Session } from '@/lib/types'
+import { exits } from '@/test/exits'
 import { openPosition, overview } from '@/test/overview'
 
 import { LivePill } from './LivePill'
@@ -17,32 +19,34 @@ let stopped = false
 
 afterEach(() => vi.unstubAllGlobals())
 
+function renderPill() {
+  stopped = false
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      if (stopped) throw new TypeError('Failed to fetch')
+      const held = openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG', { exits: exits() })
+      return new Response(JSON.stringify(overview({ open_positions: [held] })), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }),
+  )
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <AuthContext.Provider value={{ session: SESSION, error: null, login: async () => {}, logout: async () => {} }}>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <MemoryRouter>
+            <LivePill onClose={() => {}} />
+          </MemoryRouter>
+        </ToastProvider>
+      </QueryClientProvider>
+    </AuthContext.Provider>,
+  )
+  return () => act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
+}
+
 describe('the live result in the top bar, on every page', () => {
   it('is muted and said old once the server no longer answers, until it does again', async () => {
-    stopped = false
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        if (stopped) throw new TypeError('Failed to fetch')
-        return new Response(JSON.stringify(overview({ open_positions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG')] })), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      }),
-    )
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(
-      <AuthContext.Provider value={{ session: SESSION, error: null, login: async () => {}, logout: async () => {} }}>
-        <QueryClientProvider client={queryClient}>
-          <ToastProvider>
-            <MemoryRouter>
-              <LivePill onClose={() => {}} />
-            </MemoryRouter>
-          </ToastProvider>
-        </QueryClientProvider>
-      </AuthContext.Provider>,
-    )
-    const read = () => act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
+    const read = renderPill()
     await screen.findByText('1 open')
     expect(screen.queryByText('(stale)', { exact: false })).not.toBeInTheDocument()
 
@@ -53,5 +57,17 @@ describe('the live result in the top bar, on every page', () => {
     stopped = false
     await read()
     await vi.waitFor(() => expect(screen.queryByText('(stale)', { exact: false })).not.toBeInTheDocument())
+  })
+
+  it('says where each position is sold once opened, and not by an answer from before', async () => {
+    const user = userEvent.setup()
+    const read = renderPill()
+    await user.click(await screen.findByRole('button', { name: /1 open/ }))
+    expect(await screen.findByText('Sold at −15.00% or +1.50%')).toBeInTheDocument()
+
+    stopped = true
+    await read()
+    expect(await screen.findByText('The server does not answer: this is from before.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Sold at/)).not.toBeInTheDocument()
   })
 })

@@ -10,7 +10,8 @@ same trades from these two sides.
 ## Look at your trades
 
 **Positions** opens on what you hold now. **Now** is the live result of each position, beside the best and the worst it has
-reached, and **Close** sells it.
+reached, and **Close** sells it. Open its row to read where WATA sells it, as
+[the dashboard](dashboard.md#follow-what-is-open) does, over its chart.
 
 **Closed** and **All** have every trade WATA made. Choose the days, search by name or number, sort by any column.
 **Export CSV** saves what your filters leave, for a spreadsheet: 2,000 trades at most.

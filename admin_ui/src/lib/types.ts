@@ -52,6 +52,34 @@ export interface Position {
   live_observed_at?: string | null
   /** Open positions only: the sells of it Saxo did not take, null when there were none. */
   sell_refusals?: SellRefusals | null
+  /** Open positions only: where WATA sells it (internal/admin/trading/exits.go); null while config.json cannot be read. */
+  exits?: PositionExits | null
+}
+
+/** What sells a position at a result. */
+export type ExitWhy = 'stop_loss' | 'take_profit' | 'trailing' | 'day_target'
+
+/** A result a position is sold at, in percent of the price paid, and its turbo's price then. */
+export interface ExitLevel {
+  why: ExitWhy
+  percent: number
+  price: number
+}
+
+/** Where WATA sells an open position, by config.json as it is now. */
+export interface PositionExits {
+  /** The two results one of which sells it: whatever is met first, falling and rising. */
+  falls_to: ExitLevel | null
+  rises_to: ExitLevel | null
+  stop_loss: ExitLevel | null
+  take_profit: ExitLevel | null
+  /** `sells_at` is null until its best result has armed it. */
+  trailing: { on: boolean; activation_percent: number; drawdown_percent: number; sells_at: ExitLevel | null }
+  day_target: { target_percent: number | null; sells_at: ExitLevel | null }
+  /** The next sale whatever the price; `due` once its moment is past. */
+  by_clock: { at: string; why: 'end_of_day' | 'release'; release: string | null; due: boolean } | null
+  /** The index's level at which the turbo is worth nothing, and how far the index is from it: null while it is not known. */
+  knock_out: { level: number; index: number | null; index_at: string | null; points: number | null; percent: number | null } | null
 }
 
 /** How often Saxo did not take the sell of an open position, and its latest answer. */
@@ -376,6 +404,8 @@ export interface Overview {
     profit_loss: number
     best_percent: number | null
     worst_percent: number | null
+    /** What the day would have made were everything held sold at its last bid; null while nothing is held or priced. */
+    if_sold_now_percent?: number | null
   }
   limits: {
     profit_target_percent: number | null

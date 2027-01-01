@@ -7,18 +7,20 @@ What WATA made today, what it holds, and whether it would take the next signal.
 The dashboard is the page to keep open during a session. It is read again every five seconds, and says so when the server
 stops answering.
 
-![The dashboard during a session: the day's result, its performance against the target, the trades made, whether the next signal would be bought, and the open position with its live line.](../pictures/dashboard.webp)
+![The dashboard during a session: the day's result, its performance against the target, the trades made, whether the next signal would be bought, and the open position with its result, the levels at which WATA sells it and its chart.](../pictures/dashboard.webp)
 
 ## The day in four figures
 
 | Tile | What it says |
 | --- | --- |
-| **Day profit and loss** | In euros, on the trades closed today, with the days before as a line |
-| **Day performance** | The same trades, multiplied as if each had used the whole account, against the day's target or its loss limit |
+| **Day profit and loss** | In euros, on the trades closed today, with the days before it as bars, up for a gain and down for a loss |
+| **Day performance** | The same trades, multiplied as if each had used the whole account |
 | **Trades today** | The positions opened today, against the limit you set |
 | **Next entry** | Whether WATA would buy now if a signal came |
 
-An open position is in none of the first two: it counts once it is sold.
+An open position counts in the two first figures once it is sold. Until then, **If sold now** says what the day would be with
+it: the result that WATA compares with the day's target. The bar below goes from zero to that target, or to the day's loss
+limit.
 
 The two results can differ. A trade that used half of the account weighs half as much in euros, and as much as any other in
 the performance. The limits of the day are judged on the performance.
@@ -34,17 +36,41 @@ holiday, a pause, a limit of the day, Saxo's login.
 
 Open does not promise a purchase: the trader may still find no turbo in your price range, or Saxo may refuse the order.
 
-Under it, the tile names the next day when the US market is closed or closes early, or that you closed yourself. Once WATA
-has recorded a few sessions of the index, it also says what today's looks like so far. That only describes: no rule of WATA
-reads it.
-
 ## Follow what is open
 
-**Open positions** shows each one as the position monitor last saw it: its result, its profit or loss in euros, Saxo's
-buying price, and the best result it reached. A line draws it from the moment you opened the page, over fifteen minutes at
-most. Choose **Close** to [sell a position now](exits.md#sell-a-position-yourself).
+**Open positions** has a card for each position held:
 
-**Latest signals** has the newest signal of each index. **Services** has the state of each part of WATA, as **System** does.
+- **What it makes**: its result and its profit or loss in euros, at the last price the position monitor saw. They turn grey
+  once that price is more than a minute old.
+- **Where WATA sells it**: **Sold at** gives the two results one of which sells it, the lower and the higher, each with its
+  price and its reason. Under them are the time at which it is sold whatever its price, and the distance of the index from
+  the knock-out. **Every exit** lists them one by one, with those that another comes before.
+- **Its chart**: the turbo's price since a little before the purchase, with the price paid and the two levels, and the index
+  below. It needs the turbo's [recorded prices](../signals/recorded-prices.md#record-saxos-turbos). Without them, a line draws
+  the result from the moment you opened the page, over fifteen minutes at most.
+- **Close**, which [sells it now](exits.md#sell-a-position-yourself).
+
+On a phone the positions come first, before the four figures.
+
+> [!NOTE]
+> The two levels move with the day: the day's target sells at a lower result once the trades closed today have won, and at a
+> higher one once they have lost. The distance from the knock-out is counted on Capital.com's price of the index, which
+> differs a little from Saxo's.
+
+## See what happened today
+
+**Today** lists the day's signals, the newest first: what WATA did with each, why, and the trade it gave. Choose a signal's
+time to [follow it step by step](from-signal-to-order.md#find-out-what-became-of-a-signal), or its trade to read the
+position.
+
+Above them are two lines:
+
+- **Session**: what today's session of the index looks like so far, once WATA has recorded a few. It only describes: no rule
+  of WATA reads it. See [Market days](../research/market-days.md#what-today-looks-like).
+- **Next day off**: the next day when the US market is closed or closes early, or that you closed yourself.
+
+**Services that need a look** comes above it while a part of WATA is down or has something to say.
+[System](../operating/day-to-day.md#read-the-system-page) lists them all.
 
 ## Hold back new entries
 

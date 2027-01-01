@@ -1,15 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  WorldClock,
-  formatDateTime,
+  cn,
   formatDay,
   formatMoney,
   formatNumber,
   formatPercent,
-  formatRelative,
   Freshness,
-  Hint,
   ItemList,
+  KpiGrid,
   KpiTile,
   LiveList,
   LiveListItem,
@@ -19,63 +17,51 @@ import {
   QueryState,
   SignedValue,
   Skeleton,
-  StatCard,
+  Sparkline,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-  toneOf,
   useNow,
-  KpiGrid,
-  Columns,
   Views,
+  WorldClock,
 } from 'ioiti-ui'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
-import { ActionBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
-import { dayHref, dayOffLine, nextDayOff } from '@/features/market/marketCalendarModel'
-import { MARKET_CALENDAR_QUERY } from '@/features/market/marketCalendarQuery'
-import { todayLine } from '@/features/marketDays/marketDays'
-import { MARKET_DAYS_TODAY_QUERY } from '@/features/marketDays/marketDaysQuery'
-import { ClosePositionButton } from '@/features/positions/ClosePositionButton'
-import { LivePositionChart } from '@/features/positions/LivePositionChart'
-import { PositionLiveValue } from '@/features/positions/PositionLiveValue'
+import { PositionCard } from '@/features/positions/PositionCard'
 import { api } from '@/lib/api'
 import { actionLabel } from '@/lib/labels'
+import { plural } from '@/lib/plural'
 import type { Overview, Position } from '@/lib/types'
 
 import { entryBlockers, openDirections, smallerOrder, upcomingNews } from './entryState'
 import { cityOfZone, marketClock, NEW_YORK } from './marketClock'
 import { PauseControl } from './PauseControl'
+import { TodayPanel } from './TodayPanel'
 
-const PNL_TEXT = { positive: 'text-positive', negative: 'text-negative', neutral: undefined }
-
-/** How often the day and the latest signals are read again: what QueryState and Freshness count the answers by. */
+/** How often the day is read again: what QueryState and Freshness count the answers by. */
 const EVERY_MS = 5_000
 
-/**
- * The day's profit and loss, with the days before it that closed a trade as a line to scrub, day by day: the line
- * ends on today as it stands, the figure of the tile.
- */
+/** The day's profit and loss, with the days before it that closed a trade, a bar each: up for a gain, down for a loss. */
 function DayProfitTile({ overview }: { overview: Overview }) {
-  const before = overview.recent_days.filter((day) => day.day_date !== overview.date)
-  const closed = overview.day.closed_count
+  const before = overview.recent_days.filter((day) => day.day_date !== overview.date).map((day) => day.profit_loss)
+  const today = overview.day.profit_loss
   return (
-    <StatCard
+    <KpiTile
       label="Day profit and loss"
-      value={overview.day.profit_loss}
-      trend={[...before.map((day) => day.profit_loss), overview.day.profit_loss]}
-      trendLabels={[...before.map((day) => formatDay(day.day_date)), 'Today']}
-      period={`${closed} closed trade${closed === 1 ? '' : 's'}`}
-      format={(value) => formatMoney(value, 'EUR', true)}
-      toneOf={(value) => PNL_TEXT[toneOf(value)]}
-      color="var(--chart-series)"
-    />
+      value={<SignedValue value={today} kind="money" className="font-semibold" />}
+      hint={plural(overview.day.closed_count, 'closed trade')}
+    >
+      {before.length > 0 && (
+        <Sparkline
+          variant="bars"
+          label={`Profit and loss of the last ${plural(before.length + 1, 'day')} with a trade, today last`}
+          values={[...before, today]}
+          format={(value) => formatMoney(value, 'EUR', true)}
+          width={Math.min(180, 12 * (before.length + 1))}
+          height={28}
+        />
+      )}
+    </KpiTile>
   )
 }
 
@@ -104,27 +90,31 @@ function MarketClocks({ timeZone, now, className }: { timeZone: string; now: num
   )
 }
 
+/** The day's result against its limit: its closed trades, and with what is held once it is priced. */
 function DayPerformanceTile({ overview }: { overview: Overview }) {
-  const { performance_percent: performance } = overview.day
+  const { performance_percent: performance, if_sold_now_percent: ifSoldNow } = overview.day
   const { profit_target_percent: target, max_day_loss_percent: maxLoss } = overview.limits
+  const held = ifSoldNow != null
+  const reached = ifSoldNow ?? performance
 
-  // The bar runs from zero to the limit on the side the day is on, and says so under it.
+  // The bar runs from zero to the limit on the side the day is on, and says so under it. It counts what is held, as the
+  // position monitor does against the day's target.
   let meter = null
-  if (performance >= 0 && target) {
+  if (reached >= 0 && target) {
     meter = (
       <Meter
-        ratio={performance / target}
+        ratio={reached / target}
         tone="success"
-        label="Day performance against the target"
+        label={held ? 'The day, were everything sold now, against the target' : 'Day performance against the target'}
         scale={['0%', `target ${formatPercent(target, true)}`]}
       />
     )
-  } else if (performance < 0 && maxLoss) {
+  } else if (reached < 0 && maxLoss) {
     meter = (
       <Meter
-        ratio={performance / maxLoss}
+        ratio={reached / maxLoss}
         tone="danger"
-        label="Day loss against the maximum loss"
+        label={held ? 'The day, were everything sold now, against the maximum loss' : 'Day loss against the maximum loss'}
         scale={['0%', `stop ${formatPercent(maxLoss, true)}`]}
       />
     )
@@ -134,7 +124,15 @@ function DayPerformanceTile({ overview }: { overview: Overview }) {
     <KpiTile
       label="Day performance"
       value={<SignedValue value={performance} kind="percent" className="font-semibold" />}
-      hint="Compounded over the closed trades"
+      hint={
+        held ? (
+          <>
+            If sold now <SignedValue value={ifSoldNow} kind="percent" className="font-medium" />
+          </>
+        ) : (
+          'Compounded over the closed trades'
+        )
+      }
     >
       {meter}
     </KpiTile>
@@ -181,7 +179,7 @@ function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
     <KpiTile
       label="Next entry"
       value={blocked ? <span className="text-warning">Blocked</span> : <span className="text-positive">Open</span>}
-      hint={blocked ? undefined : said}
+      hint={blocked ? 'An entry signal is refused now:' : said}
     >
       {/* Every reason, not the first one only: lifting one must not look like it opens entries. It goes as it is lifted. */}
       <ItemList className="space-y-0.5 text-xs text-muted-foreground">
@@ -189,192 +187,60 @@ function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
           <li key={blocker.code}>{blocker.reason}</li>
         ))}
       </ItemList>
-      <NextDayOff />
-      <TodaySession />
     </KpiTile>
   )
 }
 
-/**
- * The next day the US market closes, or closes early (a closed date of config.json too), leading to its line of the
- * Market calendar. Nothing while the calendar is read or cannot be: the tile says what holds entries back now.
- */
-function NextDayOff() {
-  const calendar = useQuery(MARKET_CALENDAR_QUERY).data
-  const next = calendar ? nextDayOff(calendar) : null
-  if (!calendar) return null
+/** The services that need a look, each as its health check says it. Nothing while all is well: the top bar says so. */
+function ServicesToSee({ className }: { className?: string }) {
+  // Same query as the status in the top bar: one request serves both.
+  const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
+  const troubled = healthQuery.data?.services.filter((service) => service.status === 'down' || service.status === 'warning') ?? []
+  if (troubled.length === 0) return null
   return (
-    <p className="mt-1 text-xs text-muted-foreground">
-      {next ? (
-        <>
-          Next day off:{' '}
-          <Link className="underline underline-offset-2" to={dayHref(next.day)}>
-            {dayOffLine(next, calendar.today)}
-          </Link>
-        </>
-      ) : (
-        <Link className="underline underline-offset-2" to="/market-calendar">
-          No day off known ahead: Market calendar
+    <Panel
+      title="Services that need a look"
+      action={
+        <Link to="/system" className="text-xs text-muted-foreground hover:text-foreground">
+          System
         </Link>
-      )}
-    </p>
+      }
+      className={className}
+      bodyClassName="pt-2"
+    >
+      <LiveList aria-label="Services that need a look">
+        {troubled.map((service) => (
+          <LiveListItem key={service.id} className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              <span className="font-medium">{service.name}</span>
+              <span className="block text-xs text-muted-foreground">{service.detail}</span>
+            </span>
+            <StatusBadge status={service.status} />
+          </LiveListItem>
+        ))}
+      </LiveList>
+    </Panel>
   )
 }
 
-/**
- * What today's session of the index looks like so far, or the type of its window that is over, leading to its panel
- * of Market days. It describes: no rule reads it, and the tile's answer does not depend on it. Nothing on a day
- * without a session, before it starts, or while it cannot be read.
- */
-function TodaySession() {
-  const today = useQuery(MARKET_DAYS_TODAY_QUERY).data
-  const line = today ? todayLine(today) : null
-  if (!line) return null
-  const link = (
-    <Link className="underline underline-offset-2" to={line.href}>
-      {line.text}
-    </Link>
-  )
-  return (
-    <p className="mt-1 text-xs text-muted-foreground">
-      Today's session: {line.hint ? <Hint content={`${line.hint} It decides nothing: no rule reads it.`}>{link}</Hint> : link}
-    </p>
-  )
-}
-
-interface OpenPositionsProps {
+/** What is held, a card each, two side by side where there is room. */
+function OpenPositions({ positions, timeZone, now, actionsEnabled }: {
   positions: Position[]
   timeZone: string
+  now: number
   actionsEnabled: boolean
-}
-
-function OpenPositions({ positions, timeZone, actionsEnabled }: OpenPositionsProps) {
+}) {
   if (positions.length === 0) {
     return <p className="py-6 text-center text-sm text-muted-foreground">No open position.</p>
   }
   return (
-    <>
-      {/* On a phone, what matters first without scrolling sideways: what it is, what it is worth now, the way out. */}
-      <LiveList aria-label="Open positions" className="text-xs sm:hidden">
-        {positions.map((position) => (
-          <LiveListItem key={position.position_id} className="space-y-2 py-3">
-            <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 font-medium">{position.instrument_name ?? '—'}</p>
-              <ActionBadge action={position.action} />
-            </div>
-            <div className="flex items-end justify-between gap-3">
-              <p className="text-muted-foreground">
-                {formatNumber(position.position_amount)} at{' '}
-                {formatMoney(position.position_open_price, position.instrument_currency)}
-                <br />
-                since {formatDateTime(position.execution_time_open, timeZone, false)}
-              </p>
-              <PositionLiveValue position={position} timeZone={timeZone} />
-            </div>
-            {actionsEnabled && <ClosePositionButton position={position} />}
-          </LiveListItem>
-        ))}
-      </LiveList>
-      <OpenPositionsTable positions={positions} timeZone={timeZone} actionsEnabled={actionsEnabled} />
-    </>
-  )
-}
-
-function OpenPositionsTable({ positions, timeZone, actionsEnabled }: OpenPositionsProps) {
-  return (
-    <Table aria-label="Open positions" density="compact" wrapperClassName="hidden sm:block" className="min-w-[40rem]">
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell>Instrument</TableHeaderCell>
-          <TableHeaderCell>Direction</TableHeaderCell>
-          <TableHeaderCell numeric>Quantity</TableHeaderCell>
-          <TableHeaderCell numeric>Open price</TableHeaderCell>
-          <TableHeaderCell>Opened</TableHeaderCell>
-          <TableHeaderCell numeric>Now</TableHeaderCell>
-          <TableHeaderCell numeric>Best so far</TableHeaderCell>
-          {actionsEnabled && <TableHeaderCell />}
-        </TableRow>
-      </TableHead>
-      <TableBody live>
-        {positions.map((position) => (
-          <TableRow key={position.position_id}>
-            <TableCell className="max-w-[18rem] truncate font-medium">{position.instrument_name ?? '—'}</TableCell>
-            <TableCell>
-              <ActionBadge action={position.action} />
-            </TableCell>
-            <TableCell numeric>{formatNumber(position.position_amount)}</TableCell>
-            <TableCell numeric>{formatMoney(position.position_open_price, position.instrument_currency)}</TableCell>
-            <TableCell>{formatDateTime(position.execution_time_open, timeZone)}</TableCell>
-            <TableCell numeric>
-              <PositionLiveValue position={position} timeZone={timeZone} />
-            </TableCell>
-            <TableCell numeric>
-              <SignedValue value={position.position_max_performance_percent} kind="percent" />
-            </TableCell>
-            {actionsEnabled && (
-              <TableCell className="text-right">
-                <ClosePositionButton position={position} />
-              </TableCell>
-            )}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  )
-}
-
-function LatestSignals({ timeZone, now }: { timeZone: string; now: number }) {
-  const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: EVERY_MS })
-
-  return (
-    <QueryState
-      query={signalsQuery}
-      every={EVERY_MS}
-      skeleton={<Skeleton className="h-20 w-full" />}
-      isEmpty={({ items }) => items.length === 0}
-      empty={<p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>}
-    >
-      {({ items: signals }) => (
-        <LiveList aria-label="Latest signals" className="text-xs">
-          {signals.slice(0, 6).map((signal) => (
-            <LiveListItem key={signal.signal_uuid} className="flex items-center justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-2">
-                <ActionBadge action={signal.action} />
-                <span className="truncate font-medium">{signal.indice}</span>
-              </span>
-              <span className="shrink-0 text-muted-foreground" title={formatDateTime(signal.received_timestamp, timeZone)}>
-                {formatRelative(signal.received_timestamp, now)}
-              </span>
-            </LiveListItem>
-          ))}
-        </LiveList>
-      )}
-    </QueryState>
-  )
-}
-
-function Services() {
-  // Same query as the status in the top bar: one request serves both.
-  const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
-
-  return (
-    <QueryState query={healthQuery} skeleton={<Skeleton className="h-32 w-full" />}>
-      {(health) => (
-        <ul className="divide-y divide-border/40 text-xs">
-          {health.services.map((service) => (
-            <li key={service.id} className="flex items-center justify-between gap-3 py-2.5">
-              <span className="min-w-0">
-                <span className="font-medium">{service.name}</span>
-                <span className="block truncate text-muted-foreground" title={service.detail}>
-                  {service.detail}
-                </span>
-              </span>
-              <StatusBadge status={service.status} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </QueryState>
+    <LiveList aria-label="Open positions" className={cn(positions.length > 1 && 'xl:grid xl:grid-cols-2 xl:gap-x-10 xl:divide-y-0')}>
+      {positions.map((position) => (
+        <LiveListItem key={position.position_id} className={cn('py-4 first:pt-2', positions.length > 1 && 'xl:pt-2')}>
+          <PositionCard position={position} timeZone={timeZone} now={now} actionsEnabled={actionsEnabled} />
+        </LiveListItem>
+      ))}
+    </LiveList>
   )
 }
 
@@ -422,18 +288,18 @@ export function DashboardPage() {
                 actionsEnabled={actionsEnabled}
               />
             )}
-            <KpiGrid>
+            {/* On a phone what is held comes first, then the tiles, two by two. */}
+            <KpiGrid className={cn(overview.open_positions.length > 0 && 'max-sm:order-1')}>
               <DayProfitTile overview={overview} />
               <DayPerformanceTile overview={overview} />
               <TradesTile overview={overview} />
               <NextEntryTile overview={overview} now={now} />
             </KpiGrid>
-            <MarketClocks timeZone={timezone} now={now} className="sm:hidden" />
 
             <Panel
               bar
               title="Open positions"
-              description="“Now” is what the position monitor last saw, published every few seconds: performance, unrealised profit or loss, and the bid."
+              description={overview.open_positions.length > 0 ? 'What each makes at the last bid the position monitor saw, and where WATA sells it.' : undefined}
               action={
                 <Link to="/positions" className="text-xs text-muted-foreground hover:text-foreground">
                   All positions
@@ -443,45 +309,16 @@ export function DashboardPage() {
             >
               {/* The first position takes the place of the words that there is none, and the words the last one's. */}
               <Views value={overview.open_positions.length > 0 ? 'some' : 'none'}>
-                <OpenPositions positions={overview.open_positions} timeZone={timezone} actionsEnabled={actionsEnabled} />
-                {overview.open_positions.length > 0 && (
-                  <Columns density="compact" className="mt-4">
-                    {overview.open_positions.map((position) => (
-                      <LivePositionChart key={position.position_id} position={position} />
-                    ))}
-                  </Columns>
-                )}
+                <OpenPositions positions={overview.open_positions} timeZone={timezone} now={now} actionsEnabled={actionsEnabled} />
               </Views>
             </Panel>
+
+            <ServicesToSee className="max-sm:order-2" />
+            <TodayPanel overview={overview} className="max-sm:order-2" />
+            <MarketClocks timeZone={timezone} now={now} className="max-sm:order-3 sm:hidden" />
           </>
         )}
       </QueryState>
-
-      <Columns density="compact">
-        <Panel
-          title="Latest signals"
-          description="The most recent signal per indice held by the web server."
-          action={
-            <Link to="/signals" className="text-xs text-muted-foreground hover:text-foreground">
-              Signals
-            </Link>
-          }
-          bodyClassName="pt-2"
-        >
-          <LatestSignals timeZone={timezone} now={now} />
-        </Panel>
-        <Panel
-          title="Services"
-          action={
-            <Link to="/system" className="text-xs text-muted-foreground hover:text-foreground">
-              System
-            </Link>
-          }
-          bodyClassName="pt-2"
-        >
-          <Services />
-        </Panel>
-      </Columns>
     </>
   )
 }

@@ -495,8 +495,9 @@ export const api = {
   /** One asset; `period` chooses the index returned under a turbo (its last day by default). */
   asset: (ref: string, period: Partial<PricePeriod> = {}) =>
     request<AssetDetails>('GET', `/api/data/assets/${assetPath(ref)}${query({ ...period })}`),
-  assetBars: (ref: string, period: PricePeriod, interval: number) =>
-    request<PriceBars>('GET', `/api/data/assets/${assetPath(ref)}/bars${query({ ...period, interval })}`),
+  /** `after` (epoch seconds) gives only the bars from the one that holds it on: what came since a position was bought. */
+  assetBars: (ref: string, period: PricePeriod, interval: number, after?: number) =>
+    request<PriceBars>('GET', `/api/data/assets/${assetPath(ref)}/bars${query({ ...period, interval, after })}`),
   /**
    * Range bars of one side: of `size` (a price), or of `ticks` steps of the instrument's
    * price (TradingView's R); without either the server chooses. `under` is the recorded

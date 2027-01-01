@@ -79,7 +79,7 @@ of what stops it. Below, each day says what WATA will do, and at what time.
 Until the rule is on, releases block nothing and are not shown. **US releases not applied** shows them all the same, greyed,
 to see what the rule would change.
 
-The dashboard names the next day off under **Next entry**.
+The dashboard names the next day off under **Today**.
 
 ## When it doesn't work
 

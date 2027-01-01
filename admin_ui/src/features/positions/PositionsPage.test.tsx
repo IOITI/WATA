@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import type { Position, Session } from '@/lib/types'
+import { exits } from '@/test/exits'
 
 import { PositionsPage } from './PositionsPage'
 
@@ -35,6 +36,7 @@ const POSITIONS: Position[] = Array.from({ length: 66 }, (_, index) => {
     instrument_name: `TURBO ${index % 4 === 0 ? 'SHORT' : 'LONG'} NASDAQ-100 KO ${24000 + 10 * index} SG`,
     instrument_symbol: `SG-NDX-${index}`,
     instrument_currency: 'EUR',
+    exits: open ? exits() : undefined,
   } as unknown as Position
 })
 
@@ -47,6 +49,9 @@ function serve() {
     'fetch',
     vi.fn(async (path: string) => {
       const url = new URL(path, 'http://admin.test')
+      if (/^\/api\/positions\/\d+\/chart$/.test(url.pathname)) {
+        return new Response(JSON.stringify({ turbo: null, index: null, day: null, signal: null }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
       if (url.pathname !== '/api/positions') throw new Error(`Unexpected request: ${path}`)
       const params = url.searchParams
       asked.push(params)
@@ -241,5 +246,30 @@ describe('the open positions', () => {
     await waitFor(() => expect(barriers()).toEqual([24010]))
     expect(address()).toBe('/positions?q=24010')
     expect(asked.slice(before).every((params) => params.toString() === 'status=open&limit=2000')).toBe(true)
+  })
+
+  it('say where WATA sells one once its row is opened, over its chart', async () => {
+    const user = userEvent.setup()
+    serve()
+    renderAt('/positions')
+    await screen.findByText(/KO 24010 SG/)
+
+    await user.click(screen.getAllByRole('button', { name: 'Expand row details' })[0])
+
+    expect(await screen.findByText(/stop-loss\)/)).toHaveTextContent('€7.16')
+    expect(screen.getByText('Sold at 21:55 on 23 Oct 2026 whatever its price, the end of the day')).toBeInTheDocument()
+    expect(await screen.findByText(/^No recorded price of its turbo to draw/)).toBeInTheDocument()
+  })
+
+  it('say nothing of an exit of one that is closed', async () => {
+    const user = userEvent.setup()
+    serve()
+    renderAt('/positions?status=closed')
+    await screen.findByText(/KO 24020 SG/)
+
+    await user.click(screen.getAllByRole('button', { name: 'Expand row details' })[0])
+
+    expect(await screen.findByText(/was not recorded by the price recorder/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Sold at/)).not.toBeInTheDocument()
   })
 })
