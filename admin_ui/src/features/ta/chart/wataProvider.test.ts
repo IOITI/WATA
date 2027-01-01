@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { DataAsset, PriceBarRow, PriceBars } from '@/lib/types'
 
 import type { OhlcvBar, WataBars } from '../data/wataBars'
+import { SeriesProvider } from '../engine/provider'
 import type { WataTicker } from '../engine/tickers'
 import { sharedAssets, wataProvider } from './wataProvider'
 import type { ProviderDeps, StreamLike } from './wataProvider'
@@ -83,17 +84,27 @@ describe('a WATA provider for Vela', () => {
     ])
   })
 
-  it('says what Pine reads of a symbol: its step of price and the trading time zone', async () => {
+  it('says what Pine reads of a symbol: its name and its step of price', async () => {
     const { deps: fake } = deps()
 
     expect(await wataProvider('capital', fake).getSymbolInfo?.('CAPITAL_US100.R60')).toMatchObject({
       ticker: 'CAPITAL_US100.R60',
       description: 'US Tech 100',
       exchange: 'Capital.com',
-      timezone: PARIS,
       mintick: 0.1,
       pricescale: 10,
     })
+  })
+
+  it('tells a script no time zone, as the engine does not: its hours are those of its rule and of its backtests', async () => {
+    const { deps: fake } = deps()
+    const engine = new SeriesProvider({ symbol: 'CAPITAL_US100', timeframe: '5', bars: [] }, () => Promise.resolve([]))
+
+    expect(await engine.getSymbolInfo('CAPITAL_US100')).not.toHaveProperty('timezone')
+    expect(fake.timeZone).toBe(PARIS)
+    for (const [provider, symbol] of [['capital', 'CAPITAL_US100'], ['saxo', 'SAXO_2'], ['dukascopy', 'DUKASCOPY_US100']] as const) {
+      expect(await wataProvider(provider, fake).getSymbolInfo?.(symbol)).not.toHaveProperty('timezone')
+    }
   })
 
   it('serves bars of the length asked, or range bars, and refuses what is not its own', async () => {

@@ -48,6 +48,7 @@ export interface ProviderDeps {
   /** A day of bars of an asset, with the last ten seconds they hold (`through`). */
   readBars?: (ref: string, period: { from: string; to: string }, interval: number) => Promise<PriceBars>
   openStream?: (url: string) => StreamLike
+  /** The trading time zone: whose day a live chart's bars are read from. A script is never told of it. */
   timeZone: string
   now?: () => number
   setTimer?: (callback: () => void, ms: number) => unknown
@@ -243,6 +244,9 @@ export function wataProvider(provider: ProviderId, deps: ProviderDeps): DataProv
         })
     },
 
+    // No time zone is given, as the engine gives its scripts none (engine/provider.ts): their hours, their days and their
+    // sessions are then UTC's here as well. Told WATA's own, a script showed on a chart the signals of other hours than
+    // those its rule and its backtests raise.
     async getSymbolInfo(text: string): Promise<SymbolInfo | undefined> {
       const ticker = tickerOf(text)
       const asset = await assetOf(ticker)
@@ -253,7 +257,6 @@ export function wataProvider(provider: ProviderId, deps: ProviderDeps): DataProv
         type: asset?.role === 'turbo' ? 'turbo' : 'index',
         currency: asset?.currency ?? undefined,
         exchange: PROVIDER_LABEL[provider],
-        timezone: deps.timeZone,
         mintick: 10 ** -decimals,
         pricescale: 10 ** decimals,
       }
