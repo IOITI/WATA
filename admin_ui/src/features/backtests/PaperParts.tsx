@@ -15,6 +15,7 @@ import {
   KpiGrid,
   KpiTile,
   Section,
+  ShowMore,
   SignedValue,
   Table,
   TableBody,
@@ -22,14 +23,17 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { FileText, RotateCcw } from 'lucide-react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
+import { anotherRule, paperVerdict } from '@/features/edgeWatch/edgeWatch'
 import { api } from '@/lib/api'
-import type { BacktestPaperDay, BacktestPaperEntry, BacktestPaperReference } from '@/lib/types'
+import type { BacktestPaperDay, BacktestPaperEntry, BacktestPaperReference, EdgeOwner } from '@/lib/types'
 
 import { STATE_LABEL } from './model'
 import { paperReportHref, reportPeriod, reportState, versionsSentence } from './paperModel'
@@ -134,14 +138,14 @@ export function Reference({ reference, ruleId }: { reference: BacktestPaperRefer
   const text = referenceText(reference)
   if (!reference || !text) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         No reference run: <Link className="font-medium text-foreground underline-offset-4 hover:underline" to={`/backtests/new?rule=${ruleId}`}>start a run from this rule</Link>,
         then set it as the rule’s reference on its page.
       </p>
     )
   }
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       Its reference,{' '}
       <Link
         className="font-medium text-foreground underline-offset-4 hover:underline"
@@ -155,6 +159,24 @@ export function Reference({ reference, ruleId }: { reference: BacktestPaperRefer
   )
 }
 
+/**
+ * Whether what is traded on paper still looks like its reference, in Edge Watch's words, and where it says why; null
+ * without a reference, which `Reference` then says how to choose.
+ */
+export function PaperHolds({ edge, whyHref }: { edge: EdgeOwner | undefined; whyHref: string }) {
+  const verdict = paperVerdict(edge)
+  const track = edge?.tracks.paper
+  if (!verdict || !track) return null
+  const another = anotherRule(track)
+  return (
+    <p className="text-sm">
+      Edge Watch: <span className="font-medium">{verdict.text}</span>.{' '}
+      {another && <span className="text-warning">But {another}. </span>}
+      <TextLink href={whyHref}>Why</TextLink>
+    </p>
+  )
+}
+
 function dayResult(day: BacktestPaperDay) {
   if (day.state === 'no_entry') return <span className="text-muted-foreground">No entry</span>
   if (day.state !== 'done') return <span className="text-muted-foreground">{STATE_LABEL[day.state]}</span>
@@ -162,42 +184,60 @@ function dayResult(day: BacktestPaperDay) {
   return <SignedValue value={day.day_percent} kind="percent" />
 }
 
+/** The days on paper shown before the others are asked for: two weeks. */
+export const NEWEST_DAYS = 10
+
+/** Under a list of days on paper cut to its newest: how many there are, and the others. */
+export function MoreDays({ id, shown, total, all, onAll }: { id: string; shown: number; total: number; all: boolean; onAll: (all: boolean) => void }) {
+  return (
+    <ShowMore className="pt-2" shown={shown} total={total} controls={id} onShowAll={() => onAll(true)} onShowFewer={all && total > NEWEST_DAYS ? () => onAll(false) : undefined}>
+      {all ? `All ${total} days.` : `The newest ${shown} of ${total} days.`}
+    </ShowMore>
+  )
+}
+
 /**
- * Each finished day traded on paper by a run of its own, newest first; one made with older backtest code says so,
- * and is made again while the rule is in shadow (`madeAgain`).
+ * Each finished day traded on paper by a run of its own, the newest first and the others on demand; one made with older
+ * backtest code says so, and is made again while the rule is in shadow (`madeAgain`).
  */
 export function PaperDays({ days, madeAgain }: { days: BacktestPaperDay[]; madeAgain: boolean }) {
+  const id = useId()
+  const [all, setAll] = useState(false)
+  const shown = all ? days : days.slice(0, NEWEST_DAYS)
   if (days.length === 0) return <p className="py-4 text-center text-sm text-muted-foreground">No day on paper yet: the first comes once the market is closed.</p>
   return (
-    <Table density="compact" className="min-w-[26rem]">
-      <caption className="sr-only">Its days on paper, newest first</caption>
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell>Day</TableHeaderCell>
-          <TableHeaderCell numeric>On paper</TableHeaderCell>
-          <TableHeaderCell numeric>Trades</TableHeaderCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {days.map((day) => (
-          <TableRow key={day.day}>
-            <TableCell className="font-medium">
-              <span className="inline-flex items-center gap-2">
-                {day.run_id ? (
-                  <Link className="underline-offset-2 hover:underline" to={`/backtests/${day.run_id}`}>
-                    {formatDay(day.day)}
-                  </Link>
-                ) : (
-                  formatDay(day.day)
-                )}
-                {day.stale && <OlderCodeBadge madeWith={day.made_with} madeAgain={madeAgain} />}
-              </span>
-            </TableCell>
-            <TableCell className="text-right">{dayResult(day)}</TableCell>
-            <TableCell numeric>{day.trades ?? '—'}</TableCell>
+    <div>
+      <Table id={id} density="compact" className="min-w-[26rem]">
+        <caption className="sr-only">Its days on paper, newest first</caption>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Day</TableHeaderCell>
+            <TableHeaderCell numeric>On paper</TableHeaderCell>
+            <TableHeaderCell numeric>Trades</TableHeaderCell>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHead>
+        <TableBody>
+          {shown.map((day) => (
+            <TableRow key={day.day}>
+              <TableCell className="font-medium">
+                <span className="inline-flex items-center gap-2">
+                  {day.run_id ? (
+                    <Link className="underline-offset-2 hover:underline" to={`/backtests/${day.run_id}`}>
+                      {formatDay(day.day)}
+                    </Link>
+                  ) : (
+                    formatDay(day.day)
+                  )}
+                  {day.stale && <OlderCodeBadge madeWith={day.made_with} madeAgain={madeAgain} />}
+                </span>
+              </TableCell>
+              <TableCell className="text-right">{dayResult(day)}</TableCell>
+              <TableCell numeric>{day.trades ?? '—'}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <MoreDays id={id} shown={shown.length} total={days.length} all={all} onAll={setAll} />
+    </div>
   )
 }

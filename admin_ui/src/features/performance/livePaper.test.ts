@@ -13,7 +13,7 @@ describe('the live settings’ paper days', () => {
   it('says how to choose a reference, and which one Edge Watch judges the live trades against', () => {
     expect(referenceText(null)).toContain('Set as the live reference')
     expect(referenceText({ run_id: 'r', name: 'September', days: 20, done: true, first_day: '2026-09-01', last_day: '2026-09-30', stale: false, made_with: '0.85.0' }))
-      .toBe('The live reference: September, 20 days. Edge Watch, above, judges the live trades against it.')
+      .toBe('The live reference: September, 20 days. Edge Watch judges the live trades against it.')
   })
 
   it('names a paper day without a result', () => {

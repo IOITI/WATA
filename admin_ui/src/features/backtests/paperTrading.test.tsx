@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
-import type { BacktestPaper, BacktestRun, DataAsset, LivePaperDay, Session, TaRule } from '@/lib/types'
+import type { BacktestPaper, BacktestRun, DataAsset, EdgeOwner, EdgeTrack, EdgeWatchList, LivePaperDay, Session, TaRule } from '@/lib/types'
 import { day, OPTIONS, PAPER_REPORT_ID, PAPER_RULE, paperReport, trade } from '@/test/backtests'
 import { findPart, getPart } from '@/test/parts'
 import { readIn2026 } from '@/test/readIn2026'
@@ -54,7 +54,16 @@ const REPORT = {
 
 const ASSETS = [{ ref: 'capital/US100', provider: 'capital', key: 'US100', name: 'US Tech 100', tick: 0.1 }] as unknown as DataAsset[]
 
+const TRACK: EdgeTrack = {
+  verdict: 'watch', reasons: ['its result is one that 4 % of its reference’s paths had'], n: 24, cumulative: -3.1, rank: 4, drawdown: -5.2, drawdown_rank: 12,
+  streak: 3, streak_rank: 40, cusum: 2, h: 6, alarm_at: null, trades_to_tell: 90, progress: 0.27, settings_differ: [],
+}
+const edgeOwner = (owner: string, track: Partial<EdgeTrack> = {}): EdgeOwner => ({
+  owner, name: null, mode: null, reference: null, since: '2026-10-10', model: null, verdict: TRACK.verdict, main: 'paper', tracks: { paper: { ...TRACK, ...track } },
+})
+
 let paper: BacktestPaper
+let edges: EdgeWatchList
 let liveDays: LivePaperDay[]
 let sent: { method: string; path: string }[]
 let runs: Record<string, BacktestRun>
@@ -70,6 +79,7 @@ function serve() {
       const route = url.pathname
       sent.push({ method, path: route })
       if (route === '/api/backtests/paper') return json(paper)
+      if (route === '/api/edge-watch') return json(edges)
       const asked = /^\/api\/backtests\/paper\/([^/]+)\/report$/.exec(route)
       if (asked && method === 'POST') {
         const owner = asked[1]
@@ -178,6 +188,7 @@ beforeEach(() => {
     live: { days: [], reference: null, report: null, next_report: null },
   }
   liveDays = []
+  edges = { live: null, rules: {}, judged_at: '2026-10-20T20:00:00Z', guard: { on: false, least_trades: 20 } }
   runs = { [PAPER_REPORT_ID]: paperReport() }
   serve()
 })
@@ -211,11 +222,47 @@ describe('Paper trading', () => {
 
     const days = getPart('Its days on paper', await rulePanel())
     expect(within(days).getByRole('link', { name: '19 Oct 2026' })).toHaveAttribute('href', '/backtests/20261019-223000-cccccc')
-    expect(within(days).getByRole('link', { name: 'Kernel VWAP, 3 months' })).toHaveAttribute('href', '/backtests/20261012-100000-eeeeee')
+    expect(within(await rulePanel()).getByRole('link', { name: 'Kernel VWAP, 3 months' })).toHaveAttribute('href', '/backtests/20261012-100000-eeeeee')
+    // Two days: all of them, and nothing more to ask for.
+    expect(within(days).queryByRole('button')).toBeNull()
     // The signals WATA received have their place too.
     expect(screen.getByText('The signals WATA received')).toBeInTheDocument()
     const trail = screen.getAllByRole('navigation', { name: 'Breadcrumb' })[0]
     expect(trail).toHaveTextContent(/Analysis.*Backtests.*Paper trading/)
+  })
+
+  it('says whether a rule still looks like its reference, and where it says why', async () => {
+    edges = { ...edges, rules: { [PAPER_RULE.id]: edgeOwner(PAPER_RULE.id) }, live: edgeOwner('live', { verdict: 'as_expected', n: 31, cumulative: 2.4 }) }
+    renderAt('/backtests/paper')
+
+    const panel = await rulePanel()
+    expect(await within(panel).findByText('Worth watching after 24 trades, −3.10%')).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: 'Why' })).toHaveAttribute('href', `/ta/signals/${PAPER_RULE.id}#edge-watch`)
+    expect(within(panel).queryByText(/no longer runs/)).toBeNull()
+    const live = screen.getByRole('heading', { level: 2, name: 'The signals WATA received' }).closest('section') as HTMLElement
+    expect(within(live).getByText('As expected after 31 trades, +2.40%')).toBeInTheDocument()
+    expect(within(live).getByRole('link', { name: 'Why' })).toHaveAttribute('href', '/performance#edge-watch')
+  })
+
+  it('says that the verdict is on another strategy once the rule changed since its reference', async () => {
+    edges = { ...edges, rules: { [PAPER_RULE.id]: edgeOwner(PAPER_RULE.id, { rule_differs: ['script'] }) } }
+    renderAt('/backtests/paper')
+
+    expect(await within(await rulePanel()).findByText('But the rule no longer runs what its reference was made with (script).')).toBeInTheDocument()
+  })
+
+  it('shows two weeks of days, and the others on demand', async () => {
+    const user = userEvent.setup()
+    const rule = paper.rules[PAPER_RULE.id]
+    rule.days = Array.from({ length: 13 }, (_, index) => ({ ...rule.days[0], day: `2026-10-${String(19 - index).padStart(2, '0')}`, run_id: `202610${19 - index}-223000-cccccc` }))
+    renderAt('/backtests/paper')
+
+    const days = await findPart('Its days on paper', await rulePanel())
+    expect(within(days).getAllByRole('row')).toHaveLength(1 + 10)
+    expect(within(days).getByText('The newest 10 of 13 days.')).toBeInTheDocument()
+    await user.click(within(days).getByRole('button', { name: /all/i }))
+    expect(within(days).getAllByRole('row')).toHaveLength(1 + 13)
+    expect(within(days).getByText('All 13 days.')).toBeInTheDocument()
   })
 
   it('marks a day on paper made with older backtest code, the rule\'s and the signals received\'s, until it is made again', async () => {

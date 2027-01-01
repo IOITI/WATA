@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { formatDay, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import { paperReportHref, reportLine } from '@/features/backtests/paperModel'
+import { MoreDays, NEWEST_DAYS } from '@/features/backtests/PaperParts'
 import { OlderCodeBadge } from '@/features/backtests/parts'
 import { api } from '@/lib/api'
 import type { LivePaperDay } from '@/lib/types'
@@ -21,6 +23,8 @@ function Result({ value, word }: { value: number | null; word?: string | null })
  */
 export function LivePaperPanel({ enabled }: { enabled: boolean }) {
   const query = useQuery({ queryKey: ['live-paper'], queryFn: api.livePaper, enabled, staleTime: 60_000 })
+  const id = useId()
+  const [all, setAll] = useState(false)
   if (!enabled) return null
 
   return (
@@ -51,43 +55,46 @@ export function LivePaperPanel({ enabled }: { enabled: boolean }) {
             {live.days.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">No paper day yet: the first come once the market is closed.</p>
             ) : (
-              <Table density="compact" className="min-w-[30rem]">
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Day</TableHeaderCell>
-                    <TableHeaderCell numeric>Real</TableHeaderCell>
-                    <TableHeaderCell numeric>On paper</TableHeaderCell>
-                    <TableHeaderCell numeric>Trades on paper</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {live.days.map((day: LivePaperDay) => (
-                    <TableRow key={day.day}>
-                      <TableCell className="font-medium">
-                        <span className="inline-flex items-center gap-2">
-                          {day.paper_run_id ? (
-                            <Link className="underline-offset-2 hover:underline" to={`/backtests/${day.paper_run_id}`}>
-                              {formatDay(day.day)}
-                            </Link>
-                          ) : (
-                            formatDay(day.day)
-                          )}
-                          {day.on_account && <span className="text-xs font-normal text-muted-foreground">on the account</span>}
-                          {/* The signals received are traded on paper whatever the rules: made again. */}
-                          {day.paper_stale && <OlderCodeBadge madeWith={day.paper_made_with} madeAgain />}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Result value={day.real_percent} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Result value={day.paper_percent} word={paperState(day)} />
-                      </TableCell>
-                      <TableCell numeric>{day.paper_trades ?? '—'}</TableCell>
+              <div>
+                <Table id={id} density="compact" className="min-w-[30rem]">
+                  <TableHead>
+                    <TableRow>
+                      <TableHeaderCell>Day</TableHeaderCell>
+                      <TableHeaderCell numeric>Real</TableHeaderCell>
+                      <TableHeaderCell numeric>On paper</TableHeaderCell>
+                      <TableHeaderCell numeric>Trades on paper</TableHeaderCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {(all ? live.days : live.days.slice(0, NEWEST_DAYS)).map((day: LivePaperDay) => (
+                      <TableRow key={day.day}>
+                        <TableCell className="font-medium">
+                          <span className="inline-flex items-center gap-2">
+                            {day.paper_run_id ? (
+                              <Link className="underline-offset-2 hover:underline" to={`/backtests/${day.paper_run_id}`}>
+                                {formatDay(day.day)}
+                              </Link>
+                            ) : (
+                              formatDay(day.day)
+                            )}
+                            {day.on_account && <span className="text-xs font-normal text-muted-foreground">on the account</span>}
+                            {/* The signals received are traded on paper whatever the rules: made again. */}
+                            {day.paper_stale && <OlderCodeBadge madeWith={day.paper_made_with} madeAgain />}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Result value={day.real_percent} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Result value={day.paper_percent} word={paperState(day)} />
+                        </TableCell>
+                        <TableCell numeric>{day.paper_trades ?? '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <MoreDays id={id} shown={all ? live.days.length : Math.min(NEWEST_DAYS, live.days.length)} total={live.days.length} all={all} onAll={setAll} />
+              </div>
             )}
           </div>
         )}

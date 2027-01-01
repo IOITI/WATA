@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 
@@ -34,6 +35,15 @@ it('says which days are counted on the account, and what that means', async () =
   expect(within(rows[0]).getByText('on the account')).toBeInTheDocument()
   expect(within(rows[1]).queryByText('on the account')).not.toBeInTheDocument()
   expect(screen.getByText(/orders were sized to the day’s loss: both results are what the account did/)).toBeInTheDocument()
+})
+
+it('shows two weeks of days, and the others on demand', async () => {
+  show(Array.from({ length: 12 }, (_, index) => day({ day: `2026-10-${14 - index}`.replace(/-(\d)$/, '-0$1') })))
+
+  expect(await screen.findByText('The newest 10 of 12 days.')).toBeInTheDocument()
+  expect(screen.getAllByRole('row')).toHaveLength(1 + 10)
+  await userEvent.setup().click(screen.getByRole('button', { name: /all/i }))
+  expect(screen.getAllByRole('row')).toHaveLength(1 + 12)
 })
 
 it('says nothing of it while no day is', async () => {

@@ -23,9 +23,11 @@ during the day and the setting **Backtests** on. A rule gets its first day on pa
 
 On the page **Backtests**, choose **Paper trading**. Each rule has:
 
-- **Its days on paper**: one line a day, with its result and its trades. Each is a small backtest of its own, which opens
-  with its chart and its trades. Each starts from an account of its own: 1,000 €, or for a live rule what your account was
-  worth that morning.
+- **Edge Watch**, in one line: whether its trades on paper still look like its backtest, once the rule has a
+  [reference](#edge-watch-broken-or-just-unlucky). **Why** leads to the figures.
+- **Its days on paper**: one line a day, with its result and its trades, the newest ten first. Each is a small backtest of
+  its own, which opens with its chart and its trades. Each starts from an account of its own: 1,000 €, or for a live rule
+  what your account was worth that morning.
 - **Report**: every day since the rule was made, in one run, with one account carried from day to day. It is made again each
   night. **Make it now** does not wait for the night.
 

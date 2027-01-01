@@ -1,25 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, ButtonLink, landOn, PageHeader, Panel, QueryState, Section } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, ButtonLink, landOn, PageHeader, Panel, QueryState, Section, TextLink } from 'ioiti-ui'
 import { useEffect } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router'
+import { Navigate, useLocation, useParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { ClaudeBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
+import { useEdgeWatch } from '@/features/edgeWatch/useEdgeWatch'
 import { LivePaperPanel } from '@/features/performance/LivePaperPanel'
 import { madeByClaude } from '@/features/system/claude'
 import { barsLabel, MODE_LABEL, MODE_TONE } from '@/features/ta/signals/ruleModel'
 import { RulePeekName } from '@/features/ta/signals/RulePeek'
 import { api } from '@/lib/api'
 
-import { PaperDays, PaperReport, Reference } from './PaperParts'
+import { PaperDays, PaperHolds, PaperReport, Reference } from './PaperParts'
 import { LIVE_OWNER, paperRules, paperSectionId, paperTradingHref, reportState } from './paperModel'
 import { BacktestsDisabled } from './parts'
 import { usePaper } from './usePaper'
 
 /**
  * Paper trading, in the Backtests section: each rule in shadow and the signals WATA received, traded each finished
- * day by a run of their own, and their report, one run of every day since they began, as any backtest is read.
+ * day by a run of their own: whether they still look like their reference (Edge Watch), their report, one run of every
+ * day since they began, as any backtest is read, and their days.
  */
 export function PaperTradingPage() {
   const { backtests_enabled: enabled } = useSession()
@@ -28,6 +30,8 @@ export function PaperTradingPage() {
   const paper = paperQuery.data
   const rules = rulesQuery.data?.rules
   const shown = rules ? paperRules(rules, paper) : []
+  // Said beside what is on paper, which waits for none of it.
+  const edges = useEdgeWatch(enabled).data
 
   // An address that names a rule's place (#rule-…, #live) is brought to it once they are drawn, however long that took:
   // the shell does it too, but waits for it a few seconds only.
@@ -41,27 +45,18 @@ export function PaperTradingPage() {
     <>
       <PageHeader
         title="Paper trading"
-        description="Each finished weekday, once the market is closed, every signal rule in shadow is traded on the signals it raised, and the signals WATA received under the live settings, as WATA would have traded them. Nothing here trades."
+        description="Each evening, the day’s signals are traded without money, as WATA would have traded them. Nothing here trades."
       />
       {!enabled ? (
         <BacktestsDisabled />
       ) : (
         <QueryState queries={[paperQuery, rulesQuery]}>
           <div className="flex flex-col gap-6">
-            <p className="text-sm text-muted-foreground">
-              A day on paper is a run of its own, from an account of its own. A report is one run of every day since its rule was made
-              (or since the signals received were first traded on paper), its account carried from one day to the next: every trade
-              is on its page. Each report is made again after each finished day, without random entries; “Run again with changes”
-              on its page makes a run with them.
-            </p>
             {shown.length === 0 && (
               <Alert tone="neutral">
                 <AlertDescription>
                   No rule is in shadow: paper trading starts the night after one is put in shadow on the{' '}
-                  <Link className="font-medium underline-offset-4 hover:underline" to="/ta/signals">
-                    Signal rules
-                  </Link>{' '}
-                  page.
+                  <TextLink href="/ta/signals">Signal rules</TextLink> page.
                 </AlertDescription>
               </Alert>
             )}
@@ -78,20 +73,24 @@ export function PaperTradingPage() {
                 }
                 description={`${rule.indice} · ${rule.asset.key}, ${barsLabel(rule.bars)}`}
               >
+                <div className="mb-5 space-y-1">
+                  <PaperHolds edge={edges?.rules[rule.id]} whyHref={`/ta/signals/${rule.id}#edge-watch`} />
+                  <Reference reference={entry?.reference ?? null} ruleId={rule.id} />
+                </div>
                 <PaperReport owner={rule.id} entry={entry} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
-                <Section title="Its days on paper">
-                  <div className="space-y-2">
-                    <Reference reference={entry?.reference ?? null} ruleId={rule.id} />
-                    <PaperDays days={entry?.days ?? []} madeAgain={rule.mode !== 'off'} />
-                  </div>
+                <Section title="Its days on paper" description="Each from an account of its own, where the report carries one account from day to day.">
+                  <PaperDays days={entry?.days ?? []} madeAgain={rule.mode !== 'off'} />
                 </Section>
               </Panel>
             ))}
             <Panel
               id={paperSectionId(LIVE_OWNER)}
               title="The signals WATA received"
-              description="As the trader received them, from TradingView or from a live rule, traded on paper under the live settings: each day beside the real one."
+              description="From TradingView or from a live rule, traded on paper under the live settings."
             >
+              <div className="mb-5 empty:hidden">
+                <PaperHolds edge={edges?.live ?? undefined} whyHref="/performance#edge-watch" />
+              </div>
               <PaperReport
                 owner={LIVE_OWNER}
                 entry={paper?.live ?? undefined}

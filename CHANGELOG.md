@@ -32,6 +32,7 @@
 - **Its settings have a search**, and can be narrowed to those you changed.
 - **"Run again with changes" opens on the settings**, and names the new run by what you changed: "Kernel VWAP: stop-loss -10 %" in place of "Kernel VWAP (again)". A name typed stays.
 - **"Clear the form" says what it does**, and goes back to the run you are repeating. It was "Start again", beside "Start the backtest".
+- **Paper trading says whether a rule holds**: Edge Watch's word on its paper trades comes first. It shows ten days, then the others on demand.
 
 ## v1.10.1 - Four corrections
 

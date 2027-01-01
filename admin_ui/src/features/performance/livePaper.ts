@@ -9,7 +9,7 @@ export function referenceText(reference: BacktestPaperReference | null): string 
   if (!reference) {
     return 'No live reference yet: on the page of a replay of the signals WATA received, “Set as the live reference” makes it the backtest Edge Watch judges the live trades against.'
   }
-  return `The live reference: ${reference.name ?? 'a replay of the signals received'}, ${reference.days} day${reference.days === 1 ? '' : 's'}. Edge Watch, above, judges the live trades against it.`
+  return `The live reference: ${reference.name ?? 'a replay of the signals received'}, ${reference.days} day${reference.days === 1 ? '' : 's'}. Edge Watch judges the live trades against it.`
 }
 
 /** A day's paper run as a word when it has no result: not run yet, running, failed, or no entry signal. */
