@@ -29,7 +29,8 @@ almost. You cannot lose more than you paid for it, but you can lose all of it wi
 - **It sells** at your stop-loss, your take-profit, your target for the day, on a signal, and at the close of the day. See
   [Exits](../trading/exits.md).
 - **It keeps everything**: each signal and what became of it, each order and Saxo's answer, each trade and why it ended.
-- **It lets you try first**: backtests on prices it recorded, and rules that trade on paper only.
+- **It lets you try first**: [backtests](../research/start-a-backtest.md) on prices it recorded, and rules that trade
+  [on paper](../research/paper-trading.md) only.
 
 ## What it does not do
 

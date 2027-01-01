@@ -49,7 +49,8 @@ a page of them takes more than an hour. The results gather under **Checked by WA
 1. On its page, choose **Take as my script**, give it a name, then **Take it**.
 2. It is now an indicator like the others, under **Indicators**. Its header stays as it was, with its author and its
    licence.
-3. Test it, give it the alerts it lacks, run a backtest, and only then make a [signal rule](signal-rules.md) of it.
+3. Test it, give it the alerts it lacks, run a [backtest](../research/start-a-backtest.md), and only then make a
+   [signal rule](signal-rules.md) of it.
 
 > [!IMPORTANT]
 > Many of these scripts are published under a licence that forbids commercial use. Whether your use is allowed is yours to

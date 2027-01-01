@@ -31,3 +31,16 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 - [LuxAlgo's Library](signals/luxalgo-library.md): LuxAlgo's indicators and their Pine source: look through them, try one on your own prices, and take it.
 - [Signal rules](signals/signal-rules.md): Make your own signals from a Pine script, try them without a risk, then let them trade.
 - [Engine monitor](signals/engine-monitor.md): Whether your signal rules run on time, how late their signals are, and what became of them.
+
+## Research
+
+- [Start a backtest](research/start-a-backtest.md): Trade a strategy on past days, under WATA's own rules, with money that does not exist.
+- [Read a result](research/read-a-result.md): What a backtest's figures mean, which to read first, and when not to believe them.
+- [Sweeps and robustness](research/sweeps-and-robustness.md): Try several values of a setting without fooling yourself, and find out whether a good result would survive real life.
+- [Configurations, and a run applied to WATA](research/configurations.md): Follow a strategy day after day, and give WATA the settings of a run you believe.
+- [Paper trading and live checks](research/paper-trading.md): See what a strategy makes of days that no test has seen, and whether your real trades still look like it.
+- [Market days](research/market-days.md): What kind of day each session of the index was, and how each of your strategies did on it.
+- [Recurring failures](research/recurring-failures.md): Why the sessions of a strategy failed, and which causes come back often enough to be worth correcting.
+- [Portfolios](research/portfolios.md): Put two to four strategies on one account, and see whether together they fall less deep than the best of them alone.
+- [Experiments](research/experiments.md): Write down what you are looking for before you look, count your tries, and let later days judge what you kept.
+- [Your real trades](research/your-trades.md): What WATA made with your money: the results, the daily report, the exits, and how fast it bought.

@@ -65,8 +65,8 @@ the restart.
 
 ![The settings Stop-loss, at −15 %, and Take-profit, at 60 %, each with the services that read it and a button that says what it changes.](../pictures/exits-settings.webp)
 
-Test a level before you trust it: a [backtest](../signals/signal-rules.md#try-it-before-it-trades) can play the same days
-with several values side by side.
+Test a level before you trust it: a [sweep](../research/sweeps-and-robustness.md) plays the same days with several values
+side by side.
 
 ## Protect a gain with the trailing stop
 
@@ -177,5 +177,5 @@ Telegram tells you, less often as time goes on.
 - **By exit**: which reason earns and which one costs. A signal and the close of the day share a line,
   **Signal or end of day**. **Closed at Saxo** is what WATA did not sell: a knock-out, or a sale you made there.
 - **Given back**: the average distance between a trade's best result and its close. A large one is a reason to try a
-  trailing stop in a backtest.
+  trailing stop in a [backtest](../research/start-a-backtest.md).
 - **By what decided the exit**: whether Saxo's price or the estimate on the index closed the trade.

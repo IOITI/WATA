@@ -103,7 +103,7 @@ A script can compile and still behave otherwise. These are the usual surprises:
 > [!WARNING]
 > **Charts** and a script's **Chart** tab are more forgiving: they know the tick, and read the hour in your own time zone. A
 > script can look right there, and fire an hour off as a rule, or never. What the rule will do is shown by **Test**, by the
-> test on recorded bars and by a backtest.
+> test on recorded bars and by a [backtest](../research/start-a-backtest.md).
 
 ## See the prices
 

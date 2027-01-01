@@ -92,5 +92,5 @@ To see it less often, leave some room: 95 % in **Share of the account used**.
 
 ## Try before you change
 
-A backtest plays past days again with other settings, and leaves WATA as it is. Compare a few values side by side before you
-change what trades your money. See [Try it before it trades](../signals/signal-rules.md#try-it-before-it-trades).
+A [backtest](../research/start-a-backtest.md) plays past days again with other settings, and leaves WATA as it is. Compare a
+few values [side by side](../research/sweeps-and-robustness.md) before you change what trades your money.

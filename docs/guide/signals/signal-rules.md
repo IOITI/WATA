@@ -2,7 +2,7 @@
 
 Make your own signals from a Pine script, try them without a risk, then let them trade.
 
-<!-- pages: /ta/signals, /backtests/paper -->
+<!-- pages: /ta/signals -->
 
 A **signal rule** runs one of your Pine scripts on each bar of an asset as the bar closes. When the script raises an alert,
 the rule turns it into a signal: go long, go short, or close. A rule is born in **shadow**, where its signals are written
@@ -51,12 +51,14 @@ A rule in shadow costs nothing and says a lot. Look at it from three sides:
 - **Its script.** Some scripts give other signals live than on past bars: they *repaint*, and a backtest does not say what
   they would do live. The rule's page says whether its script can be a rule. **Test its script as it runs it** tries it on
   recorded bars.
-- **The past.** Make a backtest with **Start from a signal rule**, and read whether it does better than random entries. If
-  it does, choose **Set as the rule’s reference** in the menu beside **Run again with changes**.
+- **The past.** Make a [backtest](../research/start-a-backtest.md) with **Start from a signal rule**, and read whether it
+  does [better than random entries](../research/read-a-result.md#does-it-beat-chance). If it does, choose
+  **Set as the rule’s reference** in the menu beside **Run again with changes**.
 - **The present.** Each night, WATA trades the signals of the day before on paper, under your live settings.
-  **Paper trading**, under Backtests, holds each day and a report of all of them.
+  [Paper trading](../research/paper-trading.md), under Backtests, holds each day and a report of all of them.
 
-**Edge Watch** then compares the paper trades with the reference and says whether they look like it, or like chance.
+[Edge Watch](../research/paper-trading.md#edge-watch-broken-or-just-unlucky) then compares the paper trades with the
+reference and says whether they look like it, or like chance.
 
 ## Switch it to live
 
@@ -99,7 +101,8 @@ to go live. Your trading hours apply too, though the list does not show them.
 ## Once it is live
 
 - **Live, paper and backtest**, on the rule's page, sets its real trades beside the same days on paper and in a backtest,
-  and says where the differences come from. Choose **Link a backtest** there first.
+  and says [where the differences come from](../research/paper-trading.md#live-paper-and-backtest-side-by-side). Choose
+  **Link a backtest** there first.
 - **Edge Watch** judges its real trades as well. With **Pause entries when Edge Watch says the live trades are broken**
   switched on, WATA pauses all new entries once 20 real trades or more look like chance, until you resume them. It needs a
   reference that beats random entries, made with what the rule runs today, under your live settings, over 30 trades and 20

@@ -4,20 +4,20 @@ Put WATA on a server of yours, from an empty Ubuntu machine to a console you can
 
 <!-- pages: /system -->
 
-WATA runs on one Linux server, in Docker. You build a release on your own computer, send it to the server with one
-command, and start it there. Every later release goes the same way.
+WATA runs on one Linux server, in Docker. You build a release on your own computer, send it to the server with one command,
+and start it there. Every later release goes the same way.
 
 > [!WARNING]
-> WATA trades real money on the account you connect. Step 7 pauses new entries before WATA can reach that account: do
-> it in that order.
+> WATA trades real money on the account you connect. Step 7 pauses new entries before WATA can reach that account: do it in
+> that order.
 
 ## What you need
 
 - **A server** with Ubuntu, an x86-64 processor (not ARM) and access as `root` over SSH, with a key. WATA's memory limits
   are made for 8 GB.
 - **A domain name** for the signals and another for the console, for example `api.example.com` and `admin.example.com`.
-- **On your computer**: a copy of WATA's repository, Go in the exact version that `go.mod` names, Node.js in the version
-  of `admin_ui/.nvmrc`, Ansible and `zip`.
+- **On your computer**: a copy of WATA's repository, Go in the exact version that `go.mod` names, Node.js in the version of
+  `admin_ui/.nvmrc`, Ansible and `zip`.
 - **At Saxo**: an account, and an app made in Saxo's developer portal, of the grant type Code. You need its App Key and App
   Secret. Among its redirect addresses, write the console's: `https://admin.example.com/api/saxo/callback`.
 - **On Telegram**: a bot, where WATA tells you what it does.
@@ -40,14 +40,14 @@ ssh -t root@SERVER apt-get install unzip
 The script removes the Docker packages that Ubuntu ships, then installs Docker's own.
 
 > [!WARNING]
-> WATA's installation turns the server's firewall on, with SSH's usual port 22 and the web ports open. If your SSH
-> listens on another port, allow it before step 4 or you will be locked out, for example with `ufw allow 2222/tcp`.
-> Step 4 then needs `ansible_port=2222` after your server's address.
+> WATA's installation turns the server's firewall on, with SSH's usual port 22 and the web ports open. If your SSH listens
+> on another port, allow it before step 4 or you will be locked out, for example with `ufw allow 2222/tcp`. Step 4 then
+> needs `ansible_port=2222` after your server's address.
 
 ## 2. Write the server's two files
 
-WATA needs two files of yours on the server **before** the first release: `.env` holds the passwords and the domain
-names, `config.json` how WATA trades. Start both from the examples:
+WATA needs two files of yours on the server **before** the first release: `.env` holds the passwords and the domain names,
+`config.json` how WATA trades. Start both from the examples:
 
 ```bash
 ssh root@SERVER mkdir -p /app/wata/etc
@@ -73,8 +73,8 @@ In `/app/wata/etc/config.json`, change one thing: in `postgresql.dsn`, replace `
 database's password. How WATA trades is set from the console later.
 
 > [!IMPORTANT]
-> To try WATA on Saxo's simulation account, add `"saxo_auth": {"env": "simulation"}` to `config.json` now. Choose before
-> the first start: changed later, the positions of the two accounts would be mixed in one database.
+> To try WATA on Saxo's simulation account, add `"saxo_auth": {"env": "simulation"}` to `config.json` now. Choose before the
+> first start: changed later, the positions of the two accounts would be mixed in one database.
 
 ## 3. Build the release
 
@@ -115,8 +115,8 @@ On the server:
 watastart
 ```
 
-The first start makes the database and asks for the certificates. `watastatus` lists each service and its state. Two
-things there are expected:
+The first start makes the database and asks for the certificates. `watastatus` lists each service and its state. Two things
+there are expected:
 
 - `deploy-setup-1` reads `Exited (0)`: its work is done.
 - `trader1`, `position_monitor1` and `watchlist_manager1` start again every few minutes, until Saxo is connected in step 7.
@@ -127,21 +127,21 @@ things there are expected:
 2. Run `wataadmintotp` too. It shows a key to add to an authenticator app, which then gives a code for each sign-in.
 3. Open the console's address in your browser, `https://admin.example.com`.
 
-If the page does not open, your address is probably not in `ADMIN_ALLOWED_IPS`. A change of `.env` is read after
-`watastop`, then `watastart`. Once WATA trades, do that with no position open: while it is stopped, it sells nothing.
+If the page does not open, your address is probably not in `ADMIN_ALLOWED_IPS`. A change of `.env` is read after `watastop`,
+then `watastart`. Once WATA trades, do that with no position open: while it is stopped, it sells nothing.
 
 ## 7. Connect Saxo, with new entries paused
 
 1. On the **Dashboard**, choose **Pause new entries**. WATA still looks after open positions, but opens none.
-2. In **Configuration**, open **Credentials** and enter Saxo's app and the Telegram bot. They are stored encrypted, each
-   for the services that need it.
+2. In **Configuration**, open **Credentials** and enter Saxo's app and the Telegram bot. They are stored encrypted, each for
+   the services that need it.
 3. On the same page, choose **Make it here** under **Internal token**. WATA's services show it to one another: without it,
    no signal reaches the trader. If your signals come from TradingView, make the **TradingView webhook token** too.
 4. On the server, run `watastop`, then `watastart`: every service starts again with what you entered. Then sign in to the
    console again.
 5. In **System**, under **Saxo connection**, choose **Open Saxo's login**, sign in and accept. Saxo sends your browser back
-   to the console, which hands the login to WATA's services. If you land anywhere else, copy that whole address, paste it
-   in the panel and choose **Hand the code over**.
+   to the console, which hands the login to WATA's services. If you land anywhere else, copy that whole address, paste it in
+   the panel and choose **Hand the code over**.
 
 **System** should now show Saxo as **Authorised**, and nothing as down. The database's backups read as unknown until the
 first night, and so do the optional services you have not added.
@@ -182,5 +182,5 @@ A service reads its switch as it starts, so go in this order:
 ## The next releases
 
 Repeat steps 3 and 4. WATA goes on running meanwhile: each service that the release changes is replaced alone, when it is
-safe to. Those that trade or record prices wait until the market is closed, and those that trade until no position is
-open. **System** shows what waits, under **Release**: apply it there once the market is closed.
+safe to. Those that trade or record prices wait until the market is closed, and those that trade until no position is open.
+**System** shows what waits, under **Release**: apply it there once the market is closed.

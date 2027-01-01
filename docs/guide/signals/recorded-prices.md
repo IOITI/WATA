@@ -60,8 +60,9 @@ Dukascopy publishes years of prices. The first time, under **Providers**, choose
 Its server refuses many requests. A month takes hours, and often several downloads of the same period: run it again until no
 day is missing. A day takes about 5 MB.
 
-These are another broker's prices of the index, and there is no turbo in them: a backtest on them works out what turbos
-would have cost. That is enough to discard an idea, not to know what it would earn.
+These are another broker's prices of the index, and there is no turbo in them: a backtest on them
+[works out what turbos would have cost](../research/start-a-backtest.md#recorded-turbos-or-made-up-ones). That is enough to
+discard an idea, not to know what it would earn.
 
 ## Look at what is there
 
