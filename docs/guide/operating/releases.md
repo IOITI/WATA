@@ -35,7 +35,7 @@ Each line of the list ends by what becomes of the service:
 | `→ now` | It is replaced during this command |
 | `→ pending`, and why | It waits for you, on the **System** page |
 | `optional` | Only what lies under the programs changed, such as Go's version. Replace it when it suits you, from **System** |
-| `→ only by a full restart (--full)` | Traefik, PostgreSQL or RabbitMQ: see [below](#change-the-database-rabbitmq-or-traefik) |
+| `→ only by a full restart (watadeploy full)` | Traefik, PostgreSQL or RabbitMQ: see [below](#change-the-database-rabbitmq-or-traefik) |
 
 To say more yourself, add one of these to the command:
 
@@ -99,8 +99,8 @@ release.
 
 ## Change the database, RabbitMQ or Traefik
 
-These three are not WATA's own. When a release changes them, the list says `only by a full restart (--full)`. With the
-market closed and nothing held, on the server:
+These three are not WATA's own. When a release changes them, the list says `only by a full restart (watadeploy full)`. With
+the market closed and nothing held, on the server:
 
 ```bash
 watadeploy full
