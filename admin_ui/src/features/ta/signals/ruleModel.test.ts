@@ -15,6 +15,7 @@ import {
   inputValueOf,
   mappedAlerts,
   newDraft,
+  MODE_TONE,
   ruleChanges,
   ruleDraftOfRun,
   ruleFields,
@@ -163,6 +164,12 @@ describe('a signal rule', () => {
     for (const typed of ['31', '1.5', '-1', 'two']) {
       expect(draftProblems({ ...own, historyDays: typed }, [])).toEqual([{ step: 'market', text: 'Its history is 0 to 30 days, or left empty for the engine’s.' }])
     }
+  })
+})
+
+describe('a rule’s mode', () => {
+  it('is never in the colour of what fails or warns: red is for a rule that fails', () => {
+    expect(MODE_TONE).toEqual({ off: 'neutral', shadow: 'neutral', live: 'info' })
   })
 })
 

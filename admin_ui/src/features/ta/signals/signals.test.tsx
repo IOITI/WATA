@@ -8,6 +8,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { AuthContext } from '@/features/auth/auth-context'
 import type { BacktestPaper, EdgeWatchList, ScriptOrigin, Session, TaEngine, TaHistory, TaRule, TaScriptSummary, TaSignal } from '@/lib/types'
 import { run as backtest } from '@/test/backtests'
+import { readIn2026 } from '@/test/readIn2026'
 import { WithTrail } from '@/test/WithTrail'
 
 import { SignalRulesPage } from './SignalRulesPage'
@@ -286,6 +287,18 @@ describe('the Signal rules page', () => {
     expect(await screen.findByText('Max trades per day reached')).toBeInTheDocument()
   })
 
+  it('lists the live rule first, then those in shadow, then those that are off, each in the order they were made', async () => {
+    rules = [
+      rule({ id: 'dddddddddddd', name: 'Was tried', mode: 'off' }), rule(), rule({ id: 'eeeeeeeeeeee', name: 'Second in shadow' }),
+      rule({ id: 'ffffffffffff', name: 'Trades', mode: 'live' }),
+    ]
+    renderPage()
+
+    await screen.findByRole('link', { name: 'Trades' })
+    const named = screen.getAllByRole('combobox', { name: /^Mode of / }).map((select) => select.getAttribute('aria-label'))
+    expect(named).toEqual(['Mode of Trades', 'Mode of Cross on US100', 'Mode of Second in shadow', 'Mode of Was tried'])
+  })
+
   it('says how many signals the period holds where the journal shows the latest of them only', async () => {
     signalsTotal = 742
     renderPage()
@@ -363,8 +376,9 @@ describe('the Signal rules page', () => {
     expect(screen.getByRole('link', { name: 'Last, 19 Oct: +0.40% in 2 trades' })).toHaveAttribute('href', '/backtests/20261020-010000-aaaaaa')
   })
 
-  it('switches a rule off at once, and asks before it goes live', async () => {
+  it('switches a rule off at once while it loses no day in shadow, and asks before it goes live', async () => {
     const user = userEvent.setup()
+    rules = [rule({ mode_changed_at: new Date().toISOString() })]
     renderPage()
     const select = await screen.findByRole('combobox', { name: 'Mode of Cross on US100' })
 
@@ -664,15 +678,88 @@ describe('the Signal rules page', () => {
   })
 })
 
+const choose = async (user: ReturnType<typeof userEvent.setup>, ...names: string[]) => {
+  for (const name of names) await user.click(await screen.findByRole('checkbox', { name: `Select ${name}` }))
+  return within(await screen.findByRole('toolbar', { name: 'Bulk actions toolbar' }))
+}
+
+describe('what a rule in shadow loses', () => {
+  // Wednesday 30 December: four weekdays since Thursday 24.
+  readIn2026()
+  const since = (day: string): Partial<TaRule> => ({ mode_changed_at: `${day}T10:00:00+00:00` })
+  const modes = () => sent.filter((request) => request.method === 'POST' && request.path.endsWith('/mode')).map((request) => request.body)
+
+  it('says how many weekdays it loses before it is switched off', async () => {
+    const user = userEvent.setup()
+    rules = [rule(since('2026-12-24'))]
+    renderPage()
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Mode of Cross on US100' }), 'off')
+    const dialog = await screen.findByRole('dialog', { name: 'Switch Cross on US100 off' })
+    expect(dialog).toHaveTextContent('It has spent 4 weekdays in shadow.')
+    expect(dialog).toHaveTextContent('Back in shadow, its week starts again')
+    // Nothing live is touched: no word of the account, and a button, not the slide.
+    expect(within(dialog).queryByText(/live trading account/)).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('slider')).not.toBeInTheDocument()
+    expect(modes()).toEqual([])
+
+    await user.click(within(dialog).getByRole('button', { name: 'Switch off' }))
+    await waitFor(() => expect(modes()).toEqual([{ mode: 'off', revision: 'r1' }]))
+  })
+
+  it('says it of the rules switched off together, naming those that lose days', async () => {
+    const user = userEvent.setup()
+    rules = [
+      rule(since('2026-12-24')), rule({ id: 'dddddddddddd', name: 'Second', ...since('2026-12-29') }),
+      rule({ id: 'eeeeeeeeeeee', name: 'Of today', ...since('2026-12-30') }),
+    ]
+    renderPage()
+
+    const basket = await choose(user, 'Cross on US100', 'Second', 'Of today')
+    await user.click(basket.getByRole('button', { name: 'Switch off' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Switch 3 rules off' })
+    expect(within(dialog).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Cross on US100: 4 weekdays in shadow', 'Second: 1 weekday in shadow',
+    ])
+    expect(modes()).toEqual([])
+
+    await user.click(within(dialog).getByRole('button', { name: 'Switch off' }))
+    expect(await screen.findByText('3 rules switched off')).toBeInTheDocument()
+    expect(modes()).toHaveLength(3)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('says in its form that a change of what it runs counts them again, and nothing of a change of its name', async () => {
+    const user = userEvent.setup()
+    rules = [rule(since('2026-12-24'))]
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Cross on US100' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Signal rule: Cross on US100' })
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' again')
+    for (let step = 0; step < 3; step += 1) await user.click(within(dialog).getByRole('button', { name: 'Next' }))
+    expect(await within(dialog).findByText('1 change to the rule.')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Its days in shadow start again')).not.toBeInTheDocument()
+
+    for (let step = 0; step < 2; step += 1) await user.click(within(dialog).getByRole('button', { name: 'Back' }))
+    await user.selectOptions(await within(dialog).findByRole('combobox', { name: 'Bars' }), '5')
+    for (let step = 0; step < 2; step += 1) await user.click(within(dialog).getByRole('button', { name: 'Next' }))
+    expect(await within(dialog).findByText('2 changes to the rule.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Its days in shadow start again')).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('4 weekdays are counted so far.')
+  })
+})
+
 describe('the rules chosen together', () => {
-  const choose = async (user: ReturnType<typeof userEvent.setup>, ...names: string[]) => {
-    for (const name of names) await user.click(await screen.findByRole('checkbox', { name: `Select ${name}` }))
-    return within(await screen.findByRole('toolbar', { name: 'Bulk actions toolbar' }))
-  }
 
   it('switches them off one after the other, each with the revision the last answer gave; a live rule has no box', async () => {
     const user = userEvent.setup()
-    rules = [rule(), rule({ id: 'dddddddddddd', name: 'Second' }), rule({ id: 'eeeeeeeeeeee', name: 'Live one', mode: 'live' })]
+    // In shadow since today: no day is lost, nothing is asked.
+    const today = new Date().toISOString()
+    rules = [
+      rule({ mode_changed_at: today }), rule({ id: 'dddddddddddd', name: 'Second', mode_changed_at: today }),
+      rule({ id: 'eeeeeeeeeeee', name: 'Live one', mode: 'live' }),
+    ]
     renderPage()
 
     expect(await screen.findByRole('checkbox', { name: 'Select Cross on US100' })).toBeInTheDocument()

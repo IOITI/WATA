@@ -70,11 +70,14 @@ On the rule's page, **Going live** says whether it is ready:
 
 | Check | It passes when |
 | --- | --- |
-| A week in shadow | 5 weekdays have gone by since it was put in shadow, and since the last change of its script, inputs, asset or bars |
+| A week in shadow | 5 weekdays have gone by since it was put in shadow, and since the last change of its script, inputs, asset, bars or history |
 | Signals journaled | The rule has raised at least one |
 | Its paper trades, as its reference led to expect | The reference was made with what the rule runs today, it beats random entries, and at least 20 paper trades made after its last day look like it |
 | Run by the engine without fault | The engine reports no error |
 | Its script as a rule | It has alerts, and does not repaint. If it may, the test on recorded bars must clear it first |
+
+Switching a rule off, or changing what it runs, starts the week again, and the paper trades it is judged on with it. WATA
+says how many weekdays are lost before it does either.
 
 **The script’s latest version** is there for you to know, and never holds the rule back. A change of what the alerts become
 does not start the week again: wait for a new one yourself.

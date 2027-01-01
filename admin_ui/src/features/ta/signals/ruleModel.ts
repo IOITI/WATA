@@ -63,11 +63,13 @@ export function wholeLine(figures: TaRuleState['figures'], timeZone: string): { 
   }
 }
 
-export const MODE_TONE: Record<TaRuleMode, 'neutral' | 'warning' | 'danger'> = {
-  off: 'neutral',
-  shadow: 'warning',
-  live: 'danger',
-}
+/** A rule's mode, in a colour: never red nor amber, which say that a rule fails or that something is to be seen to. */
+export const MODE_TONE: Record<TaRuleMode, 'neutral' | 'info'> = { off: 'neutral', shadow: 'neutral', live: 'info' }
+
+const MODE_ORDER: Record<TaRuleMode, number> = { live: 0, shadow: 1, off: 2 }
+
+/** Puts the live rules first, then those in shadow, then those that are off. */
+export const byMode = (one: { mode: TaRuleMode }, other: { mode: TaRuleMode }) => MODE_ORDER[one.mode] - MODE_ORDER[other.mode]
 
 export const ALERT_ACTIONS: { value: TaAlertAction; label: string }[] = [
   { value: 'ignore', label: 'Nothing' },
@@ -386,6 +388,12 @@ export function ruleChanges(before: TaRule | null, after: TaRuleFields, scriptNa
   add('History', before ? historyLabel(before.history_days) : null, historyLabel(after.history_days))
   return changes
 }
+
+/** What a rule runs, by the words of its changes: the server's runFields (internal/pine/rules.go). */
+const WHAT_IT_RUNS = new Set(['Script', 'Asset', 'Bars', 'Inputs', 'History'])
+
+/** Whether changes give the engine other code, or other bars, to run: the rule's days in shadow are then counted again. */
+export const changesItsRun = (changes: readonly RuleChange[]) => changes.some((change) => WHAT_IT_RUNS.has(change.label))
 
 const SHAPE: Record<string, ChartMark['shape']> = { long: 'arrowUp', short: 'arrowDown' }
 

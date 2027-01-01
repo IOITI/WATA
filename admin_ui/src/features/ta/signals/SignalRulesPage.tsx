@@ -12,6 +12,7 @@ import {
   Badge,
   Button,
   ButtonLink,
+  ConfirmAction,
   formatDateTime,
   Hint,
   PageHeader,
@@ -46,12 +47,12 @@ import { ComparisonPanel } from './ComparisonPanel'
 import { DeleteRuleDialog } from './DeleteRuleDialog'
 import { RuleDialog } from './RuleDialog'
 import type { RuleDialogStart } from './RuleDialog'
-import { barsLabel, conflictText, ENGINE_STATE, MODE_LABEL, MODE_TONE, mappedAlerts, newDraft, ruleDraftOfRun, rulePath, updatesOf } from './ruleModel'
+import { barsLabel, byMode, conflictText, ENGINE_STATE, MODE_LABEL, MODE_TONE, mappedAlerts, newDraft, ruleDraftOfRun, rulePath, updatesOf } from './ruleModel'
 import { WholeLine } from './WholeLine'
 import type { RuleDraft } from './ruleModel'
 import { paperLine } from './paper'
 import { useRuleChecks } from '../ruleCheck/useRuleCheck'
-import { edgeOf, liveReadiness } from './readiness'
+import { edgeOf, liveReadiness, shadowDays, weekdaysSaid } from './readiness'
 import { RuleModeDialog } from './RuleModeDialog'
 import { SignalJournal } from './SignalJournal'
 import { useRuleActions } from './useRuleActions'
@@ -144,6 +145,7 @@ export function SignalRulesPage() {
   // Each rule's paper trades against its reference: the list's line and its readiness to go live.
   const edges = useEdgeWatch(backtestsEnabled).data
   const rules: TaRules | undefined = rulesQuery.data
+  const listed = useMemo(() => [...(rules?.rules ?? [])].sort(byMode), [rules])
   // What the AI agent last concluded on each rule (its go-live dossier, say).
   const verdictsQuery = useVerdicts((rules?.rules ?? []).map((rule) => `rule:${rule.id}`))
   const verdicts = verdictsQuery.data?.items
@@ -191,6 +193,8 @@ export function SignalRulesPage() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   // The rules the deletion of several is about, while it is asked.
   const [deletingMany, setDeletingMany] = useState<TaRule[] | null>(null)
+  // The rules that lose days in shadow once those chosen are switched off, while it is asked.
+  const [losing, setLosing] = useState<{ rule: TaRule; days: number }[] | null>(null)
 
   // A rule deleted meanwhile, or gone live, is no longer selected.
   const chosen = useMemo(() => (rules?.rules ?? []).filter((rule) => selected.has(rule.id) && selectableRule(rule)), [rules, selected])
@@ -229,9 +233,17 @@ export function SignalRulesPage() {
       } else {
         setDeletingMany(null)
       }
+      setLosing(null)
       if (!outcome.error) setSelected(new Set())
     },
   })
+  /** Switches the rules chosen off: at once, unless some lose the weekdays they have in shadow. */
+  const switchOff = () => {
+    const now = Date.now()
+    const lost = chosen.map((rule) => ({ rule, days: shadowDays(rule, now, timezone) })).filter((entry) => entry.days > 0)
+    if (lost.length > 0) setLosing(lost)
+    else bulkMutation.mutate({ action: 'off', targets: chosen })
+  }
   const bulkError = bulkMutation.data?.error
     ? `Stopped after ${bulkMutation.data.done} of ${bulkMutation.data.asked}: ${conflictText(bulkMutation.data.error) ?? describe(bulkMutation.data.error)}`
     : null
@@ -459,13 +471,13 @@ export function SignalRulesPage() {
       {engineQuery.data && <EnginePanel engine={engineQuery.data} timeZone={timezone} />}
 
       <QueryState query={rulesQuery}>
-        {(rules) => (
+        {() => (
           <AdvancedDataTable<TaRule>
             title="Rules"
             searchPlaceholder="Search…"
             emptyTitle="No signal rule yet"
             emptyDescription="Make one with “New rule”: it starts in shadow, its signals journaled and never sent."
-            data={rules.rules}
+            data={listed}
             columns={columns}
             getRowId={(row) => row.id}
             defaultPageSize={20}
@@ -482,7 +494,7 @@ export function SignalRulesPage() {
                   icon: <PowerOff className="size-3.5" />,
                   disabled: allIn('off') || bulkMutation.isPending,
                   title: allIn('off') ? 'They are off already' : undefined,
-                  onClick: () => bulkMutation.mutate({ action: 'off', targets: chosen }),
+                  onClick: switchOff,
                 },
                 {
                   id: 'shadow',
@@ -537,6 +549,26 @@ export function SignalRulesPage() {
       <RuleModeDialog change={change} revision={rules?.revision} readiness={readiness} onClose={() => setChanging(null)}
         verdict={change ? <AgentVerdict about={`rule:${change.rule.id}`} changedAt={change.rule.run_changed_at} /> : null} />
       <AgentSheet subject={about && aboutRule ? { ...about, label: aboutRule.name } : undefined} />
+
+      <ConfirmAction
+        open={losing !== null}
+        title={`Switch ${rulesCounted(chosen.length)} off`}
+        gesture="button"
+        confirmLabel="Switch off"
+        description={
+          <div className="space-y-2">
+            <p>Back in shadow, each of these starts its week again, and the paper trades it is judged on before it goes live:</p>
+            <ul className="list-disc pl-5">
+              {(losing ?? []).map(({ rule, days }) => (
+                <li key={rule.id}>{rule.name}: {weekdaysSaid(days)} in shadow</li>
+              ))}
+            </ul>
+          </div>
+        }
+        pending={bulkMutation.isPending}
+        onConfirm={() => bulkMutation.mutate({ action: 'off', targets: chosen })}
+        onClose={() => setLosing(null)}
+      />
 
       <Dialog
         open={deletingMany !== null}

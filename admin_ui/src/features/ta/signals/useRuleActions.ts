@@ -1,14 +1,17 @@
 // A rule's mode and its deletion, as the Signal rules page and a rule's own page ask them: off and shadow are switched
-// at once, live and leaving it through RuleModeDialog's confirmation (`changing`), a deletion through DeleteRuleDialog
-// (`deleting`). Each names the rules' revision the page read: refused (409) once the rules changed meanwhile.
+// at once, live, leaving it and leaving days spent in shadow through RuleModeDialog's confirmation (`changing`), a deletion
+// through DeleteRuleDialog (`deleting`). Each names the rules' revision the page read: refused (409) once the rules changed
+// meanwhile.
 
 import { useQueryClient } from '@tanstack/react-query'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 
+import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
 import type { TaRule, TaRuleMode } from '@/lib/types'
 
+import { shadowDays } from './readiness'
 import { MODE_LABEL } from './ruleModel'
 
 /** What a rule's mode or its deletion changes: the rules (their revision with them) and the engine's state. */
@@ -19,9 +22,12 @@ export interface ModeChange {
   mode: TaRuleMode
   /** Live although the server's readiness checks are not all met: recorded so in the audit trail. */
   force?: boolean
+  /** The weekdays in shadow it loses, switched off. */
+  days?: number
 }
 
 export function useRuleActions(revision: string | undefined, { onDeleted }: { onDeleted?: (rule: TaRule) => void } = {}) {
+  const { timezone } = useSession()
   const queryClient = useQueryClient()
   const [changing, setChanging] = useState<ModeChange | null>(null)
   const [deleting, setDeleting] = useState<TaRule | null>(null)
@@ -61,11 +67,12 @@ export function useRuleActions(revision: string | undefined, { onDeleted }: { on
 
   const askMode = (rule: TaRule, mode: TaRuleMode) => {
     if (mode === rule.mode) return
-    // Off and shadow change nothing that trades: at once. Live, and leaving it, are said first.
-    if (mode !== 'live' && rule.mode !== 'live') modeMutation.mutate({ rule, mode })
+    // Off and shadow change nothing that trades: at once. Live, leaving it, and losing days in shadow are said first.
+    const days = shadowDays(rule, Date.now(), timezone)
+    if (mode !== 'live' && rule.mode !== 'live' && days === 0) modeMutation.mutate({ rule, mode })
     else {
       modeMutation.reset()
-      setChanging({ rule, mode })
+      setChanging({ rule, mode, days })
     }
   }
   const askDelete = (rule: TaRule) => {

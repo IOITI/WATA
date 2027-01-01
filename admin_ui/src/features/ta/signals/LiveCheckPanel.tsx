@@ -55,6 +55,7 @@ import {
   TRACK_HINT,
   TRACK_LABEL,
 } from './liveCheckModel'
+import { MODE_TONE } from './ruleModel'
 
 const STRATEGY_TONE = { success: 'success', danger: 'danger', neutral: 'neutral' } as const
 // The days the table lists, newest first: the rest stays on the page of each.
@@ -391,7 +392,7 @@ function Days({ check, ruleId }: { check: LiveCheck; ruleId: string }) {
                   <Link className="underline-offset-2 hover:underline" to={liveCheckDayHref(ruleId, row.day)}>
                     {formatDay(row.day)}
                   </Link>
-                  {row.live && <Badge tone="success" className="ml-2">Live</Badge>}
+                  {row.live && <Badge tone={MODE_TONE.live} className="ml-2">Live</Badge>}
                 </td>
                 {tracks.map((track) => {
                   const cell = row.cells[track]

@@ -14,14 +14,11 @@ import type { RuleCheck } from '@/features/ta/engine/ruleCheck'
 import { RuleCheckPanel } from '@/features/ta/ruleCheck/RuleCheckPanel'
 import { draftReport, testingOf, VERDICT_LABEL, verdictSaid } from '@/features/ta/ruleCheck/ruleCheckModel'
 import { useAskRuleTest, useScriptRuleCheck } from '@/features/ta/ruleCheck/useRuleCheck'
-import { barsLabel } from '@/features/ta/signals/ruleModel'
+import { barsLabel, byMode } from '@/features/ta/signals/ruleModel'
 import { api } from '@/lib/api'
-import type { AlertCandidate, RuleFinding, TaRuleMode, TaScriptSummary } from '@/lib/types'
+import type { AlertCandidate, RuleFinding, TaScriptSummary } from '@/lib/types'
 
 import { editorLineHref } from './scriptPageModel'
-
-// The rule a version is tested as, of those that pin it: the one going live reads first.
-const MODE_ORDER: Record<TaRuleMode, number> = { live: 0, shadow: 1, off: 2 }
 
 export function ScriptRuleTab({
   script,
@@ -42,11 +39,11 @@ export function ScriptRuleTab({
   const query = useScriptRuleCheck(script.id, version)
   const rules = useQuery({ queryKey: ['ta-rules'], queryFn: api.taRules })
   const agentOn = !!useAgentState().data?.enabled
-  // A rule that runs this version: tested as it runs it (its asset, side, bars, inputs and history), which its
-  // going live then counts; else on minutes.
+  // A rule that runs this version, the live one of several: tested as it runs it (its asset, side, bars, inputs and
+  // history), which its going live then counts; else on minutes.
   const pinning = (rules.data?.rules ?? [])
     .filter((rule) => rule.script.id === script.id && rule.script.version === version)
-    .sort((a, b) => MODE_ORDER[a.mode] - MODE_ORDER[b.mode])[0] ?? null
+    .sort(byMode)[0] ?? null
   const ask = useAskRuleTest((body) => (pinning ? api.testRuleAsItRuns(pinning.id) : api.testScriptAsRule(script.id, version, body)))
   const state = query.data?.state
   const testing = testingOf(state, { script: { id: script.id, version } }) ?? (pinning ? testingOf(state, { rule: pinning.id }) : null)

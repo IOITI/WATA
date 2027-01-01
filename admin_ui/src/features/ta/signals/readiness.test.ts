@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { EdgeOwner, EdgeTrack, EdgeWatchList, RuleCheckSummary, TaRule, TaRuleState } from '@/lib/types'
 import { readIn2026 } from '@/test/readIn2026'
 
-import { edgeOf, holdingBack, liveReadiness, scriptAsRule, weekdaysBetween } from './readiness'
+import { edgeOf, holdingBack, liveReadiness, scriptAsRule, shadowDays, weekdaysBetween } from './readiness'
 
 const ZONE = 'Europe/Paris'
 
@@ -74,6 +74,14 @@ describe('whether a rule is ready to go live', () => {
     expect(detail(changed, 'shadow')).toBe('What it runs changed on 27 Oct 2026: 2 weekdays in shadow since, of 5.')
     const before = liveReadiness(rule({ run_changed_at: '2026-10-20T10:00:00Z' }), state(), undefined, now, ZONE)
     expect(detail(before, 'shadow')).toBe('In shadow since 21 Oct 2026: 6 weekdays of 5.')
+  })
+
+  it('counts the weekdays a rule loses by leaving shadow, or by a change of what it runs: none while it is not in shadow', () => {
+    const now = Date.parse('2026-10-29T09:00:00Z')
+    expect(shadowDays(rule(), now, ZONE)).toBe(6)
+    expect(shadowDays(rule({ run_changed_at: '2026-10-27T10:00:00Z' }), now, ZONE)).toBe(2)
+    expect(shadowDays(rule({ mode: 'off' }), now, ZONE)).toBe(0)
+    expect(shadowDays(rule({ mode: 'live' }), now, ZONE)).toBe(0)
   })
 
   it('passes a rule a week in shadow whose paper trades are what its reference led to expect', () => {

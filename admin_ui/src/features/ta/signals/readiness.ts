@@ -28,6 +28,21 @@ export function weekdaysBetween(from: string, to: string): number {
   return count
 }
 
+/** Since when a rule's week in shadow is counted: the later of its going into shadow and the last change of what it runs. */
+function shadowSince(rule: TaRule, timeZone: string): { day: string; changed: boolean } {
+  const changedRun = rule.run_changed_at ? dayIn(Date.parse(rule.run_changed_at), timeZone) : null
+  const shadowFrom = dayIn(Date.parse(rule.mode_changed_at), timeZone)
+  return changedRun !== null && changedRun > shadowFrom ? { day: changedRun, changed: true } : { day: shadowFrom, changed: false }
+}
+
+/** The weekdays in shadow a rule has so far, which leaving shadow or changing what it runs counts from zero again. */
+export function shadowDays(rule: TaRule, now: number, timeZone: string): number {
+  return rule.mode === 'shadow' ? weekdaysBetween(shadowSince(rule, timeZone).day, dayIn(now, timeZone)) : 0
+}
+
+/** "1 weekday", "4 weekdays". */
+export const weekdaysSaid = (days: number) => `${days} weekday${days === 1 ? '' : 's'}`
+
 /**
  * A rule's Edge Watch as readiness reads it (``edge_of`` of src/admin/routers/ta.py): its entry, null while it has
  * no reference run, undefined while Edge Watch is not read or not running (backtests off).
@@ -70,11 +85,8 @@ export function liveReadiness(
 ): Check[] {
   const checks: Check[] = []
 
-  // From the later of its going into shadow and the last change of what it runs (run_changed_at).
-  const changedRun = rule.run_changed_at ? dayIn(Date.parse(rule.run_changed_at), timeZone) : null
-  const shadowFrom = dayIn(Date.parse(rule.mode_changed_at), timeZone)
-  const since = changedRun !== null && changedRun > shadowFrom ? changedRun : shadowFrom
-  const days = weekdaysBetween(since, dayIn(now, timeZone))
+  const since = shadowSince(rule, timeZone)
+  const days = shadowDays(rule, now, timeZone)
   checks.push({
     id: 'shadow',
     label: 'A week in shadow',
@@ -82,9 +94,9 @@ export function liveReadiness(
     detail:
       rule.mode !== 'shadow'
         ? 'Not in shadow now: what it would send is not being journaled.'
-        : since === changedRun
-          ? `What it runs changed on ${formatDay(since)}: ${days} weekday${days === 1 ? '' : 's'} in shadow since, of ${SHADOW_DAYS}.`
-          : `In shadow since ${formatDay(since)}: ${days} weekday${days === 1 ? '' : 's'} of ${SHADOW_DAYS}.`,
+        : since.changed
+          ? `What it runs changed on ${formatDay(since.day)}: ${weekdaysSaid(days)} in shadow since, of ${SHADOW_DAYS}.`
+          : `In shadow since ${formatDay(since.day)}: ${weekdaysSaid(days)} of ${SHADOW_DAYS}.`,
   })
 
   checks.push({

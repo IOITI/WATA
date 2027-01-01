@@ -1,6 +1,6 @@
-// Switching a signal rule to live, or taking it out of live: the confirmation of the Signal rules page, and the AI
-// agent's proposal of the same (its card), sent with the proposal it applies so that the audit trail says so. Going
-// live says what the rule's alerts become, the web server's one signal per indice, and its readiness: short of it,
+// Switching a signal rule to live, taking it out of live, or switching off one that loses its days in shadow: the
+// confirmation of the Signal rules page, and the AI agent's proposal of the first two (its card), sent with the proposal
+// it applies so that the audit trail says so. Going live says what the rule's alerts become, the web server's one signal per indice, and its readiness: short of it,
 // only "Go live anyway" goes past, which the audit trail records with what was missing. A script taken from LuxAlgo
 // under a non-commercial licence, or one WATA could not read, goes live only once its licence is said to be checked:
 // "Go live anyway" does not skip that, and the server refuses it otherwise.
@@ -14,18 +14,18 @@ import type { ReactNode } from 'react'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { api } from '@/lib/api'
-import type { TaRule, TaRuleMode } from '@/lib/types'
 
 import { goLiveSaid, licenceToCheck } from '../luxalgo/luxalgoModel'
 import { protectionsLine } from './protections'
 import { ProtectionList } from './ProtectionsPanel'
 import { useRuleProtections } from './useRuleProtections'
-import { holdingBack } from './readiness'
+import { holdingBack, weekdaysSaid } from './readiness'
 import { barsLabel, conflictText, MODE_LABEL, mappedAlerts, notReadyRefusal } from './ruleModel'
+import type { ModeChange } from './useRuleActions'
 
 export function RuleModeDialog({ change, revision, readiness, onClose, proposal, onDone, onRefused, verdict }: {
   /** The rule and the mode it goes to; none: the dialog is closed. */
-  change: { rule: TaRule; mode: TaRuleMode } | null
+  change: ModeChange | null
   /** The rules' revision the page read. */
   revision: string | undefined
   /** What the page knows of the rule's readiness (liveReadiness), going live only. */
@@ -76,6 +76,8 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
     onClose()
   }
   const goingLive = change?.mode === 'live'
+  // Nothing that trades: what it loses is its days in shadow.
+  const leavingShadow = change?.rule.mode === 'shadow' && change.mode === 'off'
   const notReady = goingLive && (holdingBack(readiness).length > 0 || notReadyRefusal(mutation.error))
   // The version the rule pins, for where it came from: LuxAlgo's indicators come under their own licences.
   const pinned = useQuery({
@@ -92,9 +94,17 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
   return (
     <ConfirmLiveAction
       open={change !== null}
-      title={goingLive ? `Switch ${change?.rule.name} to live` : `Take ${change?.rule.name} off live`}
+      title={goingLive
+        ? `Switch ${change?.rule.name} to live`
+        : leavingShadow
+          ? `Switch ${change?.rule.name} off`
+          : `Take ${change?.rule.name} off live`}
       gesture={goingLive ? 'slide' : 'button'}
-      confirmLabel={goingLive ? 'Slide to go live' : `Switch to ${change ? MODE_LABEL[change.mode].toLowerCase() : ''}`}
+      confirmLabel={goingLive
+        ? 'Slide to go live'
+        : leavingShadow
+          ? 'Switch off'
+          : `Switch to ${change ? MODE_LABEL[change.mode].toLowerCase() : ''}`}
       doneLabel={goingLive ? 'Live' : 'Done'}
       pending={mutation.isPending}
       blocked={(notReady && !anyway) || (goingLive && pinned.isPending) || (!!licence && !licenceChecked)}
@@ -102,7 +112,9 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
       warning={
         goingLive
           ? `Its signals are traded with the account’s money. ${change?.rule.indice} has to take the engine’s signals first (Configuration › Signals): TradingView’s alerts for it are then ignored.`
-          : undefined
+          : leavingShadow
+            ? null
+            : undefined
       }
       description={
         change &&
@@ -162,6 +174,11 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
               )}
             </div>
           </div>
+        ) : leavingShadow ? (
+          <p>
+            It has spent {weekdaysSaid(change.days ?? 0)} in shadow. Back in shadow, its week starts again, and so do the paper
+            trades it is judged on before it goes live.
+          </p>
         ) : (
           <p>
             Its signals stop going to the trader from now on{change.mode === 'shadow' ? ': they are journaled only' : ''}.

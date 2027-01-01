@@ -9,13 +9,15 @@ import { useAction } from 'ioiti-ui/react-query'
 import { useMemo, useState } from 'react'
 
 import { useAgentState } from '@/features/agent/useConversation'
+import { useSession } from '@/features/auth/auth-context'
 import { api, ApiError } from '@/lib/api'
 import type { TaRule, TaRules, TaScriptSummary } from '@/lib/types'
 
 import { HistoryDaysField } from './HistoryDaysField'
 import { BarsFields, ScriptChoice, ScriptSettings } from './RuleFields'
 import { useScriptInputs } from './useScriptInputs'
-import { draftOfRule, draftProblems, newDraft, ruleChanges, ruleFields } from './ruleModel'
+import { shadowDays, weekdaysSaid } from './readiness'
+import { changesItsRun, draftOfRule, draftProblems, newDraft, ruleChanges, ruleFields } from './ruleModel'
 import type { RuleDraft, RuleStep } from './ruleModel'
 
 /** How the dialog opens on a rule: as it is, or on the newer versions of its script or libraries. */
@@ -109,6 +111,9 @@ function RuleForm({
   onClose: () => void
 }) {
   const describe = useDescribeError()
+  const { timezone } = useSession()
+  // The weekdays it has in shadow as the form opens, which a change of what it runs counts again.
+  const [days] = useState(() => (rule ? shadowDays(rule, Date.now(), timezone) : 0))
   const runnable = useMemo(() => scripts.filter((script) => script.kind !== 'library'), [scripts])
   const [draft, setDraft] = useState<RuleDraft>(() => {
     if (!rule) return startedFrom ?? newDraft(runnable[0], rules.instruments[0], rules.indices)
@@ -269,6 +274,15 @@ function RuleForm({
           {!signalsMade && (
             <Alert tone="neutral">
               <AlertDescription>No alert becomes a signal yet: the rule runs and journals nothing until one does.</AlertDescription>
+            </Alert>
+          )}
+          {days > 0 && (changesItsRun(changes) || refreshLibraries) && (
+            <Alert tone="warning">
+              <AlertTitle>Its days in shadow start again</AlertTitle>
+              <AlertDescription>
+                {weekdaysSaid(days)} {days === 1 ? 'is' : 'are'} counted so far. They start from zero with what it runs, and so do
+                the paper trades it is judged on before it goes live.
+              </AlertDescription>
             </Alert>
           )}
           {live && (
