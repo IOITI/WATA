@@ -25,6 +25,14 @@
 - **"What execution cost" names the days it covers**, and a cost has no plus, which read as a gain.
 - **Compare names the rule** whose signals a run traded.
 
+**A backtest says whether to believe it before it says what it made.**
+
+- **Its page begins with the verdict**, then the figures, the account's own result first. Its parts, up to sixteen, are in four groups: the result, the evidence, why, the detail. On a wide screen their list stays at the side.
+- **A new backtest starts with all the days recorded**, and says how many can be traded beside the twenty a result needs. It started with the last seven, which no verdict accepts.
+- **Its settings have a search**, and can be narrowed to those you changed.
+- **"Run again with changes" opens on the settings**, and names the new run by what you changed: "Kernel VWAP: stop-loss -10 %" in place of "Kernel VWAP (again)". A name typed stays.
+- **"Clear the form" says what it does**, and goes back to the run you are repeating. It was "Start again", beside "Start the backtest".
+
 ## v1.10.1 - Four corrections
 
 **Release date:** 2027-01-01

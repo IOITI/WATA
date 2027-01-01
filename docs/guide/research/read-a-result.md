@@ -5,12 +5,14 @@ What a backtest's figures mean, which to read first, and when not to believe the
 <!-- pages: /backtests/*, /backtests/compare -->
 
 A backtest always gives a total, and a good total proves little. Try enough strategies on the same month, and one of them
-makes money by luck. So read a run in this order: can it be believed, are its entries worth anything, what could it lose,
-and last what it made.
+makes money by luck. So the page of a run begins with whether it can be believed, and only then says what it made.
+
+It has four parts: **The result**, **The evidence** for it, **Why** it came out so, and **The detail**. The list at the side
+of the page leads to each of them, and the bar at its top on a smaller screen.
 
 This one made a little money, and is still not to be believed:
 
-![A run's page: +0.78 % in 70 trades, better than 87 % of the random runs, with a worst drawdown of −28.95 %. Under the figures, the panel Can it be believed? answers: not yet.](../pictures/backtest.webp)
+![A run's page: the panel Can it be believed? answers not yet. Under it, +0.78 % in 70 trades, better than 87 % of the random runs, with a worst drawdown of −28.95 %.](../pictures/backtest.webp)
 
 ## Can it be believed?
 
@@ -61,19 +63,19 @@ Read the two together:
 | No | Yes | The entries see something that the exits, or the cost of the turbos, give back. Work on [the exits](../trading/exits.md) |
 | No | No | There is nothing there. Try another idea |
 
-## The figures at the top
+## The figures
 
 | Figure | What it says |
 | --- | --- |
-| **All days** | Every day one applied on the other, each trade counted as the whole stake. Under it, where the total falls with other days of the same kind |
 | **In money** | What the account made, with the sizes it could really buy |
+| **All days** | Every day one applied on the other, each trade counted as the whole stake. Under it, where the total falls with other days of the same kind |
+| **Worst drawdown** | The deepest fall from a high, and what it took from the account |
 | **Trades** | How many, the share that won, and on how many days |
 | **Per trade** | The average, then the average win and the average loss |
-| **Worst drawdown** | The deepest fall from a high, and what it took from the account |
 | **Beats random** | See above |
 
-**All days** and **In money** differ, because an order rarely uses the whole account: see
-[Turbo and size](../trading/turbo-and-size.md). With **Size orders to the day's loss** on, the first tile reads
+**In money** and **All days** differ, because an order rarely uses the whole account: see
+[Turbo and size](../trading/turbo-and-size.md). With **Size orders to the day's loss** on, the second tile reads
 **All days, on the account**: it then counts what the account did.
 
 Say that a run made +12 % in 48 trades, with “−3.00% to +26.00% with other days” under it. Drawn again from the same kind of
@@ -92,7 +94,8 @@ days, one total in twenty ends below −3 %. That run may well have been lucky.
 
 ## Where the result comes from
 
-- **Why** follows the signals: how many became trades, what refused the others, and what sold the positions.
+- **What became of the signals** follows them: how many became trades, what refused the others, and what sold the
+  positions.
 - **Where the result comes from** splits the trades by hour, weekday, direction, holding time, kind of day and more. With so
   many groups, one always looks good by chance: take it as an idea to test on other days, never as a result.
 - **Winners and losers** looks for what told them apart as they were bought, and keeps only what held on the later days.

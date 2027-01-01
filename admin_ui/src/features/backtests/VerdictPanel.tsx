@@ -26,9 +26,3 @@ export function VerdictPanel({ run }: { run: BacktestRun }) {
     </Panel>
   )
 }
-
-/** A part of a long run's page, as the nav at its top lists it (each an anchor the checks above lead to). */
-export interface PageSection {
-  id: string
-  label: string
-}

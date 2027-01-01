@@ -1,7 +1,7 @@
 import type { IPineInput } from 'pinets'
 import { describe, expect, it } from 'vitest'
 
-import type { BacktestCoverage, BacktestCoverageDay, TaRule, TaScriptSummary } from '@/lib/types'
+import type { BacktestCoverage, BacktestCoverageDay, DataAsset, TaRule, TaScriptSummary } from '@/lib/types'
 import { FIELDS, OPTIONS, PAPER_RULE, paperReport, run } from '@/test/backtests'
 
 import {
@@ -19,12 +19,14 @@ import {
   periodLabel,
   periodPresets,
   rangeHint,
+  recordedPeriod,
   requestOf,
   sweepCells,
   tagsOf,
+  tradableDays,
   walkForwardChoices,
   windowsOf,
-  withoutAgain,
+  withRecordedDays,
   withRule,
 } from './form'
 import type { BacktestDraft } from './form'
@@ -139,20 +141,12 @@ describe('a new draft', () => {
     const before = run({ request: { ...run().request, changes: { stoploss_percent: -10 }, tags: ['ema', 'october'] } })
     const draft = draftOfRun(before, OPTIONS)
     expect(draft).toMatchObject({
-      name: 'Smoke EMA cross (again)', tags: 'ema, october', changes: { stoploss_percent: '-10' }, repetitions: '20', seed: '1',
+      // Named by what is changed of it (runName.ts), until a name is typed.
+      name: null, tags: 'ema, october', changes: { stoploss_percent: '-10' }, repetitions: '20', seed: '1',
       sourceKind: 'pine', asset: 'capital/US100',
     })
     expect(draft.rule).toMatchObject({ scriptId: '8c2df05570d5', version: 1, inputs: { in_0: 12 }, timeframe: '1', barsType: 'time' })
     expect(draft.rule.alerts).toEqual({ 'Cross up': 'long', 'Cross down': 'short' })
-  })
-
-  it('asks a run again under its name with one "(again)", however often it was asked again', () => {
-    const named = (name: string) => draftOfRun(run({ request: { ...run().request, name } }), OPTIONS).name
-    expect(named('Smoke EMA cross (again) (again) (again)')).toBe('Smoke EMA cross (again)')
-    // Cut inside its last "(again)" at the longest name (80 here).
-    expect(named(`${'x'.repeat(76)} (ag`)).toBe(`${'x'.repeat(76)} (again)`.slice(0, 80))
-    expect(withoutAgain('Plan (a', 80)).toBe('Plan (a')
-    expect(withoutAgain('(again)', 80)).toBe('(again)')
   })
 
   it('takes back a replay of the journal with the asset its days were drawn on', () => {
@@ -176,7 +170,7 @@ describe('the signals a rule raised', () => {
     const draft = draftOfRun(paperReport(), OPTIONS)
 
     expect(draft).toMatchObject({
-      sourceKind: 'ta_signals', fromRule: PAPER_RULE, asset: 'capital/US100', repetitions: '0', name: 'Paper: Kernel VWAP, since 2026-10-14 (again)',
+      sourceKind: 'ta_signals', fromRule: PAPER_RULE, asset: 'capital/US100', repetitions: '0',
     })
     expect(draft.rule).toMatchObject({ barsType: 'time', timeframe: '1', side: 'bid' })
     expect(backtestProblems(draft, OPTIONS, null)).toEqual([])
@@ -293,6 +287,12 @@ describe('the period', () => {
     ])
   })
 
+  it('offers every day recorded first, once they are known', () => {
+    expect(periodPresets('2026-10-30', { from: '2026-10-13', to: '2026-10-29' })[0]).toEqual({
+      key: 'recorded', label: 'All the recorded days', from: '2026-10-13', to: '2026-10-29',
+    })
+  })
+
   it('counts months back from the end of a shorter month, and across years', () => {
     expect(span('last-3-months', '2026-05-31')).toEqual(['2026-03-01', '2026-05-31'])
     expect(span('last-month', '2026-03-31')).toEqual(['2026-02-01', '2026-02-28'])
@@ -335,6 +335,52 @@ describe('the period', () => {
     // A strategy on no asset (the signals received) needs the turbos alone.
     expect(fittedPeriod(coverage([recorded('2026-10-12', 0, null), recorded('2026-10-13', 2, null)]), '2026-10-12', '2026-10-13'))
       .toEqual({ from: '2026-10-13', to: '2026-10-13' })
+  })
+
+  const kept = (changes: Partial<DataAsset>) => ({ provider: 'saxo', role: 'turbo', indice: 'us100', ref: 'saxo/5', first_t: null, last_t: null, ...changes }) as DataAsset
+  const moment = (iso: string) => Date.parse(iso) / 1000
+  const US100 = kept({ provider: 'capital', role: 'underlying', ref: 'capital/US100', first_t: moment('2026-10-10T08:00:00Z'), last_t: moment('2026-12-15T20:59:50Z') })
+  const TURBOS = [
+    // Recorded from a quarter past midnight of the 13th in Paris, which is the 12th in UTC.
+    kept({ first_t: moment('2026-10-12T22:15:00Z'), last_t: moment('2026-10-20T19:59:00Z') }),
+    kept({ ref: 'saxo/9', first_t: moment('2026-11-02T08:00:00Z'), last_t: moment('2026-12-16T20:00:00Z') }),
+  ]
+  const on = { asset: 'capital/US100', indice: 'us100' }
+
+  it('is every day that both the turbos and the asset were recorded, in the days of the backtests', () => {
+    expect(recordedPeriod([US100, ...TURBOS], on, 'Europe/Paris', 365)).toEqual({ from: '2026-10-13', to: '2026-12-15' })
+    // More days than a run may have: the newest.
+    expect(recordedPeriod([US100, ...TURBOS], on, 'Europe/Paris', 30)).toEqual({ from: '2026-11-16', to: '2026-12-15' })
+    // A history says its days itself.
+    const history = kept({ provider: 'dukascopy', role: 'underlying', ref: 'dukascopy/us100', first_day: '2024-01-02', last_day: '2026-11-30' })
+    expect(recordedPeriod([history, ...TURBOS], { ...on, asset: 'dukascopy/us100' }, 'Europe/Paris', 365)).toEqual({ from: '2026-10-13', to: '2026-11-30' })
+  })
+
+  it('has no day recorded without turbos of the index, without the asset, nor where the two never meet', () => {
+    expect(recordedPeriod([US100], on, 'Europe/Paris', 365)).toBeNull()
+    expect(recordedPeriod([US100, ...TURBOS], { ...on, indice: 'ger40' }, 'Europe/Paris', 365)).toBeNull()
+    expect(recordedPeriod(TURBOS, on, 'Europe/Paris', 365)).toBeNull()
+    const before = { ...US100, last_t: moment('2026-10-11T20:00:00Z') }
+    expect(recordedPeriod([before, ...TURBOS], on, 'Europe/Paris', 365)).toBeNull()
+  })
+
+  it('goes on being every day recorded as the asset changes, until other days are chosen', () => {
+    const days: Record<string, { from: string; to: string }> = {
+      'capital/US100': { from: '2026-10-13', to: '2026-12-15' }, 'dukascopy/us100': { from: '2026-10-13', to: '2026-11-30' },
+    }
+    const recordedOf = ({ asset }: BacktestDraft) => days[asset] ?? null
+    const all = ready(days['capital/US100'])
+    expect(withRecordedDays(all, { ...all, asset: 'dukascopy/us100' }, recordedOf)).toMatchObject(days['dukascopy/us100'])
+    // None known of the asset chosen: the days stay as they are.
+    expect(withRecordedDays(all, { ...all, asset: 'saxo/1' }, recordedOf)).toMatchObject(days['capital/US100'])
+    const chosen = ready(PERIOD)
+    expect(withRecordedDays(chosen, { ...chosen, asset: 'dukascopy/us100' }, recordedOf)).toMatchObject(PERIOD)
+  })
+
+  it('is set against the days a result needs to be believed', () => {
+    expect(tradableDays(3, 7)).toEqual({ enough: false, text: '3 days of the 7 can be traded: too few to believe a result, which takes 20.' })
+    expect(tradableDays(1, 1).text).toBe('1 day of the 1 can be traded: too few to believe a result, which takes 20.')
+    expect(tradableDays(20, 28)).toEqual({ enough: true, text: '20 days of the 28 can be traded: enough to believe a result, which takes 20.' })
   })
 
   it('is not fitted when it already is, when none of its days can be traded, nor to days outside it', () => {

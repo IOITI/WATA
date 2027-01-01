@@ -27,10 +27,14 @@ can close the page meanwhile.
    are filled in. Or keep **None**, and choose the asset and its bars yourself.
 3. **Strategy**. Say what makes the signals, and the index whose turbos are bought. For a script, say what each alert
    becomes, as for a [signal rule](../signals/signal-rules.md#make-a-rule).
-4. **Period**. Choose the days. Each day has the colour of what was recorded; **Fit to the recorded days** cuts the period
-   to the first and the last day that can be traded.
-5. **Settings**. They are your live ones. Leave them as they are the first time.
+4. **Period**. It starts with all the days recorded, and says how many of them can be traded beside the 20 that a result
+   needs to be believed. Each day has the colour of what was recorded. Choose others in the calendar or in
+   **Quick ranges**; **Fit to the recorded days** then cuts the period to the first and the last day that can be traded.
+5. **Settings**. They are your live ones. Leave them as they are the first time. A word in **Search the settings** finds
+   one, and **Changed only** shows those you changed.
 6. **Review**. Read **Changed from the live settings**, give the run a name, then choose **Start the backtest**.
+
+Any step can be opened again from the line above the form, and **Clear the form** puts back what it opened with.
 
 The run's page opens and shows how far it is. Once it is done, [read its result](read-a-result.md) before you believe it.
 
@@ -92,9 +96,11 @@ To try several values of a setting in one go, tick **Try several values (a sweep
 
 ## Make a run again
 
-- **Run again with changes**, on a run's page, opens the form filled in with what that run was asked. Change one thing at a
-  time: two changes together do not say which one worked. The settings that run left as live are read from WATA again: if
-  you changed WATA since, the two runs differ by that too.
+- **Run again with changes**, on a run's page, opens the form on its settings, filled in with what that run was asked.
+  Change one thing at a time: two changes together do not say which one worked. The new run is named by what you changed,
+  such as “Kernel VWAP: stop-loss -10 %”, until you type a name of your own. **Clear the changes** goes back to what the
+  run was asked. The settings that run left as live are read from WATA again: if you changed WATA since, the two runs
+  differ by that too.
 - **Make it again** asks for the very same run. WATA offers it when a release has changed how backtests trade, because what
   the run found may come out otherwise now. Above the list, **Make them again** does it for all such runs, each once no
   other run waits.

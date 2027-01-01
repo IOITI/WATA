@@ -2,6 +2,7 @@ import { formatDay } from 'ioiti-ui'
 import type { IPineInput } from 'pinets'
 
 import { assetKeywords } from '@/features/data/assets'
+import { todayIn } from '@/features/prices/chartData'
 import { timeframeOf } from '@/features/ta/engine/timeframes'
 import { draftOfRule, inputValueOf, MAX_RANGE_TICKS, newDraft, ruleFields } from '@/features/ta/signals/ruleModel'
 import type { RuleDraft } from '@/features/ta/signals/ruleModel'
@@ -25,6 +26,7 @@ import type {
 
 import { PROVIDER_LABEL } from './model'
 import { MUST_BE_SAID, ruleProblems, settingShown } from './ownRules'
+import { MIN_DAYS } from './verdict'
 
 /**
  * The form of a new backtest, as plain data: what it holds while it is
@@ -43,7 +45,8 @@ export interface AxisDraft {
 }
 
 export interface BacktestDraft {
-  name: string
+  /** As it was typed; null until then for a run asked again, which is named by its changes (runName.ts). */
+  name: string | null
   tags: string
   from: string
   to: string
@@ -168,8 +171,7 @@ export function draftOfRun(run: BacktestRun, options: BacktestOptions): Backtest
   const changes = Object.fromEntries(Object.entries(request.changes).map(([name, value]) => [name, String(value)]))
   const draft: BacktestDraft = {
     ...base,
-    // Once "(again)", however often it was asked again: its configuration groups its runs.
-    name: `${withoutAgain(request.name, options.limits.name_length)} (again)`.slice(0, options.limits.name_length),
+    name: null,
     tags: request.tags.join(', '),
     indice: request.indice,
     changes,
@@ -361,6 +363,11 @@ function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
+/** The day a moment falls on in a timezone, in seconds of the epoch. */
+function dayIn(timezone: string, moment: number): string {
+  return todayIn(timezone, new Date(moment * 1000))
+}
+
 function addDays(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + days)
@@ -375,15 +382,63 @@ function monthsBefore(day: string, months: number): string {
 }
 
 /**
- * The quick ranges of the period, each ending today (of the backtests' timezone), but last month. A span of months
- * starts the day after the same day that many months before: three months are 92 days at most, a run's limit on
- * recorded turbos.
+ * The days that can be traded, all of them: from the first to the last that has both turbos of the index and bars of the
+ * asset, the newest where there are more than a run may have. Null while none has both.
  */
-export function periodPresets(today: string): PeriodPreset[] {
+export function recordedPeriod(
+  assets: readonly DataAsset[],
+  { asset, indice }: Pick<BacktestDraft, 'asset' | 'indice'>,
+  timezone: string,
+  longest: number,
+): { from: string; to: string } | null {
+  const spanOf = (kept: readonly DataAsset[]) => {
+    // A history's days are those of its files; the others have their first and last bars.
+    const firsts = kept.flatMap((entry) => entry.first_day ?? (entry.first_t ? dayIn(timezone, entry.first_t) : []))
+    const lasts = kept.flatMap((entry) => entry.last_day ?? (entry.last_t ? dayIn(timezone, entry.last_t) : []))
+    return firsts.length > 0 && lasts.length > 0 ? { from: firsts.sort()[0], to: lasts.sort()[lasts.length - 1] } : null
+  }
+  // The index the recorder follows with them too: the oldest turbos are left out of a list too long.
+  const recorded = assets.filter((entry) => entry.provider === 'saxo' && entry.indice === indice)
+  const turbos = recorded.some((entry) => entry.role === 'turbo') ? spanOf(recorded) : null
+  const bars = spanOf(assets.filter((entry) => entry.ref === asset))
+  if (!turbos || !bars) return null
+  const to = turbos.to < bars.to ? turbos.to : bars.to
+  const from = [turbos.from, bars.from, addDays(to, 1 - longest)].sort()[2]
+  return from <= to ? { from, to } : null
+}
+
+/** A draft changed: its period, while it is all the recorded days, goes on being so for the asset and turbos it has now. */
+export function withRecordedDays(
+  before: BacktestDraft,
+  after: BacktestDraft,
+  recordedOf: (draft: BacktestDraft) => { from: string; to: string } | null,
+): BacktestDraft {
+  if (after.asset === before.asset && after.indice === before.indice) return after
+  const was = recordedOf(before)
+  if (!was || after.from !== was.from || after.to !== was.to) return after
+  return { ...after, ...recordedOf(after) }
+}
+
+/** How many days of a period can be traded, set against those a result needs to be believed (the verdict's bar). */
+export function tradableDays(ready: number, asked: number): { enough: boolean; text: string } {
+  const enough = ready >= MIN_DAYS
+  return {
+    enough,
+    text: `${ready} day${ready === 1 ? '' : 's'} of the ${asked} can be traded: ${enough ? 'enough' : 'too few'} to believe a result, which takes ${MIN_DAYS}.`,
+  }
+}
+
+/**
+ * The quick ranges of the period, each ending today (of the backtests' timezone), but last month and the days recorded. A
+ * span of months starts the day after the same day that many months before: three months are 92 days at most, a run's
+ * limit on recorded turbos.
+ */
+export function periodPresets(today: string, recorded: { from: string; to: string } | null = null): PeriodPreset[] {
   const [year, month] = today.split('-').map(Number)
   const lastMonthEnd = isoDay(new Date(Date.UTC(year, month - 1, 0)))
   const months = (count: number) => ({ from: addDays(monthsBefore(today, count), 1), to: today })
   return [
+    ...(recorded ? [{ key: 'recorded', label: 'All the recorded days', ...recorded }] : []),
     { key: 'last-7-days', label: 'Last 7 days', from: addDays(today, -6), to: today },
     { key: 'last-30-days', label: 'Last 30 days', from: addDays(today, -29), to: today },
     { key: 'this-month', label: 'This month', from: `${today.slice(0, 7)}-01`, to: today },
@@ -496,7 +551,7 @@ export function requestOf(draft: BacktestDraft, options: BacktestOptions, inputs
   const asset = parseAsset(draft.asset) as BacktestAsset
   const bars = draftBars(draft)
   const body: BacktestRequestBody = {
-    name: draft.name.trim() || undefined,
+    name: draft.name?.trim() || undefined,
     tags: tagsOf(draft.tags),
     from: draft.from,
     to: draft.to,

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, Views } from 'ioiti-ui'
+import { Alert, AlertDescription, BarList, Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiGrid, KpiTile, Panel, QueryState, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, Views } from 'ioiti-ui'
 import { useState } from 'react'
 
 import { WeekdayHourHeatmap } from '@/components/charts/Heatmaps'
@@ -13,7 +13,10 @@ import { Measure } from './parts'
 import { restsOnSentences } from './restsOn'
 import { riskNote, riskRows, stressSentences } from './robustness'
 
-/** A finished run's figures at a glance: its result, in money, its trades, per trade, its worst fall, against random. */
+/**
+ * A finished run's figures at a glance: what its account made, which is what WATA's would have, before what its days make
+ * with each trade as the whole stake; its worst fall; then its trades, what each brings, and where random entries stand.
+ */
 export function RunKpis({ summary, settings }: { summary: BacktestSummary; settings: BacktestRun['settings']['settings'] }) {
   const figures = summary.figures
   const money = summary.money
@@ -22,30 +25,30 @@ export function RunKpis({ summary, settings }: { summary: BacktestSummary; setti
   // Its orders sized to the day's loss, a day's result is what the account did.
   const counted = settings.size_to_day_loss ? 'orders sized to the day’s loss' : 'each trade as the whole stake'
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-      <KpiTile
-        label={settings.size_to_day_loss ? 'All days, on the account' : 'All days'}
-        value={<SignedValue value={figures.total_percent} kind="percent" />}
-        hint={range ? `${formatPercent(range.low, true)} to ${formatPercent(range.high, true)} with other days` : counted}
-      />
+    <KpiGrid columns={3}>
       <KpiTile
         label="In money"
         value={<SignedValue value={money.profit_loss} kind="money" />}
         hint={`${formatMoney(money.capital, 'EUR')} to ${formatMoney(money.final, 'EUR')} (${formatPercent(money.return_percent, true)})`}
       />
       <KpiTile
+        label={settings.size_to_day_loss ? 'All days, on the account' : 'All days'}
+        value={<SignedValue value={figures.total_percent} kind="percent" />}
+        hint={range ? `${formatPercent(range.low, true)} to ${formatPercent(range.high, true)} with other days` : counted}
+      />
+      <KpiTile label="Worst drawdown" value={<SignedValue value={figures.worst_drawdown} kind="percent" />} hint={`${formatMoney(money.worst_drawdown, 'EUR')} of the account`} />
+      <KpiTile
         label="Trades"
         value={formatNumber(figures.trades)}
         hint={`${formatPercent(figures.win_rate, false, 0)} won, on ${figures.days_with_an_entry} of ${figures.days} days`}
       />
       <KpiTile label="Per trade" value={<SignedValue value={figures.expectancy} kind="percent" />} hint={`won ${formatPercent(figures.average_win, true)}, lost ${formatPercent(figures.average_loss, true)}`} />
-      <KpiTile label="Worst drawdown" value={<SignedValue value={figures.worst_drawdown} kind="percent" />} hint={`${formatMoney(money.worst_drawdown, 'EUR')} of the account`} />
       <KpiTile
         label="Beats random"
         value={summary.against_random ? formatPercent(summary.against_random.beaten, false, 0) : '-'}
         hint={summary.against_random ? `of ${summary.against_random.repetitions} runs at random` : 'not asked'}
       />
-    </div>
+    </KpiGrid>
   )
 }
 
@@ -226,19 +229,8 @@ function Tally({ title, counts, label }: { title: string; counts: Record<string,
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">None.</p>
         ) : (
-          <ul className="flex flex-col gap-1.5">
-            {rows.map((row) => (
-              <li key={row.name} className="flex items-center gap-3 text-sm">
-                <span className="min-w-0 flex-1 truncate">{label(row.name)}</span>
-                <span className="w-24 shrink-0">
-                  <span className="block h-1.5 rounded-full bg-foreground/15">
-                    <span className="block h-1.5 rounded-full bg-foreground/60" style={{ width: `${Math.max(row.share * 100, 2)}%` }} />
-                  </span>
-                </span>
-                <span className="w-10 shrink-0 text-right tabular-nums">{row.count}</span>
-              </li>
-            ))}
-          </ul>
+          // Each bar is its share of them all, a whole one being every signal counted here.
+          <BarList label={title} max={rows.reduce((sum, row) => sum + row.count, 0)} items={rows.map((row) => ({ label: label(row.name), value: row.count }))} />
         )}
       </Section>
     </div>
@@ -250,7 +242,7 @@ export function WhyPanel({ summary }: { summary: BacktestSummary }) {
   const signals = summary.signals
   const funnel = signalFunnel(summary)
   return (
-    <Panel title="Why" description="Every signal of the period and what became of it, as the trader decided; every position and what sold it.">
+    <Panel title="What became of the signals" description="Every signal of the period, as the trader decided; every position and what sold it.">
       {funnel && (
         <Section title="Where the entry signals went" className="mb-8 max-w-2xl">
           <FunnelChart
@@ -262,7 +254,7 @@ export function WhyPanel({ summary }: { summary: BacktestSummary }) {
           />
         </Section>
       )}
-      <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-8 md:grid-cols-2">
         <Tally title="Signals" counts={signals?.by_fate} label={(name) => FATE_LABEL[name as keyof typeof FATE_LABEL] ?? name} />
         <Tally title="Entries refused" counts={signals?.refusals} label={ruleLabel} />
         <Tally title="Entries with no turbo, or failed" counts={signals?.failures} label={ruleLabel} />

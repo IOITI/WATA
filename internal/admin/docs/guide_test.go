@@ -309,7 +309,7 @@ func TestTheGuideAnswersWhatOneAsks(t *testing.T) {
 		"turbos made up from the index":                      "research/start-a-backtest#recorded-turbos-or-made-up-ones",
 		"can I trust this backtest":                          "research/read-a-result#can-it-be-believed",
 		"is my strategy better than chance":                  "research/read-a-result#does-it-beat-chance",
-		"the worst drawdown of a run":                        "research/read-a-result#the-figures-at-the-top",
+		"the worst drawdown of a run":                        "research/read-a-result#the-figures",
 		"try several values of a setting":                    "research/sweeps-and-robustness#sweep-a-setting",
 		"overfitting":                                        "research/sweeps-and-robustness#read-a-sweep",
 		"apply the settings of a backtest":                   "research/configurations#apply-a-run-to-wata",

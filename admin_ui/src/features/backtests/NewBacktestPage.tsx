@@ -11,10 +11,23 @@ import type { RuleDraft } from '@/features/ta/signals/ruleModel'
 import { api } from '@/lib/api'
 import type { BacktestOptions, BacktestRun, DataAsset, TaRule, TaScriptSummary } from '@/lib/types'
 
-import { backtestProblems, draftOfRun, newBacktestDraft, periodDays, periodLimit, requestOf, strategyAssets, withRule } from './form'
+import {
+  backtestProblems,
+  draftOfRun,
+  newBacktestDraft,
+  periodDays,
+  periodLimit,
+  recordedPeriod,
+  requestOf,
+  strategyAssets,
+  withRecordedDays,
+  withRule,
+} from './form'
 import type { BacktestDraft } from './form'
 import { AssetStep, PeriodStep, ResetLink, ReviewStep, SettingsStep, StrategyStep } from './formSteps'
+import { runParents } from './paperModel'
 import { BacktestsDisabled } from './parts'
+import { nameAgain } from './runName'
 
 const STEPS = [
   { title: 'Asset', description: 'and its bars' },
@@ -23,6 +36,14 @@ const STEPS = [
   { title: 'Settings', description: 'WATA’s rules' },
   { title: 'Review' },
 ]
+
+/** Where a run asked again opens: what is changed of it is, nearly always, a setting. */
+const SETTINGS = 3
+
+/** The days a draft can be traded on, all of them. */
+function recordedDays(draft: BacktestDraft, assets: readonly DataAsset[], options: BacktestOptions) {
+  return recordedPeriod(assets, draft, options.timezone, options.limits.period_days)
+}
 
 /** A script asked for by its page (?script=<id>&version=<n>): one that runs, at a version it has. */
 interface AskedScript {
@@ -47,7 +68,9 @@ function initialDraft(
   const draft = newBacktestDraft(options, script, asset, { from: shiftDay(today, -6), to: today })
   const version = script && script.id === asked.id && asked.version && script.versions.some((entry) => entry.number === asked.version) ? asked.version : null
   const pinned = version ? { ...draft, rule: { ...draft.rule, version } } : draft
-  return rule ? withRule(pinned, rule) : pinned
+  const made = rule ? withRule(pinned, rule) : pinned
+  // Every day recorded: a result on fewer than twenty is not to be believed. A week while none is known.
+  return { ...made, ...recordedDays(made, assets, options) }
 }
 
 export function NewBacktestPage() {
@@ -75,15 +98,20 @@ export function NewBacktestPage() {
   const loaded = options && scripts && assets && (againId === null || againQuery.data) && (ruleId === null || rulesQuery.data)
 
   const [draft, setDraft] = useState<BacktestDraft | null>(null)
-  // Made once everything it is made of has arrived: set while rendering, as React's own guide does it.
-  if (draft === null && loaded) {
+  const firstStep = againId ? SETTINGS : 0
+  const [step, setStep] = useState(firstStep)
+  const [invalidInputs, setInvalidInputs] = useState<Record<string, string>>({})
+  /** The form as the address asks for it: of a run made again, of a rule or a script, or new. */
+  const begin = () => {
+    if (!loaded) return
     setDraft(initialDraft(options, scripts, assets, timezone, againQuery.data, rules.find((rule) => rule.id === ruleId), asked))
   }
-  const [step, setStep] = useState(0)
-  const [invalidInputs, setInvalidInputs] = useState<Record<string, string>>({})
-  const update = (changes: Partial<BacktestDraft>) => setDraft((current) => (current ? { ...current, ...changes } : current))
-  const updateRule = (changes: Partial<RuleDraft>) =>
-    setDraft((current) => (current ? { ...current, rule: { ...current.rule, ...changes } } : current))
+  // Made once everything it is made of has arrived: set while rendering, as React's own guide does it.
+  if (draft === null && loaded) begin()
+  const change = (made: (current: BacktestDraft) => BacktestDraft) =>
+    setDraft((current) => (current && assets && options ? withRecordedDays(current, made(current), (of) => recordedDays(of, assets, options)) : current))
+  const update = (changes: Partial<BacktestDraft>) => change((current) => ({ ...current, ...changes }))
+  const updateRule = (changes: Partial<RuleDraft>) => change((current) => ({ ...current, rule: { ...current.rule, ...changes } }))
 
   const inputs = useScriptInputs(draft?.sourceKind === 'pine' ? (draft?.rule.scriptId ?? '') : '', draft?.rule.version ?? 1)
   const periodOk = Boolean(draft && draft.from && draft.to && draft.to >= draft.from && options && periodDays(draft.from, draft.to) <= periodLimit(draft, options))
@@ -96,13 +124,18 @@ export function NewBacktestPage() {
         from: draft!.from, to: draft!.to, indice: draft!.indice, asset: draft!.asset || undefined, source: draft!.sourceKind,
         rule: countedRule,
       }),
-    // Made-up turbos are made on any day of the index: nothing recorded to count.
-    enabled: enabled && periodOk && draft?.turbos !== 'modelled',
+    // Made-up turbos are made on any day of the index: nothing recorded to count. Once the asset is chosen, not at each
+    // one tried: every day recorded is many to count.
+    enabled: enabled && periodOk && draft?.turbos !== 'modelled' && step > 0,
     staleTime: 60_000,
   })
 
+  const again = againQuery.data
+  // A run asked again is named by what was changed of it, until a name is typed.
+  const named = again && draft && options && scripts ? nameAgain(again, draftOfRun(again, options), draft, options, inputs.meta, scripts) : ''
+
   const create = useAction({
-    mutationFn: () => api.createBacktest(requestOf(draft!, options!, inputs.meta)),
+    mutationFn: () => api.createBacktest(requestOf({ ...draft!, name: draft!.name?.trim() || named }, options!, inputs.meta)),
     invalidates: [['backtests']],
     failure: 'inline',
     onSuccess: (run) => void navigate(`/backtests/${run.id}`),
@@ -116,8 +149,13 @@ export function NewBacktestPage() {
   return (
     <>
       <PageHeader
-        title={againId ? 'Backtest, again' : 'New backtest'}
-        description="A strategy traded on the turbos the price recorder kept, as the trader and the position monitor trade."
+        title={againId ? 'Run again with changes' : 'New backtest'}
+        description={
+          againId
+            ? 'Everything this run was asked, to change before it is traded again. The run itself stays as it is.'
+            : 'A strategy traded on the turbos the price recorder kept, as the trader and the position monitor trade.'
+        }
+        parents={againId ? [...runParents(again), { label: again?.name ?? 'The run', href: `/backtests/${againId}` }] : undefined}
       />
       {!enabled ? (
         <BacktestsDisabled />
@@ -130,7 +168,8 @@ export function NewBacktestPage() {
           {draft && options && scripts && assets && (
             <Panel>
               <div className="space-y-6">
-                <Stepper steps={STEPS} current={step} onStepChange={setStep} />
+                {/* Each step has something in it from the start, and the last says what is missing: any can be gone to. */}
+                <Stepper steps={STEPS} current={step} onStepChange={setStep} navigable="all" />
                 <StepPanels current={step}>
                   <AssetStep
                     draft={draft}
@@ -138,7 +177,7 @@ export function NewBacktestPage() {
                     updateRule={updateRule}
                     assets={assets}
                     rules={rules}
-                    onRule={(rule) => setDraft(withRule(draft, rule))}
+                    onRule={(rule) => change((current) => withRule(current, rule))}
                   />
                   <StrategyStep
                     draft={draft}
@@ -146,15 +185,30 @@ export function NewBacktestPage() {
                     updateRule={updateRule}
                     scripts={scripts}
                     rules={rules}
-                    onRule={(rule) => setDraft(withRule(draft, rule))}
+                    onRule={(rule) => change((current) => withRule(current, rule))}
                     options={options}
                     inputs={inputs}
                     invalidInputs={invalidInputs}
                     setInvalidInputs={setInvalidInputs}
                   />
-                  <PeriodStep draft={draft} update={update} options={options} coverage={coverageQuery.data} coveragePending={coverageQuery.isFetching} />
+                  <PeriodStep
+                    draft={draft}
+                    update={update}
+                    options={options}
+                    recorded={recordedDays(draft, assets, options)}
+                    coverage={coverageQuery.data}
+                    coveragePending={coverageQuery.isFetching}
+                  />
                   <SettingsStep draft={draft} update={update} options={options} meta={inputs.meta} />
-                  <ReviewStep draft={draft} update={update} options={options} scripts={scripts} coverage={coverageQuery.data} problems={problems} />
+                  <ReviewStep
+                    draft={draft}
+                    named={named}
+                    update={update}
+                    options={options}
+                    scripts={scripts}
+                    coverage={coverageQuery.data}
+                    problems={problems}
+                  />
                 </StepPanels>
                 {create.error && (
                   <Alert tone="danger" role="alert">
@@ -164,9 +218,11 @@ export function NewBacktestPage() {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <ResetLink
+                    label={againId ? 'Clear the changes' : 'Clear the form'}
                     onClick={() => {
-                      setDraft(initialDraft(options, scripts, assets, timezone, undefined, undefined))
-                      setStep(0)
+                      begin()
+                      setInvalidInputs({})
+                      setStep(firstStep)
                     }}
                   />
                   <div className="flex gap-2">

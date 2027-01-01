@@ -219,6 +219,7 @@ let sweeps: Record<string, BacktestSweep> = {}
 let edges: Record<string, BacktestEdge> = {}
 let reconciliations: Record<string, BacktestReconciliation> = {}
 let options: BacktestOptions = OPTIONS
+let assets: DataAsset[] = ASSETS
 /** Where the runs made again on today's code stand, as the list says it. */
 let remaking: BacktestRemaking | null = null
 // A nightly run the next one replaced: its old address names its configuration.
@@ -419,7 +420,7 @@ function serve() {
         return json({ revision: 'r1', rules: [RULE], indices: ['us100'], instruments: [{ epic: 'US100', label: 'us100' }], engine_history_days: 1, engine_restart_time: '21:15' })
       }
       if (route === '/api/data/assets') {
-        return json({ timezone: 'Europe/Paris', seen: 'all', items: ASSETS, truncated: false, max: 3000, saxo_error: null })
+        return json({ timezone: 'Europe/Paris', seen: 'all', items: assets, truncated: false, max: 3000, saxo_error: null })
       }
       const bar = /^\/api\/data\/assets\/(capital|saxo|dukascopy)\/([^/]+)\/bars$/.exec(route)
       if (bar) {
@@ -500,6 +501,7 @@ beforeEach(() => {
   edges = {}
   reconciliations = {}
   options = OPTIONS
+  assets = ASSETS
   remaking = null
   configurations = [
     configuration({
@@ -1012,7 +1014,7 @@ describe('a new backtest', () => {
 
     // 3. The period, and what was recorded of it.
     // The last seven days by default, of which the server says three were recorded.
-    expect(await screen.findByText('3 days of the 7 can be traded.')).toBeInTheDocument()
+    expect(await screen.findByText('3 days of the 7 can be traded: too few to believe a result, which takes 20.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next' }))
 
     // 4. A setting changed from the live one, and the fills WATA's own orders had.
@@ -1114,10 +1116,10 @@ describe('a new backtest', () => {
       await user.click(screen.getByRole('button', { name: 'Next' }))
 
       // The last seven days, cut to the three recorded.
-      expect(await screen.findByText('3 days of the 7 can be traded.')).toBeInTheDocument()
+      expect(await screen.findByText('3 days of the 7 can be traded: too few to believe a result, which takes 20.')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Quick ranges: Last 7 days' })).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Fit to the recorded days, 14 Oct – 16 Oct' }))
-      expect(await screen.findByText('3 days of the 3 can be traded.')).toBeInTheDocument()
+      expect(await screen.findByText('3 days of the 3 can be traded: too few to believe a result, which takes 20.')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /^14 Oct 2026 – 16 Oct 2026$/ })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /^Fit to the recorded days/ })).not.toBeInTheDocument()
 
@@ -1167,7 +1169,7 @@ describe('a new backtest', () => {
     expect(await screen.findByText('Cross up')).toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'What “Cross up” becomes' }), 'long')
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(await screen.findByText('3 days of the 7 can be traded.')).toBeInTheDocument()
+    expect(await screen.findByText('3 days of the 7 can be traded: too few to believe a result, which takes 20.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByRole('spinbutton', { name: /^Stop-loss/ })
     await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -1208,6 +1210,85 @@ describe('a new backtest', () => {
     expect(await screen.findByText('Cross up')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByRole('button', { name: 'Made up from the index' })).toBeDisabled()
+  })
+
+  it('starts from every day recorded of its asset, until others are chosen', async () => {
+    const moment = (iso: string) => Date.parse(iso) / 1000
+    assets = ASSETS.map((entry) => ({ ...entry, first_t: moment('2026-10-14T07:00:00Z'), last_t: moment(entry.provider === 'dukascopy' ? '2026-10-15T20:00:00Z' : '2026-10-16T20:00:00Z') }))
+    const user = userEvent.setup()
+    renderAt('/backtests/new')
+
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    await screen.findByText('Cross up')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('button', { name: '14 Oct 2026 – 16 Oct 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quick ranges: All the recorded days' })).toBeInTheDocument()
+    expect(await screen.findByText(/^3 days of the 3 can be traded: too few to believe a result/)).toBeInTheDocument()
+
+    // Another asset, recorded a day less.
+    await user.click(screen.getByRole('button', { name: /Asset/ }))
+    await user.click(await screen.findByRole('combobox', { name: 'Asset' }))
+    await user.click(await screen.findByRole('option', { name: 'Dukascopy · US Tech 100 (Dukascopy)' }))
+    await user.click(screen.getByRole('button', { name: /Period/ }))
+    expect(await screen.findByRole('button', { name: '14 Oct 2026 – 15 Oct 2026' })).toBeInTheDocument()
+  })
+
+  it('finds its settings by what is typed, and shows those changed alone', async () => {
+    const user = userEvent.setup()
+    renderAt('/backtests/new')
+    await screen.findByRole('combobox', { name: 'Asset' })
+    for (const _step of ['the strategy', 'the period', 'the settings']) await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    const search = await screen.findByRole('searchbox', { name: 'Search the settings' })
+    const shown = () => screen.getAllByRole('spinbutton').map((field) => field.closest('label')?.firstElementChild?.textContent)
+    await user.type(search, 'stop loss')
+    expect(shown()).toEqual(['Stop-loss (%)'])
+    // A group without one is not titled.
+    expect(screen.queryByRole('heading', { name: 'Which signals are taken' })).not.toBeInTheDocument()
+    await user.clear(screen.getByRole('spinbutton', { name: /^Stop-loss/ }))
+    await user.type(screen.getByRole('spinbutton', { name: /^Stop-loss/ }), '-10')
+
+    await user.clear(search)
+    await user.click(screen.getByRole('switch', { name: 'Changed only (1)' }))
+    expect(shown()).toEqual(['Stop-loss (%)'])
+    await user.type(search, 'take')
+    expect(screen.getByText('No setting of that name here.')).toBeInTheDocument()
+    await user.clear(search)
+    await user.click(screen.getByRole('button', { name: 'put it back' }))
+    expect(screen.getByText('Nothing is changed: every setting is as WATA has it live.')).toBeInTheDocument()
+  })
+
+  it('takes a run again on its settings, named by what is changed of it', async () => {
+    const user = userEvent.setup()
+    renderAt(`/backtests/new?again=${RUN_ID}`)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Run again with changes' })).toBeInTheDocument()
+    const take = await screen.findByRole('spinbutton', { name: /^Take-profit/ })
+    expect(screen.getAllByRole('navigation', { name: 'Breadcrumb' })[0]).toHaveTextContent(/Backtests.*Smoke EMA cross.*Run again with changes/)
+    await user.clear(take)
+    await user.type(take, '3')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    const name = await screen.findByRole('textbox', { name: /^Name/ })
+    expect(name).toHaveValue('Smoke EMA cross: take-profit 3 %')
+
+    // Its changes cleared, it is the run as it was asked.
+    await user.click(screen.getByRole('button', { name: 'Clear the changes' }))
+    expect(await screen.findByRole('spinbutton', { name: /^Take-profit/ })).toHaveValue(60)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveValue('Smoke EMA cross (again)'))
+    await user.click(await screen.findByRole('button', { name: 'Start the backtest' }))
+    await waitFor(() => expect(sent.find((request) => request.method === 'POST' && request.path === '/api/backtests')?.body).toMatchObject({ name: 'Smoke EMA cross (again)' }))
+  })
+
+  it('is cleared to what its address asks for', async () => {
+    const user = userEvent.setup()
+    renderAt(`/backtests/new?script=${OTHER.id}&version=1`)
+
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Script' }), SCRIPT.id)
+    await user.click(screen.getByRole('button', { name: 'Clear the form' }))
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('combobox', { name: 'Script' })).toHaveValue(OTHER.id)
   })
 
   it('starts from the script its page asked for, at the version asked', async () => {
@@ -1330,29 +1411,50 @@ describe('a run', () => {
     expect(within(verdict).getByRole('link', { name: 'An edge in its entries' })).toHaveAttribute('href', '#edge')
     expect(within(verdict).getByText('Not stressed yet.')).toBeInTheDocument()
 
-    // The parts of the page, numbered, each an anchor the nav leads to.
-    const nav = within(screen.getByRole('navigation', { name: 'Parts of this page' }))
-    const parts = nav.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
-    expect(parts).toEqual([
-      ['01Verdict', '#verdict'], ['02Trust', '#trust'], ['03Edge', '#edge'], ['04Stress', '#stress'], ['05Made-up turbos', '#model-check'],
-      ['06Day after day', '#curves'], ['07At this pace', '#pace'], ['08Why', '#why'], ['09Where it comes from', '#breakdowns'],
-      ['10Winners and losers', '#autopsy'], ['11With and without', '#twins'], ['12The day’s caps', '#caps'], ['13Trades, signals, days', '#tables'], ['14What it ran', '#setup'],
+  })
+
+  it('puts its parts in four groups: a bar of the groups, or every part beside the page where there is room', async () => {
+    renderAt(`/backtests/${RUN_ID}`)
+    await screen.findByText('Can it be believed?')
+
+    const [bar, beside] = screen.getAllByRole('navigation', { name: 'Parts of this page' })
+    const linksOf = (nav: HTMLElement) => within(nav).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
+    expect(linksOf(bar)).toEqual([['01The result', '#result'], ['02The evidence', '#evidence'], ['03Why', '#reasons'], ['04The detail', '#detail']])
+    expect(linksOf(beside)).toEqual([
+      ['The result', '#result'], ['Verdict', '#verdict'], ['Figures', '#figures'], ['Day after day', '#curves'], ['At this pace', '#pace'],
+      ['The evidence', '#evidence'], ['Trust', '#trust'], ['Edge', '#edge'], ['Stress', '#stress'], ['Made-up turbos', '#model-check'],
+      ['Why', '#reasons'], ['Its signals', '#why'], ['Where it comes from', '#breakdowns'], ['Winners and losers', '#autopsy'], ['With and without', '#twins'], ['The day’s caps', '#caps'],
+      ['The detail', '#detail'], ['Trades, signals, days', '#tables'], ['What it ran', '#setup'],
     ])
-    for (const [, href] of parts) expect(document.getElementById((href as string).slice(1))).not.toBeNull()
+    // Each is an anchor of the page, its groups and its parts in the order they are drawn.
+    const places = linksOf(beside).map(([, href]) => document.getElementById((href as string).slice(1)) as HTMLElement)
+    places.slice(1).forEach((place, index) => expect(places[index].compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy())
     // Named by the part alone; the first is the current one until the page scrolls.
-    expect(nav.getByRole('link', { name: 'Verdict' })).toHaveAttribute('aria-current', 'location')
+    expect(within(bar).getByRole('link', { name: 'The result' })).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('says whether to believe its figures before it gives them, the account’s own result first', async () => {
+    renderAt(`/backtests/${RUN_ID}`)
+
+    const verdict = await screen.findByText('Can it be believed?')
+    const tiles = ['In money', 'All days', 'Worst drawdown', 'Trades', 'Per trade', 'Beats random']
+      .map((label) => within(document.getElementById('figures') as HTMLElement).getByText(label))
+    ;[verdict, ...tiles].reduce((before, after) => {
+      expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      return after
+    })
   })
 
   it('goes to a part from the nav, which says it is there and puts it in the address in place', async () => {
     const user = userEvent.setup()
     renderAt(`/backtests/${RUN_ID}`)
 
-    const nav = within(await screen.findByRole('navigation', { name: 'Parts of this page' }))
+    const nav = within((await screen.findAllByRole('navigation', { name: 'Parts of this page' }))[1])
     const before = window.history.length
     await user.click(nav.getByRole('link', { name: 'Edge' }))
 
     expect(nav.getByRole('link', { name: 'Edge' })).toHaveAttribute('aria-current', 'location')
-    expect(nav.getByRole('link', { name: 'Verdict' })).not.toHaveAttribute('aria-current')
+    expect(nav.getByRole('link', { name: 'The result' })).not.toHaveAttribute('aria-current')
     expect(window.location.hash).toBe('#edge')
     expect(window.history.length).toBe(before)
     expect(address()).toBe(`/backtests/${RUN_ID}`)

@@ -8,6 +8,7 @@ import {
   Combobox,
   DateRangePicker,
   DropdownMenu,
+  EmptyText,
   FilterBar,
   Fold,
   formatDay,
@@ -17,6 +18,7 @@ import {
   ItemList,
   Section,
   Select,
+  Switch,
   toIsoDay,
   Views,
 } from 'ioiti-ui'
@@ -52,12 +54,14 @@ import {
   strategyAssets,
   sweepCells,
   tagsOf,
+  tradableDays,
   typedValues,
   walkForwardChoices,
 } from './form'
 import type { AxisDraft, BacktestDraft, DayState } from './form'
 import { assetLabel, settingChanges, showValue } from './model'
 import { MUST_BE_SAID, RULE_TITLE, ruleHints, settingShown } from './ownRules'
+import { matches, searchedAs } from './settingNames'
 import { SettingChanges } from './parts'
 import { TagsField } from './TagsField'
 import { measureSentence, underlyingLabel } from './turboModel'
@@ -229,7 +233,7 @@ export function StrategyStep({
               />
               <p className="text-xs text-muted-foreground">
                 Only alerts make signals: the orders of a Pine strategy() are not read. A signal reaches the trader{' '}
-                {options.signal_delay.pine} s after its bar closed (a setting of the last step).
+                {options.signal_delay.pine} s after its bar closed, which the Settings step can change.
               </p>
             </div>
           )
@@ -269,8 +273,8 @@ function RaisedSignals({ draft, rules, onRule }: { draft: BacktestDraft; rules: 
       </label>
       <p className="text-xs leading-relaxed text-muted-foreground">
         The signals it raised in the period are read when the backtest is asked for, each reaching the trader as the
-        journal says (a setting of the last step). Its asset and bars, of the first step, only draw the days and measure
-        the edge.
+        journal says, which the Settings step can change. Its asset and bars, of the first step, only draw the days and
+        measure the edge.
       </p>
     </div>
   )
@@ -293,6 +297,7 @@ function isWeekend(day: string): boolean {
 /** What was recorded each day of the period: one square a day, weekends left out; the entry signals, received or raised. */
 export function RecordedDays({ coverage, signals }: { coverage: BacktestCoverage; signals: 'received' | 'raised' | null }) {
   const days = coverage.days.filter((day) => !isWeekend(day.day) || day.turbos.long + day.turbos.short > 0)
+  const counted = (name: string) => days.filter((day) => dayState(day) === name).length
   return (
     <div className="space-y-2">
       <ul className="flex flex-wrap gap-1.5" aria-label="Days of the period">
@@ -317,7 +322,7 @@ export function RecordedDays({ coverage, signals }: { coverage: BacktestCoverage
         {Object.entries(DAY_STATE).map(([name, state]) => (
           <li key={name} className="flex items-center gap-1.5">
             <span className={cn('size-3 rounded-[3px]', state.className)} />
-            {state.label}
+            {state.label}: {counted(name)}
           </li>
         ))}
       </ul>
@@ -332,12 +337,15 @@ export function PeriodStep({
   draft,
   update,
   options,
+  recorded,
   coverage,
   coveragePending,
 }: {
   draft: BacktestDraft
   update: Update
   options: BacktestOptions
+  /** Every day recorded, of the asset and the turbos chosen. */
+  recorded: { from: string; to: string } | null
   coverage: BacktestCoverage | undefined
   coveragePending: boolean
 }) {
@@ -349,7 +357,8 @@ export function PeriodStep({
   const modelled = draft.turbos === 'modelled'
   const limit = periodLimit(draft, options)
   const today = todayIn(options.timezone)
-  const presets = periodPresets(today)
+  const presets = periodPresets(today, modelled ? null : recorded)
+  const tradable = tradableDays(ready, periodDays(draft.from, draft.to))
   const preset = presets.find((entry) => entry.from === draft.from && entry.to === draft.to)
   const fitted = !modelled && coverage ? fittedPeriod(coverage, draft.from, draft.to) : null
   return (
@@ -431,9 +440,7 @@ export function PeriodStep({
           {coverage ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <p className="text-sm">
-                  {ready} day{ready === 1 ? '' : 's'} of the {periodDays(draft.from, draft.to)} can be traded.
-                </p>
+                <p className={cn('text-sm', !tradable.enough && 'text-warning')}>{tradable.text}</p>
                 {fitted && (
                   <Button size="sm" variant="outline" leftIcon={<FoldHorizontal aria-hidden className="size-3.5" />} onClick={() => update(fitted)}>
                     Fit to the recorded days, {periodLabel(fitted.from, fitted.to, today)}
@@ -468,6 +475,8 @@ const GROUP_LABEL: Record<string, { title: string; description?: string }> = {
   },
   engine: { title: 'How the script is run', description: 'The TA engine’s: each day of bars from a restart to the next.' },
 }
+
+const AGAINST = 'Set against random entries, or sweep'
 
 /** What to know of a rule that is on, under its settings. */
 function RuleHints({ rule, typed }: { rule: OwnRule; typed: (name: string) => string }) {
@@ -520,61 +529,86 @@ export function SettingsStep({
     update({ changes: dropped ? others : { ...others, [field.name]: text } })
   }
   const typed = typedValues(draft, options.fields)
+  const [search, setSearch] = useState('')
+  const [changedOnly, setChangedOnly] = useState(false)
+  const titleOf = (group: string) => GROUP_LABEL[group]?.title ?? group
+  const isChanged = (field: BacktestField) => field.name in draft.changes
+  const parts = groups.map((group) => {
+    const all = options.fields.filter((field) => field.group === group && settingShown(field.name, typed))
+    const fields = all.filter((field) => (!changedOnly || isChanged(field)) && matches(searchedAs(field, titleOf(group)), search))
+    return { group, fields, whole: fields.length === all.length, changed: all.filter(isChanged).length }
+  })
+  const changed = parts.reduce((count, part) => count + part.changed, 0)
+  const setAgainst = !changedOnly && matches(`${AGAINST} repetitions seed draws several values walk-forward axis`, search)
   return (
     <div className="space-y-7 text-sm">
-      {groups.map((group) => (
-        <Part key={group} title={GROUP_LABEL[group]?.title ?? group} description={GROUP_LABEL[group]?.description}>
+      <FilterBar
+        label="Find a setting"
+        end={<Switch label={`Changed only (${changed})`} checked={changedOnly} onChange={setChangedOnly} className="gap-2" />}
+      >
+        <Input
+          type="search"
+          aria-label="Search the settings"
+          placeholder="Search the settings…"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="w-72 max-w-full"
+        />
+      </FilterBar>
+      {parts.every(({ fields }) => fields.length === 0) && !setAgainst && (
+        <EmptyText>{changedOnly && changed === 0 ? 'Nothing is changed: every setting is as WATA has it live.' : 'No setting of that name here.'}</EmptyText>
+      )}
+      {parts.filter(({ fields }) => fields.length > 0).map(({ group, fields, whole }) => (
+        <Part key={group} title={titleOf(group)} description={GROUP_LABEL[group]?.description}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {options.fields
-              .filter((field) => field.group === group && settingShown(field.name, typed))
-              .map((field) => {
-                const said = field.name === MUST_BE_SAID
-                const text = draft.changes[field.name] ?? (said ? '' : String(field.value))
-                const changed = field.name in draft.changes
-                const error = changed ? fieldError(field, text) : null
-                return (
-                  <label key={field.name} className="flex flex-col gap-1">
-                    <span className="text-xs text-text-secondary">
-                      {field.label}
-                      {field.unit && field.kind !== 'boolean' ? ` (${field.unit})` : ''}
-                    </span>
-                    <FieldInput field={field} value={text} onChange={(next) => setText(field, next)} />
-                    <span className={cn('text-xs', error ? 'text-negative' : 'text-muted-foreground')}>
-                      {error ??
-                        (said ? (
-                          'To be said: 0 is the ask itself'
-                        ) : changed ? (
-                          <>
-                            {field.source ? 'Live' : 'By default'}: {showValue(field.value, field)}{' '}
-                            <button type="button" className="underline underline-offset-2" onClick={() => setText(field, String(field.value))}>
-                              put it back
-                            </button>
-                          </>
-                        ) : field.source ? (
-                          'As live'
-                        ) : field.name === 'capital' && options.capital.balance !== null ? (
-                          <>
-                            The backtest’s default; the live account holds {formatMoney(options.capital.balance, 'EUR')}:{' '}
-                            <button
-                              type="button"
-                              className="underline underline-offset-2"
-                              onClick={() => setText(field, String(options.capital.balance))}
-                            >
-                              start from it
-                            </button>
-                          </>
-                        ) : (
-                          'The backtest’s default'
-                        ))}
-                    </span>
-                  </label>
-                )
-              })}
+            {fields.map((field) => {
+              const said = field.name === MUST_BE_SAID
+              const text = draft.changes[field.name] ?? (said ? '' : String(field.value))
+              const error = isChanged(field) ? fieldError(field, text) : null
+              return (
+                <label key={field.name} className="flex flex-col gap-1">
+                  <span className="text-xs text-text-secondary">
+                    {field.label}
+                    {field.unit && field.kind !== 'boolean' ? ` (${field.unit})` : ''}
+                  </span>
+                  <FieldInput field={field} value={text} onChange={(next) => setText(field, next)} />
+                  <span className={cn('text-xs', error ? 'text-negative' : 'text-muted-foreground')}>
+                    {error ??
+                      (said ? (
+                        'To be said: 0 is the ask itself'
+                      ) : isChanged(field) ? (
+                        <>
+                          {field.source ? 'Live' : 'By default'}: {showValue(field.value, field)}{' '}
+                          <button type="button" className="underline underline-offset-2" onClick={() => setText(field, String(field.value))}>
+                            put it back
+                          </button>
+                        </>
+                      ) : field.source ? (
+                        'As live'
+                      ) : field.name === 'capital' && options.capital.balance !== null ? (
+                        <>
+                          The backtest’s default; the live account holds {formatMoney(options.capital.balance, 'EUR')}:{' '}
+                          <button
+                            type="button"
+                            className="underline underline-offset-2"
+                            onClick={() => setText(field, String(options.capital.balance))}
+                          >
+                            start from it
+                          </button>
+                        </>
+                      ) : (
+                        'The backtest’s default'
+                      ))}
+                  </span>
+                </label>
+              )
+            })}
           </div>
           {group === 'entries' && <RuleHints rule="limit" typed={typed} />}
           {group === 'exits' && <RuleHints rule="two_parts" typed={typed} />}
-          {group === 'execution' && <ExecutionMeasured draft={draft} update={update} fields={options.fields} />}
-          {group === 'sizing' && (
+          {/* What is said of a group whole is left out while it is narrowed to what is looked for. */}
+          {group === 'execution' && whole && <ExecutionMeasured draft={draft} update={update} fields={options.fields} />}
+          {group === 'sizing' && whole && (
             <p className="text-xs text-muted-foreground">
               Hours and confidence bands, as the configuration sets them:{' '}
               {options.fixed.time_periods.map((period) => `${period.label || 'from'} ${String(Math.floor(period.start_minute / 60)).padStart(2, '0')}:${String(period.start_minute % 60).padStart(2, '0')} ${period.scale_percent} %`).join(', ') || 'none'}
@@ -584,32 +618,34 @@ export function SettingsStep({
         </Part>
       ))}
 
-      <Part
-        title="Set against random entries, or sweep"
-        description="A run is traded again with entries at random to tell what its entries are worth. A sweep tries several values of one or two settings instead, with the last days held out of the choice."
-      >
-        <Checkbox
-          label="Try several values (a sweep)"
-          checked={draft.sweep}
-          onChange={(event) => update({ sweep: event.target.checked, axes: event.target.checked && draft.axes.length === 0 ? [{ kind: 'setting', name: 'stoploss_percent', values: '' }] : draft.axes })}
-        />
-        <Views value={draft.sweep ? 'sweep' : 'random'}>
-          {draft.sweep ? (
-            <SweepAxes draft={draft} update={update} options={options} meta={meta} />
-          ) : (
-            <div className="grid max-w-md gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1">
-                <span className="text-xs text-text-secondary">Repetitions at random (0: none)</span>
-                <Input type="number" min={0} max={options.baseline.most} step={1} value={draft.repetitions} onChange={(event) => update({ repetitions: event.target.value })} />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-xs text-text-secondary">Seed of the draws</span>
-                <Input type="number" min={0} step={1} value={draft.seed} onChange={(event) => update({ seed: event.target.value })} />
-              </label>
-            </div>
-          )}
-        </Views>
-      </Part>
+      {setAgainst && (
+        <Part
+          title={AGAINST}
+          description="A run is traded again with entries at random to tell what its entries are worth. A sweep tries several values of one or two settings instead, with the last days held out of the choice."
+        >
+          <Checkbox
+            label="Try several values (a sweep)"
+            checked={draft.sweep}
+            onChange={(event) => update({ sweep: event.target.checked, axes: event.target.checked && draft.axes.length === 0 ? [{ kind: 'setting', name: 'stoploss_percent', values: '' }] : draft.axes })}
+          />
+          <Views value={draft.sweep ? 'sweep' : 'random'}>
+            {draft.sweep ? (
+              <SweepAxes draft={draft} update={update} options={options} meta={meta} />
+            ) : (
+              <div className="grid max-w-md gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-text-secondary">Repetitions at random (0: none)</span>
+                  <Input type="number" min={0} max={options.baseline.most} step={1} value={draft.repetitions} onChange={(event) => update({ repetitions: event.target.value })} />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-text-secondary">Seed of the draws</span>
+                  <Input type="number" min={0} step={1} value={draft.seed} onChange={(event) => update({ seed: event.target.value })} />
+                </label>
+              </div>
+            )}
+          </Views>
+        </Part>
+      )}
     </div>
   )
 }
@@ -749,6 +785,7 @@ function signalsLabel(draft: BacktestDraft, script: TaScriptSummary | undefined)
 
 export function ReviewStep({
   draft,
+  named,
   update,
   options,
   scripts,
@@ -756,6 +793,8 @@ export function ReviewStep({
   problems,
 }: {
   draft: BacktestDraft
+  /** What it is called until a name is typed: a run asked again, by what was changed of it. */
+  named: string
   update: Update
   options: BacktestOptions
   scripts: TaScriptSummary[]
@@ -788,7 +827,13 @@ export function ReviewStep({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
           <span className="text-xs text-text-secondary">Name (optional)</span>
-          <Input value={draft.name} maxLength={options.limits.name_length} onChange={(event) => update({ name: event.target.value })} />
+          <Input
+            value={draft.name ?? named}
+            placeholder={named}
+            maxLength={options.limits.name_length}
+            onChange={(event) => update({ name: event.target.value })}
+          />
+          {named !== '' && draft.name === null && <span className="text-xs text-muted-foreground">Written from what you changed: type over it for a name of your own.</span>}
         </label>
         <div className="flex flex-col gap-1">
           <span className="text-xs text-text-secondary">Tags (optional)</span>
@@ -814,10 +859,10 @@ export function ReviewStep({
   )
 }
 
-export function ResetLink({ onClick }: { onClick: () => void }) {
+export function ResetLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <Button variant="ghost" size="sm" leftIcon={<RotateCcw className="size-3.5" />} onClick={onClick}>
-      Start again
+      {label}
     </Button>
   )
 }

@@ -9,6 +9,7 @@ import {
   Button,
   ButtonLink,
   cn,
+  Columns,
   ErrorText,
   FollowEnd,
   formatDay,
@@ -32,9 +33,11 @@ import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Flag, Layers, Layers2, Moon, Pencil, Radar, RotateCcw, SlidersHorizontal, Sparkles, Square, Star, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
+import { PageGroup } from '@/components/PageGroup'
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AgentVerdict } from '@/features/agent/AgentVerdict'
 import { NEW, withAgent } from '@/features/agent/model'
@@ -43,7 +46,7 @@ import { ApplyCard } from '@/features/config/ApplyCard'
 import { partnersPath } from '@/features/portfolios/portfolios'
 import { useLuxAlgoStatus } from '@/features/ta/luxalgo/useLuxAlgo'
 import { api, ApiError, isNotFound } from '@/lib/api'
-import type { BacktestRun, BacktestRunListed, ConfigSaved } from '@/lib/types'
+import type { BacktestMoney, BacktestRun, BacktestRunListed, BacktestSummary, ConfigSaved } from '@/lib/types'
 
 import {
   daysSentence,
@@ -79,46 +82,111 @@ import { ChoicePanel, SweepPanel } from './SweepPanel'
 import { TagsField } from './TagsField'
 import { RunFacts } from './RunFacts'
 import { VerdictPanel } from './VerdictPanel'
-import type { PageSection } from './VerdictPanel'
 import { RunPeekLink } from './RunPeek'
 
 /** Where a part of the page starts when the nav leads to it: below the nav, which stays at the top (with the shell's own margin). */
 const ANCHORED = 'scroll-mt-10 sm:scroll-mt-8'
 
-/** The parts of a done run's page, in their order: what the index lists, each an anchor. */
-function runSections(run: BacktestRun, luxalgo: boolean): PageSection[] {
-  const summary = run.summary
-  if (run.status.state !== 'done' || !summary) return []
-  const judged = !run.stress_of && !run.noise_of && !run.model_check_of && !run.forward_of && !run.calibrated_of
-  if (run.kind === 'sweep') {
-    const choosing = !run.stress_of && !run.noise_of && (choiceTrust(summary).length > 0 || summary.walk_forward !== undefined)
-    return [
-      ...(judged ? [{ id: 'verdict', label: 'Verdict' }] : []),
-      { id: 'sweep', label: 'Combinations' },
-      ...(choosing ? [{ id: 'choice', label: 'Choosing' }] : []),
-      { id: 'setup', label: 'What it ran' },
-    ]
-  }
-  if (!summary.figures) return []
+/** A part of a done run's page: a panel, or what stands for one. */
+type PartId =
+  | 'verdict' | 'figures' | 'curves' | 'pace'
+  | 'trust' | 'reconciliation' | 'edge' | 'stress' | 'model-check'
+  | 'why' | 'breakdowns' | 'autopsy' | 'twins' | 'caps'
+  | 'propfirms' | 'tables' | 'setup'
+
+/** What the page's nav lists, each an anchor. */
+interface Listed<Id extends string = string> {
+  id: Id
+  label: string
+}
+
+interface RunGroup extends Listed {
+  parts: Listed<PartId>[]
+}
+
+/** A run judged by its checks: one made by itself, not one made to judge another. */
+function isJudged(run: BacktestRun): boolean {
+  return !run.stress_of && !run.noise_of && !run.model_check_of && !run.forward_of && !run.calibrated_of
+}
+
+/**
+ * The parts of a done run's page by the question they answer, in the order they are drawn: what it made, once it is said
+ * whether to believe it; what says so; why it made that; then everything one by one.
+ */
+function runGroups(run: BacktestRun, luxalgo: boolean): RunGroup[] {
+  if (run.status.state !== 'done' || run.kind !== 'run' || !run.summary?.figures || !run.summary.money) return []
+  const judged = isJudged(run)
+  const when = (is: boolean, id: PartId, label: string): Listed<PartId>[] => (is ? [{ id, label }] : [])
   return [
-    ...(judged ? [{ id: 'verdict', label: 'Verdict' }] : []),
-    { id: 'trust', label: 'Trust' },
-    ...(run.request.source.kind === 'journal' ? [{ id: 'reconciliation', label: 'Real trades' }] : []),
-    { id: 'edge', label: 'Edge' },
-    { id: 'stress', label: 'Stress' },
-    ...(hasModelCheck(run) ? [{ id: 'model-check', label: 'Made-up turbos' }] : []),
-    { id: 'curves', label: 'Day after day' },
-    ...(projectable(run) ? [{ id: 'pace', label: 'At this pace' }] : []),
-    { id: 'why', label: 'Why' },
-    { id: 'breakdowns', label: 'Where it comes from' },
-    // A day on paper has neither: too few trades to test a cut, and no twin of its own.
-    ...(judged && !run.paper ? [{ id: 'autopsy', label: 'Winners and losers' }] : []),
-    ...(switchable(run) ? [{ id: 'twins', label: 'With and without' }] : []),
-    ...(judged && !run.paper ? [{ id: 'caps', label: 'The day’s caps' }] : []),
-    ...(luxalgo && judged ? [{ id: 'propfirms', label: 'Funded challenges' }] : []),
-    { id: 'tables', label: 'Trades, signals, days' },
+    {
+      id: 'result',
+      label: 'The result',
+      parts: [
+        ...when(judged, 'verdict', 'Verdict'),
+        { id: 'figures', label: 'Figures' },
+        { id: 'curves', label: 'Day after day' },
+        ...when(projectable(run), 'pace', 'At this pace'),
+      ],
+    },
+    {
+      id: 'evidence',
+      label: 'The evidence',
+      parts: [
+        { id: 'trust', label: 'Trust' },
+        ...when(run.request.source.kind === 'journal', 'reconciliation', 'Real trades'),
+        { id: 'edge', label: 'Edge' },
+        { id: 'stress', label: 'Stress' },
+        ...when(hasModelCheck(run), 'model-check', 'Made-up turbos'),
+      ],
+    },
+    {
+      id: 'reasons',
+      label: 'Why',
+      parts: [
+        { id: 'why', label: 'Its signals' },
+        { id: 'breakdowns', label: 'Where it comes from' },
+        // A day on paper has none of these: too few trades to test a cut, and no twin of its own.
+        ...when(judged && !run.paper, 'autopsy', 'Winners and losers'),
+        ...when(switchable(run), 'twins', 'With and without'),
+        ...when(judged && !run.paper, 'caps', 'The day’s caps'),
+      ],
+    },
+    {
+      id: 'detail',
+      label: 'The detail',
+      parts: [
+        ...when(luxalgo && judged, 'propfirms', 'Funded challenges'),
+        { id: 'tables', label: 'Trades, signals, days' },
+        { id: 'setup', label: 'What it ran' },
+      ],
+    },
+  ]
+}
+
+/** The parts of a done sweep's page. */
+function sweepParts(run: BacktestRun): Listed[] {
+  const summary = run.summary
+  if (run.status.state !== 'done' || run.kind !== 'sweep' || !summary) return []
+  const choosing = !run.stress_of && !run.noise_of && (choiceTrust(summary).length > 0 || summary.walk_forward !== undefined)
+  return [
+    ...(isJudged(run) ? [{ id: 'verdict', label: 'Verdict' }] : []),
+    { id: 'sweep', label: 'Combinations' },
+    ...(choosing ? [{ id: 'choice', label: 'Choosing' }] : []),
     { id: 'setup', label: 'What it ran' },
   ]
+}
+
+/** As the nav at the top of the page shows them: numbered, each a link to its place (`#edge`), which can be opened in another tab. */
+function numbered(parts: readonly Listed[]) {
+  return parts.map(({ id, label }, index) => ({ id, label, index: String(index + 1).padStart(2, '0'), href: `#${id}` }))
+}
+
+/** As the list beside the page shows them: each group, its parts set in under it. */
+function outlined(groups: readonly RunGroup[]) {
+  return groups.flatMap((group) => [
+    { id: group.id, label: group.label, level: 2, href: `#${group.id}` },
+    ...group.parts.map(({ id, label }) => ({ id, label, level: 3, href: `#${id}` })),
+  ])
 }
 
 /** A run whose days are worth drawing forward: not a day on paper (one day), not a model check (made-up turbos set against recorded ones). */
@@ -248,22 +316,21 @@ export function RunPage() {
   const otherSizes = listQuery.data?.items.filter((other) => other.sizes_of === runId).length ?? 0
 
   const summary = run?.summary
-  const figures = summary?.figures
   const money = summary?.money
   const paperLine = run ? paperRunLine(run) : null
   // LuxAlgo's prop-firm simulator, while the admin reads LuxAlgo (admin.luxalgo_enabled).
   const luxalgo = !!useLuxAlgoStatus().data?.enabled
-  const sections = useMemo(() => (run ? runSections(run, luxalgo) : []), [run, luxalgo])
-  // Numbered as the nav shows them, each a link to its place (`#edge`), which can be opened in another tab.
-  const parts = useMemo(
-    () => sections.map((section, index) => ({ ...section, index: String(index + 1).padStart(2, '0'), href: `#${section.id}` })),
-    [sections],
-  )
+  const groups = useMemo(() => (run ? runGroups(run, luxalgo) : []), [run, luxalgo])
+  const grouped = groups.length > 0
+  // At the top of the page: a run's four groups, a sweep's few parts. Beside it, where there is room: every part.
+  const bar = useMemo(() => numbered(grouped ? groups : run ? sweepParts(run) : []), [grouped, groups, run])
+  const outline = useMemo(() => outlined(groups), [groups])
   const scroller = useMainScroll()
+  const nav = { label: 'Parts of this page', containerRef: scroller ?? undefined }
 
   // An address that names a part of the page (#edge) is brought to it once the run is drawn, however long that took:
   // the shell does it too, but waits for it a few seconds only.
-  const drawn = sections.length > 0
+  const drawn = bar.length > 0
   useEffect(() => {
     if (drawn && hash) landOn(document.getElementById(decodeURIComponent(hash.slice(1))), { block: 'start' })
   }, [drawn, hash])
@@ -299,6 +366,63 @@ export function RunPage() {
       <RunFacts run={run} labels={fields} />
     </div>
   )
+
+  /** What each part of a done run's page holds: which of them it has, and in which order, runGroups says. */
+  const partsOf = (run: BacktestRun, summary: BacktestSummary, money: BacktestMoney): Record<PartId, ReactNode> => ({
+    verdict: <VerdictPanel run={run} />,
+    figures: (
+      <div className="flex flex-col gap-3">
+        <RunKpis summary={summary} settings={run.settings.settings} />
+        <p className="text-sm text-muted-foreground">
+          {daysSentence(summary.days)} Average stake {formatMoney(money.average_stake, 'EUR')}, {formatPercent(money.average_scale_percent, false, 0)} of
+          what an order may use{run.settings.settings.size_to_day_loss ? ' before the day’s limit' : ''}{money.commissions ? `; ${formatMoney(money.commissions, 'EUR')} of commissions` : ''}
+          {money.unfunded ? `; ${money.unfunded} entr${money.unfunded === 1 ? 'y' : 'ies'} the account could not buy a turbo for` : ''}.
+        </p>
+        {summary.warnings.length > 0 && (
+          <Alert tone="neutral">
+            <AlertTitle>What the Pine runner said</AlertTitle>
+            <AlertDescription>{summary.warnings.slice(0, 5).join(' · ')}</AlertDescription>
+          </Alert>
+        )}
+      </div>
+    ),
+    curves: <CurvesPanel summary={summary} />,
+    pace: <ProjectionPanel run={run} />,
+    trust: <TrustPanel runId={run.id} summary={summary} />,
+    reconciliation: <ReconciliationPanel runId={run.id} />,
+    edge: <EdgePanel runId={run.id} />,
+    stress: <StressPanel run={run} />,
+    'model-check': <ModelCheckPanel run={run} />,
+    why: <WhyPanel summary={summary} />,
+    breakdowns: <BreakdownsPanel runId={run.id} />,
+    autopsy: <AutopsyPanel runId={run.id} runName={run.name} family={run.research?.family?.name ?? null} />,
+    twins: <TwinsPanel run={run} />,
+    caps: <CapsPanel runId={run.id} />,
+    propfirms: <PropFirmPanel run={run} />,
+    tables: (
+      <Panel>
+        <Tabs tabs={tables} value={tab} onChange={setTab} linkComponent={RouterLink} renderContent={false} />
+        <TabPanel tabs={tables} value={tab} className="pt-4">
+          {tab === 'trades' && (
+            <QueryState query={tradesQuery}>
+              {({ items }) => <TradesTable runId={run.id} trades={items} timezone={timezone} />}
+            </QueryState>
+          )}
+          {tab === 'signals' && (
+            <QueryState query={signalsQuery}>
+              {({ items }) => <SignalsTable runId={run.id} signals={items} timezone={timezone} />}
+            </QueryState>
+          )}
+          {tab === 'days' && (
+            <QueryState query={daysQuery}>
+              {({ items }) => <DaysTable runId={run.id} days={items} turbos={run.turbos} />}
+            </QueryState>
+          )}
+        </TabPanel>
+      </Panel>
+    ),
+    setup: <RunFacts run={run} labels={fields} />,
+  })
 
   // What else can be done with the run, behind the chevron of "Run again with changes".
   const runActions = (shown: BacktestRun): SplitButtonOption[] => {
@@ -612,12 +736,9 @@ export function RunPage() {
                   </Alert>
                 )}
 
-                {parts.length > 0 && (
-                  <ScrollProgressNav mode="sticky" containerRef={scroller ?? undefined} label="Parts of this page" sections={parts} />
-                )}
-
                 {done && summary && run.kind === 'sweep' && (
                   <>
+                    <ScrollProgressNav {...nav} mode="sticky" sections={bar} />
                     <p className="text-sm text-muted-foreground">{daysSentence(summary.days)}</p>
                     <div id="verdict" className={ANCHORED}>
                       <VerdictPanel run={run} />
@@ -633,101 +754,19 @@ export function RunPage() {
                   </>
                 )}
 
-                {single && summary && figures && money && (
-                  <>
-                    <RunKpis summary={summary} settings={run.settings.settings} />
-                    <p className="text-sm text-muted-foreground">
-                      {daysSentence(summary.days)} Average stake {formatMoney(money.average_stake, 'EUR')}, {formatPercent(money.average_scale_percent, false, 0)} of
-                      what an order may use{run.settings.settings.size_to_day_loss ? ' before the day’s limit' : ''}{money.commissions ? `; ${formatMoney(money.commissions, 'EUR')} of commissions` : ''}
-                      {money.unfunded ? `; ${money.unfunded} entr${money.unfunded === 1 ? 'y' : 'ies'} the account could not buy a turbo for` : ''}.
-                    </p>
-                    {/* What the run's trades and days are worth: said by the verdict's first check. */}
-                    <div id="verdict" className={ANCHORED}>
-                      <VerdictPanel run={run} />
+                {grouped && summary && money ? (
+                  // By the room the page has: the AI agent's panel beside it takes half of the window.
+                  <Columns layout="main-side" from="xl" by="room" className="@6xl:grid-cols-[minmax(0,1fr)_12rem]">
+                    <div className="flex min-w-0 flex-col gap-6">
+                      {/* Where there is no room for the list of its parts beside it: its groups alone, in a bar that stays at the top. */}
+                      <ScrollProgressNav {...nav} mode="sticky" sections={bar} className="@6xl:hidden" />
+                      <RunGroups groups={groups} contents={partsOf(run, summary, money)} />
                     </div>
-                    {summary.warnings.length > 0 && (
-                      <Alert tone="neutral">
-                        <AlertTitle>What the Pine runner said</AlertTitle>
-                        <AlertDescription>{summary.warnings.slice(0, 5).join(' · ')}</AlertDescription>
-                      </Alert>
-                    )}
-                    <div id="trust" className={ANCHORED}>
-                      <TrustPanel runId={run.id} summary={summary} />
-                    </div>
-                    {run.request.source.kind === 'journal' && (
-                      <div id="reconciliation" className={ANCHORED}>
-                        <ReconciliationPanel runId={run.id} />
-                      </div>
-                    )}
-                    <div id="edge" className={ANCHORED}>
-                      <EdgePanel runId={run.id} />
-                    </div>
-                    <div id="stress" className={ANCHORED}>
-                      <StressPanel run={run} />
-                    </div>
-                    {hasModelCheck(run) && (
-                      <div id="model-check" className={ANCHORED}>
-                        <ModelCheckPanel run={run} />
-                      </div>
-                    )}
-                    <div id="curves" className={ANCHORED}>
-                      <CurvesPanel summary={summary} />
-                    </div>
-                    {projectable(run) && (
-                      <div id="pace" className={ANCHORED}>
-                        <ProjectionPanel run={run} />
-                      </div>
-                    )}
-                    <div id="why" className={ANCHORED}>
-                      <WhyPanel summary={summary} />
-                    </div>
-                    <div id="breakdowns" className={ANCHORED}>
-                      <BreakdownsPanel runId={run.id} />
-                    </div>
-                    {!run.stress_of && !run.noise_of && !run.model_check_of && !run.forward_of && !run.calibrated_of && !run.paper && (
-                      <>
-                        <div id="autopsy" className={ANCHORED}>
-                          <AutopsyPanel runId={run.id} runName={run.name} family={run.research?.family?.name ?? null} />
-                        </div>
-                        {switchable(run) && (
-                          <div id="twins" className={ANCHORED}>
-                            <TwinsPanel run={run} />
-                          </div>
-                        )}
-                        <div id="caps" className={ANCHORED}>
-                          <CapsPanel runId={run.id} />
-                        </div>
-                      </>
-                    )}
-                    {luxalgo && !run.stress_of && !run.model_check_of && (
-                      <div id="propfirms" className={ANCHORED}>
-                        <PropFirmPanel run={run} />
-                      </div>
-                    )}
-                    <Panel id="tables" className={ANCHORED}>
-                      <Tabs tabs={tables} value={tab} onChange={setTab} linkComponent={RouterLink} renderContent={false} />
-                      <TabPanel tabs={tables} value={tab} className="pt-4">
-                        {tab === 'trades' && (
-                          <QueryState query={tradesQuery}>
-                            {({ items }) => <TradesTable runId={run.id} trades={items} timezone={timezone} />}
-                          </QueryState>
-                        )}
-                        {tab === 'signals' && (
-                          <QueryState query={signalsQuery}>
-                            {({ items }) => <SignalsTable runId={run.id} signals={items} timezone={timezone} />}
-                          </QueryState>
-                        )}
-                        {tab === 'days' && (
-                          <QueryState query={daysQuery}>
-                            {({ items }) => <DaysTable runId={run.id} days={items} turbos={run.turbos} />}
-                          </QueryState>
-                        )}
-                      </TabPanel>
-                    </Panel>
-                  </>
+                    <ScrollProgressNav {...nav} mode="side" sections={outline} className="@max-6xl:hidden" />
+                  </Columns>
+                ) : (
+                  setup
                 )}
-
-                {setup}
               </WorkState>
             </div>
           )}
@@ -764,6 +803,19 @@ export function RunPage() {
       </Dialog>
     </>
   )
+}
+
+/** The groups of a done run's page, each part at its anchor. */
+function RunGroups({ groups, contents }: { groups: readonly RunGroup[]; contents: Record<PartId, ReactNode> }) {
+  return groups.map((group, place) => (
+    <PageGroup key={group.id} id={group.id} title={group.label} quiet={place === 0} className={ANCHORED}>
+      {group.parts.map((part) => (
+        <div key={part.id} id={part.id} className={cn('min-w-0', ANCHORED)}>
+          {contents[part.id]}
+        </div>
+      ))}
+    </PageGroup>
+  ))
 }
 
 /**

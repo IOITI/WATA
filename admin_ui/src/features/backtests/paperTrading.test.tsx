@@ -300,8 +300,8 @@ describe('a report', () => {
   it('is asked again with changes as a run of the same signals', async () => {
     renderAt(`/backtests/new?again=${PAPER_REPORT_ID}`)
 
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    // It opens on its settings: its strategy is two steps back.
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^Strategy/ }))
 
     expect(await screen.findByRole('radio', { name: /The signals a rule raised/ })).toBeChecked()
     expect(screen.getByRole('combobox', { name: 'The rule whose signals are traded' })).toHaveValue(PAPER_RULE.id)
