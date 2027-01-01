@@ -11,9 +11,9 @@
 #   ./deploy_app_to_your_server.sh -e force=true        whatever holds them back (said in the history)
 #   ./deploy_app_to_your_server.sh -e full=true         every container stopped and started again
 #
-# WATA on several servers (docs/cluster): every server of the inventory is given the release, then those that wait make their
-# containers again one server after the other, and the one that leads comes last: a release that does not run on one of the
-# others never reaches it. One that only votes is in the group wata_vote.
+# WATA on several servers (docs/guide/operating/several-servers.md): every server of the inventory is given the release, then
+# those that wait make their containers again one server after the other, and the one that leads comes last: a release that does
+# not run on one of the others never reaches it. One that only votes is in the group wata_vote.
 #
 #   ./deploy_app_to_your_server.sh --limit <server> -e joins=true    a new server, which is to join a cluster
 - name: Deploy application to server

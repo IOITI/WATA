@@ -18,13 +18,13 @@ paths:
   - "conformance/services/test_several_servers.py"
   - "conformance/admin/test_cluster.py"
   - "conformance/admin/test_elsewhere.py"
-  - "docs/cluster/**"
+  - "docs/guide/operating/several-servers.md"
   - ".github/workflows/cluster.yml"
 ---
 
 # WATA on several servers
 
-One server leads and trades, another holds its copy and takes over. How the operator sets it up is `docs/cluster/README.md`. A server that is alone has
+One server leads and trades, another holds its copy and takes over. How the operator sets it up is the guide's page, `docs/guide/operating/several-servers.md`. A server that is alone has
 nothing of it.
 
 ## What the programs do for it

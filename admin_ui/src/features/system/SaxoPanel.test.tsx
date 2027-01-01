@@ -203,7 +203,8 @@ describe('the Saxo panel', () => {
     renderPanel()
 
     expect(await screen.findByText('Not in PostgreSQL yet')).toBeInTheDocument()
-    expect(screen.getByText(/token file/)).toHaveTextContent('watasaxoauth')
+    expect(screen.getByText(/still keeps its credentials in files/))
+      .toHaveTextContent(/on the server, watavault migrate moves them in, with WATA stopped\. Until then, watasaxoauth/)
     expect(screen.queryByRole('button', { name: /Open Saxo/ })).not.toBeInTheDocument()
   })
 

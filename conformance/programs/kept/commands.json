@@ -53,7 +53,7 @@
   ["var/lib/admin/mcp_tokens.json.imported"],
   [
    0,
-   "Token claude-mac (<id>), valid until <instant>:\n  <token>\nIt is shown this once: keep it in the Mac's Keychain (README, 'Claude on the server').\nThe endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.\n",
+   "Token claude-mac (<id>), valid until <instant>:\n  <token>\nIt is shown this once. On a Mac, keep it in the Keychain: the console's documentation says how ('Claude through MCP').\nThe endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.\n",
    "INFO:src.configuration:Configuration validation successful\n"
   ],
   [1, "Error: A token named claude-mac is still valid: revoke it first\n", "INFO:src.configuration:Configuration validation successful\n"],
@@ -65,7 +65,7 @@
   [1, "Error: A token lasts 1 to 365 days\n", "INFO:src.configuration:Configuration validation successful\n"],
   [
    0,
-   "Token other (<id>), valid until <instant>:\n  <token>\nIt is shown this once: keep it in the Mac's Keychain (README, 'Claude on the server').\nThe endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.\n",
+   "Token other (<id>), valid until <instant>:\n  <token>\nIt is shown this once. On a Mac, keep it in the Keychain: the console's documentation says how ('Claude through MCP').\nThe endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.\n",
    "INFO:src.configuration:Configuration validation successful\n"
   ],
   [2, "Use watamcptoken create NAME [--days N], watamcptoken list or watamcptoken revoke NAME\n", "INFO:src.configuration:Configuration validation successful\n"],

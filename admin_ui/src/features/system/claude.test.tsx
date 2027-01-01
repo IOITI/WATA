@@ -213,6 +213,10 @@ describe('the Claude panel', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Make it' }))
 
     expect(await within(dialog).findByText(`wata_mcp_11223344_${'s'.repeat(43)}`)).toBeInTheDocument()
+    // In another tab: the token is not shown again once this page is left.
+    const how = within(dialog).getByRole('link', { name: 'says how' })
+    expect([how.getAttribute('href'), how.getAttribute('target')])
+      .toEqual(['/docs/ai/claude-mcp#on-a-mac-keep-the-token-in-the-keychain', '_blank'])
     expect(sent.find((request) => request.path === '/api/mcp/tokens')!.body).toEqual({ name: 'studio-mac', days: 90 })
     await user.click(within(dialog).getByRole('button', { name: 'I have kept it' }))
     await waitFor(() => expect(screen.queryByText(`wata_mcp_11223344_${'s'.repeat(43)}`)).toBeNull())

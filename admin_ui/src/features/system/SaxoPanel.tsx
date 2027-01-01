@@ -280,10 +280,10 @@ export function SaxoPanel() {
               {!known && (
                 <Alert tone="warning">
                   <AlertDescription>
-                    Saxo&apos;s login has no row in PostgreSQL yet. Either the services still keep it in their token file
-                    of before, which this admin no longer reads (move it in with the migration, README › Credentials;
-                    until then <code>watasaxoauth</code> on the server hands a login over), or none of the services that
-                    log in to Saxo has started since the install.
+                    Saxo&apos;s login has no row in PostgreSQL yet. Either none of the services that log in to Saxo has
+                    started since the install, or this server still keeps its credentials in files, which this admin no
+                    longer reads: on the server, <code>watavault migrate</code> moves them in, with WATA stopped. Until
+                    then, <code>watasaxoauth</code> there hands a login over.
                   </AlertDescription>
                 </Alert>
               )}

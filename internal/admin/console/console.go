@@ -258,7 +258,7 @@ func (c *console) tokens(ctx context.Context, rows mcptokens.Rows, own *admin.Se
 		trail.Keep("console", "MCP token created", fmt.Sprintf("%s (%s), until %s", name, id, until))
 		fmt.Fprintf(c.out, "Token %s (%s), valid until %s:\n", name, id, until)
 		fmt.Fprintf(c.out, "  %s\n", token)
-		fmt.Fprintln(c.out, "It is shown this once: keep it in the Mac's Keychain (README, 'Claude on the server').")
+		fmt.Fprintln(c.out, "It is shown this once. On a Mac, keep it in the Keychain: the console's documentation says how ('Claude through MCP').")
 		if !own.EndpointOn {
 			fmt.Fprintln(c.out, "The endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.")
 		}

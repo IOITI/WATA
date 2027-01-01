@@ -132,6 +132,18 @@ describe('the guide', () => {
     }
   })
 
+  it('has the pages, and the parts of them, that the console’s own pages send to', () => {
+    const source = join(process.cwd(), 'src')
+    const sent = readdirSync(source, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) && !file.startsWith('test/'))
+      .flatMap((file) => [...readFileSync(join(source, file), 'utf8').matchAll(/"\/docs\/([a-z-]+\/[a-z0-9-]+)(?:#([a-z0-9-]+))?"/g)])
+    expect(sent.length).toBeGreaterThan(0)
+    for (const [, page, part] of sent) {
+      const parts = markdownHeadings(readFileSync(join(guide, `${page}.md`), 'utf8')).map((heading) => heading.id)
+      if (part) expect(parts, page).toContain(part)
+    }
+  })
+
   it('explains every page of the menu, and every group of settings', () => {
     const explained = pages.flatMap(({ addresses }) => addresses)
     const shown = [...MENU.map((entry) => entry.path), ...CATALOG.groups.map((group) => `/config/${group.id}`)]

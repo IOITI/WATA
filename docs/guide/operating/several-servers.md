@@ -114,6 +114,8 @@ Telegram says each change of the lead at once, and a trouble once it has lasted 
   the page waits until there is none, unless you tick **Move the lead anyway**.
 - **Stopping WATA yourself**, with `watastop`, is not a failure: the other server does not take over.
 - **Backtests**, paper days and studies run on the server that waits, which leaves the leader's processor to what trades.
+- **Backups**: each server copies its own database every night. The leader alone sends its copy
+  [off the server](backups-and-disk.md#send-them-off-the-server).
 - **Automatic takeover**, on the page, switches off what the other server does by itself. You can still move the lead by
   hand.
 

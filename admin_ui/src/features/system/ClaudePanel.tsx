@@ -179,8 +179,15 @@ function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void 
         {made ? (
           <div className="space-y-3 text-sm">
             <p className="text-text-secondary">
-              Shown this once: keep it in the Mac&apos;s Keychain (README, Claude on the server). Valid until{' '}
-              {made.entry.expires_at}.
+              Shown this once. Valid until {made.entry.expires_at}. On a Mac, keep it in the Keychain: the documentation{' '}
+              <Link
+                className="underline underline-offset-2"
+                to="/docs/ai/claude-mcp#on-a-mac-keep-the-token-in-the-keychain"
+                target="_blank"
+              >
+                says how
+              </Link>
+              , in another tab.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <code className="break-all rounded-md border border-border bg-surface-raised/60 px-2 py-1 text-xs">{made.token}</code>
