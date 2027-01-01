@@ -250,7 +250,8 @@ func tableRows(rows []barRow) []any {
 func (p *Pages) bars(r *http.Request, in *struct {
 	assetAddress
 	days
-	Interval int64 `query:"interval" default:"10"`
+	Interval int64  `query:"interval" default:"10"`
+	After    *int64 `query:"after" ge:"0"`
 }) (any, error) {
 	if !bars.Served(in.Interval) {
 		return nil, web.Refuse(http.StatusUnprocessableEntity, fmt.Sprintf("The interval is a whole number of seconds from %d to %d",
@@ -261,7 +262,7 @@ func (p *Pages) bars(r *http.Request, in *struct {
 			return nil, err
 		}
 	}
-	return p.BarsOf(r.Context(), in.Provider, in.Key, in.From, in.To, in.Interval)
+	return p.barsAfter(r.Context(), in.Provider, in.Key, in.From, in.To, in.After, in.Interval, bars.MostBars)
 }
 
 // BarsOf are the bars of an asset over whole days, of an interval that is served, as the pages are given them.
@@ -281,6 +282,12 @@ func (p *Pages) CapitalAssets(ctx context.Context) ([]*pyjson.Object, error) {
 
 // BarsWithin is BarsOf with a limit of its own: more bars than most are refused.
 func (p *Pages) BarsWithin(ctx context.Context, provider, key string, from, to *pytime.Date, interval int64, most int) (*pyjson.Object, error) {
+	return p.barsAfter(ctx, provider, key, from, to, nil, interval, most)
+}
+
+// barsAfter is BarsWithin from a moment of the period on, where one is given: from the whole bar that holds it, so that
+// what follows a position reads what came since it was bought, not its whole day at each look.
+func (p *Pages) barsAfter(ctx context.Context, provider, key string, from, to *pytime.Date, after *int64, interval int64, most int) (*pyjson.Object, error) {
 	provider, err := providers.Checked(provider)
 	if err != nil {
 		return nil, err
@@ -296,6 +303,12 @@ func (p *Pages) BarsWithin(ctx context.Context, provider, key string, from, to *
 	if err != nil {
 		return nil, err
 	}
+	start := asked.start
+	if after != nil {
+		if moment := time.Unix(*after/interval*interval, 0).UTC(); moment.After(start) {
+			start = moment
+		}
+	}
 	// One more than the limit: enough to know that there is more, without reading it.
 	var rows []any
 	var through any
@@ -304,7 +317,7 @@ func (p *Pages) BarsWithin(ctx context.Context, provider, key string, from, to *
 			return nil, refuse.NotPossiblef("The Dukascopy history is not available")
 		}
 		label, _ := instrument.Get("key").(string)
-		read, err := p.History.Rows(label, asked.start, asked.end)
+		read, err := p.History.Rows(label, start, asked.end)
 		if err != nil {
 			return nil, err
 		}
@@ -314,7 +327,7 @@ func (p *Pages) BarsWithin(ctx context.Context, provider, key string, from, to *
 		}
 		rows = joinedRows(joined)
 	} else {
-		read, err := p.queries().chartBars(ctx, provider, instrument.Get("id"), asked.start, asked.end, interval, most+1)
+		read, err := p.queries().chartBars(ctx, provider, instrument.Get("id"), start, asked.end, interval, most+1)
 		if err != nil {
 			return nil, err
 		}

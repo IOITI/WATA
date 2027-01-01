@@ -16,8 +16,9 @@ import (
 
 var inPath = regexp.MustCompile(`\{[^}]*\}`)
 
-// newer are the routes made since the Python ("GET /api/orders/{id}"), by the guards they are behind: "session" (only those of
-// a sign-in go without), and "acting" for what acts on WATA or "editing" for what changes its configuration.
+// newer are the routes made since the Python ("GET /api/orders/{id}"), or that take more since, by the guards they are behind:
+// "session" (only those of a sign-in go without), and "acting" for what acts on WATA or "editing" for what changes its
+// configuration.
 var newer = map[string][]string{
 	"GET /api/system/cluster":                     {"session"},
 	"POST /api/system/cluster/create":             {"session", "acting"},
@@ -49,6 +50,7 @@ var newer = map[string][]string{
 	"GET /api/docs/search":                        {"session"},
 	"GET /api/docs/pages/{section}/{page}":        {"session"},
 	"GET /api/docs/pictures/{name}":               {"session"},
+	"GET /api/data/assets/{provider}/{key}/bars":  {"session"},
 }
 
 // A browser may hold a session of the leader's, whose pages were shown at the address of the server that waits. Signed out there

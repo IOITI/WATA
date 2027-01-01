@@ -188,10 +188,16 @@ def test_the_bars(bench):
         for seconds in (10, 45, 60, 900):
             drawn = bench.get(f"/api/data/assets/{asset}/bars?{PERIOD}&interval={seconds}").json()
             assert drawn["columns"] == ["t", *OF_A_BAR] and drawn["interval"] == seconds and drawn["bars"] == together(rows, seconds), (asset, seconds)
+            # From a moment on, the bar that holds it whole: what a position still open is drawn with.
+            after = rows[len(rows) // 2][0] + 3
+            since = bench.get(f"/api/data/assets/{asset}/bars?{PERIOD}&interval={seconds}&after={after}").json()
+            assert since["bars"] == [bar for bar in drawn["bars"] if bar[0] + seconds > after], (asset, seconds)
+            assert (since["from"], since["to"], since["through"]) == (drawn["from"], drawn["to"], drawn["through"]), (asset, seconds)
+        assert bench.get(f"/api/data/assets/{asset}/bars?{PERIOD}&after={rows[-1][0] + 10}").json()["bars"] == []
         for query in (PERIOD, f"from={DAY}", ""):
             bench.get(f"/api/data/assets/{asset}/bars?{query}")
         assert bench.get(f"/api/data/assets/{asset}/bars?from=2020-01-01&to=2020-01-02").json()["bars"] == []
-        for query in (f"from={DAY}&to={BEFORE}", f"{PERIOD}&interval=9", "from=2024-01-01&to=2026-03-10"):
+        for query in (f"from={DAY}&to={BEFORE}", f"{PERIOD}&interval=9", f"{PERIOD}&after=-1", "from=2024-01-01&to=2026-03-10"):
             bench.get(f"/api/data/assets/{asset}/bars?{query}", status=422)
     for asset in NONE:
         bench.get(f"/api/data/assets/{asset}/bars?{PERIOD}", status=404)
