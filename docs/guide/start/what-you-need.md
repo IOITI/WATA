@@ -59,8 +59,8 @@ version of `admin_ui/.nvmrc`, Ansible and `zip`. The server compiles nothing.
 | Account | What it gives |
 | --- | --- |
 | An outside watcher, such as [healthchecks.io](https://healthchecks.io) | An alert when the position monitor or the whole server is down, which WATA itself could not send |
-| Claude's API, on [Anthropic's platform](https://platform.claude.com) | The console's AI agent. You pay for what it uses, within a budget you set |
-| Claude Code or Claude Desktop | Claude reads WATA's research and runs backtests for you |
+| Claude's API, on [Anthropic's platform](https://platform.claude.com) | The console's [AI agent](../ai/the-ai-agent.md). You pay for what it uses, within a budget you set |
+| Claude Code or Claude Desktop | [Claude](../ai/claude-mcp.md) reads WATA's research and runs backtests for you |
 | LuxAlgo, for free | The source of its indicators, to use as scripts of yours |
 | A storage bucket (S3) | Copies of the database outside your server, and the vote between two servers |
 

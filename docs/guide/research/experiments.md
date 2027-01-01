@@ -8,8 +8,8 @@ Try a hundred ideas on the same three months, and the best one will look excelle
 ninety-nine others came before it. An **experiment** keeps count: one idea, what would prove it wrong, every run that tried
 it, and what you concluded.
 
-The journal is mostly kept by Claude and by the AI agent, as they search for you. This page is where you read it, and where
-you keep them honest.
+The journal is mostly kept by [Claude](../ai/claude-mcp.md) and by the [AI agent](../ai/the-ai-agent.md), as they search for
+you. This page is where you read it, and where you keep them honest.
 
 > [!IMPORTANT]
 > Only some of your own runs are counted: other bar sizes, a run with and without a rule, and a portfolio, when you say so
@@ -63,7 +63,8 @@ The last is worth a question to whoever kept it.
 
 Only Claude or the AI agent can conclude, your own experiments too: ask the one that worked on it. While both are off, as
 WATA is installed, yours stay **Open**. A second opinion may stand beside the conclusion, such as
-**Skeptic: rests on little**: the AI agent gives it, once its skeptic is switched on.
+**Skeptic: rests on little**: the AI agent gives it, once its
+[skeptic](../ai/memory-and-routines.md#what-it-can-write-by-itself) is switched on.
 
 ## Later days: the only fair test
 

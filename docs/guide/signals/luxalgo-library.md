@@ -75,4 +75,5 @@ them: no amount, no date, no name.
   indicators you open. WATA never reads nor writes your LuxAlgo journal.
 - The sign-in is kept sealed on your server, and is sent to LuxAlgo alone. **Sign out** removes it.
 - The pictures of the Library come straight from LuxAlgo to your browser.
-- The AI agent uses the same tools, when both are switched on: it can look for an indicator and take it for you.
+- The [AI agent](../ai/the-ai-agent.md) uses the same tools, when both are switched on: it can look for an indicator and
+  take it for you.

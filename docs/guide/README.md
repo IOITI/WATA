@@ -44,3 +44,10 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 - [Portfolios](research/portfolios.md): Put two to four strategies on one account, and see whether together they fall less deep than the best of them alone.
 - [Experiments](research/experiments.md): Write down what you are looking for before you look, count your tries, and let later days judge what you kept.
 - [Your real trades](research/your-trades.md): What WATA made with your money: the results, the daily report, the exits, and how fast it bought.
+
+## AI
+
+- [The AI agent](ai/the-ai-agent.md): Ask Claude, from inside WATA, why a trade ended as it did, whether a backtest can be believed, or what to try next.
+- [What it may propose](ai/what-it-may-propose.md): Which changes the AI agent can prepare for you, what each one becomes once you apply it, and what it can never do.
+- [Memory, tasks and routines](ai/memory-and-routines.md): What the AI agent remembers, the work you can leave it alone with, and what it can write for you each day.
+- [Claude through MCP](ai/claude-mcp.md): Let Claude Code or Claude Desktop, on your own computer, research strategies on your server with the prices it recorded.

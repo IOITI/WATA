@@ -30,8 +30,8 @@ program that runs Pine on WATA.
    alerts are listed.
 3. In the **Chart** tab, change the code beside a chart: each change is drawn as soon as it compiles.
 
-The other tabs say what surrounds it: **How it works**, a text you write or ask the AI agent for; **Backtests**, the runs
-made from it; **Rules**, the signal rules that run it.
+The other tabs say what surrounds it: **How it works**, a text you write or ask the [AI agent](../ai/the-ai-agent.md) for;
+**Backtests**, the runs made from it; **Rules**, the signal rules that run it.
 
 In the list, a star marks your favourites, and a family of your choice (trend, breakouts…) sorts them. Both narrow the list.
 

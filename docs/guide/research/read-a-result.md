@@ -92,7 +92,7 @@ days, one total in twenty ends below −3 %. That run may well have been lucky.
 - **Where the result comes from** splits the trades by hour, weekday, direction, holding time, kind of day and more. With so
   many groups, one always looks good by chance: take it as an idea to test on other days, never as a result.
 - **Winners and losers** looks for what told them apart as they were bought, and keeps only what held on the later days.
-  What it finds can go to the research queue.
+  What it finds can go to the [research queue](../ai/memory-and-routines.md#the-research-queue).
 - **The day's caps** answers a trap. A run that stops at the day's target can show nearly every day positive while its
   entries are worth nothing. **Make it again without the day's caps** shows what they hide.
 - **Trades**, **Signals** and **Days**, at the foot of the page, hold everything one by one. Open a day to see its chart,
@@ -134,4 +134,4 @@ the rule, start a backtest with **Start from a signal rule**, then choose **Set 
 menu.
 
 The menu is the arrow beside **Run again with changes**. Each of the tables **Trades**, **Signals** and **Days** saves
-itself as a file with **Export CSV**. **Ask the AI agent** opens a conversation about the run.
+itself as a file with **Export CSV**. **Ask the AI agent** opens [a conversation](../ai/the-ai-agent.md) about the run.

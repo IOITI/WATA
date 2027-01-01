@@ -298,6 +298,18 @@ func TestTheGuideAnswersWhatOneAsks(t *testing.T) {
 		"how much did I make this month":          "research/your-trades",
 		"the daily report":                        "research/your-trades#report",
 		"how long does WATA take to buy":          "research/your-trades",
+		"how much does the AI agent cost":         "ai/the-ai-agent#what-it-costs-and-its-limits",
+		"set the Claude API key":                  "ai/the-ai-agent#switch-it-on",
+		"what does the AI see of my trades":       "ai/the-ai-agent#what-it-sees",
+		"can the AI agent trade":                  "ai/the-ai-agent",
+		"apply a proposal of the agent":           "ai/what-it-may-propose#before-you-apply-a-proposal",
+		"what does the agent remember":            "ai/memory-and-routines",
+		"start a research task":                   "ai/memory-and-routines#give-it-a-task",
+		"the research queue":                      "ai/memory-and-routines#the-research-queue",
+		"a debrief every evening":                 "ai/memory-and-routines#what-it-can-write-by-itself",
+		"connect Claude Code":                     "ai/claude-mcp#connect-claude-code",
+		"make a token for Claude":                 "ai/claude-mcp#open-the-door",
+		"revoke a token":                          "ai/claude-mcp#keep-an-eye-on-it",
 	} {
 		var found []string
 		for _, one := range Read().Search(question, 3) {

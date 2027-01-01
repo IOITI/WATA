@@ -50,8 +50,8 @@ Its page then shows **The stream now**: how many quotes came in the last minute,
 
 ## Download the past
 
-Dukascopy publishes years of prices. The first time, under **Providers**, choose **Add provider**, then **Set up** beside
-**Dukascopy**. There is no service to start and no login.
+Dukascopy publishes the history of many markets, years of it. WATA downloads the Nasdaq's. The first time, under
+**Providers**, choose **Add provider**, then **Set up** beside **Dukascopy**. There is no service to start and no login.
 
 - **A period, once**: choose the days, 92 at most, then **Fetch these days**.
 - **From now on**: switch **Keep the prices up to date** on, and choose **How far back**. WATA then fetches the missing days

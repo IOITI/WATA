@@ -11,8 +11,9 @@ shows the ones that come back.
 It only counts what was noted. A note says why a session failed or worked, and is written once the session is over:
 
 - **by you**, on the day's panel in [Market days](market-days.md#read-the-calendar), with **Write a note**;
-- **by Claude**, when you ask it to go through your days;
-- **by the AI agent**, for your live rule only, in its daily debrief, once you have switched it on.
+- **by [Claude](../ai/claude-mcp.md)**, when you ask it to go through your days;
+- **by the AI agent**, for your live rule only, in its
+  [daily debrief](../ai/memory-and-routines.md#what-it-can-write-by-itself), once you have switched it on.
 
 A note counts for the strategy it names under **Whose day**.
 
@@ -42,9 +43,10 @@ the cause for its days, and look.
 
 ## Fill the gaps
 
-While the AI agent is on, **Have them noted** opens a research task for it, filled in with the losing sessions that nobody
-noted. Nothing starts before you choose **Start the task**, which may then spend up to the amount under **Dollars at most**.
-Read what it wrote: a note is an opinion with its reasons, and you can answer it on the day's panel.
+While the AI agent is on, **Have them noted** opens a [research task](../ai/memory-and-routines.md#give-it-a-task) for it,
+filled in with the losing sessions that nobody noted. Nothing starts before you choose **Start the task**, which may then
+spend up to the amount under **Dollars at most**. Read what it wrote: a note is an opinion with its reasons, and you can
+answer it on the day's panel.
 
 ## From a cause to a correction
 
@@ -58,8 +60,8 @@ after each change you made.
 3. Look at **What was tried**, so as not to try it again.
 4. Choose **Open an experiment on it**. Say what should happen if you are right, and what would show that you are wrong. The
    days that gave you the idea are kept apart: a correction that works on those days alone is not believed.
-5. Or choose **Add to the research queue**: the AI agent tests it in its turn, once you have made its research autopilot
-   under **Routines**.
+5. Or choose **Add to the research queue**: the AI agent tests it in its turn, once you have made its
+   [research autopilot](../ai/memory-and-routines.md#make-it-come-back-routines) under **Routines**.
 
 Once you have changed the strategy, come back. Under five noted sessions since the change, the page says
 **Too early to say**. After that, it says **Not seen to recur since**, with one case at most, or **Still there**.
