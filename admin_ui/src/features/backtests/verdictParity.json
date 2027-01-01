@@ -1,5 +1,18 @@
 {
- "_comment": "Each case: a run as the list describes it, the runs listed with it (newest first), and the checks both the server (internal/admin/verdict) and verdict.ts give it, in order, as [id, state]. Read by parity_test.go there and by verdict.test.ts.",
+ "_comment": "Each case: a run as the list describes it, the runs listed with it (newest first), and the checks both the server (internal/admin/verdict) and verdict.ts give it, in order, as [id, state]; and the words both say a check in once it failed, by its id. Read by parity_test.go there and by verdict.test.ts.",
+ "failed": {
+  "sample": "too few trades or days",
+  "data": "too many trades priced off the recorded quotes",
+  "random": "no better than random entries",
+  "edge": "no edge in its entries",
+  "family": "possibly luck after so many trials of its family",
+  "motivated": "nothing left without the days its idea came from",
+  "stress": "a loss with later and dearer fills",
+  "held-out": "a poor choice on the days held out",
+  "plateau": "its best value stands alone",
+  "overfitting": "probably overfitted",
+  "deflated": "possibly luck after so many trials"
+ },
  "cases": [
   {
    "name": "a run that passes every check",

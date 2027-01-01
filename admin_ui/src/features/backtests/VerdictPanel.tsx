@@ -1,45 +1,18 @@
-import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, CheckList, Panel } from 'ioiti-ui'
 
-import { api } from '@/lib/api'
 import type { BacktestRun } from '@/lib/types'
 
-import { newestModelCheck, newestStress, runChecks, verdictOf } from './verdict'
-import type { Derived } from './verdict'
+import { useRunVerdict } from './useRunVerdict'
 
 /**
  * Whether a run can be believed, at the top of its page: each check of the bar
  * Claude's research is held to (verdict.ts), each leading to the part of the
- * page that says more. Reads the runs made from it as the panels below do,
- * through the same queries.
+ * page that says more.
  */
 export function VerdictPanel({ run }: { run: BacktestRun }) {
-  const listQuery = useQuery({ queryKey: ['backtests'], queryFn: api.backtests })
-  const runs = listQuery.data?.items ?? []
-  const stress = newestStress(runs, run.id)
-  const stressQuery = useQuery({
-    queryKey: ['backtest-sweep', stress?.id],
-    queryFn: () => api.backtestSweep(stress?.id ?? ''),
-    enabled: stress?.status.state === 'done',
-    staleTime: Infinity,
-  })
-  const check = run.turbos === 'modelled' ? newestModelCheck(runs) : null
-  const checkQuery = useQuery({ queryKey: ['backtest', check?.id], queryFn: () => api.backtest(check?.id ?? ''), enabled: Boolean(check) })
-  const sweepQuery = useQuery({
-    queryKey: ['backtest-sweep', run.id],
-    queryFn: () => api.backtestSweep(run.id),
-    enabled: run.kind === 'sweep',
-    staleTime: Infinity,
-  })
-
-  const derived: Derived = {
-    stress: stress ? { run: stress, sweep: stressQuery.data ?? null } : null,
-    modelCheck: check ? { run: check, found: checkQuery.data?.summary?.model_check ?? null } : null,
-    sweep: sweepQuery.data ?? null,
-  }
-  const checks = runChecks(run, derived)
-  if (checks.length === 0) return null
-  const verdict = verdictOf(checks)
+  const judged = useRunVerdict(run)
+  if (!judged) return null
+  const { checks, verdict } = judged
 
   return (
     <Panel bar title="Can it be believed?" description="The bar Claude’s research is held to, checked on this run. Each check leads to what says more of it.">

@@ -3,10 +3,12 @@ package verdict
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/research/experiments"
 )
 
@@ -25,13 +27,28 @@ func pair(value bool, known bool) any {
 	return value
 }
 
+// namedAsItPasses says a verdict as the Python did, a failed check by the name it has when it passes: what the kept answers
+// hold of each check beside it stays held. Its words now are verdictParity.json's (parity_test.go).
+func namedAsItPasses(found *Judgement) *Judgement {
+	var failed []string
+	for _, check := range found.Checks {
+		if check.State == Fail {
+			failed = append(failed, pytext.Lower(check.Label))
+		}
+	}
+	if len(failed) > 0 {
+		found.Verdict.Sentence = "Not to be believed yet: " + strings.Join(failed, ", ") + "."
+	}
+	return found
+}
+
 func answer(fn string, given any) (any, error) {
 	g := object(given)
 	optionalObject, _ := given.(*pyjson.Object)
 	switch fn {
 	case "judged":
 		if found := Judged(object(g.Get("run")), objects(g.Get("runs"))); found != nil {
-			return found.Object(), nil
+			return namedAsItPasses(found).Object(), nil
 		}
 		return nil, nil
 	case "edge":

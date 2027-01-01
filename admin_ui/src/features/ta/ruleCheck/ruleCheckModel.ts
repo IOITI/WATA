@@ -6,6 +6,7 @@
 
 import type { Check } from 'ioiti-ui'
 
+import { plural } from '@/lib/plural'
 import type {
   FindingLevel,
   RuleCheckReport,
@@ -97,10 +98,6 @@ export function checkOf(finding: RuleFinding): Check & { finding: RuleFinding } 
   const place = placeSaid(finding)
   const detail = [place ? `${place}: ${finding.message}` : finding.message, finding.fix].filter(Boolean).join(' ')
   return { id: finding.id, label: findingLabel(finding), state: finding.level === 'note' ? 'pass' : 'fail', detail, finding }
-}
-
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`
 }
 
 /** What a report found, in its parts: the findings to act on as failed checks, and what passed or is not known yet. */

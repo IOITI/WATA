@@ -1,6 +1,7 @@
 import { formatDay, formatNumber, formatPercent } from 'ioiti-ui'
 import type { CheckState } from 'ioiti-ui'
 
+import { plural } from '@/lib/plural'
 import type { BacktestRestsOn, BacktestTrade, BacktestTradeFlag } from '@/lib/types'
 
 /**
@@ -44,8 +45,6 @@ const FLAG_SAID: Record<BacktestTradeFlag, string> = {
 const NOT_A_GUESS: BacktestTradeFlag = 'hole'
 
 const ORDER = Object.keys(FLAG_LABEL) as BacktestTradeFlag[]
-
-const plural = (count: number, one: string, many = `${one}s`) => `${formatNumber(count)} ${count === 1 ? one : many}`
 
 /** A trade's flags in the order they are said, as its row shows them. */
 export function tradeFlags(trade: Pick<BacktestTrade, 'flags'>): string[] {

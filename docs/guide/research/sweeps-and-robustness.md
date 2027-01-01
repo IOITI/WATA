@@ -25,7 +25,8 @@ own account.
 > Few values, far apart, around something you have a reason to doubt. Sixty-four combinations of two settings picked at
 > random will always hold a winner, and it will mean nothing.
 
-A sweep is not set against random entries. Press a combination to make it a run of its own, with them.
+A sweep is not set against random entries. Press a combination to choose it, then **Make it a run of its own**: that run
+has them.
 
 ## Read a sweep
 

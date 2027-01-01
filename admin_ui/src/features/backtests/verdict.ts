@@ -1,6 +1,7 @@
 import { formatNumber, formatPercent } from 'ioiti-ui'
 import type { Check, CheckState } from 'ioiti-ui'
 
+import { plural } from '@/lib/plural'
 import type {
   BacktestModelCheck,
   BacktestResearch,
@@ -134,8 +135,6 @@ function evidenceOfListed(run: BacktestRunListed): Evidence | null {
 }
 
 export const NO_DERIVED: Derived = { stress: null, modelCheck: null, sweep: null }
-
-const plural = (count: number, word: string) => `${formatNumber(count)} ${word}${count === 1 ? '' : 's'}`
 
 /** The newest stress sweep of a run (the list is newest first). */
 export function newestStress(runs: readonly BacktestRunListed[], runId: string): BacktestRunListed | null {
@@ -426,12 +425,31 @@ export function judgedRuns(runs: readonly BacktestRunListed[]): Map<string, Judg
   return found
 }
 
+/**
+ * A check that failed, in words: its label is what it is called when it passes, and "beats random entries" would read as the
+ * good news it is not. The server says the same (internal/admin/verdict), held in step by verdictParity.json.
+ */
+const FAILED: Partial<Record<RunCheck['id'], string>> = {
+  sample: 'too few trades or days',
+  data: 'too many trades priced off the recorded quotes',
+  random: 'no better than random entries',
+  edge: 'no edge in its entries',
+  family: 'possibly luck after so many trials of its family',
+  motivated: 'nothing left without the days its idea came from',
+  stress: 'a loss with later and dearer fills',
+  'held-out': 'a poor choice on the days held out',
+  plateau: 'its best value stands alone',
+  overfitting: 'probably overfitted',
+  deflated: 'possibly luck after so many trials',
+}
+
 /** What the checks say together: a fail outweighs everything, a check left open is said. */
 export function verdictOf(checks: readonly RunCheck[]): RunVerdict {
-  const named = (list: readonly RunCheck[]) => list.map((check) => check.label.toLowerCase()).join(', ')
+  const named = (list: readonly RunCheck[], words: typeof FAILED = {}) =>
+    list.map((check) => words[check.id] ?? check.label.toLowerCase()).join(', ')
   const failed = checks.filter((check) => check.state === 'fail')
   const open = checks.filter((check) => check.state === 'open')
-  if (failed.length > 0) return { tone: 'fail', sentence: `Not to be believed yet: ${named(failed)}.` }
+  if (failed.length > 0) return { tone: 'fail', sentence: `Not to be believed yet: ${named(failed, FAILED)}.` }
   if (open.length > 0) {
     return { tone: 'open', sentence: `Nothing against it so far; ${open.length === 1 ? 'one check is' : `${open.length} checks are`} still open: ${named(open)}.` }
   }

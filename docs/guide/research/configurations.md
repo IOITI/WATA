@@ -38,7 +38,8 @@ days at most; past that, its first day moves on.
 
 When a run with other settings than yours has convinced you, you need not copy them by hand.
 
-1. On the run's page, choose **Apply to WATA**. WATA lists what differs between the run and its own configuration of today.
+1. On the run's page, choose **Apply to WATA**. WATA says whether the run can be believed, then lists what differs between
+   the run and its own configuration of today.
 2. Keep ticked what you want. All of them are at first.
 3. **Review the changes** shows each key of the configuration, before and after.
 4. **Slide to save**. The previous configuration is kept as a backup.

@@ -58,6 +58,14 @@ const MEASURES: Measure[] = [
   { label: 'Random runs beaten', value: (run) => run.summary?.against_random?.beaten, show: (value) => formatPercent(value, false, 0) },
 ]
 
+/** What raised a run's signals: its script, a rule, by its name, or what WATA received. */
+function signalsOf(run: BacktestRun): string {
+  const { kind, script, from_rule: rule } = run.source
+  if (kind === 'journal') return 'Received by WATA'
+  if (kind === 'ta_signals') return `Raised by ${rule?.name ?? 'a rule'}`
+  return script ? `${script.name} v${script.version}` : 'A Pine script'
+}
+
 /** A row of the matrix whose values are text: compared as they read. */
 function textRow(id: string, name: string, runs: readonly BacktestRun[], texts: readonly string[]): ComparisonFeature {
   return { id, name, values: Object.fromEntries(runs.map((run, index) => [run.id, texts[index]])) }
@@ -74,9 +82,7 @@ function comparisonOf(runs: readonly BacktestRun[], differing: readonly Differin
     accent: compareColor(index),
   }))
   const ran = [
-    textRow('signals', 'Signals', runs, runs.map((run) =>
-      run.request.source.kind === 'pine' ? `${run.request.source.rule.name} v${run.request.source.rule.script.version}` : 'Those WATA received',
-    )),
+    textRow('signals', 'Signals', runs, runs.map(signalsOf)),
     textRow('asset', 'Asset', runs, runs.map((run) => `${assetLabel(run.chart.asset)} · ${barsLabel(run.chart.bars)}`)),
     textRow('period', 'Period', runs, runs.map((run) => `${formatDay(run.from, false)} to ${formatDay(run.to, false)}`)),
   ]

@@ -145,6 +145,22 @@ func TestOneShareOfTheSameTradesIsNoPortfolio(t *testing.T) {
 	}
 }
 
+// A check that fails is said as a failure: its label is what it is called when it passes.
+func TestWhatFailsIsNotSaidByItsGoodName(t *testing.T) {
+	a := member("a", 50, 1, -1, 2, 1, -1, 1, 2, -1, 1, 1)
+	b := member("b", 50, 1, -1, 2, 1, -1, 1, 2, -1, 1, 1)
+	alike := &Portfolio{Members: []*Member{a, b}, Motivating: []string{day(0), day(2), day(3), day(5), day(6), day(8), day(9)}}
+	said := alike.Checks([]string{verdict.Fail, verdict.Pass}).Verdict.Sentence
+	if want := "Not to be believed yet: too few sessions or trades, a member that cannot be believed alone, " +
+		"members that lose on the same days, no smoother than its best member alone, nothing left without the days it came from."; said != want {
+		t.Errorf("got %q, want %q", said, want)
+	}
+	behind := verdict.Of([]verdict.Check{{ID: "worth", Label: "Against its best member alone", State: verdict.Fail}})
+	if want := "Not to be believed yet: makes less than its best member alone."; behind.Sentence != want {
+		t.Errorf("got %q, want %q", behind.Sentence, want)
+	}
+}
+
 func TestHoldingTogetherIsCountedByTheWay(t *testing.T) {
 	held := func(open, closed float64, long bool) *Day {
 		return &Day{Deals: []Deal{{Opened: open, Closed: closed, Long: long}}}

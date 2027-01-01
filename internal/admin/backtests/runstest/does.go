@@ -6,11 +6,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/verdict"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
@@ -99,6 +102,21 @@ func count(of *pyjson.Object, key string) int {
 
 // Text is what is given as Python writes it.
 func Text(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{})) }
+
+// namedAsItPasses says a verdict as the Python did, a failed check by the name it has when it passes: the rest of the answer
+// stays held. The words a failure is said in now are held by the verdict's own tests.
+func namedAsItPasses(found *verdict.Judgement) *verdict.Judgement {
+	var failed []string
+	for _, check := range found.Checks {
+		if check.State == verdict.Fail {
+			failed = append(failed, pytext.Lower(check.Label))
+		}
+	}
+	if len(failed) > 0 {
+		found.Verdict.Sentence = "Not to be believed yet: " + strings.Join(failed, ", ") + "."
+	}
+	return found
+}
 
 // several is what became of runs that something was asked of together.
 func several(name string, made []string, left []backtests.Left, err error) (any, error) {
@@ -298,7 +316,7 @@ var ofTheRuns = map[string]do{
 		if judged == nil {
 			return nil, err
 		}
-		return judged.Object(), err
+		return namedAsItPasses(judged).Object(), err
 	},
 	"chosen_in": func(l *Living, given *pyjson.Object) (any, error) { return l.ChosenIn(given.Text("run")) },
 	"identity": func(l *Living, given *pyjson.Object) (any, error) {

@@ -112,20 +112,51 @@ func Checks(run *pyjson.Object, runs []*pyjson.Object) []Check {
 	return singleChecks(run, headline, runs)
 }
 
+// failed says a check that failed, by its label, which is what it is called when it passes: "beats random entries" would read
+// as the good news it is not. The pages say a run's with the same words (verdict.ts, held in step by verdictParity.json); the
+// last ones are a portfolio's.
+var failed = map[string]string{
+	"Enough trades and days":                    "too few trades or days",
+	"Priced at recorded quotes":                 "too many trades priced off the recorded quotes",
+	"Beats random entries":                      "no better than random entries",
+	"An edge in its entries":                    "no edge in its entries",
+	"Survives its family's trials":              "possibly luck after so many trials of its family",
+	"Holds without the days its idea came from": "nothing left without the days its idea came from",
+	"Survives later and dearer fills":           "a loss with later and dearer fills",
+	"Holds on days held out":                    "a poor choice on the days held out",
+	"Its best stands on a plateau":              "its best value stands alone",
+	"Little chance of overfitting":              "probably overfitted",
+	"Its Sharpe ratio, deflated":                "possibly luck after so many trials",
+
+	"Enough sessions":               "too few sessions or trades",
+	"Its members, each alone":       "a member that cannot be believed alone",
+	"Losing on different days":      "members that lose on the same days",
+	"A smoother account":            "no smoother than its best member alone",
+	"Against its best member alone": "makes less than its best member alone",
+	"Without the days it came from": "nothing left without the days it came from",
+}
+
+func failedSaid(label string) string {
+	if said, known := failed[label]; known {
+		return said
+	}
+	return pytext.Lower(label)
+}
+
 // Of is what checks say together: a fail outweighs everything, a check left open is said.
 func Of(found []Check) Verdict {
-	var failed, open []string
+	var fails, open []string
 	for _, check := range found {
 		switch check.State {
 		case Fail:
-			failed = append(failed, pytext.Lower(check.Label))
+			fails = append(fails, failedSaid(check.Label))
 		case Open:
 			open = append(open, pytext.Lower(check.Label))
 		}
 	}
 	switch {
-	case len(failed) > 0:
-		return Verdict{Fail, "Not to be believed yet: " + strings.Join(failed, ", ") + "."}
+	case len(fails) > 0:
+		return Verdict{Fail, "Not to be believed yet: " + strings.Join(fails, ", ") + "."}
 	case len(open) > 0:
 		said := "one check is"
 		if len(open) != 1 {

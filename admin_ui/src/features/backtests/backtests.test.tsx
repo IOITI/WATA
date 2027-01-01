@@ -35,6 +35,8 @@ import {
   day,
   listedRun,
   OPTIONS,
+  PAPER_REPORT_ID,
+  paperReport,
   run,
   RUN_ID,
   SETTINGS,
@@ -1322,7 +1324,7 @@ describe('a run', () => {
 
     const verdict = (await screen.findByText('Can it be believed?')).closest('section') as HTMLElement
     // Three trades over three days, 85 % of the random runs beaten: under the bar Claude's research is held to.
-    expect(within(verdict).getByText('Not to be believed yet: enough trades and days, beats random entries.')).toBeInTheDocument()
+    expect(within(verdict).getByText('Not to be believed yet: too few trades or days, no better than random entries.')).toBeInTheDocument()
     expect(within(verdict).getAllByLabelText('Failed')).toHaveLength(2)
     expect(within(verdict).getByRole('link', { name: 'Enough trades and days' })).toHaveAttribute('href', '#trust')
     expect(within(verdict).getByRole('link', { name: 'An edge in its entries' })).toHaveAttribute('href', '#edge')
@@ -1597,9 +1599,19 @@ describe('a sweep', () => {
     const grid = screen.getByRole('table', { name: 'All days by order to fill (s) and worse price a turbo (€)' })
     expect(within(grid).getAllByRole('button')).toHaveLength(16)
     expect(within(grid).getByRole('button', { name: '+5.21%, As it was: 3, 0' })).toBeInTheDocument()
-    // A combination pressed is made a run of its own: the sixth of the sweep (the second row, the second column).
-    await userEvent.setup().click(within(grid).getByRole('button', { name: '+3.81%: 5, 0.01' }))
-    await waitFor(() => expect(sent.some((request) => request.method === 'POST' && request.path === `/api/backtests/${STRESS_ID}/cells/5/run`)).toBe(true))
+    // A combination pressed is chosen, and nothing is asked of the server: the sixth of the sweep (the second row, the second column).
+    const user = userEvent.setup()
+    const asked = () => sent.filter((request) => request.method === 'POST').map((request) => request.path)
+    const sixth = within(grid).getByRole('button', { name: '+3.81%: 5, 0.01' })
+    expect(sixth).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('button', { name: 'Make it a run of its own' })).not.toBeInTheDocument()
+    await user.click(sixth)
+    expect(sixth).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Chosen: order to fill (s) 5, worse price a turbo (€) 0.01.')).toBeInTheDocument()
+    expect(asked()).toEqual([])
+    // Its button makes a run of it.
+    await user.click(screen.getByRole('button', { name: 'Make it a run of its own' }))
+    await waitFor(() => expect(asked()).toEqual([`/api/backtests/${STRESS_ID}/cells/5/run`]))
     // Nothing is chosen among worse fills.
     expect(screen.queryByText('Would choosing have worked')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Days shown' })).not.toBeInTheDocument()
@@ -1873,6 +1885,21 @@ describe('runs compared', () => {
     await user.type(screen.getByRole('textbox', { name: 'Find a row…' }), 'drawdown')
     await waitFor(() => expect(within(table).getAllByRole('row').filter((row) => row.getAttribute('role') === 'row' && row.textContent?.includes('Worst drawdown'))).toHaveLength(1))
     expect(within(table).queryByRole('row', { name: /^Trades/ })).not.toBeInTheDocument()
+  })
+
+  it('says what raised the signals of each: a script, a rule by its name, or those WATA received', async () => {
+    runs[PAPER_REPORT_ID] = paperReport()
+    runs['20261019-230000-eeeeee'] = run({
+      id: '20261019-230000-eeeeee', name: 'Replay', source: { kind: 'journal', script: null, from_rule: null, signals: 40 },
+    })
+    renderAt(`/backtests/compare?runs=${RUN_ID},${PAPER_REPORT_ID},20261019-230000-eeeeee`)
+
+    const table = await screen.findByRole('table', { name: 'The runs side by side' })
+    const signals = within(table).getByRole('row', { name: /^Signals/ })
+    // Each cell named after its run, for a screen reader.
+    expect(within(signals).getAllByRole('cell').map((cell) => cell.textContent?.replace(/^.*:/, ''))).toEqual([
+      'EMA cross v1', 'Raised by Kernel VWAP', 'Received by WATA',
+    ])
   })
 
   it('asks for two runs at least', async () => {

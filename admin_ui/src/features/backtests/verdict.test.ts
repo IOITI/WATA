@@ -67,7 +67,7 @@ describe('the verdict of a run', () => {
       '3 trades over 3 days: too few to conclude. Under 30 trades or 20 days, these figures describe those days and nothing else.',
     )
     expect(checks.find((check) => check.id === 'random')?.detail).toBe('Better than 85% of 20 runs at random entries: 95 % is the bar.')
-    expect(verdictOf(checks)).toEqual({ tone: 'fail', sentence: 'Not to be believed yet: enough trades and days, beats random entries.' })
+    expect(verdictOf(checks)).toEqual({ tone: 'fail', sentence: 'Not to be believed yet: too few trades or days, no better than random entries.' })
   })
 
   it('passes a run that clears every bar, its stress included', () => {
@@ -150,7 +150,7 @@ describe('the verdict of a run', () => {
         '1 day recorded for less than 95% of the trading hours (',
     )
     expect(check.detail.endsWith('Over 10 % of its trades rest on what was not recorded.')).toBe(true)
-    expect(verdictOf(runChecks(run({ summary: guessed }), stressed(1.2))).sentence).toBe('Not to be believed yet: priced at recorded quotes.')
+    expect(verdictOf(runChecks(run({ summary: guessed }), stressed(1.2))).sentence).toBe('Not to be believed yet: too many trades priced off the recorded quotes.')
 
     // A tenth of its trades at most: what it says stays, the check passes.
     const fewer = { ...guessed, rests_on: { ...guessed.rests_on!, trades_priced_off_quotes: 4, share_percent: 10 } }
@@ -188,7 +188,7 @@ describe('the verdict of a sweep', () => {
     expect(states(checks)).toEqual({ sample: 'pass', 'held-out': 'pass', plateau: 'pass', overfitting: 'fail', deflated: 'pass', code: 'pass' })
     expect(checks.find((check) => check.id === 'overfitting')?.detail).toBe('A probability of 0.62 that the best was fitted (0.5 at most).')
     expect(checks.find((check) => check.id === 'deflated')?.detail).toBe('97% likely to be real after 12 trials.')
-    expect(verdictOf(checks).sentence).toBe('Not to be believed yet: little chance of overfitting.')
+    expect(verdictOf(checks).sentence).toBe('Not to be believed yet: probably overfitted.')
   })
 })
 
@@ -315,10 +315,15 @@ interface ParityCase {
 }
 
 // The tests run from admin_ui.
-const PARITY: ParityCase[] = JSON.parse(readFileSync(join(process.cwd(), 'src/features/backtests/verdictParity.json'), 'utf8')).cases
+const { cases: PARITY, failed: FAILED }: { cases: ParityCase[]; failed: Record<string, string> } =
+  JSON.parse(readFileSync(join(process.cwd(), 'src/features/backtests/verdictParity.json'), 'utf8'))
 
 describe('the bar, as the Python of the MCP and the AI agent says it', () => {
   it.each(PARITY.map((entry) => [entry.name, entry] as const))('%s', (_name, entry) => {
-    expect(listedChecks(entry.run, entry.runs).map((check) => [check.id, check.state])).toEqual(entry.expected)
+    const checks = listedChecks(entry.run, entry.runs)
+    expect(checks.map((check) => [check.id, check.state])).toEqual(entry.expected)
+    // What failed is said as a failure, never by the name the check has when it passes.
+    const failed = entry.expected.filter(([, state]) => state === 'fail').map(([id]) => FAILED[id])
+    if (failed.length > 0) expect(verdictOf(checks).sentence).toBe(`Not to be believed yet: ${failed.join(', ')}.`)
   })
 })

@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import type { BacktestField, BacktestNoiseLevel, BacktestSummary, BacktestSweep } from '@/lib/types'
 
 import { choiceTrust, daysRange, NOISE_AXES, noiseSentences, STRESS_AXES, stressVerdict, walkForwardCurves, walkForwardSentence } from './robustness'
-import { axisName, METRICS, sweepGrid, sweepVerdict } from './sweep'
+import { axisName, cellName, METRICS, sweepGrid, sweepVerdict } from './sweep'
 import type { Metric, Part } from './sweep'
 import { plateauSentences } from './why'
 
@@ -20,7 +20,7 @@ const PARTS: { id: Part; label: string }[] = [
 ]
 
 /**
- * A sweep's cells as the package's matrix: each its figure, tinted by it, a button when it can be picked. A sweep of
+ * A sweep's cells as the package's matrix: each its figure, tinted by it, a button when it can be chosen. A sweep of
  * one setting has one column, named by the figure shown.
  */
 export function SweepTable({
@@ -30,7 +30,8 @@ export function SweepTable({
   labels,
   marked,
   markedLabel = 'Best',
-  onPick,
+  chosen = null,
+  onChoose,
   disabled,
 }: {
   sweep: BacktestSweep
@@ -41,7 +42,9 @@ export function SweepTable({
   marked?: number | null
   /** Why it is outlined, in a word a screen reader hears too. */
   markedLabel?: string
-  onPick?: (cell: number) => void
+  /** The cell a press chose, and what a press does. */
+  chosen?: number | null
+  onChoose?: (cell: number) => void
   disabled?: boolean
 }) {
   const grid = sweepGrid(sweep, metric, part)
@@ -51,6 +54,7 @@ export function SweepTable({
   const rows = grid.rows.map((row, index) => ({ id: String(index), label: String(row) }))
   const columns = grid.columns.map((column, index) => ({ id: String(index), label: second ? String(column) : metric.label }))
   const rowsName = axisName(first, labels)
+  const placeOf = (cell: number) => ({ row: String(Math.floor(cell / width)), column: String(cell % width) })
   return (
     <Matrix
       aria-label={`${metric.label} by ${(second ? `${rowsName} and ${axisName(second, labels)}` : rowsName).toLowerCase()}`}
@@ -60,10 +64,9 @@ export function SweepTable({
       format={(value) => (metric.percent ? formatPercent(value, metric.signed) : formatNumber(value))}
       scale={metric.signed ? 'signed' : 'unsigned'}
       corner={second ? `${rowsName} ↓ · ${axisName(second, labels)} →` : rowsName}
-      marked={
-        marked == null ? undefined : { row: String(Math.floor(marked / width)), column: String(marked % width), label: markedLabel }
-      }
-      onCellPress={onPick && ((row, column) => onPick(Number(row) * width + Number(column)))}
+      marked={marked == null ? undefined : { ...placeOf(marked), label: markedLabel }}
+      selected={onChoose && (chosen === null ? null : placeOf(chosen))}
+      onCellPress={onChoose && ((row, column) => onChoose(Number(row) * width + Number(column)))}
       pending={disabled}
     />
   )
@@ -90,6 +93,8 @@ export function SweepPanel({
   // A stress chooses nothing: all its days are what it says.
   const choosing = !stress && !noisy
   const [part, setPart] = useState<Part>(choosing ? 'tuning' : 'whole')
+  // A press chooses, a button runs it: a run takes its place in the line and the page leaves for it.
+  const [chosen, setChosen] = useState<number | null>(null)
   const sweepQuery = useQuery({ queryKey: ['backtest-sweep', runId], queryFn: () => api.backtestSweep(runId), staleTime: Infinity })
   const labels = {
     ...Object.fromEntries(fields.map((field) => [field.name, field.label])),
@@ -178,17 +183,29 @@ export function SweepPanel({
                 labels={labels}
                 marked={stress ? 0 : choosing ? verdict?.best : undefined}
                 markedLabel={stress ? 'As it was' : 'Best on the days to choose on'}
-                onPick={(cell) => cellRun.mutate(cell)}
+                chosen={chosen}
+                onChoose={(cell) => setChosen((held) => (held === cell ? null : cell))}
                 disabled={cellRun.isPending}
               />
               <p className="text-xs text-muted-foreground">
                 {!choosing
                   ? 'All the days of the run, each trade as the whole stake.'
                   : sweep.held_out_from
-                    ? `Days from ${formatDay(sweep.held_out_from)} are held out (the last ${Math.round(sweep.held_out * 100)} %).`
-                    : 'Too few days to hold any out.'}{' '}
-                A click on a combination makes it a run of its own, set against random entries.
+                    ? `Days from ${formatDay(sweep.held_out_from)} are held out (the last ${formatPercent(sweep.held_out * 100, false, 0)}).`
+                    : 'Too few days to hold any out.'}
               </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="text-sm">
+                  {chosen === null
+                    ? 'Press a combination to choose it. It can then be made a run of its own, set against random entries.'
+                    : `Chosen: ${cellName(sweep.axes, sweep.cells[chosen], labels)}.`}
+                </p>
+                {chosen !== null && (
+                  <Button size="sm" pending={cellRun.isPending} onClick={() => cellRun.mutate(chosen)}>
+                    Make it a run of its own
+                  </Button>
+                )}
+              </div>
               <ErrorText error={cellRun.error} />
             </div>
           )

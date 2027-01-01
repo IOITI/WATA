@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import type { ConfigSaved, RunToLive, Session } from '@/lib/types'
-import { RUN_ID } from '@/test/backtests'
+import { run, RUN_ID } from '@/test/backtests'
 import { CATALOG, STOPLOSS } from '@/test/configCatalog'
 
 import { ApplyToLiveDialog } from './ApplyToLiveDialog'
@@ -53,7 +53,7 @@ function renderDialog(session: Session = SESSION) {
       <AuthContext.Provider value={{ session, error: null, login: async () => {}, logout: async () => {} }}>
         {/* The review links each key to its place on the Configuration page. */}
         <MemoryRouter>
-          <ApplyToLiveDialog runId={RUN_ID} open onClose={() => {}} onSaved={onSaved} />
+          <ApplyToLiveDialog run={run()} open onClose={() => {}} onSaved={onSaved} />
         </MemoryRouter>
       </AuthContext.Provider>
     </QueryClientProvider>,
@@ -71,6 +71,7 @@ beforeEach(() => {
     if (path === `/api/backtests/${RUN_ID}/to-live`) return new Response(JSON.stringify(found), { status: 200 })
     if (path === `/api/backtests/${RUN_ID}/to-live/preview`) return new Response(JSON.stringify(PREVIEW), { status: 200 })
     if (path === `/api/backtests/${RUN_ID}/to-live/apply`) return answerApply()
+    if (path === '/api/backtests') return new Response(JSON.stringify({ items: [] }), { status: 200 })
     if (path === '/api/backtests/options') return new Response(JSON.stringify({ fields: [] }), { status: 200 })
     if (path === '/api/config/catalog') return new Response(JSON.stringify(CATALOG), { status: 200 })
     throw new Error(`Unexpected request: ${method} ${path}`)
@@ -82,6 +83,16 @@ afterEach(() => {
 })
 
 describe("applying a run's settings to WATA", () => {
+  it('says first whether the run can be believed, and holds nothing back for it', async () => {
+    renderDialog()
+    const dialog = await screen.findByRole('dialog', { name: 'Apply this run’s settings to WATA' })
+
+    const list = await within(dialog).findByRole('list', { name: 'Settings to apply' })
+    const verdict = within(dialog).getByText('Not to be believed yet: too few trades or days, no better than random entries.')
+    expect(verdict.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: 'Review the changes' })).toBeEnabled()
+  })
+
   it('says that a rule of the backtests alone does not come with them', async () => {
     found = { ...FOUND, backtest_only: [{ setting: 'rest_stop', label: 'Stop of the rest', unit: '', value: 'price_paid' }] }
     renderDialog()

@@ -448,7 +448,7 @@ export function RunPage() {
       {run && <AgentSheet subject={{ kind: 'run', id: run.id, label: run.name }} />}
       {run && single && !run.paper && (
         <ApplyToLiveDialog
-          runId={run.id}
+          run={run}
           open={applying}
           onClose={() => setApplying(false)}
           onSaved={(saved) => {

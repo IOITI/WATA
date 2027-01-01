@@ -8,10 +8,14 @@ import { useSession } from '@/features/auth/auth-context'
 import { ReviewChanges } from '@/features/config/ReviewChanges'
 import { api } from '@/lib/api'
 import { CONFIG_SAVED_MEANWHILE, isConfigSavedMeanwhile } from '@/lib/errorWords'
-import type { BacktestField, ConfigSaved, RunSettingDifference, RunToLive } from '@/lib/types'
+import type { BacktestField, BacktestRun, ConfigSaved, RunSettingDifference, RunToLive } from '@/lib/types'
 
 import { differencesSaid, differenceTag, differenceValue, initiallyTicked, reviewBlocked } from './applyToLive'
 import { ownRulesOf, RULE_TITLE } from './ownRules'
+import { useRunVerdict } from './useRunVerdict'
+import type { RunVerdict } from './verdict'
+
+const VERDICT_TONE = { pass: 'success', open: 'neutral', fail: 'warning' } as const satisfies Record<RunVerdict['tone'], string>
 
 /**
  * A run's settings applied to WATA: the settings that differ from config.json's now, each ticked at first (WATA then
@@ -19,13 +23,13 @@ import { ownRulesOf, RULE_TITLE } from './ownRules'
  * by a slide. One dialog, its review a step inside it. Nothing is saved before the slide; once saved, each service
  * named applies it at its next start.
  */
-export function ApplyToLiveDialog({ runId, open, onClose, onSaved }: {
-  runId: string
+export function ApplyToLiveDialog({ run, open, onClose, onSaved }: {
+  run: BacktestRun
   open: boolean
   onClose: () => void
   onSaved: (saved: ConfigSaved) => void
 }) {
-  const toLive = useQuery({ queryKey: ['backtest-to-live', runId], queryFn: () => api.backtestToLive(runId), enabled: open })
+  const toLive = useQuery({ queryKey: ['backtest-to-live', run.id], queryFn: () => api.backtestToLive(run.id), enabled: open })
   const options = useQuery({ queryKey: ['backtest-options'], queryFn: api.backtestOptions, enabled: open, staleTime: 60_000 })
 
   return (
@@ -40,7 +44,7 @@ export function ApplyToLiveDialog({ runId, open, onClose, onSaved }: {
       <QueryState query={toLive}>
         {/* Another read of config.json, another choice: what was ticked against the old one is not kept. */}
         {(found) => open && (
-          <ApplyForm key={found.revision} runId={runId} found={found} fields={options.data?.fields ?? []}
+          <ApplyForm key={found.revision} run={run} found={found} fields={options.data?.fields ?? []}
             onClose={onClose} onSaved={onSaved} onReread={() => void toLive.refetch()} />
         )}
       </QueryState>
@@ -48,8 +52,8 @@ export function ApplyToLiveDialog({ runId, open, onClose, onSaved }: {
   )
 }
 
-function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
-  runId: string
+function ApplyForm({ run, found, fields, onClose, onSaved, onReread }: {
+  run: BacktestRun
   found: RunToLive
   fields: readonly BacktestField[]
   onClose: () => void
@@ -57,13 +61,14 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
   onReread: () => void
 }) {
   const { config_edit_enabled: editable } = useSession()
+  const verdict = useRunVerdict(run)?.verdict
   const rules = ownRulesOf(found.backtest_only.map((entry) => entry.setting))
   const [ticked, setTicked] = useState<string[]>(() => initiallyTicked(found.differences))
   const [reviewing, setReviewing] = useState(false)
   const catalog = useQuery({ queryKey: ['config-catalog'], queryFn: api.configCatalog, enabled: reviewing, staleTime: Infinity })
-  const preview = useMutation({ mutationFn: () => api.previewBacktestToLive(runId, ticked) })
+  const preview = useMutation({ mutationFn: () => api.previewBacktestToLive(run.id, ticked) })
   const save = useMutation({
-    mutationFn: (revision: string) => api.applyBacktestToLive(runId, ticked, revision),
+    mutationFn: (revision: string) => api.applyBacktestToLive(run.id, ticked, revision),
     onSuccess: (saved) => onSaved(saved),
   })
   const describe = useDescribeError()
@@ -132,6 +137,13 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
       )}
       settings={(
         <div className="space-y-5">
+          {/* What the settings rest on, before them: it informs, the choice stays the operator's. */}
+          {verdict && (
+            <Alert tone={VERDICT_TONE[verdict.tone]}>
+              <AlertTitle>Can this run be believed?</AlertTitle>
+              <AlertDescription>{verdict.sentence}</AlertDescription>
+            </Alert>
+          )}
           <p className="text-sm text-muted-foreground">{differencesSaid(found.differences)}</p>
           {applicable.length > 0 && (
             <ul aria-label="Settings to apply" className="divide-y divide-border/60 rounded-lg border border-border/60">

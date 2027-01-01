@@ -20,7 +20,8 @@ func TestTheSkillsBarIsWATAs(t *testing.T) {
 	}
 	// Every check there is, as the cases of the bar have them.
 	checks := map[string]bool{}
-	for _, one := range pageCases(t) {
+	cases, _ := pageCases(t)
+	for _, one := range cases {
 		for _, check := range list(one.Get("expected")) {
 			checks[list(check)[0].(string)] = true
 		}
