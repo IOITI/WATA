@@ -104,7 +104,8 @@ Its size is counted in ticks, and written **R**. A tick is not the same everywhe
 | The same, on its own page under **Assets View** | 0.01 | 600R |
 | Dukascopy's Nasdaq 100 | 0.001 | 6000R |
 
-TradingView has ticks of its own too. Compare the points, never the R.
+TradingView has ticks of its own too. Compare the points, never the R. Even then, the bars differ a little: WATA makes its
+range bars from its ten-second prices.
 
 ## When prices are missing
 
