@@ -520,6 +520,23 @@ func TestAFullRestart(t *testing.T) {
 	}
 }
 
+// An apply puts back what does not stay up; a full restart leaves it down, on the new release.
+func TestARollbackBringsBackWhatAFullRestartLeftDown(t *testing.T) {
+	m := aServer(t)
+	m.now = marketClosed
+	m.crash[idOf("b")] = true
+	record, err := m.full(t.Context(), errand{by: "a test"})
+	if states := became(record); err != nil || states["trader1"] != string(failed) || m.containers["trader1"].image != onNew {
+		t.Fatal("on a release that exits at once:", states, err)
+	}
+	if said := m.refused("rollback", "trader1"); said != "" || m.containers["trader1"].image != onOld || m.pins().image("trader1") != onOld {
+		t.Errorf("%q, and the trader is on %s", said, m.containers["trader1"].image)
+	}
+	if code, said := m.types("rollback"); code != done || m.containers[console].image != onOld {
+		t.Errorf("for them all it ends with %d, and says %s", code, said)
+	}
+}
+
 func TestAFullRestartCutShortBeforeItStoppedAnythingMovedNothing(t *testing.T) {
 	m := aServer(t)
 	m.now = marketClosed

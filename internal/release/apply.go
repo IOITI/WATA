@@ -48,7 +48,7 @@ func (h *host) apply(ctx context.Context, w wanted, e errand) (*pyjson.Object, e
 	return record, h.refresh(ctx)
 }
 
-// rollback puts the containers of the last apply back on the images they ran before it.
+// rollback puts the containers of the last apply, or of the last full restart, back on the images they ran before it.
 func (h *host) rollback(ctx context.Context, containers []string, e errand) (*pyjson.Object, error) {
 	end, err := h.begin(ctx)
 	if err != nil {
@@ -76,7 +76,8 @@ func (h *host) rollback(ctx context.Context, containers []string, e errand) (*py
 	var moved []string
 	for _, step := range last.Objects("steps") {
 		container := step.Text("container")
-		if done := state(step.Text("state")); done != ready && done != notReady || step.Text("before") == "" ||
+		// failed: a full restart leaves it down on its new image, which nothing puts back before this.
+		if !slices.Contains([]state{ready, notReady, failed}, state(step.Text("state"))) || step.Text("before") == "" ||
 			containers != nil && !slices.Contains(containers, container) {
 			continue
 		}
