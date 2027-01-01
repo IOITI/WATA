@@ -348,15 +348,24 @@ describe('the orders table', () => {
     renderAt('/orders')
 
     const lost = (await screen.findByText('Lost to execution')).closest('.glass-tile') as HTMLElement
-    expect(within(lost).getByText('+2.20 pt')).toBeInTheDocument()
+    expect(within(lost).getByText('2.20 pt')).toBeInTheDocument()
     expect(within(lost).getByText(/over 3 trades/)).toBeInTheDocument()
     const exit = screen.getByText('Exit slippage', { selector: 'p, span, div, dt' }).closest('.glass-tile') as HTMLElement
-    expect(within(exit).getByText('+1.20 pt')).toBeInTheDocument()
+    expect(within(exit).getByText('1.20 pt')).toBeInTheDocument()
     const stops = screen.getByText('Stop-loss').closest('tr') as HTMLElement
-    expect(within(stops).getByText('−8.50 %')).toBeInTheDocument()
-    expect(within(stops).getByText('+1.60 pt')).toBeInTheDocument()
+    expect(within(stops).getByText('−8.50%')).toBeInTheDocument()
+    expect(within(stops).getByText('1.60 pt')).toBeInTheDocument()
     expect(screen.getByText(/Signals reached WATA in, typically: TradingView 15 s/)).toBeInTheDocument()
     expect(requests.some((path) => path.startsWith('/api/execution?from='))).toBe(true)
+  })
+
+  it('names the days the costs cover, which “All time” does not choose', async () => {
+    serve([BUY, SELL], { ledger: LEDGER })
+    renderAt('/orders?period=all')
+
+    const panel = (await screen.findByText('Lost to execution')).closest('section') as HTMLElement
+    expect(requests).toContain('/api/execution')
+    expect(panel).toHaveTextContent('The trades opened in the last 30 days, from 01 Oct 2026 to 30 Oct 2026, and closed since')
   })
 
   it('says when no trade was closed in the period', async () => {

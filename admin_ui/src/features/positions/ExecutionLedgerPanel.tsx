@@ -4,15 +4,16 @@ import { cn, KpiTile, Panel, QueryState, Table, TableBody, TableCell, TableHead,
 import { api } from '@/lib/api'
 import type { DateRangeParams } from '@/lib/api'
 
-import { deliveryText, ledgerLines, ledgerTiles, pointsText, saxoText } from './executionLedger'
+import { costText, coveredText, deliveryText, ledgerLines, ledgerTiles, saxoText } from './executionLedger'
 import type { Tone } from './executionLedger'
 
 const TONES: Record<Tone, string> = { negative: 'text-negative', positive: 'text-positive', neutral: '' }
 
 /**
- * What the real trades of the period lost between their signal and their fills (src/admin/execution_ledger.py):
- * the turbo's move while the signal travelled, the price paid above the ask the order was sized on, the price sold
- * at under the one the sale was decided on; by exit, and the signal's way to WATA.
+ * What the real trades of the period lost between their signal and their fills (internal/admin/ledger): the turbo's move
+ * while the signal travelled, the price paid above the ask the order was sized on, the price sold at under the one the
+ * sale was decided on; by exit, and the signal's way to WATA. It names the days it covers: with none chosen the server
+ * reads the last ones alone, whatever the rest of the page lists.
  */
 export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
   const query = useQuery({
@@ -25,7 +26,7 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
   return (
     <Panel
       title="What execution cost"
-      description="Each closed trade of the period, from its signal to its fills: points of its result lost on the way, a cost positive."
+      description={`${query.data ? `${coveredText(query.data, params)}: what` : 'What'} each lost between its signal and its fills, in points of its result.`}
       bodyClassName="pt-2"
     >
       <QueryState
@@ -66,7 +67,7 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
               )}
               <p className="text-xs text-muted-foreground">
                 {deliveryText(ledger.by_source) ? `Signals reached WATA in, typically: ${deliveryText(ledger.by_source)}. ` : ''}
-                {saxoText(ledger)}. The spread paid at entry was {pointsText(ledger.summary.spread_percent.median)} typically,
+                {saxoText(ledger)}. The spread paid at entry was {costText(ledger.summary.spread_percent.median)} typically,
                 already in each result. Times by Saxo’s clock and WATA’s are not one clock; a TradingView signal’s way is
                 known from v0.85.0 on.
               </p>

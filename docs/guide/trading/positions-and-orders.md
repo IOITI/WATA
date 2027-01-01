@@ -39,7 +39,7 @@ open it to read each answer.
 ### What a trade loses on the way
 
 **What execution cost**, on the same page, measures what each closed trade lost between its signal and its fills, in points
-of its result:
+of its result. It names the days it covers: with **All time** chosen, the last 92.
 
 - **Signal to order**: how much dearer the turbo became before the order left.
 - **Entry slippage**: how much more was paid than the price the order was sized on.

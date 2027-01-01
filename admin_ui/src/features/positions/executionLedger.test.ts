@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ExecutionLedger, LedgerFigures, LedgerGroup } from '@/lib/types'
 
-import { costTone, deliveryText, ledgerLines, ledgerTiles, pointsText, saxoText, secondsText } from './executionLedger'
+import { costText, costTone, coveredText, deliveryText, ledgerLines, ledgerTiles, pointsText, saxoText, secondsText } from './executionLedger'
 
 const NONE: LedgerFigures = { count: 0, median: null, mean: null, p90: null, sum: null }
 
@@ -51,12 +51,23 @@ function ledger(summary: Partial<ExecutionLedger['summary']> = {}): ExecutionLed
 }
 
 describe('the execution ledger on the Orders page', () => {
-  it('says a cost in points with its sign, and nothing when none was measured', () => {
+  it('says a result in points with its sign, and nothing when none was measured', () => {
     expect(pointsText(0.4)).toBe('+0.40 pt')
     expect(pointsText(-0.106)).toBe('−0.11 pt')
     expect(pointsText(0)).toBe('0.00 pt')
     expect(pointsText(null)).toBe('—')
     expect(pointsText(Number.NaN)).toBe('—')
+  })
+
+  it('says a cost without a plus, which beside a result would read as a gain', () => {
+    expect(costText(0.4)).toBe('0.40 pt')
+    expect(costText(-0.106)).toBe('−0.11 pt')
+    expect(costText(null)).toBe('—')
+  })
+
+  it('names the days it covers, and why they are not those of the page when none are chosen', () => {
+    expect(coveredText(ledger(), { from: '2026-10-01', to: '2026-10-31' })).toBe('The trades opened from 01 Oct 2026 to 31 Oct 2026, and closed since')
+    expect(coveredText(ledger(), {})).toBe('The trades opened in the last 31 days, from 01 Oct 2026 to 31 Oct 2026, and closed since')
   })
 
   it('says a time in seconds, then minutes', () => {
@@ -79,8 +90,8 @@ describe('the execution ledger on the Orders page', () => {
     const tiles = ledgerTiles(ledger())
 
     expect(tiles.map((tile) => tile.label)).toEqual(['Lost to execution', 'Signal to order', 'Entry slippage', 'Exit slippage'])
-    expect(tiles[0]).toMatchObject({ value: '+1.90 pt', tone: 'negative' })
-    expect(tiles[0].hint).toBe('Per trade, typical. +7.60 pt over 4 trades, mean +1.90 pt')
+    expect(tiles[0]).toMatchObject({ value: '1.90 pt', tone: 'negative' })
+    expect(tiles[0].hint).toBe('Per trade, typical. 7.60 pt over 4 trades, mean 1.90 pt')
     expect(tiles[3].hint).toContain('Sold under the price the sale was decided on.')
   })
 
@@ -99,10 +110,10 @@ describe('the execution ledger on the Orders page', () => {
       {
         group: 'Stop-loss',
         trades: 4,
-        result: '−1.50 %',
-        cost: '+0.80 pt',
+        result: '−1.50%',
+        cost: '0.80 pt',
         costTone: 'negative',
-        exit: '+1.40 pt',
+        exit: '1.40 pt',
         exitTone: 'negative',
       },
     ])
