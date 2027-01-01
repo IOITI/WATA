@@ -26,7 +26,7 @@ var notChanges = []string{"configuration saved", "login", "login locked", "webho
 var (
 	positionKeys = []string{"position_id", "action", "instrument_name", "execution_time_open", "position_amount",
 		"position_open_price", "position_max_performance_percent", "position_min_performance_percent", "live_bid",
-		"live_performance_percent", "live_observed_at", "sell_refusals"}
+		"live_performance_percent", "live_observed_at", "exits", "sell_refusals"}
 	hourKeys = []string{"trading_start_hour", "trading_end_hour", "risky_trading_start_hour",
 		"risky_trading_start_minute", "close_position_time", "market_timezone"}
 	todayKeys = []string{"trade_count", "closed_count", "performance_percent", "profit_loss", "best_percent",
@@ -91,6 +91,10 @@ func TradingNow(overview *pyjson.Object, now time.Time) (*pyjson.Object, error) 
 		}
 		positions = append(positions, kept)
 	}
+	today := picked(day, todayKeys...)
+	if day.Has("if_sold_now_percent") {
+		today.Set("if_sold_now_percent", day.Get("if_sold_now_percent"))
+	}
 	return pyjson.Obj(
 		"now", pytime.ISOSeconds(now),
 		"timezone", overview.Get("timezone"),
@@ -101,7 +105,7 @@ func TradingNow(overview *pyjson.Object, now time.Time) (*pyjson.Object, error) 
 		"entries_paused_since", overview.Get("entries_paused_since"),
 		"entries_paused_by_account_guard", overview.Get("entries_paused_by_account_guard"),
 		"saxo_login", overview.Get("saxo_login"),
-		"today", picked(day, todayKeys...),
+		"today", today,
 		"limits", others,
 		"cooldown", overview.Get("cooldown"),
 		"breakers", overview.Get("breakers"),

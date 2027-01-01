@@ -26,6 +26,8 @@ type Pages struct {
 	Book   *book.Book
 	Config *config.Config
 	Zone   *time.Location // the trading timezone
+	// Written is config.json as it is now, which may have been saved since the console started.
+	Written func() (*pyjson.Object, error)
 	// Beats are what the services last said of themselves.
 	Beats func(ctx context.Context) (map[string]health.Beat, error)
 	// SetAt says where a path of the configuration is set, for the pages' links.
@@ -89,7 +91,7 @@ func (p *Pages) positions(r *http.Request, in *struct {
 	asked := book.Asked{Days: in.days(), Limit: int(in.Limit), Offset: int(in.Offset), Ascending: in.Direction == "asc"}
 	if in.Status != nil {
 		if *in.Status == "open" {
-			held, err := p.Book.OpenPositions(r.Context())
+			held, err := p.open(r.Context(), pytime.Now())
 			return pyjson.Obj("items", held, "total", len(held)), err
 		}
 		asked.Status = book.Closed

@@ -1,11 +1,14 @@
 """WATA's trading as the console shows it: the overview, the positions, the orders, the signals, the figures."""
 
 import datetime
+import json
+import os
 
 import pytest
 
 from conformance.admin.trades import Trades
 from conformance.admin.world import NOW, TODAY
+from conformance.harness import ROOT
 
 ON = {
     "trade.rules.market_closed_dates.market_closed_dates": ["25/12/2026", f"{TODAY:%d/%m/%Y}", "31/02/2026"],
@@ -15,7 +18,8 @@ ON = {
     "trade.rules.risk_management.cooldown_after_loss_minutes": 30,
     "trade.config.capital_feed": {"enabled": True},
 }
-SETTINGS = ON
+# Of two indices, the position monitor follows neither between quotes.
+SETTINGS = {**ON, "trade.rules.allowed_indices.indice_ids": {"us100": "1909050"}, "trade.config.signal_sources": {"us100": "engine"}}
 
 
 def made(place) -> None:
@@ -39,6 +43,38 @@ def test_the_overview(bench):
     said = bench.get("/api/overview").json()
     assert len(said["open_positions"]) == rows(bench, "turbo_data_position", "position_status = 'Open'") == 3
     assert said["market_closed_today"] is True and said["limits"]["max_consecutive_losses"] == 3 and said["limits"]["cooldown_after_loss_minutes"] == 30, said
+
+
+def test_where_each_open_position_is_sold(bench):
+    """By the example's settings, with what the day made, and how far the index is from the turbo's knock-out."""
+    place, now = bench.place, datetime.datetime.now(datetime.timezone.utc)
+    place.sql("UPDATE turbo_data_position SET instrument_name = 'NASDAQ 100 TurboXL Short 24000.5 Citigroup' WHERE position_status = 'Open' AND action = 'short'")
+    place.sql("CREATE TABLE IF NOT EXISTS capital_bar_10s_all PARTITION OF capital_bar_10s DEFAULT")
+    [index] = place.sql("""INSERT INTO capital_instrument (epic, label, name, instrument_type, currency, decimals, opening_hours, first_seen_at, last_seen_at)
+                           VALUES ('US100', 'us100', 'US Tech 100', 'INDICES', 'USD', 1, NULL, $1, $1) RETURNING id""", now)
+    place.sql("""INSERT INTO capital_bar_10s (ts, instrument_id, bid_open, bid_high, bid_low, bid_close, ask_open, ask_high, ask_low, ask_close, updates)
+                 VALUES ($1, $2, 23800, 23800, 23800, 23800, 23802, 23802, 23802, 23802, 3)""", now - datetime.timedelta(seconds=12), index["id"])
+    overview = bench.get("/api/overview").json()
+    day, held = overview["day"], bench.get("/api/positions?status=open").json()["items"]
+    assert [one["position_id"] for one in held] == [one["position_id"] for one in overview["open_positions"]] and len(held) == 3
+    with open(os.path.join(ROOT, "etc", "config_example.json"), encoding="utf-8") as file:
+        trade = json.load(file)["trade"]
+    thresholds = trade["config"]["position_management"]["performance_thresholds"]
+    target = next(rule["rule_config"] for rule in trade["rules"] if rule["rule_type"] == "day_trading")["percent_profit_wanted_per_days"]
+    for one in held:
+        exits, paid = one["exits"], one["position_open_price"]
+        assert exits["stop_loss"]["percent"] == thresholds["stoploss_percent"] and exits["take_profit"]["percent"] == thresholds["max_profit_percent"], exits
+        assert exits["falls_to"]["price"] == pytest.approx(paid * (1 + exits["falls_to"]["percent"] / 100), abs=1e-3), exits
+        reached = exits["day_target"]["sells_at"]["percent"]
+        assert round(((1 + day["performance_percent"] / 100) * (1 + reached / 100) - 1) * 100, 2) == pytest.approx(target, abs=0.011), (day, exits)
+        assert exits["rises_to"]["percent"] == min(reached, exits["take_profit"]["percent"]) and exits["by_clock"]["why"] == "end_of_day", exits
+        if one["action"] == "short":  # 199.5 points under the level it is knocked out at
+            assert (exits["knock_out"]["level"], exits["knock_out"]["index"], exits["knock_out"]["points"]) == (24000.5, 23801, 199.5), exits
+        else:
+            assert exits["knock_out"] is None, exits  # a name that says no level as Saxo writes it
+    place.sql("DELETE FROM capital_bar_10s")
+    unknown = next(one for one in bench.get("/api/overview").json()["open_positions"] if one["action"] == "short")["exits"]["knock_out"]
+    assert unknown["level"] == 24000.5 and unknown["points"] is None, unknown
 
 
 def test_the_days_nothing_is_traded_on(bench):

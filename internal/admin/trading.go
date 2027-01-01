@@ -23,7 +23,7 @@ func (c *console) trading() {
 		return !state.PausedSince.IsZero(), err
 	}
 	c.dashboard = &trading.Pages{
-		Book: c.book, Config: c.config, Zone: c.Zone, Beats: health.Database{DB: c.reader}.Beats,
+		Book: c.book, Config: c.config, Zone: c.Zone, Written: c.written, Beats: health.Database{DB: c.reader}.Beats,
 		SetAt: setAt,
 	}
 	c.add(c.dashboard)
