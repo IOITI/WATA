@@ -2,11 +2,11 @@
 
 Make your own signals from a Pine script, try them without a risk, then let them trade.
 
-<!-- pages: /ta/signals, /ta/monitor, /backtests/paper -->
+<!-- pages: /ta/signals, /backtests/paper -->
 
-A **signal rule** runs one of your Pine scripts on each bar of an asset as the bar closes. When the script raises an
-alert, the rule turns it into a signal: go long, go short, or close. A rule is born in **shadow**, where its signals are
-written down and never traded with money. You switch it to **live** when it has earned it.
+A **signal rule** runs one of your Pine scripts on each bar of an asset as the bar closes. When the script raises an alert,
+the rule turns it into a signal: go long, go short, or close. A rule is born in **shadow**, where its signals are written
+down and never traded with money. You switch it to **live** when it has earned it.
 
 | Mode | What happens to its signals |
 | --- | --- |
@@ -16,22 +16,22 @@ written down and never traded with money. You switch it to **live** when it has 
 
 ## Before the first rule
 
-1. **Prices**: the [Capital.com feed](../start/install.md#add-the-optional-services) records the Nasdaq 100, on which the
-   rules run.
-2. **The engine**: the TA engine is the service that runs the rules. It starts with the name `ta` in `COMPOSE_PROFILES`
-   and the setting **Run the signal rules**.
+1. **Prices**: the [Capital.com feed](recorded-prices.md#record-capitalcom) records the Nasdaq 100, on which the rules run.
+2. **The engine**: the TA engine is the service that runs the rules. It starts with the name `ta` in `COMPOSE_PROFILES` and
+   the setting **Run the signal rules**.
 3. **The turbos' prices**: backtests and paper trading buy the turbos that the price recorder kept. It starts with the name
    `recorder` in `COMPOSE_PROFILES` and the setting **Record Saxo's prices**. Start it early: a day missed cannot be
    recorded later.
-4. **A script**: an indicator or a strategy on the page **Indicators**, written there, imported, or taken from LuxAlgo's
-   Library. Only its alerts can become signals, so it needs at least one `alertcondition()` or `alert()`.
+4. **A script**: an indicator or a strategy of the page [Indicators](indicators-and-charts.md), written there, imported, or
+   taken from [LuxAlgo's Library](luxalgo-library.md). Only its alerts can become signals, so it needs at least one
+   `alertcondition()` or `alert()`.
 
 ## Make a rule
 
 On the page **Signal rules**, choose **New rule**. Four steps follow:
 
-1. **Script**: its name, the script and the version it runs. A later version of the script changes nothing until you
-   choose it here.
+1. **Script**: its name, the script and the version it runs. A later version of the script changes nothing until you choose
+   it here.
 2. **Market**: the asset, the kind of bars, and the index its signals are for.
 3. **Inputs and alerts**: the script's own settings, then what each alert becomes: **Nothing**, **Long**, **Short**,
    **Close positions**, or **What its message says**.
@@ -53,8 +53,8 @@ A rule in shadow costs nothing and says a lot. Look at it from three sides:
   recorded bars.
 - **The past.** Make a backtest with **Start from a signal rule**, and read whether it does better than random entries. If
   it does, choose **Set as the rule’s reference** in the menu beside **Run again with changes**.
-- **The present.** Each night, WATA trades the signals of the day before on paper, under your live settings. **Paper
-  trading**, under Backtests, holds each day and a report of all of them.
+- **The present.** Each night, WATA trades the signals of the day before on paper, under your live settings.
+  **Paper trading**, under Backtests, holds each day and a report of all of them.
 
 **Edge Watch** then compares the paper trades with the reference and says whether they look like it, or like chance.
 
@@ -80,8 +80,9 @@ without them by ticking **Go live anyway**: what was missing is then written in 
 
 Some conditions can't be skipped:
 
-- the index is one of the **Indices traded**, and takes its signals from the engine. The setting is **Where each index's
-  signals come from**; change it while the market is closed, then restart the web server and the TA engine.
+- the index is one of the **Indices traded**, and takes its signals from the engine. The setting is
+  **Where each index's signals come from**; change it while the market is closed, then restart the web server and the TA
+  engine.
 - the Capital.com feed is on, and records the asset.
 - one of the rule's alerts becomes a signal.
 - no other rule is live on the same index.
@@ -92,8 +93,8 @@ Some conditions can't be skipped:
 > your live rule.
 
 The dialog also lists **WATA’s protections**: the limits of the day, the breakers, the guards, the US releases. Each says
-whether it is on. One that is off protects nothing, and several are off until you set them: read them last, before you
-slide to go live. Your trading hours apply too, though the list does not show them.
+whether it is on. One that is off protects nothing, and several are off until you set them: read them last, before you slide
+to go live. Your trading hours apply too, though the list does not show them.
 
 ## Once it is live
 
@@ -110,20 +111,20 @@ slide to go live. Your trading hours apply too, though the list does not show th
 - **Two rules live on two indexes** share what WATA holds: an entry or a close of one sells the other's position too.
 
 > [!IMPORTANT]
-> After a change of the script, its inputs or its bars, make a new backtest from the rule and set it as the reference.
-> Until then Edge Watch says that the rule no longer runs what its reference was made with, and WATA does not pause the
-> entries on that comparison.
+> After a change of the script, its inputs or its bars, make a new backtest from the rule and set it as the reference. Until
+> then Edge Watch says that the rule no longer runs what its reference was made with, and WATA does not pause the entries on
+> that comparison.
 
 A live rule cannot be deleted. Take it off live first.
 
 ## When no signal comes
 
-Open the rule's page: **Signals** lists every signal it raised, what became of it and why. **Engine monitor** shows how
-long the runs take and how many signals were sent. These are the usual reasons:
+Open the rule's page: **Signals** lists every signal it raised, what became of it and why. **Engine monitor** shows how long
+the runs take and how many signals were sent. These are the usual reasons:
 
 | What you see | What it means |
 | --- | --- |
-| The feed is stale | Capital.com's prices stopped arriving: nothing is sent on old prices, closes included |
+| The feed is stale | Capital.com's feed has stopped writing: nothing is sent, closes included. Look at it on **System** |
 | The bar closed too long ago | The engine reached the bar too late: the runs before it were long, or its prices came late. The signal is written down, not sent |
 | TradingView's signals trade this index | Set the index's source to the engine |
 | More than one rule is live | None of them sends: keep one |

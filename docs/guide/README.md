@@ -26,4 +26,8 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 
 ## Signals
 
+- [Recorded prices](signals/recorded-prices.md): Where charts, signal rules and backtests take their prices, how to record them, and how to see what is missing.
+- [Indicators and charts](signals/indicators-and-charts.md): Write or import a Pine script, see it on WATA's prices, and give it the alerts a signal rule needs.
+- [LuxAlgo's Library](signals/luxalgo-library.md): LuxAlgo's indicators and their Pine source: look through them, try one on your own prices, and take it.
 - [Signal rules](signals/signal-rules.md): Make your own signals from a Pine script, try them without a risk, then let them trade.
+- [Engine monitor](signals/engine-monitor.md): Whether your signal rules run on time, how late their signals are, and what became of them.

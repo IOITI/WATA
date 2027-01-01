@@ -25,7 +25,7 @@ reached, and **Close** sells it.
 The prices, the quantity and the worst level are columns too, hidden until you add them.
 
 Open a row to see its story: the signal it came from, each order, each answer of Saxo. For a closed position whose turbo was
-[recorded](../start/install.md#add-the-optional-services), a chart shows its price every ten seconds, with the purchase,
+[recorded](../signals/recorded-prices.md#record-saxos-turbos), a chart shows its price every ten seconds, with the purchase,
 the sale and the level that decided it.
 
 ## Look at the orders

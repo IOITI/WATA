@@ -264,6 +264,18 @@ func TestTheGuideAnswersWhatOneAsks(t *testing.T) {
 		"pause trading":                      "trading/protections",
 		"limit the loss of a day":            "trading/protections#limits-of-the-day",
 		"stop when the account falls":        "trading/protections#protect-the-account",
+		"a day is missing from the prices":   "signals/recorded-prices#when-prices-are-missing",
+		"download the history of the Nasdaq": "signals/recorded-prices#download-the-past",
+		"what is a range bar":                "signals/recorded-prices#bars-of-time-or-of-range",
+		"import a script from TradingView":   "signals/indicators-and-charts#bring-in-a-script",
+		"does my indicator repaint":          "signals/indicators-and-charts#can-it-be-a-rule",
+		"add an alert to an indicator":       "signals/indicators-and-charts#give-it-alerts",
+		"syminfo.mintick":                    "signals/indicators-and-charts#what-differs-from-tradingview",
+		"mute the alerts of a chart":         "signals/indicators-and-charts#see-the-prices",
+		"sign in to LuxAlgo":                 "signals/luxalgo-library#switch-it-on",
+		"the licence of an indicator":        "signals/luxalgo-library#take-it-as-a-script",
+		"are my signals late":                "signals/engine-monitor",
+		"the feed is behind":                 "signals/engine-monitor#when-something-is-wrong",
 	} {
 		var found []string
 		for _, one := range Read().Search(question, 3) {

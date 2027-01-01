@@ -111,7 +111,7 @@ Saxo sends a new price for a turbo about every 30 seconds. Two things follow:
 
 ### Judge positions between two prices
 
-If the [Capital.com feed](../start/install.md#add-the-optional-services) runs, WATA can estimate a turbo's price from the
+If the [Capital.com feed](../signals/recorded-prices.md#record-capitalcom) runs, WATA can estimate a turbo's price from the
 index between two of Saxo's prices, and judge every level on it each second. The setting is
 **Judge positions on the index between Saxo's quotes**, off unless you switch it on.
 
