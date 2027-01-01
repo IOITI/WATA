@@ -68,6 +68,7 @@ func TestWhatACommandLineAsks(t *testing.T) {
 		{"--js apply --serv=a --fo --no-d --by=me", asked{command: "apply", json: true, services: []string{"a"}, force: true, noDump: true, by: "me", keep: 3}},
 		{"apply --services , --by ", asked{command: "apply", services: []string{}, by: "", keep: 3}},
 		{"apply --services  --by -1", asked{command: "apply", by: "-1", keep: 3}},
+		{"full --no-dump", asked{command: "full", noDump: true, by: "watadeploy", keep: 3}},
 		{"rollback a --force b", asked{command: "rollback", force: true, containers: []string{"a"}, by: "watadeploy", keep: 3}},
 		{"rollback a b", asked{command: "rollback", containers: []string{"a", "b"}, by: "watadeploy", keep: 3}},
 		{"rollback --force a", asked{command: "rollback", containers: []string{"a"}, force: true, by: "watadeploy", keep: 3}},

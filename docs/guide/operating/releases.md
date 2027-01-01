@@ -74,8 +74,8 @@ and is written in the audit trail. Until you apply it, a service keeps the relea
   [full restart](#change-the-database-rabbitmq-or-traefik) puts nothing back by itself.
 - **A service that runs but is not seen at work** within three minutes stays on the new release, and the others are left
   alone. Look at it at once: its log says why.
-- **A copy of the database** is asked for before anything is replaced. If it fails, the release goes on all the same:
-  **Database backups**, in **System**, says so.
+- **A copy of the database** is made before anything is replaced. If it cannot be, nothing is replaced, and the message says
+  why. Put that right, or go on without the copy, on the server, with `watadeploy apply --no-dump`.
 
 Telegram says the outcome: what was applied, and what was not.
 
@@ -114,6 +114,9 @@ Every container stops, then starts again on the newest release. The console is a
 service that does not stay up is left down, and the command says so: `watadeploy rollback` puts it back on the release
 before. From your computer, `./deploy_app_to_your_server.sh -e full=true` installs a release and does it at once.
 
+The database is copied first here too. When it is the database that no longer answers, no copy can be made:
+`watadeploy full --no-dump` does without.
+
 ## What the server keeps
 
 Each release stays on the server for a while, so that you can go back: the newest three, those a container still needs, and
@@ -128,6 +131,7 @@ those the last five applies moved a container from or to. The others go at the n
 | --- | --- |
 | `did not pass its checks` | The release, or a line of `config.json`, is refused: the lines that begin with `FAILED` say which. Nothing changed |
 | **Held back now** | Wait for what it names to end, or apply it anyway if waiting is worse |
+| `Nothing was replaced: the database could not be copied first` | The end of the line says why. Often, the [disk](backups-and-disk.md#the-disk) is full: make room, then apply it again |
 | **The server has not taken the request** | On the server, `systemctl enable --now watadeploy-requests.path`, then ask again |
 | **trader1 would not start on config.json as it is** | The file was changed since. Put it right, or apply the release named before the service starts again |
 | **Put back** | The release fails on your server. The service runs on the one before: read its log, and report it |

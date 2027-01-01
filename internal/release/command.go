@@ -92,7 +92,7 @@ func (h *host) run(ctx context.Context, a *asked) (int, error) {
 	case "rollback":
 		return h.ended(h.rollback(ctx, a.containers, errand{by: a.by, force: a.force}))
 	case "full":
-		return h.ended(h.full(ctx, errand{by: a.by, force: a.force}))
+		return h.ended(h.full(ctx, errand{by: a.by, force: a.force, dump: !a.noDump}))
 	case "check-config":
 		return h.sayConfig(ctx)
 	case "check-image":

@@ -156,20 +156,22 @@ func (h *host) full(ctx context.Context, e errand) (*pyjson.Object, error) {
 	if err := h.tell(ctx, news{applying: record}); err != nil {
 		return nil, err
 	}
-	if record, err = h.close(ctx, record, moves, h.restartAll(ctx, record, moves, pinned)); err != nil {
+	if record, err = h.close(ctx, record, moves, h.restartAll(ctx, record, moves, pinned, e.dump)); err != nil {
 		return nil, err
 	}
 	return record, h.refresh(ctx)
 }
 
-func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*move, pinned pins) (ended error) {
+func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*move, pinned pins, dump bool) (ended error) {
 	version := record.Text("version")
 	tell := func() error {
 		record.Set("steps", objects(moves))
 		return h.tell(ctx, news{applying: record})
 	}
-	if err := h.dump(ctx); err != nil {
-		return err
+	if dump {
+		if err := h.dump(ctx, "full"); err != nil {
+			return err
+		}
 	}
 	stopped := h.stoppedByHand()
 	wrong := h.tellsAgent(ctx, "rests")

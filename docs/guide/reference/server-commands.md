@@ -58,7 +58,7 @@ what is broken.
 | `--services trader1,admin1` | Only these containers |
 | `--force` | Even what is held back: a position open, the market open, a backtest under way. `rollback` and `full` take it too |
 | `--platform` | Also what only gets another version of Go, of Node.js or of the system |
-| `--no-dump` | Without the copy of the database made before |
+| `--no-dump` | Without the copy of the database made before, which stops everything when it fails. `full` takes it too |
 
 In a script of yours, `watadeploy --json status` answers in JSON as well. The command ends with 0 when nothing went wrong,
 even if all of it was held back, 1 when it refused, 2 when it was mistyped, and 3 when a container did not come back or was

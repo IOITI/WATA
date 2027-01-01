@@ -157,7 +157,7 @@ var commands = []form{
 		"--services": true, "--platform": false, "--force": false, "--no-dump": false, "--by": true,
 	}},
 	{of: "rollback", options: map[string]bool{"--force": false}, places: []place{{name: "containers", many: true}}},
-	{of: "full", options: map[string]bool{"--force": false}},
+	{of: "full", options: map[string]bool{"--force": false, "--no-dump": false}},
 	{of: "check-config"},
 	{of: "check-image", places: []place{{name: "version", needed: true}}},
 	{of: "serve-requests"},

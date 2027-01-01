@@ -5151,16 +5151,18 @@
    "at": "Fri 16 Jan 22:00",
    "code": 1,
    "out": ["Dumping the database first"],
-   "wrong": ["watadeploy: docker exec pg_backup1 sh failed: Error response from daemon: a mount is denied"],
+   "wrong": [
+    "watadeploy: Nothing was replaced: the database could not be copied first (on the server, watadeploy full --no-dump does without): docker exec pg_backup1 sh failed: Error response from daemon: a mount is denied"
+   ],
    "docker": ["27 questions, 5113 characters, 8230081d42951dbd", "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>"],
    "files": {
     "app/wata/release/.lock": ["+ -rw-r--r--"],
-    "app/wata/release/history.jsonl": "2749 characters, 115523508de39ec8",
+    "app/wata/release/history.jsonl": "2867 characters, f8aa7d2c0a14840f",
     "app/wata/release/manifests": ["+ drwxr-xr-x"],
     "app/wata/release/manifests/22fcc0cff43246db7e783b470752f94feefbc2526bda6c21ccaa57f18d396c9b.json": "3085 characters, 84fa92019cde55e7",
     "app/wata/release/manifests/b97cbdf79a70a6e2a5004c43d8698f0ea0dfca3d269255fb1f43e831f8ca397a.json": "3085 characters, 18ad182191e19332",
     "app/wata/release/status": ["+ drwxr-xr-x"],
-    "app/wata/release/status/status.json": "3255 characters, f1cd835a6c576bb0",
+    "app/wata/release/status/status.json": "3373 characters, 9748256ddb7b9921",
     "app/wata/release/status/status.json.lock": ["+ -rw-r--r--"]
    }
   },
@@ -5188,7 +5190,7 @@
    ],
    "wrong": [],
    "docker": ["31 questions, 5593 characters, 9320fd28eb0f74e9"],
-   "files": {"app/wata/release/status/status.json": "9301 characters, 6b77309f401e0da4"}
+   "files": {"app/wata/release/status/status.json": "9419 characters, ae5526c4e83298f9"}
   },
   {
    "command": "watadeploy full",
@@ -5232,7 +5234,7 @@
     "154 questions, 11944 characters, 31c83d015475ed04"
    ],
    "files": {
-    "app/wata/release/history.jsonl": "5468 characters, 761879c1a6aab72e",
+    "app/wata/release/history.jsonl": "5586 characters, 4d2654a4da08c511",
     "app/wata/release/images.env": "1076 characters, ff07971c5af3ca5b",
     "app/wata/release/status/status.json": "9266 characters, ad839f35e0b5f901",
     "app/wata/var": ["+ drwxr-xr-x"],
@@ -11085,16 +11087,18 @@
     "postgres1, rabbitmq1, traefik: unchanged",
     "Dumping the database first"
    ],
-   "wrong": ["watadeploy: docker exec pg_backup1 sh failed: said on its output"],
+   "wrong": [
+    "watadeploy: Nothing was replaced: the database could not be copied first (on the server, watadeploy apply --no-dump does without): docker exec pg_backup1 sh failed: said on its output"
+   ],
    "docker": ["27 questions, 5113 characters, 8230081d42951dbd", "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>"],
    "files": {
     "app/wata/release/.lock": ["+ -rw-r--r--"],
-    "app/wata/release/history.jsonl": "451 characters, efc67aba03539e68",
+    "app/wata/release/history.jsonl": "570 characters, 76641cb2ceffd239",
     "app/wata/release/manifests": ["+ drwxr-xr-x"],
     "app/wata/release/manifests/22fcc0cff43246db7e783b470752f94feefbc2526bda6c21ccaa57f18d396c9b.json": "3085 characters, 84fa92019cde55e7",
     "app/wata/release/manifests/b97cbdf79a70a6e2a5004c43d8698f0ea0dfca3d269255fb1f43e831f8ca397a.json": "3086 characters, cc6b265e9c8a0346",
     "app/wata/release/status": ["+ drwxr-xr-x"],
-    "app/wata/release/status/status.json": "563 characters, b9ab93ffbefb90f3",
+    "app/wata/release/status/status.json": "682 characters, 57a5d4bc174d2b58",
     "app/wata/release/status/status.json.lock": ["+ -rw-r--r--"]
    }
   },
@@ -11122,7 +11126,7 @@
    ],
    "wrong": [],
    "docker": ["29 questions, 5435 characters, e6c4bda0974dc740"],
-   "files": {"app/wata/release/status/status.json": "6477 characters, bd08b030ab5d899e"}
+   "files": {"app/wata/release/status/status.json": "6596 characters, d3e09ec7866975ca"}
   },
   {
    "command": "watadeploy apply",
@@ -12062,7 +12066,14 @@
    "command": "watadeploy full --help",
    "at": "Fri 16 Jan 22:00",
    "code": 0,
-   "out": ["usage: watadeploy full [-h] [--force]", "", "options:", "  -h, --help  show this help message and exit", "  --force"],
+   "out": [
+    "usage: watadeploy full [-h] [--force] [--no-dump]",
+    "",
+    "options:",
+    "  -h, --help  show this help message and exit",
+    "  --force",
+    "  --no-dump   no dump of the database before"
+   ],
    "wrong": [],
    "docker": [],
    "files": {}

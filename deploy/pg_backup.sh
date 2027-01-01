@@ -6,7 +6,8 @@
 #   pg_backup.sh          each night at BACKUP_AT (UTC, the markets closed): a dump without the bars'
 #                         rows, and on Sundays a whole one; the last BACKUP_KEEP nightly and
 #                         BACKUP_KEEP_WEEKS whole ones are kept
-#   pg_backup.sh now      one dump now, as the night's (before a risky change, say), then exit
+#   pg_backup.sh now      one dump now, as the night's (before a risky change, say), then exit: with an
+#                         error when none was made, which stops the release that waits for it
 #   pg_backup.sh check    restore the newest dump into a scratch database, count the rows of the
 #                         trading tables, drop it: a backup is only one once it was restored
 #   pg_backup.sh offsite  the copies kept off the server, by folder
@@ -130,6 +131,8 @@ send_offsite() {
 }
 
 dump() {
+  # One that fails does not end the script, whose nights go on: $dumped says whether it was made.
+  dumped=false
   day=$(date -u +%Y-%m-%d)
   at=$(moment)
   if [ "$(date -u +%u)" = 7 ]; then
@@ -145,6 +148,7 @@ dump() {
     mv "$BACKUPS/$name.part" "$BACKUPS/$name"
     bytes="$(wc -c < "$BACKUPS/$name" | tr -d ' ')"
     said "$at" "$name" "$bytes" true "dumped" "$(send_offsite "$name")"
+    dumped=true
   else
     rm -f "$BACKUPS/$name.part"
     if [ -n "$OFFSITE$RECIPIENTS" ]; then offsite="$(offsite_said false "No dump to send")"; else offsite=null; fi
@@ -186,7 +190,7 @@ listing() {
 mkdir -p "$BACKUPS"
 case "${1:-}" in
   check) check; exit 0 ;;
-  now) dump; exit 0 ;;
+  now) dump; [ "$dumped" = true ] || exit 1; exit 0 ;;
   offsite) listing; exit 0 ;;
 esac
 

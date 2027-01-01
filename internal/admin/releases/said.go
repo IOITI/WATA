@@ -33,16 +33,16 @@ func outcome(record *pyjson.Object) string {
 	reached := func(states ...string) bool {
 		return slices.ContainsFunc(steps, func(step *pyjson.Object) bool { return slices.Contains(states, step.Text("state")) })
 	}
-	atWork, wrong := reached("ready"), pyjson.Truthy(record.Get("error")) || reached(wentWrong...)
+	atWork, failed, cutShort := reached("ready"), reached(wentWrong...), pyjson.Truthy(record.Get("error"))
 	done := map[string]string{"apply": "applied", "rollback": "rolled back", "full": "restarted whole"}
 	version, kind := pytext.Str(record.Get("version")), cmp.Or(done[record.Text("kind")], "applied")
 	var head string
 	switch {
-	case wrong:
+	case failed || atWork && cutShort:
 		head = "⚠️ WATA: " + version + " " + kind + " only in part"
-	case atWork || len(steps) == 0:
+	case atWork || len(steps) == 0 && !cutShort:
 		head = "🚀 WATA: " + version + " " + kind
-	default:
+	default: // cut short before it moved anything included: the database could not be copied first
 		head = "⚠️ WATA: " + version + " not " + kind
 	}
 	lines := []string{head + ", by " + asker(record)}

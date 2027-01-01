@@ -498,7 +498,7 @@ func TestAFullRestart(t *testing.T) {
 		t.Errorf("at an open market: %q", said)
 	}
 	m.now = marketClosed
-	record, err := m.full(t.Context(), errand{by: "a test"})
+	record, err := m.full(t.Context(), errand{by: "a test", dump: true})
 	if err != nil || codeOf(record) != done || len(became(record)) != len(services)+1 {
 		t.Error("they became", became(record), err)
 	}
@@ -514,7 +514,7 @@ func TestAFullRestart(t *testing.T) {
 		t.Error("the trader is not put back from it")
 	}
 	m.mute["ta_engine1"], m.crash["trader1"] = true, true
-	record, err = m.full(t.Context(), errand{by: "a test"})
+	record, err = m.full(t.Context(), errand{by: "a test", dump: true})
 	if states := became(record); err != nil || states["ta_engine1"] != string(notReady) || states["trader1"] != string(failed) || states[console] != string(ready) || codeOf(record) != stopped {
 		t.Error("with one that does not work and one that exits:", states, err)
 	}
@@ -525,7 +525,7 @@ func TestARollbackBringsBackWhatAFullRestartLeftDown(t *testing.T) {
 	m := aServer(t)
 	m.now = marketClosed
 	m.crash[idOf("b")] = true
-	record, err := m.full(t.Context(), errand{by: "a test"})
+	record, err := m.full(t.Context(), errand{by: "a test", dump: true})
 	if states := became(record); err != nil || states["trader1"] != string(failed) || m.containers["trader1"].image != onNew {
 		t.Fatal("on a release that exits at once:", states, err)
 	}
@@ -564,6 +564,62 @@ func TestAFullRestartCutShortBeforeItStoppedAnythingMovedNothing(t *testing.T) {
 	}
 	if m.pins().image(console) != onOld {
 		t.Error("the pins are those of a restart that was not made")
+	}
+}
+
+// The backups' script ends with an error when it made no dump. An apply that took it for one replaced everything, without a copy
+// of the database to go back to.
+func TestADatabaseThatCannotBeCopiedStopsTheReleaseBeforeAnythingIsTouched(t *testing.T) {
+	const why = "docker exec pg_backup1 sh failed: pg_dump: error: could not write to output file: No space left on device"
+	for _, kind := range []string{"apply", "full"} {
+		m := aServer(t)
+		m.now = marketClosed
+		m.meanwhile = func(words string) (*answer, error) {
+			if strings.HasSuffix(words, "/pg_backup.sh now") {
+				return &answer{code: 1, wrong: "pg_dump: a line before\npg_dump: error: could not write to output file: No space left on device\n"}, nil
+			}
+			return nil, nil
+		}
+		refusal := "Nothing was replaced: the database could not be copied first (on the server, watadeploy " + kind + " --no-dump does without): " + why
+		if code, said := m.types(kind, "--force"); code != refused || !strings.HasSuffix(said, "\nwatadeploy: "+refusal+"\n") {
+			t.Errorf("%s ends with %d, and says:\n%s", kind, code, said)
+		}
+		if m.asked("--force-recreate") || m.asked("down") || m.pins().image(console) != onOld || m.containers[console].image != onOld {
+			t.Error(kind, "touched something all the same")
+		}
+		record := m.past()[0]
+		if record.Text("error") != refusal || record.Get("done") != true || m.readStatus().Get("applying") != nil {
+			t.Error(kind, "is written down as", record.Text("error"))
+		}
+		for _, step := range record.Objects("steps") {
+			if step.Text("state") != string(skipped) || step.Text("detail") != notApplied {
+				t.Error(kind, step.Text("container"), "is said", step.Text("state"), step.Text("detail"))
+			}
+		}
+
+		// Without the copy, as asked in so many words.
+		if code, said := m.types(kind, "--no-dump"); code != done || m.containers[console].image != onNew {
+			t.Errorf("%s --no-dump ends with %d, and says:\n%s", kind, code, said)
+		}
+		// The way back never waits for one.
+		if code, said := m.types("rollback", console); code != done || m.containers[console].image != onOld {
+			t.Errorf("a rollback ends with %d, and says:\n%s", code, said)
+		}
+	}
+
+	// From the console's page, which says what to do.
+	m := aServer(t)
+	m.meanwhile = func(words string) (*answer, error) {
+		if strings.HasSuffix(words, "/pg_backup.sh now") {
+			return &answer{code: 1, wrong: "pg_dump: error: could not write to output file: No space left on device\n"}, nil
+		}
+		return nil, nil
+	}
+	m.asks(idIs("1"), "force", true)
+	m.serves()
+	state, detail := m.says(idIs("1"))
+	if state != "refused" || !strings.HasPrefix(detail, "Nothing was replaced: ") || !strings.HasSuffix(detail, why) || len(m.remade()) > 0 {
+		t.Errorf("asked from the console, it is %s: %q", state, detail)
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -104,5 +105,21 @@ func TestOnlyWhatWasNotTakenIsForgotten(t *testing.T) {
 	names.without("c")()
 	if !slices.Equal(names.newest(), []any{"a", "b"}) || !names.first("c") {
 		t.Errorf("remembered: %v", names.newest())
+	}
+}
+
+// An apply that stopped before it moved anything, the database not copied, was said to be applied in part.
+func TestWhatStoppedBeforeItMovedAnythingIsNotSaidAppliedInPart(t *testing.T) {
+	const why = "Nothing was replaced: the database could not be copied first"
+	for steps, want := range map[string]string{
+		`{"container": "admin1", "state": "skipped"}, {"container": "trader1", "state": "held"}`: "0.61.0 not applied",
+		``: "0.61.0 not applied",
+		`{"container": "admin1", "state": "ready"}, {"container": "trader1", "state": "skipped"}`: "0.61.0 applied only in part",
+		`{"container": "admin1", "state": "not_ready"}`:                                           "0.61.0 applied only in part",
+	} {
+		said := outcome(object(t, `{"kind": "apply", "version": "0.61.0", "by": "the System page", "error": "`+why+`", "steps": [`+steps+`]}`))
+		if !strings.HasPrefix(said, "⚠️ WATA: "+want+", by the System page\n") || !strings.HasSuffix(said, "\n"+why) {
+			t.Errorf("%s: %q", steps, said)
+		}
 	}
 }

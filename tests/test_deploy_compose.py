@@ -348,6 +348,48 @@ def test_a_server_that_holds_a_copy_sends_no_dump():
     assert send.index("pg_is_in_recovery()") < send.index("if ! age ")
 
 
+@pytest.fixture
+def backups(tmp_path):
+    """The backups' script over a made-up pg_dump, whose disk is full while the file "full" is there. Left to its nights, the second
+    wait makes room, and the fifth ends them."""
+    programs, kept, full, waits = (tmp_path / name for name in ("bin", "backups", "full", "waits"))
+    programs.mkdir()
+    for name, does in {
+        "pg_dump": f'while [ "$1" != -f ]; do shift; done; echo rows > "$2"\n'
+                   f'[ ! -e "{full}" ] || {{ echo "pg_dump: error: No space left on device" >&2; exit 1; }}',
+        "psql": "echo f",
+        "sleep": f'echo "$1" >> "{waits}"; waited=$(wc -l < "{waits}")\n[ "$waited" -lt 2 ] || rm -f "{full}"\n[ "$waited" -lt 5 ]',
+    }.items():
+        (programs / name).write_text(f"#!/bin/sh\n{does}\n")
+        (programs / name).chmod(0o755)
+
+    def run(*asked, disk_full=False):
+        if disk_full:
+            full.touch()
+        done = subprocess.run(["sh", "deploy/pg_backup.sh", *asked], capture_output=True, text=True, timeout=60,
+                              env={"PATH": f"{programs}:{os.environ['PATH']}", "BACKUPS": str(kept)})
+        return done, json.loads((kept / "last.json").read_text()), sorted(path.name for path in kept.glob("wata-*"))
+
+    return run
+
+
+def test_a_dump_that_fails_ends_with_an_error_for_the_release_that_waits_for_it(backups):
+    done, said, kept = backups("now")
+    assert done.returncode == 0 and said["ok"] is True and kept == [said["file"]]
+
+    # It ended as if all was well, and the release went on without a copy of the database.
+    done, said, left = backups("now", disk_full=True)
+    assert done.returncode == 1 and done.stderr.splitlines()[-1] == "pg_dump: error: No space left on device"
+    assert said["ok"] is False and said["detail"] == "pg_dump failed" and left == kept
+
+
+def test_a_night_whose_dump_fails_does_not_end_the_nights(backups, tmp_path):
+    done, said, kept = backups(disk_full=True)
+
+    assert done.stderr == "pg_dump: error: No space left on device\n"
+    assert len((tmp_path / "waits").read_text().splitlines()) == 5 and said["ok"] is True and kept == [said["file"]]
+
+
 def test_no_python_is_left_in_what_runs_on_the_server():
     """The server keeps its own for Ansible, which installs."""
     shipped = [*glob.glob("deploy/*.yml"), *glob.glob("deploy/*.sh"), "deploy/pg_backup.Dockerfile", "Dockerfile", "docker_build.sh", "package.sh",
@@ -1024,6 +1066,8 @@ def test_ci_sends_a_dump_off_the_server_and_opens_it_with_the_key_kept_elsewhere
     assert "age -d -i /key/identity.txt" in step["run"] and "pg_restore --list" in step["run"]
     # Read without the key, the step fails (a "!" would not fail it under bash -e).
     assert 'pg_restore --list "/bucket/$sealed"; then' in step["run"] and "exit 1" in step["run"]
+    # So does a dump of a database that is not there, were it said to be made.
+    assert '-e PGDATABASE=none "$backup" /pg_backup.sh now; then' in step["run"]
 
 
 def test_ci_deploys_a_whole_server_from_the_operators_package(ci_jobs):

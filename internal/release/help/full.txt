@@ -1,5 +1,6 @@
-usage: watadeploy full [-h] [--force]
+usage: watadeploy full [-h] [--force] [--no-dump]
 
 options:
   -h, --help  show this help message and exit
   --force
+  --no-dump   no dump of the database before

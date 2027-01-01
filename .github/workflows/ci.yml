@@ -248,6 +248,12 @@ jobs:
         docker run --rm -v "$PWD/check/bucket:/bucket:ro" -v "$PWD/check/key:/key:ro" "$backup" sh -c \
           "age -d -i /key/identity.txt '/bucket/$sealed' > /tmp/restored.dump && pg_restore --list /tmp/restored.dump" \
           | grep -F "turbo_data_position"
+        # One that cannot be made ends with an error, which stops the release that waits for it.
+        if docker run --rm --network backup-check --entrypoint sh -v "$PWD/check/backups:/backups" \
+          -e PGHOST=backup-db -e PGUSER=wata -e PGPASSWORD=wata -e PGDATABASE=none "$backup" /pg_backup.sh now; then
+          echo "A dump that failed is said to be made" >&2
+          exit 1
+        fi
         docker rm -f backup-db
         docker network rm backup-check
 

@@ -176,7 +176,7 @@ func kindOf(err error) string {
 
 func (h *host) moveEach(ctx context.Context, moves []*move, e errand, tell func() error) error {
 	if e.dump && len(moves) > 0 {
-		if err := h.dump(ctx); err != nil {
+		if err := h.dump(ctx, e.kind); err != nil {
 			return err
 		}
 	}
@@ -336,8 +336,9 @@ func (h *host) putBack(ctx context.Context, m *move, version string) error {
 	return nil
 }
 
-// dump has the database dumped before anything is made again (deploy/pg_backup.sh).
-func (h *host) dump(ctx context.Context) error {
+// dump has the database dumped before anything is made again (deploy/pg_backup.sh). Where it cannot be, nothing is made again:
+// what a release does to the database, no rollback undoes. kind is the command that asks: with --no-dump, it does without.
+func (h *host) dump(ctx context.Context, kind string) error {
 	running, err := h.docker.containers(ctx)
 	if err != nil {
 		return err
@@ -352,5 +353,9 @@ func (h *host) dump(ctx context.Context) error {
 	}
 	h.say("Dumping the database first")
 	_, err = h.docker.do(ctx, command{words: []string{"exec", backups, "sh", "/pg_backup.sh", "now"}, within: 15 * time.Minute})
+	if isRefusal(err) {
+		return refusef("Nothing was replaced: the database could not be copied first (on the server, watadeploy %s --no-dump does without): %s",
+			kind, err)
+	}
 	return err
 }
