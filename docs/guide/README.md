@@ -65,6 +65,11 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 
 ## Reference
 
+- [Settings: trading](reference/settings-trading.md): What WATA buys, when, how much, and when it sells: each setting, its key, and the value it comes with.
+- [Settings: prices, signal rules, backtests](reference/settings-prices.md): How WATA talks to Saxo, records prices, runs your signal rules and makes its backtests and reports: each setting.
+- [Settings: AI and Claude](reference/settings-ai.md): What the AI agent and Claude may do, and what they may spend: each setting, its key, and the value it comes with.
+- [Settings: console and server](reference/settings-server.md): What the console may do, and where the services connect, listen and write: each setting, its key, its value.
 - [Server commands](reference/server-commands.md): Every command that WATA adds to your server, what it does, and what to know before you run it.
 - [The webhook](reference/webhook.md): How TradingView's alerts reach WATA: the address, the message, and what to look at when nothing comes.
+- [Claude's tools](reference/claude-tools.md): What Claude can read and make through WATA's endpoint: each tool in a line or two, and which ones write.
 - [Glossary](reference/glossary.md): The words of this guide and of the console, each in a line or two.

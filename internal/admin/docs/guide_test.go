@@ -1,6 +1,7 @@
 package docs
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -165,6 +166,7 @@ func TestWhatThePagesNameIsThere(t *testing.T) {
 				if named++; !strings.Contains(written, code) && !asset(code) {
 					t.Errorf("%s names %s, which neither .env nor the compose file nor the configuration has", file, code)
 				}
+			case strings.Contains(file, "/settings-"): // made from the catalog, each key under where it is
 			case path.MatchString(code) && slices.Contains(roots, root) && !strings.HasSuffix(code, ".example.com"):
 				if named++; !setting(code) {
 					t.Errorf("%s names the setting %s, which is not in the catalog", file, code)
@@ -174,6 +176,31 @@ func TestWhatThePagesNameIsThere(t *testing.T) {
 	}
 	if named < 10 {
 		t.Errorf("%d commands, variables and settings named, which is not how it was", named)
+	}
+}
+
+// The page of Claude's tools is written by hand, a line each: it has them all, and says of each whether it writes.
+func TestThePageOfClaudesToolsHasThemAll(t *testing.T) {
+	var tools []struct {
+		Name        string
+		Annotations struct{ ReadOnlyHint bool }
+	}
+	if err := json.Unmarshal([]byte(reference.File(t, "internal/admin/toolbox/tools.json")), &tools); err != nil || len(tools) < 50 {
+		t.Fatal(err, len(tools))
+	}
+	said := map[string][]bool{}
+	for _, row := range regexp.MustCompile("(?m)^\\| `([a-z_]+)` \\| (\\*\\*Writes\\*\\*: )?").FindAllStringSubmatch(reference.File(t, "docs/guide/reference/claude-tools.md"), -1) {
+		said[row[1]] = append(said[row[1]], row[2] != "")
+	}
+	for _, tool := range tools {
+		if writes := said[tool.Name]; len(writes) != 1 || writes[0] == tool.Annotations.ReadOnlyHint {
+			t.Errorf("%s has %d lines on the page of Claude's tools, which say that it writes: %v, and it only reads: %v",
+				tool.Name, len(writes), writes, tool.Annotations.ReadOnlyHint)
+		}
+		delete(said, tool.Name)
+	}
+	for name := range said {
+		t.Errorf("the page of Claude's tools has %s, which is none", name)
 	}
 }
 
@@ -345,10 +372,20 @@ func TestTheGuideAnswersWhatOneAsks(t *testing.T) {
 		"nothing is bought":                                  "operating/when-something-goes-wrong#nothing-is-bought",
 		"a service is down":                                  "operating/when-something-goes-wrong#a-service-is-down",
 		"the server restarted":                               "operating/when-something-goes-wrong#after-the-server-restarted",
+		"stoploss_percent":                                   "reference/settings-trading#stop-loss-take-profit-and-trailing-stop",
+		"what is stop_overshoot_percent":                     "reference/settings-trading#pauses-trades-and-breakers",
+		"day_files_retention_days":                           "reference/settings-prices#kept-and-watched-1",
+		"the heap of the shadow rules":                       "reference/settings-prices#pine-runners",
+		"effort of the triage":                               "reference/settings-ai#alert-triage",
+		"how long before I am signed out when idle":          "reference/settings-server#sessions",
+		"database connections at most":                       "reference/settings-server#postgresql",
 		"the address of the webhook":                         "reference/webhook#set-up-an-alert",
 		"set up an alert in TradingView":                     "reference/webhook#set-up-an-alert",
 		"what does a webhook message hold":                   "reference/webhook#the-message",
 		"my alert does not arrive":                           "reference/webhook#when-it-doesnt-work",
+		"the tools of Claude":                                "reference/claude-tools",
+		"what does pine_rule_check do":                       "reference/claude-tools#scripts",
+		"lockbox_set":                                        "reference/claude-tools#experiments",
 		"watastop":                                           "reference/server-commands#start-stop-look",
 		"watadeploy rollback":                                "reference/server-commands#releases",
 		"watamcptoken":                                       "reference/server-commands#sign-ins-and-secrets",

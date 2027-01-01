@@ -34,7 +34,6 @@
 {"part": "groups", "at": 10, "name": "capital", "digest": "8c11d49cba4765cb"}
 {"part": "groups", "at": 11, "name": "ta", "digest": "69494455992bdfb2"}
 {"part": "groups", "at": 12, "name": "agent", "digest": "45b040c8f8ea7db8"}
-{"part": "groups", "at": 13, "name": "admin", "digest": "0722d5301a9edf84"}
 {"part": "groups", "at": 14, "name": "claude", "digest": "73aaa9590c35e53d"}
 {"part": "groups", "at": 15, "name": "logs", "digest": "b13ee63f2e3b057f"}
 {"part": "groups", "at": 16, "name": "infrastructure", "digest": "7f7ce342cc17566b"}
@@ -76,7 +75,6 @@
 {"part": "blocks", "at": 35, "name": "signals", "digest": "d24be771e2750248"}
 {"part": "blocks", "at": 36, "name": "luxalgo", "digest": "6fc985acd5165ecd"}
 {"part": "blocks", "at": 37, "name": "runners", "digest": "a0ae616a6e13a3fe"}
-{"part": "blocks", "at": 38, "name": "provider", "digest": "51579fa040d0a8cd"}
 {"part": "blocks", "at": 39, "name": "request", "digest": "bd7f6d943ef25ba3"}
 {"part": "blocks", "at": 40, "name": "spending", "digest": "438839329382aad9"}
 {"part": "blocks", "at": 41, "name": "tasks", "digest": "f3194a5a46491840"}
@@ -90,7 +88,6 @@
 {"part": "blocks", "at": 49, "name": "memory", "digest": "e56d954b72504ec8"}
 {"part": "blocks", "at": 50, "name": "kept", "digest": "8ab27d599275c715"}
 {"part": "blocks", "at": 51, "name": "sessions", "digest": "7ec0abbb7ca8039d"}
-{"part": "blocks", "at": 52, "name": "switches", "digest": "3d05893838d5381b"}
 {"part": "blocks", "at": 53, "name": "network", "digest": "d20f13b187177217"}
 {"part": "blocks", "at": 54, "name": "files", "digest": "3e9795b9867b7aa0"}
 {"part": "blocks", "at": 55, "name": "endpoint", "digest": "bba5b81c58f901d8"}
@@ -100,9 +97,6 @@
 {"part": "blocks", "at": 59, "name": "logs", "digest": "142af2c3aed2cc89"}
 {"part": "blocks", "at": 60, "name": "postgresql", "digest": "98065604a7685e98"}
 {"part": "blocks", "at": 61, "name": "rabbitmq", "digest": "4026cc6db667eb22"}
-{"part": "blocks", "at": 62, "name": "files", "digest": "878c427a5009ef21"}
-{"part": "blocks", "at": 63, "name": "saxo", "digest": "0323c6ab85859841"}
-{"part": "blocks", "at": 64, "name": "telegram", "digest": "0c37178d53e8d77a"}
 {"part": "blocks", "at": 65, "name": "webserver", "digest": "c919f9e584199283"}
 {"part": "blocks", "at": 66, "name": "unused", "digest": "b8a7ede4065f8d64"}
 {"part": "blocks", "at": 67, "name": "unused", "digest": "292b17ca33fba860"}
@@ -228,7 +222,6 @@
 {"part": "params", "at": 130, "name": "reporting.disk_warning_days_left", "digest": "c298626ba653c15f"}
 {"part": "params", "at": 131, "name": "logging.level", "digest": "0d20159b2ad400ef"}
 {"part": "params", "at": 132, "name": "logging.format", "digest": "ffb468b3426dfe51"}
-{"part": "params", "at": 133, "name": "logging.persistant.log_path", "digest": "602b4a948eced54f"}
 {"part": "params", "at": 134, "name": "telegram.bot_name", "digest": "b090b1a45da49c91"}
 {"part": "params", "at": 135, "name": "admin.session_idle_minutes", "digest": "58e6613031fc6b76"}
 {"part": "params", "at": 136, "name": "admin.session_max_age_minutes", "digest": "21d097f3fdd62a90"}
@@ -286,9 +279,6 @@
 {"part": "params", "at": 191, "name": "admin.ai_agent.skeptic_max_usd", "digest": "61a0a897797c00d1"}
 {"part": "params", "at": 192, "name": "admin.ai_agent.max_routines", "digest": "ecfb42187b9a8fab"}
 {"part": "params", "at": 193, "name": "admin.actions_enabled", "digest": "a3efd0168bd627ad"}
-{"part": "params", "at": 194, "name": "admin.config_edit_enabled", "digest": "200b8acfed90ce70"}
-{"part": "params", "at": 195, "name": "admin.trusted_proxy_hosts", "digest": "8600a5d7fdef01af"}
-{"part": "params", "at": 196, "name": "admin.cookie_secure", "digest": "b8ca17f86895fa59"}
 {"part": "params", "at": 197, "name": "admin.api_host", "digest": "fd47c94ac25bb59d"}
 {"part": "params", "at": 198, "name": "admin.api_port", "digest": "33c8033c948aadd5"}
 {"part": "params", "at": 199, "name": "admin.backtests_workers", "digest": "349b1a3039ee61d6"}

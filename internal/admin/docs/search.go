@@ -30,14 +30,16 @@ const (
 	inText       = 1.0
 	again        = 0.15 // for each time more, up to
 	againAtMost  = 0.6
-	begun        = 0.7 // of a word whose beginning alone is searched
-	together     = 0.5 // more, for two words that follow one another as they do in the search: "stop-loss", "end of the day"
-	nothingElse  = 1.5 // times more, for a heading that says what is searched and nothing else: "What a turbo is"
+	begun        = 0.7  // of a word whose beginning alone is searched
+	together     = 0.5  // more, for two words that follow one another as they do in the search: "stop-loss", "end of the day"
+	nothingElse  = 1.5  // times more, for a heading that says what is searched and nothing else: "What a turbo is"
+	ofAList      = 0.33 // times less, for a page that lists the settings or the tools one by one: what explains them comes first
 )
 
-// unsaid are the words that say nothing of what is searched, left out unless the search has no other.
+// unsaid are the words that say nothing of what is searched, left out unless the search has no other; and what an apostrophe
+// leaves of some.
 var unsaid = wordSet("a an and are as at be been but by can could did do does for from had happen happens has have how i if in into is it its me mean means my now of on " +
-	"or our should so than that the their them then there these they this to was we were what when where which who why will with would you your")
+	"or our s should so t than that the their them then there these they this to was we were what when where which who why will with would you your")
 
 func wordSet(text string) map[string]bool {
 	set := map[string]bool{}
@@ -188,8 +190,12 @@ func (g *Guide) Search(query string, most int) []Found {
 		for i := 1; i < len(asked); i++ {
 			score += together * (rarity[i-1] + rarity[i]) * entry.pairs[pair{asked[i-1].is, asked[i].is}]
 		}
-		if entry.headed(asked) {
+		headed := entry.headed(asked)
+		if headed {
 			score *= nothingElse
+		}
+		if entry.page.Lists() && !(headed && entry.part.Level == 1) { // its title searched, it is the page wanted
+			score *= ofAList
 		}
 		if score > 0 {
 			found = append(found, scored{entry, score * (had / whole) * (had / whole)})
@@ -310,7 +316,7 @@ func askedOf(query string) []word {
 	return telling[:min(len(telling), mostAsked)]
 }
 
-// wordsOf cuts a text in words.
+// wordsOf cuts a text in words. A name of the code is one of them: stoploss_percent.
 func wordsOf(text string) []word {
 	var words []word
 	from := -1
@@ -323,7 +329,7 @@ func wordsOf(text string) []word {
 	}
 	for at, r := range text {
 		switch {
-		case !unicode.In(r, unicode.L, unicode.M, unicode.Nd):
+		case r != '_' && !unicode.In(r, unicode.L, unicode.M, unicode.Nd):
 			end(at)
 		case from < 0:
 			from = at

@@ -64,7 +64,7 @@
    "summary": "Claude, from the pages: which model, and what one request and a month may spend.",
    "section": "AI agent"
   },
-  {"id": "admin", "title": "Admin interface", "summary": "This interface: its sessions, its switches, where it listens and keeps files."},
+  {"id": "admin", "title": "Admin interface", "summary": "The console: its sessions, its switches, where it listens and keeps its files."},
   {"id": "claude", "title": "Claude (MCP)", "summary": "What Claude may do through the admin's endpoint: runs, Pine studies, shadow rules."},
   {"id": "logs", "title": "Logs", "summary": "What the services write in their logs, and where."},
   {"id": "infrastructure", "title": "Infrastructure", "summary": "Where the services connect and keep their files: set on the server."},
@@ -97,7 +97,7 @@
    "id": "closed",
    "title": "Closed days",
    "paths": ["trade.rules[market_closed_dates]"],
-   "summary": "Days without trading, beside the US market's holidays (internal/market/data/us_market_calendar.csv)."
+   "summary": "Days without trading, beside the US market's holidays, which WATA knows."
   },
   {
    "group": "hours",
@@ -321,7 +321,7 @@
    "id": "provider",
    "title": "Provider and model",
    "paths": ["admin.ai_agent.enabled", "admin.ai_agent.provider", "admin.ai_agent.model", "admin.ai_agent.effort"],
-   "summary": "Its key is a credential: set it in the card above, or in Credentials."
+   "summary": "Its key is a credential: set it at the top of Configuration › AI agent, or in Credentials."
   },
   {
    "group": "agent",
@@ -426,7 +426,7 @@
    "id": "switches",
    "title": "Switches",
    "paths": ["admin.actions_enabled", "admin.config_edit_enabled"],
-   "summary": "What this interface may do: set on the server, so that the page cannot undo them."
+   "summary": "What the console may do, kept out of its own reach."
   },
   {"group": "admin", "id": "network", "title": "Where it listens", "paths": ["admin.trusted_proxy_hosts", "admin.api_host", "admin.api_port"]},
   {
@@ -464,21 +464,21 @@
    "id": "files",
    "title": "Token files",
    "paths": ["webserver.persistant.token_path", "authentication.persistant.token_path"],
-   "summary": "Where the tokens were kept before PostgreSQL: read while a token has no row."
+   "summary": "Where the tokens were kept before: read while Credentials has none."
   },
   {
    "group": "credentials",
    "id": "saxo",
    "title": "Saxo's app in config.json",
    "paths": ["authentication.saxo.app_config_object"],
-   "summary": "Its old place, read while the app has no row; its redirect addresses while SAXO_REDIRECT_URL is not set."
+   "summary": "Where the app was kept before: read while Credentials has none. Its redirect addresses are read while SAXO_REDIRECT_URL is not set."
   },
   {
    "group": "credentials",
    "id": "telegram",
    "title": "Telegram's bot in config.json",
    "paths": ["telegram.bot_token", "telegram.chat_id"],
-   "summary": "Its old place, read while the bot has no row."
+   "summary": "Where the bot was kept before: read while Credentials has none."
   },
   {
    "group": "credentials",
@@ -2513,7 +2513,7 @@
    "group": "logs",
    "label": "Folder of the logs",
    "kind": "text",
-   "help": "Each service writes <folder>/<service>/<service>.log.",
+   "help": "Each service writes a file there, in a folder of its own: trader/trader.log.",
    "access": "server",
    "reason": "It is the folder the containers mount for their logs.",
    "how": "Edit /app/wata/etc/config.json on the server, then restart the services that read it.",
@@ -3327,7 +3327,7 @@
    "group": "admin",
    "label": "Editing the configuration",
    "kind": "bool",
-   "help": "Saving this page, restoring a version, and the Data pages' settings.",
+   "help": "Saving the Configuration page, restoring a version, and the Data pages' settings.",
    "access": "server",
    "reason": "A switch the operator sets on the server to restrict the admin itself: the page that it restricts must not be able to undo it.",
    "how": "Edit /app/wata/etc/config.json on the server, then restart the services that read it.",
@@ -3340,7 +3340,7 @@
    "group": "admin",
    "label": "Proxies believed",
    "kind": "strings",
-   "help": "Host names or addresses.",
+   "help": "The proxies, by name or by address, that are believed when they say where a request comes from.",
    "access": "server",
    "reason": "Whose X-Forwarded-For says where a request comes from: changed from the page, it could hide who signs in from the lockout and the audit trail.",
    "how": "Edit /app/wata/etc/config.json on the server, then restart the services that read it.",
@@ -3353,7 +3353,7 @@
    "group": "admin",
    "label": "Secure session cookie",
    "kind": "bool",
-   "help": "Only for a local admin without HTTPS (the lab).",
+   "help": "The session's cookie travels over HTTPS alone. Off is only for a console opened without HTTPS, on your own machine.",
    "access": "server",
    "reason": "Off, the session cookie would be sent over plain HTTP.",
    "how": "Edit /app/wata/etc/config.json on the server, then restart the services that read it.",

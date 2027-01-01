@@ -95,7 +95,7 @@ These are off when WATA is installed. Switch them on in **Configuration**, **AI 
 | Setting | When | What you get |
 |---|---|---|
 | **Morning briefing** | 30 minutes before your trading hours | What today holds: US releases, the rules that run, what needs you |
-| **Daily debrief** | Once the market is closed | The day's trades, what was refused and why, what stands out |
+| **Daily debrief** | Each evening, once the market is closed | The day's trades, what was refused and why, what stands out |
 | **Alert triage** | When Saxo refuses a sale, a service you trade with stops in trading hours, Edge Watch turns to a warning, the account guard pauses, or Saxo's login lapses | What it found in the logs and the positions, and perhaps an action for you to confirm |
 | **Go-live dossier when ready** | Once a rule in shadow has met its conditions | Whether the agent would take it live, and why |
 | **Skeptic's review of kept conclusions** | After an [experiment](../research/experiments.md) is kept | An attempt to prove the conclusion wrong |

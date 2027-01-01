@@ -4,10 +4,11 @@ import { join } from 'node:path'
 import { markdownHeadings } from 'ioiti-ui'
 import { describe, expect, it } from 'vitest'
 
+import { MENU } from '@/components/navigation'
 import type { ConfigCatalog } from '@/lib/types'
 import { DOCS, EXITS_PAGE } from '@/test/docs'
 
-import { configGroupOf, docId, docPath, explainedBy, isDocsPage, isPlace, pictureOf, placeSaid, sectionPath } from './docs'
+import { configGroupOf, docId, docPath, DOCS_PATH, explainedBy, isDocsPage, isPlace, pictureOf, placeSaid, sectionPath } from './docs'
 
 const REPOSITORY = join(process.cwd(), '..')
 const CATALOG: ConfigCatalog = JSON.parse(readFileSync(join(REPOSITORY, 'internal/admin/catalog/catalog.json'), 'utf8'))
@@ -111,7 +112,10 @@ describe('the guide', () => {
   const guide = join(REPOSITORY, 'docs/guide')
   const pages = readdirSync(guide, { recursive: true, encoding: 'utf8' })
     .filter((file) => /^[a-z-]+\/[a-z0-9-]+\.md$/.test(file))
-    .map((file) => ({ file, text: readFileSync(join(guide, file), 'utf8') }))
+    .map((file) => {
+      const named = /^<!-- pages: (.*) -->$/m.exec(readFileSync(join(guide, file), 'utf8'))?.[1] ?? ''
+      return { file, addresses: named.split(', ').filter(Boolean) }
+    })
 
   it('explains pages that the console has', () => {
     expect(pages.length).toBeGreaterThan(0)
@@ -120,12 +124,18 @@ describe('the guide', () => {
     expect(routes.length).toBeGreaterThan(40)
     const isShown = (address: string) => address === '/' || routes.some((route) => route === address || route.startsWith(`${address}/`))
     const groups = CATALOG.groups.map((group) => group.id)
-    for (const { file, text } of pages) {
-      const addresses = (/^<!-- pages: (.*) -->$/m.exec(text)?.[1] ?? '').split(', ').filter(Boolean)
+    for (const { file, addresses } of pages) {
       for (const address of addresses) {
         const group = configGroupOf(address)
         expect(group ? groups.includes(group) : isShown(address), `${file}: ${address}`).toBe(true)
       }
     }
+  })
+
+  it('explains every page of the menu, and every group of settings', () => {
+    const explained = pages.flatMap(({ addresses }) => addresses)
+    const shown = [...MENU.map((entry) => entry.path), ...CATALOG.groups.map((group) => `/config/${group.id}`)]
+    expect(shown.length).toBeGreaterThan(50)
+    expect(shown.filter((address) => !explained.includes(address))).toEqual([DOCS_PATH])
   })
 })

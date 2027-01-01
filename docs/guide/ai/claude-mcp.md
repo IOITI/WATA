@@ -22,7 +22,8 @@ It is the same work as the [AI agent](the-ai-agent.md)'s. Which one to use?
 
 Claude reads the recorded prices, your trades, your signals, your backtests and this documentation. It writes its own
 scripts, runs its own backtests, keeps the journal of [experiments](../research/experiments.md), and adds to the agent's
-[memory](memory-and-routines.md#its-memory).
+[memory](memory-and-routines.md#its-memory). [Claude's tools](../reference/claude-tools.md) has a line on each thing it can
+ask of WATA.
 
 It can't trade, change a setting, take a rule live, or touch a live rule or one of yours. It never receives a password, a
 key or a token. But it does see **your trades, your account's value, your settings and the code of your scripts**, which go

@@ -91,15 +91,16 @@ What you learn goes there as well: in the note of its topic, in place of what it
   backtests. The dashboard's "Next entry" tile repeats the entry's by hand: `admin_ui/src/features/dashboard/entryState.ts`, with its test.
 - **A package named in `decides`** (`internal/tools/programs/backtests.go`): a change there marks every run stale. A figure that decides
   nothing a run finds goes elsewhere.
-- **A key of `config.json`**: its entry and its block in the catalog, its check, and `protected` when it says where a service connects
-  (`config.md`).
+- **A key of `config.json`**: its entry and its block in the catalog, its check, `protected` when it says where a service connects
+  (`config.md`), and the guide's pages of the settings written anew (`guide.md`).
 - **What says whether a run can be believed** is written in several places kept in step (`runs.md`): the pages' `verdict.ts`,
   `internal/admin/verdict`, what Claude's endpoint and the AI agent are told, the skill.
 - **A route of the console**: who may ask it (`newer`, `internal/admin/doors_test.go`), and a test from outside (`conformance/admin`).
 - **A page**: its entry in `MENU` (`admin_ui/src/components/navigation.ts`) and its icon; ioiti-ui's components, never the same by hand.
 - **What the operator sees or types** (a page, a button, a setting, a command of the server): its page of the guide, in the same
   change (`guide.md`).
-- **A tool of Claude's endpoint**: `offer.json`, its function, and its row in the skill's `SKILL.md` when it writes (`mcp.md`).
+- **A tool of Claude's endpoint**: `offer.json`, its function, its line in the guide, and its row in the skill's `SKILL.md` when it writes
+  (`mcp.md`).
 - **A service, a program that one starts, a folder it reads in the image**: the compose file, `Services` of `internal/release/shipped`, the
   map above and the System page's `serviceMap.ts` (`deploy.md`, `console.md`).
 - **A package**: its layer in `internal/architecture`, and the `paths` of a note.

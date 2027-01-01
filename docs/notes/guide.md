@@ -43,17 +43,24 @@ only theirs.
   by `admin_ui/dev/pictures.mjs` from the made-up console, never by hand nor from a real one: a line of `PICTURES` says the page and what
   of it is taken. A diagram is an SVG in the colours of `inTheDark` (`internal/admin/docs/guide_test.go`), its twin written by the test.
   GitHub shows the light one.
+- **The pages of the settings (`reference/settings-*.md`) are never written by hand**: `internal/admin/docs/settings_test.go` makes them
+  from the catalog and from `etc/config_example.json`, and says which groups each holds (`settingsPages`). So the catalog's words are read
+  outside the console too: none says "this page". `reference/claude-tools.md` is by hand, a line for each tool of `tools.json`, which says
+  of those that write that they do.
+- What explains a thing is found before a list that names it: a page of settings or of tools weighs less in the search (`ofAList`).
 
 ## What the tests hold
 
-`internal/admin/docs/guide_test.go`: every page is in the contents, every link, heading and picture is there, the rules above, and that
-the commands, variables and settings a page names exist; and questions as an operator asks them, each of which finds its part among the
-first three (`TestTheGuideAnswersWhatOneAsks`: a page written brings its own). `internal/admin/endpoint/tools/docs_test.go`: a page is
-read in one call (28,000 characters). `internal/architecture/documents_test.go`: the files it names exist.
+`internal/admin/docs/guide_test.go`: every page is in the contents, every link, heading and picture is there, the rules above, that the
+commands, variables and settings a page names exist, and that the lists of the settings and of Claude's tools are whole; and questions as
+an operator asks them, each of which finds its part among the first three (`TestTheGuideAnswersWhatOneAsks`: a page written brings its
+own). `internal/admin/endpoint/tools/docs_test.go`: a page is read in one call (28,000 characters).
+`internal/architecture/documents_test.go`: the files it names exist. `admin_ui/src/features/docs/docs.test.ts`: every page of the menu and
+every group of settings has its page of the guide.
 
 ```bash
 go test ./internal/admin/docs/               # the guide holds together
-WATA_KEEP=1 go test ./internal/admin/docs/   # writes the dark twins of the diagrams anew
+WATA_KEEP=1 go test ./internal/admin/docs/   # writes the settings' pages and the dark twins of the diagrams anew
 # In admin_ui/, beside `npm run dev:api`, with this machine's Chrome
 npm run pictures -- exits-settings           # takes a picture anew, or all of them when none is named
 ```

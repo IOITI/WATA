@@ -256,6 +256,32 @@ func TestAWordIsFoundInAnyOfItsForms(t *testing.T) {
 	}
 }
 
+func TestANameOfTheCodeIsOneWord(t *testing.T) {
+	g := aGuide(map[string]string{"trading/size.md": "# Size\n\nHow much is bought.\n\n## Most\n\nThe max loss of a day is the day's max loss.\n\n## Keys\n\nIt is `max_day_loss`.\n"})
+	for _, query := range []string{"what is max_day_loss", "max_day"} {
+		if found := g.Search(query, 3); len(found) != 1 || found[0].Part.Title != "Keys" {
+			t.Errorf("%s: %+v", query, found)
+		}
+	}
+}
+
+// A list of settings has the words of all of them: the page that explains one comes first, unless the list is what is searched.
+func TestAListComesAfterWhatExplains(t *testing.T) {
+	g := aGuide(map[string]string{
+		"README.md": "# The guide\n\nIt.\n\n## Start\n\n- [Install](start/install.md): Put it on a server.\n\n## Trading\n\n- [Exits](trading/exits.md): Why a position is sold.\n" +
+			"- [Size](trading/size.md): How much is bought.\n\n## Reference\n\n- [The exit's settings](reference/settings-exits.md): Each of them.\n",
+		"reference/settings-exits.md": "# The exit's settings\n\nEach of them.\n\n## Stop-loss\n\nThe stop-loss, by hand or by the stop-loss.\n",
+	})
+	if len(g.Wrong) > 0 {
+		t.Fatal(g.Wrong)
+	}
+	for query, name := range map[string]string{"stop-loss": "exits", "settings of the exits": "settings-exits"} {
+		if found := g.Search(query, 1); len(found) != 1 || found[0].Page.Name != name {
+			t.Errorf("%s: %+v, for %s", query, found, name)
+		}
+	}
+}
+
 func TestWordsTogetherAreFoundFirst(t *testing.T) {
 	g := aGuide(map[string]string{"trading/size.md": "# Size\n\nHow much is bought.\n\n## A zebra apart\n\nThe crocodile comes later.\n\n## Others\n\nA zebra and a crocodile."})
 	if found := g.Search("zebra crocodile", 2); len(found) != 2 || found[0].Part.Title != "A zebra apart" {
