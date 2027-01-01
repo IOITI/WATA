@@ -66,7 +66,7 @@ func (h *host) command(ctx context.Context, words []string, out, wrong io.Writer
 	code, err := h.run(ctx, a)
 	switch {
 	case errors.Is(err, context.Canceled):
-		_, _ = fmt.Fprintln(wrong, "watadeploy: stopped by hand (watadeploy status says what runs)")
+		_, _ = fmt.Fprintln(wrong, "watadeploy: stopped by hand (watastatus says what runs)")
 		return stopped
 	case err != nil:
 		_, _ = fmt.Fprintln(wrong, "watadeploy:", err)

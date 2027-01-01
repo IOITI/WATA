@@ -547,7 +547,7 @@ func TestAFullRestartCutShortBeforeItStoppedAnythingMovedNothing(t *testing.T) {
 		return nil, nil
 	}
 	code, said := m.types("full")
-	if code != stopped || !strings.HasSuffix(said, "watadeploy: stopped by hand (watadeploy status says what runs)\n") {
+	if code != stopped || !strings.HasSuffix(said, "watadeploy: stopped by hand (watastatus says what runs)\n") {
 		t.Errorf("it ends with %d, and says %s", code, said)
 	}
 	record := m.past()[0]

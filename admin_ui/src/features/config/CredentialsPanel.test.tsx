@@ -219,7 +219,7 @@ describe('what is said of a credential', () => {
   })
 
   it('says what a rotation does before it is asked, and that there is no token before a first one', () => {
-    expect(rotationSaid(credentials().items[1])).toMatch(/accepted for 60 minutes: change the address of every TradingView alert/)
+    expect(rotationSaid(credentials().items[1])).toMatch(/Restart the web server first, then change the address of every TradingView alert: .* accepted for 60 minutes/)
     expect(rotationSaid(credential('internal.token', { generated: true, grace_seconds: 900 }))).toMatch(/15 minutes: restart the web server/)
     expect(rotationSaid(credential('webhook.token', { generated: true, where: 'missing', grace_seconds: 3600 }))).toMatch(
       /^A token is made, with none before it/,

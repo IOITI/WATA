@@ -8,6 +8,7 @@
 
 - **A stop-loss without its minus sign is refused.** 15 in place of −15 was taken without a word, and would have sold a position at its first quote. A take-profit at zero or under it is refused as well. The console says it before anything is saved, and an install before anything is changed.
 - **A deploy that fails says so.** The deploy script ended with "is installed" whatever had happened. It now ends with an error, and says where to look.
+- **A rollback brings back what a full restart left down.** `watadeploy full` puts nothing back by itself, and `watadeploy rollback` passed over the very services that had not stayed up.
 - **An install without `config.json` is refused before anything changes.** Docker used to make a folder of that name in its place, to be removed by hand.
 - **Edge Watch says when a rule no longer runs what its reference was made with.** A rule given a new version of its script, other inputs or other bars was still judged against the backtest of what it ran before. Its page, its protections, the System page, Telegram and Claude now say what differs, and the rule is not ready to go live until it has a new reference.
 - **The edge guard does not act on such a comparison.** After a correction of a live rule, make a run from it and set it as its reference: until then the guard does not pause the entries because of that rule, and says so.
@@ -15,7 +16,9 @@
 - **The settings say what they do, in four more places.** The pause after a loss follows any position that ended at a loss, not the stop-loss alone. The price range of the turbos is that of their bid. The day that the limits count ends at midnight UTC, whatever the trading timezone. On the dashboard, a session that can have no look says why, rather than "too early" all day long.
 - **The webhook is open to TradingView's four addresses and to the server itself**, and to nobody else.
 - **Starting a recorder no longer asks you to stop WATA.** To switch on Saxo's price recorder or the Capital.com feed, the console said `watastop`, then `watastart`: the first stops all trading, and the second alone does the work.
-- **About thirty other texts say what WATA does, and where things are.** Among them: Capital.com's login is in Configuration, Credentials, and no longer in `.env`; the message that no signal came speaks of the TA engine's signals too, and the setting says that its minutes run through nights and weekends; a run on made-up turbos no longer speaks of recorded ones; the milestones say how they are worked out.
+- **For a new webhook token, the web server comes first, then the alerts.** The console and `watawebtoken --new` gave the other order, in which each alert you had changed was refused until the restart.
+- **A release that refuses `config.json` is no cure for itself.** When it was the newest one that would not start, the System page and Telegram said to apply it. They now say to correct the file.
+- **About fifty other texts say what WATA does, and where things are.** Among them: an earlier configuration brings back all that the page can change, the AI agent's settings included, and not the trading settings alone; `watastatus` is what says which release runs; Capital.com's login is in Configuration, Credentials, and no longer in `.env`; the message that no signal came speaks of the TA engine's signals too, and the setting says that its minutes run through nights and weekends; a run on made-up turbos no longer speaks of recorded ones; the milestones say how they are worked out.
 - **The track record of the experiments names the operator.** Those you opened yourself were under "unknown".
 
 **Going back to v1.9.0** is safe.

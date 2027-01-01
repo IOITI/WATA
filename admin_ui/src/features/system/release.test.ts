@@ -10,6 +10,7 @@ import {
   heldSaid,
   isCareful,
   reasonsSaid,
+  refusalCure,
   refusingImages,
   releaseChipHint,
   releaseSaid,
@@ -190,6 +191,14 @@ describe('applying', () => {
       ] } },
     })
     expect(refusingImages(found).map((image) => image.image)).toEqual(['wata-base:0.59.1'])
+  })
+
+  it('has the newest release cure those before it, and the file corrected where it is the one that refuses', () => {
+    const refusing = (version: string, ...containers: string[]) => ({ image: `wata-base:${version}`, version, containers, accepted: false, detail: 'x' })
+    expect(refusalCure(refusing('0.59.1', 'trader1'), '0.61.0')).toBe('Apply 0.61.0 to it before it restarts.')
+    expect(refusalCure(refusing('0.59.1', 'trader1', 'scheduler1'), '0.61.0')).toBe('Apply 0.61.0 to them before they restart.')
+    expect(refusalCure(refusing('0.61.0', 'trader1'), '0.61.0')).toBe('Correct the file before it restarts.')
+    expect(refusalCure(refusing('0.61.0'), '0.61.0')).toBe('Correct the file before you apply it.')
   })
 
   it('says in the top bar what waits, or that a deploy applies', () => {

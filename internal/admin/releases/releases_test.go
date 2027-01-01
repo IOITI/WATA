@@ -91,7 +91,7 @@ func TestAnApplyThatWentSilentIsOverAndSaidSoOnce(t *testing.T) {
 	}
 	s.says(t, `{`+waits+`, "at": "2026-10-30T21:55:00+00:00", "applying": {`+cut+`, "done": false}}`)
 	if said := s.hears(t); s.Applying(s.Status()) != nil || s.Summary().Get("applying") != false || len(said) != 1 ||
-		said[0] != "⚠️ WATA: what watadeploy was applying (0.61.0) stopped without a word: watadeploy status on the server says what runs" {
+		said[0] != "⚠️ WATA: what watadeploy was applying (0.61.0) stopped without a word: watastatus on the server says what runs" {
 		t.Errorf("it is over, and this is said: %q", said)
 	}
 	if asked, err := s.Ask([]string{"trader1", "trader1"}, false, "x"); err != nil || !slices.Equal(asked.Get("containers").([]string), []string{"trader1"}) {
@@ -101,6 +101,21 @@ func TestAnApplyThatWentSilentIsOverAndSaidSoOnce(t *testing.T) {
 	s.says(t, `{`+waits+`, "applying": null, "last": {`+cut+`, "done": true, "error": "cut short", "finished_at": "2026-10-30T23:00:00+00:00"}}`)
 	if said := s.hears(t); len(said) > 0 {
 		t.Errorf("said a second time: %q", said)
+	}
+}
+
+// A release that refuses the configuration is cured by the next one, or by a word corrected in the file when it is the newest.
+func TestTheNewestReleaseIsNoCureForItself(t *testing.T) {
+	for images, cure := range map[string]string{
+		`{"image": "wata-base:0.59.1", "containers": ["trader1"], "accepted": false, "detail": "x"}`: "trader1 on wata-base:0.59.1 would not start on config.json as it is (x): apply 0.61.0 to it before it restarts",
+		`{"image": "wata-base:0.61.0", "containers": ["admin1"], "accepted": false, "detail": "x"}`:  "admin1 on wata-base:0.61.0 would not start on config.json as it is (x): correct the file before it restarts",
+		`{"image": "wata-base:0.61.0", "containers": [], "accepted": false, "detail": "x"}`:          "the newest release on wata-base:0.61.0 would not start on config.json as it is (x): correct the file before it is applied",
+	} {
+		s := serve(t)
+		s.says(t, `{`+waits+`, "config": {"at": "2026-10-30T22:00:00+00:00", "images": [`+images+`]}}`)
+		if said := s.hears(t); len(said) == 0 || said[0] != "⚠️ WATA: "+cure {
+			t.Errorf("%q", said)
+		}
 	}
 }
 

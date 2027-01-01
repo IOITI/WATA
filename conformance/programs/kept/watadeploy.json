@@ -105,7 +105,7 @@
     "telegram1: at work (consuming telegram_channel)",
     "admin1: wata-base:0.59.1 → wata-base:0.61.0"
    ],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "27 questions, 5113 characters, 8230081d42951dbd",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -184,7 +184,7 @@
     "web_server1: at work (answering (200))",
     "telegram1: wata-base:0.59.1 → wata-base:0.61.0"
    ],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "27 questions, 5113 characters, 8230081d42951dbd",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -276,7 +276,7 @@
     "postgres1, rabbitmq1, traefik: unchanged",
     "Dumping the database first"
    ],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": ["27 questions, 5113 characters, 8230081d42951dbd", "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>"],
    "files": {
     "app/wata/release/.lock": ["+ -rw-r--r--"],
@@ -371,7 +371,7 @@
     "Dumping the database first",
     "web_server1: wata-base:0.59.1 → wata-base:0.61.0"
    ],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "27 questions, 5113 characters, 8230081d42951dbd",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -471,7 +471,7 @@
     "Dumping the database first",
     "web_server1: wata-base:0.59.1 → wata-base:0.61.0"
    ],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "27 questions, 5113 characters, 8230081d42951dbd",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -579,7 +579,7 @@
     "web_server1: at work (answering (200))",
     "telegram1: wata-base:0.59.1 → wata-base:0.61.0"
    ],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "27 questions, 5113 characters, 8230081d42951dbd",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -667,7 +667,7 @@
    "at": "Fri 16 Jan 22:00",
    "code": 3,
    "out": ["Dumping the database first", "Stopping every container"],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "27 questions, 5113 characters, 8230081d42951dbd",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -727,7 +727,7 @@
    "at": "Fri 16 Jan 22:00",
    "code": 3,
    "out": ["Dumping the database first"],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": ["27 questions, 5113 characters, 8230081d42951dbd", "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>"],
    "files": {
     "app/wata/release/.lock": ["+ -rw-r--r--"],
@@ -824,7 +824,7 @@
    "at": "Fri 16 Jan 22:00",
    "code": 3,
    "out": ["Dumping the database first", "Stopping every container", "Starting every container, WATA's on 0.61.0"],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "27 questions, 5113 characters, 8230081d42951dbd",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -937,7 +937,7 @@
     "telegram1: at work (consuming telegram_channel)",
     "admin1: wata-base:0.61.0 → wata-base:0.59.1"
    ],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "7 questions, 1649 characters, 52bd2252c8645eee",
     "docker compose --env-file <server>/app/wata/.env --env-file <server>/app/wata/release/images.env up -d --no-deps --force-recreate --pull never web_server1   # from <server>/app/wata/0.61.0/deploy",
@@ -1048,7 +1048,7 @@
    "at": "Fri 16 Jan 22:00",
    "code": 3,
    "out": ["web_server1: wata-base:0.61.0 → wata-base:0.59.1"],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "7 questions, 1649 characters, 52bd2252c8645eee",
     "docker compose --env-file <server>/app/wata/.env --env-file <server>/app/wata/release/images.env up -d --no-deps --force-recreate --pull never web_server1   # from <server>/app/wata/0.61.0/deploy"
@@ -8922,7 +8922,7 @@
    "at": "Thu 26 Nov 13:00",
    "code": 3,
    "out": [],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": ["1 questions, 59 characters, 19788a94dc7a8bbb"],
    "files": {"app/wata/release/.lock": ["+ -rw-r--r--"]}
   },
@@ -9875,7 +9875,7 @@
    "at": "Fri 16 Jan 22:00",
    "code": 3,
    "out": ["Dumping the database first", "Stopping every container", "Starting every container, WATA's on 0.62.0", "pg_backup1: ready (running)"],
-   "wrong": ["watadeploy: stopped by hand (watadeploy status says what runs)"],
+   "wrong": ["watadeploy: stopped by hand (watastatus says what runs)"],
    "docker": [
     "29 questions, 5179 characters, a8a105a9eb4a6c48",
     "docker exec pg_backup1 sh /pg_backup.sh now   # from <server>",
@@ -15660,7 +15660,7 @@
    "code": 0,
    "out": [
     "Newest release installed: 0.61.0",
-    "  postgres1: compose (image) → only by a full restart (--full)",
+    "  postgres1: compose (image) → only by a full restart (watadeploy full)",
     "  pg_backup1: unchanged",
     "  web_server1: compose ((the files that made it are gone)) → now",
     "  telegram1: compose (environment, mem_limit) → now",
@@ -15683,7 +15683,7 @@
     "app/wata/release/manifests/22fcc0cff43246db7e783b470752f94feefbc2526bda6c21ccaa57f18d396c9b.json": "3084 characters, 011e2cb0a9674ea4",
     "app/wata/release/manifests/b97cbdf79a70a6e2a5004c43d8698f0ea0dfca3d269255fb1f43e831f8ca397a.json": "2683 characters, 482fde05c1095e96",
     "app/wata/release/status": ["+ drwxr-xr-x"],
-    "app/wata/release/status/status.json": "7224 characters, 8f1ee405b6dd1e45",
+    "app/wata/release/status/status.json": "7233 characters, 5b994ad2e45b8efa",
     "app/wata/release/status/status.json.lock": ["+ -rw-r--r--"]
    }
   },
@@ -15693,7 +15693,7 @@
    "code": 0,
    "out": [
     "Newest release installed: 0.61.0",
-    "  postgres1: compose (image) → only by a full restart (--full)",
+    "  postgres1: compose (image) → only by a full restart (watadeploy full)",
     "  pg_backup1: unchanged",
     "  web_server1: compose ((the files that made it are gone)) → now",
     "  telegram1: compose (environment, mem_limit) → now",
@@ -15711,14 +15711,14 @@
    ],
    "wrong": [],
    "docker": ["27 questions, 5281 characters, db0d57ba48e95fda"],
-   "files": {"app/wata/release/status/status.json": "7262 characters, 3f3376400d7ac7db"}
+   "files": {"app/wata/release/status/status.json": "7271 characters, 2018e8447e6e4887"}
   },
   {
    "command": "watadeploy apply",
    "at": "Fri 16 Jan 22:00",
    "code": 0,
    "out": [
-    "postgres1: compose (image) → only by a full restart (--full)",
+    "postgres1: compose (image) → only by a full restart (watadeploy full)",
     "pg_backup1: unchanged",
     "web_server1: compose ((the files that made it are gone)) → now",
     "telegram1: compose (environment, mem_limit) → now",
@@ -15779,7 +15779,7 @@
     "app/wata/release/.lock": ["+ -rw-r--r--"],
     "app/wata/release/history.jsonl": "1678 characters, 1d892ce0e0e6cf33",
     "app/wata/release/images.env": "1076 characters, 556201c7d5e8c8a8",
-    "app/wata/release/status/status.json": "8625 characters, 7c706698d46cc2ce",
+    "app/wata/release/status/status.json": "8634 characters, 9f7a9a8d4f9d164b",
     "app/wata/var": ["+ drwxr-xr-x"],
     "app/wata/var/log": ["+ drwxr-xr-x"],
     "app/wata/var/log/wata-scheduler": ["+ drwxr-xr-x"],

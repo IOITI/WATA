@@ -136,7 +136,7 @@ func answer(ctx context.Context, c *config.Config, log *logging.Log, renew bool,
 	token, _ := value.Get("token").(string)
 	fmt.Fprintln(out, "New TradingView webhook token, kept in PostgreSQL:")
 	fmt.Fprintf(out, "Token: %s\n", token)
-	fmt.Fprintf(out, "The one before is still accepted for %d minutes: change TradingView's alerts meanwhile, then restart "+
-		"the web server (System page, or docker restart web_server1).\n", int(vault.Grace(vault.WebhookToken).Minutes()))
+	fmt.Fprintf(out, "Restart the web server first (System page, or docker restart web_server1), then change TradingView's "+
+		"alerts: the one before is still accepted for %d minutes.\n", int(vault.Grace(vault.WebhookToken).Minutes()))
 	return nil
 }

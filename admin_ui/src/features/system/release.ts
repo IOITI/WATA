@@ -137,6 +137,13 @@ export function refusingImages(state: ReleaseState): ReleaseConfigImage[] {
   return (state.status.config?.images ?? []).filter((image) => image.accepted === false)
 }
 
+/** What to do about one of them: the newest release is the cure of those before it, and none for itself. */
+export function refusalCure(image: ReleaseConfigImage, newest: string | undefined): string {
+  const [it, restart] = image.containers.length === 1 ? ['it', 'it restarts'] : ['them', 'they restart']
+  if (image.version !== newest) return `Apply ${newest} to ${it} before ${restart}.`
+  return `Correct the file before ${image.containers.length === 0 ? 'you apply it' : restart}.`
+}
+
 /** Whether anything was moved: a container not seen at work stays where it was put. */
 function movedAny(apply: ReleaseApply): boolean {
   return apply.steps.some((step) => step.state === 'ready' || step.state === 'not_ready')

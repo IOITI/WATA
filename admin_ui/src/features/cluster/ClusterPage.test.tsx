@@ -204,6 +204,8 @@ describe('a server that waits, while none that leads is reached', () => {
     expect(screen.queryByText('the pages')).toBeNull()
     expect(await screen.findByText(/srv2 has not taken over: This server's copy may lack confirmed rows\./)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Have srv2 lead by force' }))
+    // With a bucket, the one that led waits and copies again by itself.
+    expect(await screen.findByRole('dialog')).toHaveTextContent('What it wrote after its copy stopped is lost.')
     await slide(user)
     expect(asked).toEqual([])
     await user.click(screen.getByRole('checkbox', { name: 'srv1 is off, and stays off' }))
@@ -248,6 +250,7 @@ describe('a server that waits, while none that leads is reached', () => {
     expect(await screen.findByRole('heading', { name: 'Nothing trades now' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Have srv1 lead by force' }))
     expect(await screen.findByRole('dialog')).toHaveTextContent('If another server still runs, two servers will trade the same account.')
+    expect(screen.getByRole('dialog')).toHaveTextContent('They have to join again before they come back.')
     await user.click(screen.getByRole('checkbox', { name: 'The other servers are off, and stay off' }))
     await slide(user)
     await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv1', force: true, off: '' } }]))

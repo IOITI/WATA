@@ -517,5 +517,8 @@ func TestSignalsAreTradedAsPythonTradesThem(t *testing.T) {
 			time.Sleep(time.Hour)
 		})
 		return differs
+	}, reference.Renamed{
+		Was: "until someone logs in again (watasaxoauth, or the admin's Saxo page).",
+		Is:  "until you sign in again (the System page, Saxo connection, or watasaxoauth on the server).",
 	})
 }

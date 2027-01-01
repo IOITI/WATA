@@ -394,7 +394,7 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
       <p className="mt-4 text-xs text-muted-foreground">
         A kind whose pace is not known yet stays as it is. Growth only: a kind that shrank over the samples (a prune, a run removed) is not taken to keep shrinking. The Sunday dumps hold the bars, so they grow with them.
         {overview.details.docker?.reclaimable?.build_cache
-          ? ` Docker could give back ${formatBytes(overview.details.docker.reclaimable.build_cache)} of its build cache, which WATA never prunes.`
+          ? ` Docker could give back ${formatBytes(overview.details.docker.reclaimable.build_cache)} of its build cache: Clean up takes what nothing used for a day.`
           : ''}
       </p>
     </Panel>

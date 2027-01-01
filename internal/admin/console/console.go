@@ -234,7 +234,7 @@ func (c *console) enableTOTP(credentials *operator.Credentials) error {
 	fmt.Fprintln(c.out, "Add this account to an authenticator app, by typing the key or with the address below:")
 	fmt.Fprintf(c.out, "  Key:     %s\n", secret)
 	fmt.Fprintf(c.out, "  Address: %s\n", operator.CodeAddress(secret))
-	fmt.Fprintln(c.out, "Keep the key somewhere safe: without the app, --disable-totp on the server is the way back in.")
+	fmt.Fprintln(c.out, "Keep the key somewhere safe: without the app, wataadmintotp --disable on the server is the way back in.")
 	fmt.Fprintln(c.out, "Open sessions are closed.")
 	return nil
 }
@@ -283,7 +283,7 @@ func (c *console) tokens(ctx context.Context, rows mcptokens.Rows, own *admin.Se
 				said("name"), said("id"), said("state"), said("created_at"), said("expires_at"))
 		}
 		if len(listed) == 0 {
-			fmt.Fprintln(c.out, "No token yet: --mcp-token create NAME")
+			fmt.Fprintln(c.out, "No token yet: watamcptoken create NAME")
 		}
 		on := "off"
 		if own.EndpointOn {
@@ -291,7 +291,7 @@ func (c *console) tokens(ctx context.Context, rows mcptokens.Rows, own *admin.Se
 		}
 		fmt.Fprintf(c.out, "The endpoint is %s (admin.mcp_enabled).\n", on)
 	default:
-		fmt.Fprintln(c.out, "Use --mcp-token create NAME [--days N], --mcp-token list or --mcp-token revoke NAME")
+		fmt.Fprintln(c.out, "Use watamcptoken create NAME [--days N], watamcptoken list or watamcptoken revoke NAME")
 		return ended(2)
 	}
 	return nil

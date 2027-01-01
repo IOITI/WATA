@@ -59,11 +59,11 @@ export function rotationSaid(credential: Credential): string {
   const minutes = credential.grace_seconds ? Math.round(credential.grace_seconds / 60) : 0
   if (credential.where === 'missing') {
     return credential.name === 'webhook.token'
-      ? 'A token is made, with none before it: show the address once it is made, put it in each TradingView alert, then restart the web server.'
+      ? 'A token is made, with none before it: restart the web server once it is made, then show the address and put it in each TradingView alert.'
       : 'A token is made, with none before it: restart the web server, then the services that send it.'
   }
   if (credential.name === 'webhook.token') {
-    return `A new token is made. The one before is still accepted for ${minutes} minutes: change the address of every TradingView alert meanwhile, then restart the web server.`
+    return `A new token is made. Restart the web server first, then change the address of every TradingView alert: the one before is still accepted for ${minutes} minutes.`
   }
   return `A new token is made. The one before is still accepted for ${minutes} minutes: restart the web server, then the services that send it, meanwhile.`
 }

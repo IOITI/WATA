@@ -38,6 +38,7 @@ import {
   heldSaid,
   isCareful,
   reasonsSaid,
+  refusalCure,
   refusingImages,
   releaseSaid,
   requestFollowed,
@@ -289,7 +290,7 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
     <Panel
       id="release"
       title="Release"
-      description="What each container runs, and what waits for the newest release installed: a deploy recreates only the containers whose code, libraries or compose definition it changes, each once nothing holds it back."
+      description="What waits for the newest release installed: a deploy recreates only the containers whose code, libraries or compose definition it changes, each once nothing holds it back. Containers, below, says what each one runs."
       action={
         state &&
         waiting.length > 0 && (
@@ -326,8 +327,7 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
               <Alert key={image.image} tone="danger">
                 <AlertTitle>{image.containers.join(', ') || image.image} would not start on config.json as it is</AlertTitle>
                 <AlertDescription>
-                  {image.image}: {image.detail}. Apply {state.status.newest} to {image.containers.length === 1 ? 'it' : 'them'}{' '}
-                  before {image.containers.length === 1 ? 'it restarts' : 'they restart'}.
+                  {image.image}: {image.detail}. {refusalCure(image, state.status.newest)}
                 </AlertDescription>
               </Alert>
             ))}

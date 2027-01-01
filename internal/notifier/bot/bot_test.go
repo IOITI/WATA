@@ -267,7 +267,7 @@ func TestTheAnswersArePythons(t *testing.T) {
 			}
 		}
 		return nil
-	})
+	}, reference.Renamed{Was: "(the admin's Saxo page)", Is: "(System page, Saxo connection)"})
 }
 
 func TestTheTextsArePythons(t *testing.T) {

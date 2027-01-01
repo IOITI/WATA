@@ -312,5 +312,5 @@ func TestThePlansAreTheDeploys(t *testing.T) {
 		return c.is(fmt.Sprintf("a plan of %d containers, wanted %v, force %v", len(containers), c.Wanted, c.Force), got, err, func(a, b planned) bool {
 			return a.Steps == b.Steps && a.Summary == b.Summary && slices.Equal(a.Said, b.Said)
 		})
-	}, putOff)
+	}, putOff, reference.Renamed{Was: "restart (--full)", Is: "restart (watadeploy full)"})
 }

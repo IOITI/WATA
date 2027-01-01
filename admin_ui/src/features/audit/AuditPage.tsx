@@ -62,7 +62,7 @@ export function AuditPage() {
     <>
       <PageHeader
         title="Audit trail"
-        description={`Every sign-in and every action taken through this interface. Times are in ${timezone}.`}
+        description={`Every sign-in, and every action on trading, the configuration, the credentials or the server. Times are in ${timezone}.`}
         actions={<ExportButton name="wata-audit" rows={entries ?? []} columns={AUDIT_CSV} />}
       />
       <QueryState query={auditQuery} every={EVERY_MS}>

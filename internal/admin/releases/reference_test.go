@@ -152,5 +152,5 @@ func TestWhatTheConsoleMakesOfAStatus(t *testing.T) {
 			return reference.Different("what is remembered of "+c.Status, string(after), *c.After)
 		}
 		return nil
-	})
+	}, reference.Renamed{Was: "watadeploy status on the server says what runs", Is: "watastatus on the server says what runs"})
 }

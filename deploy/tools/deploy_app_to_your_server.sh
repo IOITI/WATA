@@ -24,4 +24,4 @@ ansible-playbook ansible/playbooks/deploy_app.yml -i "$INVENTORY_FILE" "$@" || {
   exit "$code"
 }
 
-echo "WATA version $VERSION is installed: watadeploy status on the server, or the admin's System page, says what runs it"
+echo "WATA version $VERSION is installed: watastatus on the server, or the admin's System page, says what runs it"

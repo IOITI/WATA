@@ -151,7 +151,7 @@ func (r *Releases) news(status, config, announced *pyjson.Object) *news {
 	}
 	if apply := status.In("applying"); !pyjson.Truthy(apply.Get("done")) && r.Applying(status) == nil && n.applies.first(apply.Get("id")) {
 		// watadeploy's next command closes it under the same id: it is said once.
-		n.say(fmt.Sprintf("⚠️ WATA: what %s was applying (%s) stopped without a word: watadeploy status on the server says what runs",
+		n.say(fmt.Sprintf("⚠️ WATA: what %s was applying (%s) stopped without a word: watastatus on the server says what runs",
 			asker(apply), pytext.Str(apply.Get("version"))), n.applies.without(apply.Get("id")))
 	}
 	if last := status.In("cleanup"); n.cleanups.first(last.Get("id")) && recent(last) {
@@ -162,12 +162,16 @@ func (r *Releases) news(status, config, announced *pyjson.Object) *news {
 		if image.Get("accepted") != false || !n.config.first(name+"|"+detail) {
 			continue
 		}
-		users := "the newest release"
+		users, next := "the newest release", "it is applied"
 		if containers := texts(image.List("containers")); len(containers) > 0 {
-			users = strings.Join(containers, ", ")
+			users, next = strings.Join(containers, ", "), "it restarts"
 		}
-		n.say(fmt.Sprintf("⚠️ WATA: %s on %s would not start on config.json as it is (%s): apply %s to it before it restarts",
-			users, name, detail, pytext.Str(status.Get("newest"))), n.config.without(name+"|"+detail))
+		cure := "correct the file before " + next
+		if newest := pytext.Str(status.Get("newest")); !strings.HasSuffix(name, ":"+newest) { // which is no cure for itself
+			cure = "apply " + newest + " to it before it restarts"
+		}
+		n.say(fmt.Sprintf("⚠️ WATA: %s on %s would not start on config.json as it is (%s): %s", users, name, detail, cure),
+			n.config.without(name+"|"+detail))
 	}
 	waiting := names(Waiting(status))
 	day, err := deploy.ClosedDay(config, pytime.Timestamp(r.now()))

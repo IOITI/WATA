@@ -396,7 +396,7 @@ func (s *Step) String() string {
 		}
 		return fmt.Sprintf("%s: %s → pending (%s)", s.Container, what, why)
 	case s.Change == FullRestart:
-		return fmt.Sprintf("%s: %s → only by a full restart (--full)", s.Container, what)
+		return fmt.Sprintf("%s: %s → only by a full restart (watadeploy full)", s.Container, what)
 	case s.Change == Absent:
 		return s.Container + ": no container (watastart makes it)"
 	case s.Change == Unchanged:

@@ -254,11 +254,11 @@ func saxoLine(login postgres.SaxoLogin, there bool, at clock) string {
 	case !there:
 		return "Saxo login: none in the database"
 	case !login.LapsedSince.IsZero():
-		return "Saxo login: NEEDS AUTHORISING since " + at.say(login.LapsedSince) + " (the admin's Saxo page)"
+		return "Saxo login: NEEDS AUTHORISING since " + at.say(login.LapsedSince) + " (System page, Saxo connection)"
 	case login.RefreshEndsAt.IsZero():
 		return "Saxo login: no refresh token"
 	case !login.RefreshEndsAt.After(at.now):
-		return "Saxo login: EXPIRED at " + at.say(login.RefreshEndsAt) + " (the admin's Saxo page)"
+		return "Saxo login: EXPIRED at " + at.say(login.RefreshEndsAt) + " (System page, Saxo connection)"
 	}
 	return "Saxo login: renewable until " + at.say(login.RefreshEndsAt)
 }

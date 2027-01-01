@@ -102,7 +102,7 @@ var Kinds = []Kind{
 	{"docker_images", "Docker images", releases, Trend, "", "/system#release",
 		"WATA's images per release, PostgreSQL's, RabbitMQ's, Traefik's."},
 	{"docker_build_cache", "Docker build cache", releases, Trend, "", "",
-		"What Docker kept of each image's build; never pruned by WATA."},
+		"What Docker kept of each image's build; a cleanup takes what nothing used for a day."},
 	{"docker_containers", "Containers' own files", releases, Trend, "", "", "What each container wrote outside its mounts."},
 	{"admin_files", "Admin's files", admin, Trend, "", "/ta/indicators",
 		"Pine scripts and their versions, signal rules, the AI agent's conversations and memory."},

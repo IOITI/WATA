@@ -124,7 +124,7 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
   return (
     <Panel
       title="Previous versions"
-      description="Each save keeps the file it replaced. The twenty most recent are kept. Open one to see what restoring it would change: only its trading parameters come back, nothing else."
+      description="Each save keeps the file it replaced. The twenty most recent are kept. Open one to see what restoring it would change: all that this page can change comes back, and nothing else."
     >
       <QueryState query={backupsQuery}>
         {({ items }) => items.length === 0 ? (
@@ -174,9 +174,10 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
                 {changes.length === 0 ? 'changes nothing' : `makes ${changeCount}`}.{' '}
               </>
             )}
-            Only the trading parameters of this version are put back. Credentials, infrastructure settings and the
-            admin&apos;s own settings stay as they are on the server now, whatever this version held for them. The
-            current file is kept as a new backup, and the result is checked with the services&apos; validator first.
+            All that this page can change is put back, the AI agent&apos;s and Claude&apos;s settings included.
+            Credentials, and what is set on the server, stay as they are there now, whatever this version held for
+            them. The current file is kept as a new backup, and the result is checked with the services&apos;
+            validator first.
           </>
         }
       />

@@ -207,7 +207,7 @@ func (w *watch) noteLogin(now, lapses time.Time, refusal string) (said string) {
 		if left := lapses.Sub(now); left > 0 && left <= loginLapsing {
 			said += fmt.Sprintf(", in %d min", int(left.Minutes()))
 		}
-		said += ": then nothing can be bought or sold until someone logs in again (watasaxoauth, or the admin's Saxo page)."
+		said += ": then nothing can be bought or sold until you sign in again (the System page, Saxo connection, or watasaxoauth on the server)."
 	}
 	return said
 }

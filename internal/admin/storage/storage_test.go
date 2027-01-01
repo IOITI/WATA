@@ -96,7 +96,7 @@ func TestThePageShowsAndSaysWhatPythonsDid(t *testing.T) {
 			return reference.Different("said.json", deref(said), deref(c.Said))
 		}
 		return nil
-	})
+	}, reference.Renamed{Was: "build; never pruned by WATA.", Is: "build; a cleanup takes what nothing used for a day."})
 }
 
 func deref(text *string) string {

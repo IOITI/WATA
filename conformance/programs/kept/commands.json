@@ -68,8 +68,8 @@
    "Token other (<id>), valid until <instant>:\n  <token>\nIt is shown this once: keep it in the Mac's Keychain (README, 'Claude on the server').\nThe endpoint is off: it answers once admin.mcp_enabled is true in config.json and the admin restarted.\n",
    "INFO:src.configuration:Configuration validation successful\n"
   ],
-  [2, "Use --mcp-token create NAME [--days N], --mcp-token list or --mcp-token revoke NAME\n", "INFO:src.configuration:Configuration validation successful\n"],
-  [2, "Use --mcp-token create NAME [--days N], --mcp-token list or --mcp-token revoke NAME\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [2, "Use watamcptoken create NAME [--days N], watamcptoken list or watamcptoken revoke NAME\n", "INFO:src.configuration:Configuration validation successful\n"],
+  [2, "Use watamcptoken create NAME [--days N], watamcptoken list or watamcptoken revoke NAME\n", "INFO:src.configuration:Configuration validation successful\n"],
   [
    0,
    "former               <id>  expired  created <instant>  expires <instant>\nclaude-mac           <id>  active   created <instant>  expires <instant>\nother                <id>  active   created <instant>  expires <instant>\nThe endpoint is off (admin.mcp_enabled).\n",
@@ -336,7 +336,7 @@
   ],
   [
    0,
-   "One-time codes are now required at login, after the password.\nAdd this account to an authenticator app, by typing the key or with the address below:\n  Key:     <secret>\n  Address: otpauth://totp/WATA%20Admin:operator?secret=<secret>&issuer=WATA%20Admin&algorithm=SHA1&digits=6&period=30\nKeep the key somewhere safe: without the app, --disable-totp on the server is the way back in.\nOpen sessions are closed.\n",
+   "One-time codes are now required at login, after the password.\nAdd this account to an authenticator app, by typing the key or with the address below:\n  Key:     <secret>\n  Address: otpauth://totp/WATA%20Admin:operator?secret=<secret>&issuer=WATA%20Admin&algorithm=SHA1&digits=6&period=30\nKeep the key somewhere safe: without the app, wataadmintotp --disable on the server is the way back in.\nOpen sessions are closed.\n",
    "INFO:src.configuration:Configuration validation successful\nINFO:src.admin.auth:Admin second factor enabled\n"
   ],
   [
@@ -587,7 +587,7 @@
    "TradingView webhook token: <secret>\n\nUse it in your webhook URL as a query parameter:\nExample: https://your-server.com/webhook?token=YOUR_TOKEN\n",
    ""
   ],
-  "New TradingView webhook token, kept in PostgreSQL:\nToken: <secret>\nThe one before is still accepted for 60 minutes: change TradingView's alerts meanwhile, then restart the web server (System page, or docker restart web_server1).\n",
+  "New TradingView webhook token, kept in PostgreSQL:\nToken: <secret>\nRestart the web server first (System page, or docker restart web_server1), then change TradingView's alerts: the one before is still accepted for 60 minutes.\n",
   1,
   "webhook.token",
   "console",

@@ -372,7 +372,7 @@ func (e *Editor) Backup(name string) (*pyjson.Object, error) {
 	return pyjson.Obj("name", name, "config", Masked(config)), nil
 }
 
-// Restore puts the trading parameters of a backup back. As a save, it only touches what the page may change: credentials,
+// Restore puts back what the page may change of a backup. As a save, it only touches what the page may change: credentials,
 // infrastructure and the console's own settings stay as they are in the file now, whatever the backup holds for them.
 func (e *Editor) Restore(name, revision, by string) (*Saved, error) {
 	e.saving.Lock()
