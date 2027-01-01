@@ -567,7 +567,8 @@ func (a *Agent) keepNew(asked ClaudeNew, task *pyjson.Object, goal, model, effor
 	return id, err
 }
 
-// ClaudeTake takes a task of the agent's: at once between two of its requests, else once the request under way ends.
+// ClaudeTake takes a task of the agent's: at once between two of its requests, or while the pause holds the next one, else once
+// the request under way ends.
 func (a *Agent) ClaudeTake(id, via string) (*pyjson.Object, error) {
 	answer, changed, err := a.takes(id, via)
 	if err != nil {
@@ -606,7 +607,11 @@ func (a *Agent) takes(id, via string) (answer *pyjson.Object, changed bool, err 
 		}
 		return taken(true), false, nil
 	}
-	if isUnderWay(meta.Get("status")) {
+	withdrawn, err := a.withdrawn(meta)
+	if err != nil {
+		return nil, false, err
+	}
+	if isUnderWay(meta.Get("status")) && !withdrawn {
 		task.Set("handover", pyjson.Obj("via", pyjson.TextOrNull(via), "asked_at", stamped))
 		if _, err := a.Store.UpdateMeta(id, pyjson.Obj("task", task, "updated_at", stamped)); err != nil {
 			return nil, false, err
@@ -616,7 +621,7 @@ func (a *Agent) takes(id, via string) (answer *pyjson.Object, changed bool, err 
 	task.Set("worker", workerClaude).Set("claude", pyjson.Obj("via", pyjson.TextOrNull(via), "since", stamped))
 	task.Delete("handover")
 	changes := pyjson.Obj("task", task, "updated_at", stamped)
-	if meta.Get("status") == loop.Failed {
+	if withdrawn || meta.Get("status") == loop.Failed {
 		changes.Set("status", "idle").Set("error", nil).Set("retry", false)
 	}
 	if _, err := a.Store.UpdateMeta(id, changes); err != nil {
@@ -627,6 +632,34 @@ func (a *Agent) takes(id, via string) (answer *pyjson.Object, changed bool, err 
 		return nil, false, err
 	}
 	return taken(true), true, nil
+}
+
+// withdrawn takes a task's next request out of the queue when the pause holds it, and says whether it did: Claude would wait
+// for the resume, then for a request that the agent need not make any more. The state is held.
+func (a *Agent) withdrawn(meta *pyjson.Object) (bool, error) {
+	if paused, _ := a.paused(); !paused {
+		return false, nil
+	}
+	id, number := meta.Text("id"), meta.Get("request")
+	request, _ := pyjson.Whole(number)
+	// One that a restart cut goes on from where it was, and is not taken from the agent.
+	if begun, err := a.asked(id, int(request)); err != nil || begun {
+		return false, err
+	}
+	a.lock.Lock()
+	at := slices.IndexFunc(a.queue, func(one queued) bool { return one.id == id })
+	held := at >= 0 && !a.working[id]
+	if held {
+		a.queue = slices.Delete(a.queue, at, at+1)
+		delete(a.queuedIDs, id)
+		delete(a.stopping, id)
+	}
+	a.lock.Unlock()
+	if !held {
+		return false, nil
+	}
+	return true, a.Store.Append(id, store.Activity, pyjson.Obj("at", a.stamp(), "event", "ended", "request", number,
+		"status", loop.Stopped, "detail", "Claude took the task before it started", "cost_usd", 0.0))
 }
 
 // handedToClaude is the hand-over Claude asked for, at the end of the agent's request (the state held). question is one

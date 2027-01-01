@@ -57,6 +57,11 @@ func TaskGoingOn(spent, usd float64, backtestsUsed, backtests int, deadline stri
 		"reached or cannot be.", pynum.Fixed(spent, 2), pynum.Fixed(usd, 2), backtestsUsed, backtests, deadline)
 }
 
+// TaskHeld is the deadline of a research task that the operator's pause held, moved by as much.
+func TaskHeld(deadline string) string {
+	return "The operator paused you meanwhile, and that time does not count: the task may go on until " + deadline + " (UTC)."
+}
+
 // What the agent is told of Claude's work on a task handed to it, and of a task this one follows: the newest notes kept
 // whole within so many characters.
 const (

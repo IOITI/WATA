@@ -39,7 +39,7 @@ Under `admin.ai_agent`.
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Monthly budget** `monthly_budget_usd` | No new request once the month's estimated cost reaches it (months of UTC). Between $1 and $10,000. | $50 |
+| **Monthly budget** `monthly_budget_usd` | Once the month's estimated cost reaches it, no request starts, not even one that waits its turn (months of UTC). Between $1 and $10,000. | $50 |
 | **Requests at once** `max_running` | The others wait their turn. Between 1 and 4. | 2 |
 
 ### Research tasks

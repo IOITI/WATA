@@ -207,11 +207,8 @@ func (a *Agent) taskEnds(task *pyjson.Object, status, now string) (string, error
 	case max(requests, 1) >= maxTaskRequests:
 		return "it made " + strconv.Itoa(maxTaskRequests) + " requests, the most a task makes", nil
 	}
-	err := a.checkRoom()
-	if refuse.Is(err, refuse.NotPossible) {
-		return err.Error(), nil
-	}
-	return "", err
+	// Paused, its next request is asked, and waits for the resume as any other.
+	return a.monthOver()
 }
 
 // WaitingQuestions are the research tasks that wait for the operator's answer: their conversation, title and question.

@@ -8,7 +8,7 @@
 //	conversations/<id>/files/<file id>  a file the operator attached, sent with each of its requests
 //	artefacts.jsonl                     what conversations made: runs, scripts, experiments, proposals
 //	spend.jsonl                         what each answer of the API cost: the month's total
-//	pause.json                          the operator's pause of new requests
+//	pause.json                          the operator's pause: nothing new is taken, what waits is held
 //
 // The transcript is never rewritten: the Claude API keeps a thinking block valid only while everything before it is
 // sent again as it was, and its cache is a prefix too. Ids are matched against their pattern before any path is built.
@@ -419,7 +419,7 @@ func (s *Store) costs(month string) ([]float64, error) {
 	return costs, nil
 }
 
-// Pause is the operator's pause of new requests, since when and from where; nil when there is none.
+// Pause is the operator's pause, since when and from where; nil when there is none.
 func (s *Store) Pause() (*pyjson.Object, error) {
 	pause, err := jsonfile.Object(filepath.Join(s.root, "pause.json"))
 	if errors.Is(err, fs.ErrNotExist) {

@@ -88,8 +88,8 @@ Anthropic bills your key for each request. WATA estimates the cost as the reques
 | **Requests at once** | 2 |
 
 Close to a limit, the agent is told to answer with what it has. At the limit, it is stopped. Once the month's budget is
-spent, no new request is taken before the next month. Those under way or waiting still finish, so a month can end a little
-over.
+spent, no request starts before the next month, not even one that was waiting its turn. Those under way still finish, so a
+month can end a little over.
 
 These are WATA's estimates. The limit you set at Anthropic is the one that holds for sure.
 
@@ -106,9 +106,10 @@ and the pictures and PDFs you attach, go to Anthropic as they are.
 
 - **One request**: the stop button, in the field of its conversation. It stops after the step under way. The backtests it
   started go on: **Stop**, on a run's own page, ends one.
-- **What is to come**: **Pause**, at the top of the page **AI agent**. No new request is taken until you choose **Resume**,
-  not even one that WATA would start by itself. Those under way, and those marked **Waiting its turn**, still run and cost:
-  stop them one by one. A [research task](memory-and-routines.md#give-it-a-task) ends with the request it is at.
+- **What is to come**: **Pause**, at the top of the page **AI agent**. Until you choose **Resume**, no new request is taken,
+  not even one that WATA would start by itself, and those that wait their turn are held. A request under way goes on to its
+  end, and costs: stop it in its conversation. A [research task](memory-and-routines.md#give-it-a-task) is held after the
+  request it is at, and goes on once you resume.
 
 ## When it doesn't work
 
@@ -116,8 +117,9 @@ and the pictures and PDFs you attach, go to Anthropic as they are.
 |---|---|
 | "The AI agent is off", though you switched it on | Restart the admin: it reads the switch when it starts |
 | "No Claude API key is set" | Set it on its card, in **Configuration**, **AI agent** |
-| "This month's budget of $50.00 is spent" | Raise **Monthly budget** and restart the admin, or wait for the next month |
+| "This month's budget of $50.00 is spent" | Raise **Monthly budget** and restart the admin, or wait for the next month. Then choose **Take it up again** on a request that ended so |
 | "Not with this Claude API key", under a model | Your key has no access to this model: choose another one |
 | **Waiting its turn** | Other requests are at work. It starts when one of them ends |
+| **Held: the agent is paused** | It starts once you choose **Resume**, on the page **AI agent** |
 | **At its limits** | It had to stop before the end. Ask it to go on: the next request has limits of its own |
 | **Failed** | Read why, and put it right. Then choose **Take it up again**: what was done is kept. It goes on with the same model. If the model is what was refused, choose another one and ask again |

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider, ToastProvider } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -598,6 +598,17 @@ describe('the AI agent', () => {
     await user.click(await screen.findByRole('button', { name: /Undo/ }))
     expect(await screen.findByRole('link', { name: 'Analyse this run' })).toBeInTheDocument()
     expect(sent.some((request) => request.method === 'DELETE')).toBe(false)
+  })
+
+  it('says what the pause holds, on its page and on that of a request that waits its turn', async () => {
+    state = { ...STATE, pause: { since: '2026-10-28T09:00:00Z', by: '10.8.0.2' }, under_way: [NEW_ID] }
+    renderAt('/agent')
+    expect(await screen.findByText(/one that waits its turn starts once you resume/)).toBeInTheDocument()
+    expect(screen.getByText('paused: what waits is held')).toBeInTheDocument()
+    cleanup()
+
+    renderAt(`/agent/${NEW_ID}`)
+    expect(await screen.findByText('Held: the agent is paused')).toBeInTheDocument()
   })
 
   it('removes a conversation once another is, the last one still waiting for its Undo', async () => {

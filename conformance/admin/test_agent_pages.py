@@ -3,6 +3,8 @@ The AI agent's pages: a conversation from its question to its removal, a file it
 stand-in of the Claude API answers in words and calls no tool: those that do are test_endpoint_agent's.
 """
 
+import time
+
 from conformance.admin.test_endpoint_agent import CONVERSATIONS, keep, over, with_its_key
 from conformance.fakes.anthropic import Anthropic
 from conformance.harness import until
@@ -124,6 +126,17 @@ def test_the_pause_and_the_tasks(bench):
     assert "The AI agent is paused" in bench.post(CONVERSATIONS, {"prompt": "Why?"}, status=409).text
     bench.post("/api/agent/resume")
     keep(bench, "task", "/api/agent/tasks", {"goal": "Find one.", "budget": {"usd": 0.5, "backtests": 1, "hours": 1}})
+    bench.post("/api/agent/pause")
+
+    def held() -> bool:
+        """Its next request waits, and nothing more is asked of the API."""
+        asked = len(bench.anthropic.messages())
+        time.sleep(0.5)
+        return bench.get(f"{CONVERSATIONS}/<task>").json()["status"] == "queued" and len(bench.anthropic.messages()) == asked
+
+    until(held, 60)  # once the request under way is over
+    assert held() and bench.get(f"{CONVERSATIONS}/<task>").json()["task"]["state"] == "working", "the pause ends no task"
+    bench.post("/api/agent/resume")
     until(lambda: bench.get(f"{CONVERSATIONS}/<task>").json()["task"]["state"] != "working", 60)
     # It never says that it is done: it is asked again as long as it may be.
     ended = over(bench, "task")

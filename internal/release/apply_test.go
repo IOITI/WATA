@@ -130,6 +130,11 @@ func TestWhatHoldsTheConsoleBack(t *testing.T) {
 	if held := m.plan()[console].Held; held != "the AI agent is working on 3 requests" {
 		t.Errorf("with the agent at work, the console is held by %q", held)
 	}
+	// What its pause holds waits for the operator's resume: the release does not.
+	m.write("var/lib/admin/agent/pause.json", `{"since": "2026-12-22T09:00:00Z", "by": null}`)
+	if held := m.plan()[console].Held; held != "the AI agent is working on 2 requests" {
+		t.Errorf("with the agent paused, the console is held by %q", held)
+	}
 }
 
 // The names it looks for are those of programs that a release has.

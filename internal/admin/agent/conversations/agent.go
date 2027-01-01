@@ -40,6 +40,8 @@ const (
 	maxTitle  = 120
 	// How often old conversations are looked for, and the Models API asked again of each model, besides the start.
 	pruneEvery = 6 * time.Hour
+	// A pause that could not be read is read again.
+	pauseAgain = time.Minute
 	// Token counts kept for the context window's view: one per conversation, model and length of its transcript.
 	countsKept = 64
 	// MaxAttached is what a conversation holds attached at most, the subject of the page it was asked from counted.
@@ -336,12 +338,22 @@ func (a *Agent) queuing(id string, write func() error) error {
 }
 
 // next waits for a request to work on. One of a conversation still being worked on waits for its turn: one request of a
-// conversation at a time.
+// conversation at a time. While the agent is paused they all wait, but one that the operator stops, to be ended.
 func (a *Agent) next(ctx context.Context) (queued, bool) {
 	for ctx.Err() == nil {
 		a.lock.Lock()
+		woken := a.woken
+		a.lock.Unlock()
+		// Read once what would wake it is held: SetPause writes the pause, then wakes the queue.
+		paused, err := a.paused()
+		var again <-chan time.Time
+		if err != nil {
+			a.Log.Warn("The AI agent's pause could not be read, and what waits is held: " + pytext.OSError(err))
+			again = time.After(pauseAgain)
+		}
+		a.lock.Lock()
 		for i, one := range a.queue {
-			if a.working[one.id] {
+			if a.working[one.id] || paused && !a.stopping[one.id] {
 				continue
 			}
 			a.queue = slices.Delete(a.queue, i, i+1)
@@ -350,14 +362,20 @@ func (a *Agent) next(ctx context.Context) (queued, bool) {
 			a.lock.Unlock()
 			return one, true
 		}
-		woken := a.woken
 		a.lock.Unlock()
 		select {
 		case <-woken:
+		case <-again:
 		case <-ctx.Done():
 		}
 	}
 	return queued{}, false
+}
+
+// paused says whether what waits its turn is held: a pause that cannot be read holds it, as it lets nothing new be asked.
+func (a *Agent) paused() (bool, error) {
+	pause, err := a.Store.Pause()
+	return err != nil || pause.Len() > 0, err
 }
 
 func (a *Agent) worker(ctx context.Context) {
@@ -444,7 +462,8 @@ func (a *Agent) work(ctx context.Context, id string, resumed bool) error {
 			defer a.lock.Unlock()
 			return a.stopping[id]
 		},
-		Clock: a.clock, Log: a.LoopLog, Pending: pending, Model: model, Effort: effort, Task: inTask, ReadOnly: readOnly,
+		Room: a.monthOver, Clock: a.clock, Log: a.LoopLog, Pending: pending, Model: model, Effort: effort, Task: inTask,
+		ReadOnly: readOnly,
 	}
 	asked, err := a.asked(id, request)
 	if err != nil {
@@ -580,15 +599,21 @@ func (a *Agent) checkRoom() error {
 		return refuse.NotPossiblef("%s", "The AI agent is paused (since "+pytext.Str(pause.Get("since"))+
 			"): resume it from the AI agent page")
 	}
+	why, err := a.monthOver()
+	if err == nil && why != "" {
+		err = refuse.NotPossiblef("%s", why)
+	}
+	return err
+}
+
+// monthOver is why nothing starts any more this month, or nothing.
+func (a *Agent) monthOver() (string, error) {
 	spent, err := a.monthSpent()
-	if err != nil {
-		return err
+	if budget := a.Settings.MonthsDollars; err == nil && spent >= budget {
+		return "This month's budget of $" + pynum.Fixed(budget, 2) + " is spent ($" + pynum.Fixed(spent, 2) +
+			"): raise it in Configuration › AI agent, or wait for the next month", nil
 	}
-	if budget := a.Settings.MonthsDollars; spent >= budget {
-		return refuse.NotPossiblef("%s", "This month's budget of $"+pynum.Fixed(budget, 2)+" is spent ($"+
-			pynum.Fixed(spent, 2)+"): raise it in Configuration › AI agent, or wait for the next month")
-	}
-	return nil
+	return "", err
 }
 
 func (a *Agent) checkKey(ctx context.Context) error {
@@ -666,10 +691,15 @@ func (a *Agent) State() (*pyjson.Object, error) {
 	), nil
 }
 
-// UnderWay is the requests queued or worked on: a restart of the console would take them up again at its start.
+// UnderWay is the requests worked on, and those about to be: a restart of the console would take them up again at its start.
+// Those that the pause holds are not among them: a restart changes nothing for them, and would wait for them without end.
 func (a *Agent) UnderWay() int {
+	paused, _ := a.paused() // one that cannot be read holds them too
 	a.lock.Lock()
 	defer a.lock.Unlock()
+	if paused {
+		return len(a.working)
+	}
 	return len(a.working) + len(a.queue)
 }
 

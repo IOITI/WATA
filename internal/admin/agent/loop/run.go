@@ -101,8 +101,11 @@ type Run struct {
 	// are called from several goroutines.
 	Publish  func(event *pyjson.Object)
 	Stopping func() bool
-	Clock    func() float64 // seconds since 1970
-	Log      *slog.Logger   // of src.admin.agent.loop
+	// Room is why the request may not start, now that its turn has come (the month's budget), empty when it may; nil when
+	// nothing keeps it.
+	Room  func() (why string, err error)
+	Clock func() float64 // seconds since 1970
+	Log   *slog.Logger   // of src.admin.agent.loop
 	// Pending is told what the answer under way writes; nil when nothing reads it.
 	Pending *Pending
 	Opening *Opening // nil for a request already sent
@@ -155,6 +158,27 @@ func (r *Run) ended(status, detail string, retry bool) (Outcome, error) {
 	r.Pending.clear()
 	err := r.activity("ended", pyjson.Obj("status", status, "detail", pyjson.TextOrNull(detail), "cost_usd", pynum.Round(r.Used.USD, 6)))
 	return Outcome{status, detail, retry, r.Used.USD}, err
+}
+
+// unstarted ends a request that is not taken up. One that a restart had cut may have left tool calls without their results:
+// they are given, or the API would refuse whatever is asked next in the conversation.
+func (r *Run) unstarted(status, detail string, retry bool) (Outcome, error) {
+	lines, err := r.Store.Read(r.Conversation, store.Messages)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if len(lines) > 0 && lines[len(lines)-1].Get("role") == "assistant" {
+		var results []*pyjson.Object
+		for _, call := range transcript.Runnable(transcript.Blocks(lines[len(lines)-1].Get("content"))) {
+			results = append(results, result(call.Get("id"), "Not run: the request was not taken up again after a restart of the admin", true))
+		}
+		if len(results) > 0 {
+			if err := r.message("user", listed(results)); err != nil {
+				return Outcome{}, err
+			}
+		}
+	}
+	return r.ended(status, detail, retry)
 }
 
 // Resume reads back what a request interrupted by a restart had used: its steps and its spending.
@@ -212,7 +236,20 @@ func (r *Run) Do(ctx context.Context) (outcome Outcome, err error) {
 	tools := r.Tools.Definitions()
 	dropBlock := meta.Get("digest") != nil && meta.Get("digest") != DigestOf(tools)
 	if r.Stopping() {
-		return r.ended(Stopped, "Stopped by the operator before it started", false)
+		return r.unstarted(Stopped, "Stopped by the operator before it started", false)
+	}
+	if r.Room != nil {
+		why, err := r.Room()
+		if err != nil {
+			return Outcome{}, err
+		}
+		if why != "" && r.Task {
+			// A research task ends there, as it does between two of its requests.
+			return r.unstarted(Limit, why, false)
+		}
+		if why != "" {
+			return r.unstarted(Failed, why, true)
+		}
 	}
 	if err := r.activity("started", pyjson.Obj("model", model.ID, "effort", effort)); err != nil {
 		return Outcome{}, err

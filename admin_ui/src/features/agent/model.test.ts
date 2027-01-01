@@ -475,6 +475,12 @@ describe('what it is doing', () => {
       .toEqual({ label: 'Waiting its turn', lines: [], since: '2026-10-28T08:00:00Z' })
   })
 
+  it('is held while the agent is paused, when it waits its turn, and goes on when it is under way', () => {
+    expect(workingOf(request({ status: 'queued', started_at: null }), null, true))
+      .toEqual({ label: 'Held: the agent is paused', lines: ['It starts once you resume the agent, on the AI agent page'] })
+    expect(workingOf(request(), null, true)).toEqual(workingOf(request(), null))
+  })
+
   it('says a wait run by run, then its latest thought sentence by sentence, then what it did so far', () => {
     const working = workingOf(request({
       status: 'waiting', runs: ['a', 'b', 'c'],

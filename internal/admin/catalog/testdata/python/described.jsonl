@@ -246,7 +246,6 @@
 {"part": "params", "at": 158, "name": "admin.ai_agent.max_tool_calls", "digest": "26f1d73ab30785f7"}
 {"part": "params", "at": 159, "name": "admin.ai_agent.max_backtests", "digest": "4b554e5ed83b4a50"}
 {"part": "params", "at": 160, "name": "admin.ai_agent.max_request_usd", "digest": "9a24d4fb3248f4bf"}
-{"part": "params", "at": 161, "name": "admin.ai_agent.monthly_budget_usd", "digest": "b2c6bd3ba5b9db57"}
 {"part": "params", "at": 162, "name": "admin.ai_agent.max_running", "digest": "a35a16e5c722a14e"}
 {"part": "params", "at": 163, "name": "admin.ai_agent.keep_days", "digest": "87776813a6e610c5"}
 {"part": "params", "at": 164, "name": "admin.ai_agent.read_logs", "digest": "15b34346bd0a2a49"}

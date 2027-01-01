@@ -803,6 +803,7 @@ func (a *Agent) Stop(id string) (*pyjson.Object, error) {
 	a.lock.Lock()
 	a.stopping[id] = true
 	waiting := !a.working[id]
+	a.wake() // held by the pause, it would wait for the resume
 	a.lock.Unlock()
 	if waiting {
 		// Still waiting its turn: the worker that takes it up ends it at once.
@@ -999,9 +1000,70 @@ func (a *Agent) SettingsSaved(id, proposal, by string, saved *pyjson.Object) (*p
 	return settled, nil
 }
 
-// SetPause pauses the agent, or resumes it: nothing new starts while it is paused.
+// SetPause pauses the agent, or resumes it. Nothing new is asked while it is paused, and nothing starts: a request under way
+// goes on to its end, one that waits its turn, a research task's next one included, waits for the resume.
 func (a *Agent) SetPause(paused bool, by string) (*pyjson.Object, error) {
-	return a.Store.SetPause(paused, pyjson.TextOrNull(by), a.clock())
+	if !paused {
+		a.giveBack()
+	}
+	pause, err := a.Store.SetPause(paused, pyjson.TextOrNull(by), a.clock())
+	if err != nil {
+		return nil, err
+	}
+	a.lock.Lock()
+	a.wake()
+	a.lock.Unlock()
+	return pause, nil
+}
+
+// giveBack moves the deadline of each research task that the pause holds by the time that it held it, as an answer does by the
+// time that its question waited: a task's hours are those that it may work.
+func (a *Agent) giveBack() {
+	pause, err := a.Store.Pause()
+	if err != nil || pause.Len() == 0 {
+		return // SetPause says what it cannot do
+	}
+	a.lock.Lock()
+	held := slices.Clone(a.queue)
+	a.lock.Unlock()
+	for _, one := range held {
+		if err := a.gaveBack(one.id, pause.Text("since")); err != nil && !errors.Is(err, store.ErrUnknown) {
+			a.Log.Warn("The research task "+one.id+" does not get back the time that the pause held it", "error", err)
+		}
+	}
+}
+
+func (a *Agent) gaveBack(id, since string) error {
+	a.state.Lock()
+	defer a.state.Unlock()
+	meta, err := a.Store.Meta(id)
+	if err != nil {
+		return err
+	}
+	task := meta.In("task").Clone()
+	if task.Get("state") != taskWorking {
+		return nil
+	}
+	activity, err := a.Store.Read(id, store.Activity)
+	if err != nil {
+		return err
+	}
+	// Held since the pause, or since it was asked when the task asked it during the pause.
+	request, _ := pyjson.Whole(meta.Get("request"))
+	from, err := seconds(max(since, newest(activity, "request", int(request)).Text("at")))
+	if err != nil {
+		return err
+	}
+	deadline, err := seconds(task.Text("deadline"))
+	if err != nil {
+		return err
+	}
+	task.Set("deadline", store.Stamp(deadline+max(0, a.clock()-from)))
+	if _, err = a.Store.UpdateMeta(id, pyjson.Obj("task", task)); err != nil {
+		return err
+	}
+	a.changed(id)
+	return nil
 }
 
 // Artefacts is what conversations made, newest first, with the title of the conversation each comes from.

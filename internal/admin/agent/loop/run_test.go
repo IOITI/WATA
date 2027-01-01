@@ -128,3 +128,37 @@ func TestEachBarSizeIsABacktest(t *testing.T) {
 		t.Errorf("three of the two left: %q", said)
 	}
 }
+
+// A restart cut the request between an answer and its tools' results; its turn comes again, and it is not taken up. Without them
+// the API would refuse whatever is asked next in the conversation.
+func TestACutRequestThatIsNotTakenUpLeavesItsCallsAnswered(t *testing.T) {
+	const spent = "This month's budget is spent"
+	for name, c := range map[string]struct {
+		task, stopped bool
+		want          Outcome
+	}{
+		"a question":             {want: Outcome{Status: Failed, Detail: spent, Retry: true}},
+		"a research task":        {task: true, want: Outcome{Status: Limit, Detail: spent}},
+		"one the operator stops": {stopped: true, want: Outcome{Status: Stopped, Detail: "Stopped by the operator before it started"}},
+	} {
+		tools := &scripted{tools: toolDefinitions(9), stopped: c.stopped}
+		run := aRun(t, &answers{}, tools, &bytes.Buffer{})
+		run.Task, run.Room = c.task, func() (string, error) { return spent, nil }
+		if err := run.message("assistant", writes(2).Get("content")); err != nil {
+			t.Fatal(err)
+		}
+		outcome, err := run.Do(context.Background())
+		if err != nil || outcome != c.want {
+			t.Errorf("%s: %v %v", name, outcome, err)
+		}
+		lines, err := run.Store.Read(conversation, store.Messages)
+		if err != nil || len(lines) != 2 || lines[1].Get("role") != "user" {
+			t.Fatalf("%s: %v %v", name, lines, err)
+		}
+		for i, one := range lines[1].Objects("content") {
+			if id := "t" + string(rune('a'+i)); one.Get("tool_use_id") != id || one.Get("is_error") != true {
+				t.Errorf("%s: the call %s is answered %v", name, id, one)
+			}
+		}
+	}
+}

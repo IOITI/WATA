@@ -71,7 +71,8 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
     invalidates: [conversationKey(conversation.id)],
     failure: 'inline',
   })
-  const models = useAgentState().data?.models ?? []
+  const agent = useAgentState().data
+  const models = agent?.models ?? []
   const labelOf = (id: string | null | undefined) => (id ? models.find((candidate) => candidate.id === id)?.label ?? id : undefined)
   const retry = useAction({
     mutationFn: () => api.retryAgent(conversation.id), invalidates: [conversationKey(conversation.id)], failure: 'inline',
@@ -134,7 +135,7 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
         feedback={request.feedback}
         onFeedback={running ? undefined : (value) => feedback.mutate(request.feedback === value ? null : value)}
         onRegenerate={last && !running ? () => ask.mutate(request.prompt) : undefined}
-        thinking={workingOf(request, pending) ?? undefined}
+        thinking={workingOf(request, pending, !!agent?.pause) ?? undefined}
       >
         <AIResponseHeader title="Claude" modelBadge={model} timestamp={request.ended_at ? formatTime(request.ended_at, timezone) : undefined} />
         <AIResponseContent />

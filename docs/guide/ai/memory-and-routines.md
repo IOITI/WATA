@@ -46,12 +46,14 @@ the other, even with the page closed.
 4. Choose **Start the task**.
 
 It ends when the agent says it is done, when its dollars or its hours are spent, after 30 requests, or when you choose
-**Stop the task**. Pausing the agent ends it too, and so does spending the month's budget, once the request under way is
-over. Its page then shows the conclusion, the backtests worth keeping, and what it would try next. What it proposes waits
-for you, as always.
+**Stop the task**. Spending the month's budget ends it too, once the request under way is over. Its page then shows the
+conclusion, the backtests worth keeping, and what it would try next. What it proposes waits for you, as always.
 
 It may stop to ask you something: **It asks you, and waits**. Telegram tells you, and so does the bell while the console is
 open. Its hours don't count while it waits, and after two days without an answer the task ends.
+
+**Pause**, on the page **AI agent**, holds it once the request under way is over. It goes on when you choose **Resume**, and
+the time it was held doesn't count either.
 
 "It can't be done without fooling ourselves" is a good conclusion too. It saves you from trading it.
 

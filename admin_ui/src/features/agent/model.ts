@@ -628,11 +628,15 @@ export function lastSentences(text: string, count = THOUGHT_SENTENCES): string[]
  * What a request under way is doing, from its own state: the call being written, else the step running, else
  * thinking; under it the step's progress (a wait's runs one by one) or the call's length so far, the last
  * sentences of its latest thought (the note streamed, else the last one), and what it did so far. Before any of
- * that, the first things a request does. None once it ended.
+ * that, the first things a request does. None once it ended. While the agent is paused, one that waits its turn is held.
  */
-export function workingOf(request: AgentRequest, pending: AgentPending | null): Working | null {
+export function workingOf(request: AgentRequest, pending: AgentPending | null, paused = false): Working | null {
   if (!isUnderWay(request.status)) return null
-  if (request.status === 'queued') return { label: OUTCOME_LABEL.queued, lines: [], since: request.asked_at ?? undefined }
+  if (request.status === 'queued') {
+    return paused
+      ? { label: 'Held: the agent is paused', lines: ['It starts once you resume the agent, on the AI agent page'] }
+      : { label: OUTCOME_LABEL.queued, lines: [], since: request.asked_at ?? undefined }
+  }
   const mine = pending && pending.request === request.index ? pending : null
   const tools = request.steps.filter((step) => step.kind === 'tool')
   const running = tools.findLast((step) => step.state === 'running')

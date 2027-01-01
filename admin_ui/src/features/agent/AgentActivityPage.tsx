@@ -183,7 +183,8 @@ export function AgentActivityPage() {
                 {data.pause && (
                   <Alert tone="warning">
                     <AlertDescription>
-                      Paused since {formatDateTime(data.pause.since, timezone, false)}: nothing new can be asked; what was asked before goes on to its end.
+                      Paused since {formatDateTime(data.pause.since, timezone, false)}: nothing new can be asked. A request under way goes on to
+                      its end; one that waits its turn starts once you resume.
                     </AlertDescription>
                   </Alert>
                 )}
@@ -195,7 +196,7 @@ export function AgentActivityPage() {
                           : data.month.spent_usd >= 0.8 * data.month.budget_usd ? 'warning' : 'neutral'} />
                     )}
                   </KpiTile>
-                  <KpiTile label="Working on" value={data.under_way?.length ?? 0} hint={`${data.limits?.running ?? 1} at once at most`} />
+                  <KpiTile label="Working on" value={data.under_way?.length ?? 0} hint={data.pause ? 'paused: what waits is held' : `${data.limits?.running ?? 1} at once at most`} />
                   <KpiTile label="Conversations" value={data.conversations ?? 0} hint="kept a year unless set otherwise" />
                   <KpiTile label="Claude API key" value={data.key ? 'Set' : data.key === false ? 'Missing' : 'Unknown'}
                     hint={data.model_label ?? data.model} />

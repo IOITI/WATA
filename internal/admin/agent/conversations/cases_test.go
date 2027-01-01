@@ -30,7 +30,7 @@ func TestWhyATaskAsksNoNextRequest(t *testing.T) {
 		"too little is left for a request": {status: loop.Done, spent: 1.9, want: "its budget of $2.00 is spent"},
 		"its hours are over":               {status: loop.Done, later: 3 * 3600, want: "its 3 hours are over"},
 		"the most requests a task makes":   {status: loop.Done, requests: 30, want: "it made 30 requests, the most a task makes"},
-		"the agent was paused between two": {status: loop.Done, paused: true, want: "The AI agent is paused"},
+		"the agent was paused between two": {status: loop.Done, paused: true}, // its next request waits for the resume
 	} {
 		a.w.now = began
 		if _, err := a.Store.SetPause(c.paused, "me", a.w.now); err != nil {

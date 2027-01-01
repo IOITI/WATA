@@ -127,6 +127,11 @@ func (a *Agent) opening(meta *pyjson.Object, request int, settings admin.Setting
 			return a.shared(reader{ctx, session, request}, id, entry)
 		},
 	}
+	if deadline := meta.In("task").Text("deadline"); inTask && (request == 0 || asked.Get("by") == "task") &&
+		!strings.Contains(opening.Prompt, deadline) {
+		// Its prompt names the deadline that it had before the pause held it.
+		opening.Prompt += "\n\n" + prompts.TaskHeld(deadline)
+	}
 	if a.Brief != nil && request == 0 && inTask {
 		// A research task's first request: what the research did so far.
 		opening.Brief = func(ctx context.Context) (string, error) { return a.Brief(ctx, meta) }

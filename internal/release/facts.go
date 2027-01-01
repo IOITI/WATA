@@ -313,12 +313,15 @@ func (h *host) liveRules(config *pyjson.Object) (live int, read bool) {
 	return deploy.LiveRules(file)
 }
 
-// agentRequests counts those of the AI agent that it takes up again after a restart, and says whether they could be read.
+// agentRequests counts those of the AI agent that it takes up again after a restart, and says whether they could be read. One that
+// the agent's pause holds loses nothing by a restart, and would put it off for as long as the pause lasts.
 func (h *host) agentRequests(config *pyjson.Object) (requests int, read bool) {
 	folder, is := h.consoleFolder(config, "agent_path", "/app/var/lib/admin/agent")
 	if !is {
 		return 0, false
 	}
+	_, err := os.Lstat(filepath.Join(folder, "pause.json"))
+	paused := err == nil
 	folder = filepath.Join(folder, "conversations")
 	conversations, _ := os.ReadDir(folder) // none yet
 	for _, conversation := range conversations {
@@ -327,7 +330,11 @@ func (h *host) agentRequests(config *pyjson.Object) (requests int, read bool) {
 			return 0, false
 		}
 		switch meta.Get("status") {
-		case "queued", "running", "waiting":
+		case "queued":
+			if !paused {
+				requests++
+			}
+		case "running", "waiting":
 			requests++
 		}
 	}

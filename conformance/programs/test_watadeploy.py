@@ -141,6 +141,9 @@ def test_the_console_waits_for_its_children_and_for_the_agent(lay):
     server.write(f"{CONVERSATIONS}/a-file", "{}")
     server.run("plan")
     assert "the AI agent is working on 3 requests" in server.planned("admin1")["held"]
+    server.write(f"{CONVERSATIONS}/../pause.json", "{}")  # the one queued waits for the operator, not for its turn
+    server.run("plan")
+    assert "the AI agent is working on 2 requests" in server.planned("admin1")["held"]
 
 
 def test_the_backups_wait_for_a_dump_being_written(lay):

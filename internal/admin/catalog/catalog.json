@@ -2889,7 +2889,7 @@
    "group": "agent",
    "label": "Monthly budget",
    "kind": "number",
-   "help": "No new request once the month's estimated cost reaches it (months of UTC).",
+   "help": "Once the month's estimated cost reaches it, no request starts, not even one that waits its turn (months of UTC).",
    "readers": ["admin"],
    "risk": "none",
    "caveats": ["The requests under way finish within their own limit: a month may end a little over it."],
