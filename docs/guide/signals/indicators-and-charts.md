@@ -30,6 +30,8 @@ program that runs Pine on WATA.
    alerts are listed.
 3. In the **Chart** tab, change the code beside a chart: each change is drawn as soon as it compiles.
 
+![An indicator's Chart tab: two averages over one-minute candles of the Nasdaq 100, with an arrow at each cross.](../pictures/indicator.webp)
+
 The other tabs say what surrounds it: **How it works**, a text you write or ask the [AI agent](../ai/the-ai-agent.md) for;
 **Backtests**, the runs made from it; **Rules**, the signal rules that run it.
 

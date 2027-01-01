@@ -8,6 +8,10 @@ A backtest always gives a total, and a good total proves little. Try enough stra
 makes money by luck. So read a run in this order: can it be believed, are its entries worth anything, what could it lose,
 and last what it made.
 
+This one made a little money, and is still not to be believed:
+
+![A run's page: +0.78 % in 70 trades, better than 87 % of the random runs, with a worst drawdown of −28.95 %. Under the figures, the panel Can it be believed? answers: not yet.](../pictures/backtest.webp)
+
 ## Can it be believed?
 
 The first panel of the run's page says whether you can trust this backtest, check by check. Each check leads to the part of

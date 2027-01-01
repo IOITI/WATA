@@ -60,6 +60,8 @@ both on the recorded days, and say on how many trades your answer rests" gets an
 The answer starts with a verdict, then says what it rests on. **What it did**, above it, lists every step: what it read, and
 which backtests it ran. What the request cost stands below.
 
+![The agent is asked whether a run can be believed. Not yet, it answers: one day takes most of the gains back. It tries a limit for such days in a second run, compares the two, and warns that the same days cannot prove it.](../pictures/ai-agent.webp)
+
 > [!WARNING]
 > It can be wrong and sound sure. Open the trades and the runs it names, and ask of its backtests
 > [what you ask of yours](../research/read-a-result.md#can-it-be-believed). A result that rests on twelve trades is no

@@ -37,6 +37,8 @@ A session with too few prices, or with fewer than five sessions before it, gets 
 
 ## Read the calendar
 
+![December 2026 as a calendar, each day in the colour of its shape, with the letter of the strategy that did best. Under it, the average result of each strategy on each kind of day: no cell stands apart from what chance gives.](../pictures/market-days.webp)
+
 Each day has the colour of its shape. The letter on it is the configuration that did best that day, among those you picked;
 **=** means that the first two were too close to call. For a rule that trades live, its real result and its day on paper
 stand in the day's hint, never as the best of the day.

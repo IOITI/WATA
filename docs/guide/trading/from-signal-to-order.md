@@ -73,6 +73,8 @@ is then said to have **failed**, and Telegram tells you why.
 That page follows the signal from the bar that raised it to the position it opened, each step at its moment: raised,
 received, sent to Saxo, accepted, filled. It leads to the rule, the order and the position.
 
+![A signal's page: received 80 ms after its bar closed, its order sent 450 ms later and accepted by Saxo in 218 ms, its position seen 1.1 s after the bar. Each moment follows, with its time.](../pictures/signal-path.webp)
+
 **Where the entry signals went**, above the journal, counts them: how many were decided, how many passed the checks, how
 many bought.
 

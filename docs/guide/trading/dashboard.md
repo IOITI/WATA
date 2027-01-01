@@ -7,6 +7,8 @@ What WATA made today, what it holds, and whether it would take the next signal.
 The dashboard is the page to keep open during a session. It is read again every five seconds, and says so when the server
 stops answering.
 
+![The dashboard during a session: the day's result, its performance against the target, the trades made, whether the next signal would be bought, and the open position with its live line.](../pictures/dashboard.webp)
+
 ## The day in four figures
 
 | Tile | What it says |

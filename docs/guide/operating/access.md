@@ -143,6 +143,8 @@ wg syncconf wg0 <(wg-quick strip wg0)
 With the tunnel on, open the console in the phone's browser and choose *Add to Home Screen* in its menu. It then opens like
 an app, without the browser around it.
 
+![The console on a phone: the dashboard, the menu that opens from the bar at the foot of the screen, and a signal's page.](../pictures/phones.webp)
+
 ## Without a domain of its own
 
 The console can share the name that receives the signals, on another port. In `/app/wata/.env`, write these three lines,

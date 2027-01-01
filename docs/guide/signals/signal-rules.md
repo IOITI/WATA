@@ -14,6 +14,8 @@ down and never traded with money. You switch it to **live** when it has earned i
 | Shadow | They are written in the journal, and traded on paper the night after |
 | Live | They go to the trader, which applies its usual checks and trades them |
 
+![The page Signal rules: the engine is up, with one rule live and two in shadow. Each rule shows its script, its bars, what its alerts become, its mode and its last signal.](../pictures/signal-rules.webp)
+
 ## Before the first rule
 
 1. **Prices**: the [Capital.com feed](recorded-prices.md#record-capitalcom) records the Nasdaq 100, on which the rules run.
