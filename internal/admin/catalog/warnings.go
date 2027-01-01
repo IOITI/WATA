@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -13,7 +14,17 @@ import (
 )
 
 // Warning is a parameter that works against another, with what it means.
-type Warning struct{ Path, Message string }
+type Warning struct {
+	Path, Message string
+	// Of are the parameters that it rests on, when they may be set so on purpose: it is then said to who changes one of them, and
+	// not at each save. None: always said.
+	Of []string
+}
+
+// SaidFor tells whether a save that makes these changes says it.
+func (w Warning) SaidFor(changes []Change) bool {
+	return w.Of == nil || slices.ContainsFunc(changes, func(one Change) bool { return slices.Contains(w.Of, one.Path) })
+}
 
 // Object is how it is given.
 func (w Warning) Object() *pyjson.Object { return pyjson.Obj("path", w.Path, "message", w.Message) }
@@ -24,7 +35,7 @@ func Warnings(config *pyjson.Object, live []string) []Warning {
 	values := Flatten(config)
 	var found []Warning
 	warn := func(path, message string, given ...any) {
-		found = append(found, Warning{path, fmt.Sprintf(message, given...)})
+		found = append(found, Warning{Path: path, Message: fmt.Sprintf(message, given...)})
 	}
 	or := func(path string, usual any) any {
 		if values.Has(path) {
@@ -83,12 +94,21 @@ func Warnings(config *pyjson.Object, live []string) []Warning {
 		thresholds = "trade.config.position_management.performance_thresholds"
 		trailing   = thresholds + ".trailing_stop"
 		takeProfit = thresholds + ".max_profit_percent"
+		dayTarget  = "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days"
 	)
 	arms, armed := pyjson.Number(or(trailing+".activation_percent", int64(5)))
 	profit, taken := pyjson.Number(values.Get(takeProfit))
-	if values.Get(trailing+".enabled") == true && armed && taken && arms >= profit {
+	target, aimed := pyjson.Number(values.Get(dayTarget))
+	switch on := values.Get(trailing+".enabled") == true && armed; {
+	case on && taken && arms >= profit:
 		warn(trailing+".activation_percent", "The trailing stop arms at %s %%, at or above the take-profit (%s %%): a position is "+
 			"sold before it ever arms.", pytext.Str(or(trailing+".activation_percent", int64(5))), pytext.Str(values.Get(takeProfit)))
+	case on && aimed && arms >= target:
+		// Meant by who keeps it for the days that began badly.
+		warn(trailing+".activation_percent", "The trailing stop arms at %s %%, at or above the day's target (%s %%): on a day that starts at "+
+			"zero, the target sells a position first. The trailing stop then acts only on a day already at a loss.",
+			pytext.Str(or(trailing+".activation_percent", int64(5))), pytext.Str(values.Get(dayTarget)))
+		found[len(found)-1].Of = []string{trailing + ".enabled", trailing + ".activation_percent", dayTarget}
 	}
 
 	const idlePath, agePath = "admin.session_idle_minutes", "admin.session_max_age_minutes"

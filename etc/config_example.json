@@ -159,7 +159,7 @@
           "stoploss_percent": -15,
           "max_profit_percent": 60,
           "trailing_stop": {
-            "enabled": true,
+            "enabled": false,
             "activation_percent": 5,
             "drawdown_percent": 8
           }

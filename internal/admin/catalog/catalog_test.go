@@ -162,3 +162,38 @@ func TestOrdersSizedToTheDaysLossThatHoldNothingAreSaid(t *testing.T) {
 		}
 	}
 }
+
+// On a day that starts at zero, the day's target sells before a trailing stop that arms at it or above. It may be meant, for the
+// days that began badly: only who changes one of the three settings is told.
+func TestATrailingStopThatTheDaysTargetComesBeforeIsSaid(t *testing.T) {
+	const (
+		trailing = "trade.config.position_management.performance_thresholds.trailing_stop."
+		target   = "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days"
+		from     = `{"trade": {"rules": [{"rule_type": "day_trading", "rule_config": {%s}}],
+			"config": {"position_management": {"performance_thresholds": {"max_profit_percent": 20, "trailing_stop": {%s}}}}}}`
+		first = "The trailing stop arms at %s %%, at or above the day's target (%s %%): on a day that starts at zero, the target sells a " +
+			"position first. The trailing stop then acts only on a day already at a loss."
+		never = "The trailing stop arms at 20 %, at or above the take-profit (20 %): a position is sold before it ever arms."
+	)
+	for _, c := range []struct{ day, trails, said string }{
+		{`"percent_profit_wanted_per_days": 2`, `"enabled": false, "activation_percent": 4`, ""},
+		{`"percent_profit_wanted_per_days": 2`, `"activation_percent": 4`, ""}, // off unless it is said to be on
+		{`"percent_profit_wanted_per_days": 2`, `"enabled": true, "activation_percent": 1.5`, ""},
+		{`"percent_profit_wanted_per_days": 2`, `"enabled": true, "activation_percent": 2`, fmt.Sprintf(first, "2", "2")},
+		{`"percent_profit_wanted_per_days": 2.5`, `"enabled": true`, fmt.Sprintf(first, "5", "2.5")},
+		{`"percent_profit_wanted_per_days": 100`, `"enabled": true`, ""}, // no target
+		{``, `"enabled": true`, ""},
+		{`"percent_profit_wanted_per_days": 2`, `"enabled": true, "activation_percent": 20`, never},
+	} {
+		found := Warnings(parsed(t, fmt.Sprintf(from, c.day, c.trails)).(*pyjson.Object), nil)
+		if len(found) > 1 || (len(found) == 1) != (c.said != "") || len(found) == 1 && (found[0].Message != c.said || found[0].Path != trailing+"activation_percent") {
+			t.Errorf("%s, %s: %v", c.day, c.trails, found)
+			continue
+		}
+		for path, mine := range map[string]bool{trailing + "enabled": true, trailing + "activation_percent": true, target: true, "logging.level": false} {
+			if len(found) == 1 && found[0].SaidFor([]Change{{Path: path}}) != (mine || c.said == never) {
+				t.Errorf("%s, %s: a change of %s", c.day, c.trails, path)
+			}
+		}
+	}
+}

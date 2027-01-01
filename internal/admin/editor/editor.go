@@ -164,7 +164,9 @@ func (e *Editor) Preview(sent *pyjson.Object, live []string) (*pyjson.Object, er
 	changes := next.changes()
 	warnings := []*pyjson.Object{}
 	for _, one := range catalog.Warnings(next.config, live) {
-		warnings = append(warnings, one.Object())
+		if one.SaidFor(changes) {
+			warnings = append(warnings, one.Object())
+		}
 	}
 	return pyjson.Obj("changes", objects(changes), "impact", catalog.ImpactOf(changes).Object(), "warnings", warnings), nil
 }

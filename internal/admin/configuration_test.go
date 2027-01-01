@@ -94,6 +94,14 @@ func TestTheConfigurationIsEditedAsPythonEditsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The answers were taken on the example of then, whose trailing stop was on.
+	const off, on = `"enabled": false,
+            "activation_percent"`, `"enabled": true,
+            "activation_percent"`
+	if strings.Count(string(example), off) != 1 {
+		t.Fatal("the example's trailing stop is not where it was")
+	}
+	example = []byte(strings.Replace(string(example), off, on, 1))
 	decoded := func(content []byte) *pyjson.Object {
 		value, err := pyjson.Unmarshal(content)
 		if err != nil {
@@ -517,6 +525,61 @@ func TestTheCatalogAndTheEditorSayTheSame(t *testing.T) {
 	}
 	if bounded < 50 {
 		t.Errorf("only %d bounds asked", bounded)
+	}
+}
+
+// A trailing stop that the day's target comes before may be kept so on purpose: it is said when a save changes one of the
+// settings it rests on, and not at each other save. A new WATA is installed with none.
+func TestWhatMayBeMeantIsOnlySaidToWhoChangesIt(t *testing.T) {
+	console, _ := made(t, nil)
+	example, err := os.ReadFile(filepath.Join("..", "..", "etc", "config_example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := &editor.Editor{Path: filepath.Join(t.TempDir(), "config.json"), Checks: console.editor.Checks, Log: console.editor.Log}
+	const (
+		trailing = "trade.config.position_management.performance_thresholds.trailing_stop."
+		target   = "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days"
+	)
+	type set map[string]any
+	for _, c := range []struct {
+		name             string
+		installed, saved set
+		said             bool
+	}{
+		{"as installed", nil, set{"admin.session_idle_minutes": int64(45)}, false},
+		{"switched on", nil, set{trailing + "enabled": true}, true},
+		{"switched on lower", nil, set{trailing + "enabled": true, trailing + "activation_percent": 1.5}, false},
+		{"there already", set{trailing + "enabled": true}, set{"admin.session_idle_minutes": int64(45)}, false},
+		{"there already, its target changed", set{trailing + "enabled": true}, set{target: 2.5}, true},
+		{"there already, put above it", set{trailing + "enabled": true}, set{target: int64(6)}, false},
+	} {
+		decoded, err := pyjson.Unmarshal(example)
+		if err != nil {
+			t.Fatal(err)
+		}
+		file := decoded.(*pyjson.Object)
+		for path, value := range c.installed {
+			if err := catalog.Place(file, path, value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(e.Path, []byte(written(t, file)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		sent := editor.Masked(file).(*pyjson.Object)
+		for path, value := range c.saved {
+			if err := catalog.Place(sent, path, value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		preview, err := e.Preview(sent, nil)
+		if err != nil {
+			t.Fatal(c.name, err)
+		}
+		if said := strings.Contains(written(t, preview.Get("warnings")), "the target sells a position first"); said != c.said {
+			t.Errorf("%s: said is %t", c.name, said)
+		}
 	}
 }
 

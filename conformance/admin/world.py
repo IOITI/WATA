@@ -51,6 +51,8 @@ def settings(bench) -> dict:
         "trade.config.signal_sources": {"us100": "engine", "dax": "tradingview"},
         # Its queue refuses nothing here: nobody is to be written to directly.
         "telegram.bot_token": "", "telegram.chat_id": "",
+        # The example has it off. The runs that the benches start from (told.jsonl) were made with it, and are compared with what trades.
+        "trade.config.position_management.performance_thresholds.trailing_stop.enabled": True,
     }
 
 

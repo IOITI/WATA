@@ -514,6 +514,7 @@
    "related": [
     "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than",
     "trade.rules[day_trading].rule_config.max_day_loss_percent",
+    "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent",
     "trade.config.position_management.wait_for_fresh_quote"
    ],
    "caveats": [
@@ -1115,9 +1116,13 @@
    "risk": "trading",
    "related": [
     "trade.config.position_management.performance_thresholds.trailing_stop.drawdown_percent",
-    "trade.config.position_management.performance_thresholds.max_profit_percent"
+    "trade.config.position_management.performance_thresholds.max_profit_percent",
+    "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days"
    ],
-   "caveats": ["At or above the take-profit, it never acts: the position is sold before."],
+   "caveats": [
+    "At or above the take-profit, it never acts: the position is sold before.",
+    "At or above the day's target, it acts only on a day already at a loss: on any other, the target sells first."
+   ],
    "unit": "%",
    "optional": true,
    "default": 5

@@ -110,7 +110,7 @@ Checked by the position monitor on each quote. Under `trade.config.position_mana
 | --- | --- | --- |
 | **Stop-loss** `stoploss_percent` | A position whose result falls to it is sold. At most −0.1 %. | −15 % |
 | **Take-profit** `max_profit_percent` | A position whose result reaches it is sold. At least 0.1 %. | 60 % |
-| **Trailing stop** `trailing_stop.enabled` | Once a position has gained enough, it is sold when it gives back part of its best result. | On |
+| **Trailing stop** `trailing_stop.enabled` | Once a position has gained enough, it is sold when it gives back part of its best result. | Off |
 | **Trailing stop arms at** `trailing_stop.activation_percent` | The best result from which the trailing stop watches the position. | 5 % |
 | **Trailing stop sells after giving back** `trailing_stop.drawdown_percent` | Sold when the best result less the result now reaches it, in percentage points. | 8 points |
 

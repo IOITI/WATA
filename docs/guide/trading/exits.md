@@ -44,9 +44,9 @@ On each price, the position monitor asks in this order and stops at the first ye
 That reason is the one written beside the trade, on Telegram and in the console.
 
 A price seldom crosses two levels at once: the level it meets first is the one that sells.
-**For a gain, that is usually the day's target.** WATA is installed with a target of 1.7 %, a trailing stop that watches
-from 5 % and a take-profit at 60 %. On a day that starts at zero, a position is therefore sold at about +1.7 %, long before
-the two others. To let a gain run, raise the day's target first.
+**For a gain, that is usually the day's target.** WATA is installed with a target of 1.7 % and a take-profit at 60 %. On a
+day that starts at zero, a position is therefore sold at about +1.7 %, long before the take-profit. To let a gain run, raise
+the day's target first.
 
 ## Set the stop-loss and the take-profit
 
@@ -70,13 +70,17 @@ side by side.
 
 ## Protect a gain with the trailing stop
 
-WATA is installed with it on. The switch **Trailing stop** turns it off. It takes two numbers:
+WATA is installed with it off. The switch **Trailing stop** turns it on. It takes two numbers:
 
-- **Trailing stop arms at**: the best result from which it watches the position.
+- **Trailing stop arms at**: the best result from which it watches the position. Keep it under the day's target.
 - **Trailing stop sells after giving back**: how many points the result may fall from its best.
 
-With 5 % and 8 points, as installed, and a day's target high enough to let it run, a position whose best was +20 % is sold
-at +12 %. One whose best was only +5 % is sold at −3 %:
+At the day's target or above it, the target sells first on a day that starts at zero, whatever the order's size: a small one
+counts as much as a whole one in the day's result. The trailing stop then acts only on a day already at a loss. The console
+says so before you save such a setting.
+
+With 5 % and 8 points, and a day's target high enough to let it run, a position whose best was +20 % is sold at +12 %. One
+whose best was only +5 % is sold at −3 %:
 
 ![Two positions under the same trailing stop. The first rises to +20 % and is sold at +12 %. The second rises to +5 % and is sold at −3 %.](../pictures/trailing-stop.svg)
 

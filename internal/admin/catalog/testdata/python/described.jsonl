@@ -103,7 +103,6 @@
 {"part": "blocks", "at": 68, "name": "unused", "digest": "2ed78a9b130a1bba"}
 {"part": "blocks", "at": 69, "name": "unused", "digest": "414e059844f60e2c"}
 {"part": "params", "at": 0, "name": "trade.rules[day_trading]", "digest": "51c47dde5715b0c8"}
-{"part": "params", "at": 1, "name": "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days", "digest": "71e1df1798f3c4b3"}
 {"part": "params", "at": 2, "name": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "digest": "81c2b0a3def69682"}
 {"part": "params", "at": 5, "name": "trade.rules[risk_management].rule_config.max_consecutive_losses", "digest": "0c3f6ed933113b4c"}
 {"part": "params", "at": 6, "name": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "digest": "a0bde6dd4d7f27e6"}
@@ -127,7 +126,6 @@
 {"part": "params", "at": 27, "name": "trade.rules[macro_news].rule_config.flatten_minutes_before", "digest": "e4153f12760d14a7"}
 {"part": "params", "at": 28, "name": "trade.rules[*].rule_name", "digest": "1519cc37ef9ee0c9"}
 {"part": "params", "at": 31, "name": "trade.config.position_management.performance_thresholds.trailing_stop.enabled", "digest": "21ae20a0f8e139e7"}
-{"part": "params", "at": 32, "name": "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent", "digest": "ace951de5faeec8c"}
 {"part": "params", "at": 33, "name": "trade.config.position_management.performance_thresholds.trailing_stop.drawdown_percent", "digest": "cbbbee462e35a916"}
 {"part": "params", "at": 34, "name": "trade.config.position_management.protective_stop.enabled", "digest": "8d5f86e31fa8ec82"}
 {"part": "params", "at": 35, "name": "trade.config.position_management.protective_stop.percent", "digest": "8f1c2312cdd62063"}
