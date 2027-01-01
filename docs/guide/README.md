@@ -15,7 +15,14 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 
 ## Trading
 
+- [The dashboard](trading/dashboard.md): What WATA made today, what it holds, and whether it would take the next signal.
+- [From a signal to an order](trading/from-signal-to-order.md): What happens to a signal, second by second, what makes WATA refuse one, and how to find out why.
+- [Turbo and size](trading/turbo-and-size.md): Which turbo WATA buys among those Saxo offers, how many of them, and how to risk less.
 - [Exits](trading/exits.md): Why WATA sells a position, which reason comes first, and how to set each of them.
+- [Positions and orders](trading/positions-and-orders.md): What WATA bought and sold, what it cost, and what Saxo answered to each order.
+- [Market hours and calendar](trading/market-hours.md): When WATA buys, when it sells everything, and the days it stays out of the market.
+- [The watchlist](trading/watchlist.md): The turbo WATA would buy at this very second, for each index and each direction, kept ready before a signal comes.
+- [Pause and protections](trading/protections.md): How to stop WATA from buying, and what stops it by itself when a day or an account goes wrong.
 
 ## Signals
 
