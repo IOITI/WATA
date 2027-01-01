@@ -4,17 +4,19 @@
 // (src/admin/ta_monitor.py); monitorModel.ts says them, monitorPanels.tsx draws a period of them.
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Tabs, CheckList, KpiTile, Meter, PageHeader, Panel, QueryState, Select, StatusBadge } from 'ioiti-ui'
+import { Alert, AlertDescription, Tabs, CheckList, KpiTile, Meter, PageHeader, Panel, QueryState, Select } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
-import type { TaEngine, TaMonitorNow } from '@/lib/types'
+import type { TaMonitorNow } from '@/lib/types'
 
+import { EngineLine } from './EngineLine'
 import {
   addressParams,
   checkHref,
+  engineRunsOn,
   monitorHref,
   periodLabel,
   readAddress,
@@ -24,24 +26,6 @@ import {
   tilesOf,
 } from './monitorModel'
 import { ChartsPanel, DeliveryPanel, ResultsPanel, RulesPanel } from './monitorPanels'
-
-function EngineLine({ engine }: { engine: TaEngine }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
-      <StatusBadge status={engine.status} />
-      <span>{engine.detail}</span>
-      {!engine.enabled && (
-        <span className="text-xs text-muted-foreground">
-          It runs once <code>trade.config.ta_engine.enabled</code> is true (
-          <Link className="underline" to="/config">
-            Configuration
-          </Link>
-          ).
-        </span>
-      )}
-    </div>
-  )
-}
 
 function NowPanel({ now }: { now: TaMonitorNow }) {
   return (
@@ -121,7 +105,11 @@ export function MonitorPage() {
         }
       />
 
-      {engineQuery.data && <EngineLine engine={engineQuery.data} />}
+      {engineQuery.data && (
+        <EngineLine engine={engineQuery.data} timeZone={timezone}>
+          <span className="text-muted-foreground">{engineRunsOn(engineQuery.data, timezone)}</span>
+        </EngineLine>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs

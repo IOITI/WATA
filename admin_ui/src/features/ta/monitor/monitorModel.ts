@@ -2,10 +2,12 @@
 // minutes, the charts' lines and gaps, the bars of the delivery steps, the results beside the days on
 // paper. The figures and the checks are the server's (src/admin/ta_monitor.py): this only reads them.
 
-import { formatDateTime, formatNumber, formatSpan, formatWait, type MeterTone } from 'ioiti-ui'
+import { formatDateTime, formatNumber, formatSpan, formatWait, type MeterTone, type StatusTone } from 'ioiti-ui'
 
+import { plural } from '@/lib/plural'
 import type {
   BacktestPaper,
+  TaEngine,
   TaMonitorMark,
   TaMonitorNow,
   TaMonitorRecording,
@@ -49,6 +51,41 @@ export function addressParams({ hours, rule }: Partial<MonitorAddress>): Record<
 export function monitorHref(address: Partial<MonitorAddress>): string {
   const search = new URLSearchParams(addressParams(address)).toString()
   return search ? `${MONITOR_PATH}?${search}` : MONITOR_PATH
+}
+
+// ── the engine itself ──
+
+interface EngineFigures {
+  live?: number
+  shadow?: number
+  covered_until?: number | null
+  runner?: { pinets?: string; node?: string }
+}
+
+/** What the engine runs, and how far: "The TA engine runs 1 live rule and 2 in shadow, on bars up to 17 Dec, 17:15." */
+export function engineSaid({ engine }: TaEngine, timeZone: string): string {
+  const { live = 0, shadow = 0, covered_until: until } = (engine?.figures ?? {}) as EngineFigures
+  const rules = live > 0 && shadow > 0
+    ? `${plural(live, 'live rule')} and ${shadow} in shadow`
+    : live > 0 ? plural(live, 'live rule') : shadow > 0 ? `${plural(shadow, 'rule')} in shadow` : 'no rule'
+  const bars = until ? `, on bars up to ${formatDateTime(new Date(until * 1000).toISOString(), timeZone, false)}` : ''
+  return `The TA engine runs ${rules}${rules === 'no rule' ? '' : bars}.`
+}
+
+/** What it runs on, and since when: "PineTS 0.13.1 on Node v24.21.0, started 17 Dec, 13:42." Null before it said anything. */
+export function engineRunsOn({ engine }: TaEngine, timeZone: string): string | null {
+  if (!engine) return null
+  const { runner } = engine.figures as EngineFigures
+  const started = `started ${formatDateTime(engine.started_at, timeZone, false)}`
+  return runner?.pinets ? `PineTS ${runner.pinets} on Node ${runner.node ?? '?'}, ${started}.` : `S${started.slice(1)}.`
+}
+
+/** What is wrong with it, in a few words, and how loud: its own detail says why. */
+export const ENGINE_TROUBLE: Record<Exclude<TaEngine['status'], 'ok'>, { title: string; tone: StatusTone }> = {
+  warning: { title: 'The TA engine needs a look', tone: 'warning' },
+  down: { title: 'The TA engine is down', tone: 'danger' },
+  unknown: { title: 'The TA engine has not been heard of', tone: 'warning' },
+  disabled: { title: 'The signal rules are switched off', tone: 'neutral' },
 }
 
 /** A period as its tab says it, short enough for five tabs on a phone: 1 h, 24 h, 7 days. */

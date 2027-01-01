@@ -14,7 +14,7 @@ import type { TaScriptSummary } from '@/lib/types'
 
 import { ScriptDiff } from './ScriptDiff'
 
-interface HistoryDialogProps {
+interface VersionsDialogProps {
   open: boolean
   onClose: () => void
   script: TaScriptSummary
@@ -26,7 +26,7 @@ interface HistoryDialogProps {
 // The screen less the dialog's margins, title, the labels of the two sides and its buttons.
 const DIFF_HEIGHT = 'h-[calc(100dvh-17rem)] min-h-60'
 
-export function HistoryDialog({ open, onClose, script, current, onRestore }: HistoryDialogProps) {
+export function VersionsDialog({ open, onClose, script, current, onRestore }: VersionsDialogProps) {
   const { timezone } = useSession()
   const versions = [...script.versions].reverse()
   const [chosen, setChosen] = useState<number>(script.version)
@@ -42,7 +42,7 @@ export function HistoryDialog({ open, onClose, script, current, onRestore }: His
     <Dialog
       open={open}
       onClose={onClose}
-      title={`History of ${script.name}`}
+      title={`Versions of ${script.name}`}
       description="The version chosen in the list, beside the text being edited."
       size="full"
       footer={

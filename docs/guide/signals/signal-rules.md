@@ -14,7 +14,16 @@ down and never traded with money. You switch it to **live** when it has earned i
 | Shadow | They are written in the journal, and traded on paper the night after |
 | Live | They go to the trader, which applies its usual checks and trades them |
 
-![The page Signal rules: the engine is up, with one rule live and two in shadow. Each rule shows its script, its bars, what its alerts become, its mode and its last signal.](../pictures/signal-rules.webp)
+![The page Signal rules: the engine is up, with one rule live and two in shadow. Each rule shows its script and its bars, its mode, what it still needs before going live, its paper trades and its last signal.](../pictures/signal-rules.webp)
+
+The list answers three questions:
+
+- **Could it go live?** Under the mode of a rule in shadow is what it still needs, or **Ready to go live**. One click opens
+  its checks.
+- **What does it make?** **On paper** gives the result of its paper trades, and what Edge Watch says of them.
+- **Does it run?** **Engine** says so, and how long ago it raised its last signal.
+
+The menu at the end of a row edits the rule, moves it to its script's newest version, or deletes it.
 
 ## Before the first rule
 
@@ -82,8 +91,8 @@ says how many weekdays are lost before it does either.
 **The script’s latest version** is there for you to know, and never holds the rule back. A change of what the alerts become
 does not start the week again: wait for a new one yourself.
 
-To switch the rule, choose **Live** in the list at the top of its page. A dialog shows the same checks. You may go live
-without them by ticking **Go live anyway**: what was missing is then written in the audit trail.
+To switch the rule, choose **Go live…** beside these checks, or **Live** in the list at the top of its page. A dialog shows
+them again. You may go live without them by ticking **Go live anyway**: what was missing is then written in the audit trail.
 
 Some conditions can't be skipped:
 

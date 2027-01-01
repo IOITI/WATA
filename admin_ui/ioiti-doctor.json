@@ -8,8 +8,7 @@
       "src/features/data/StatisticsTab.tsx": 1,
       "src/features/market/MarketCalendarPage.tsx": 1,
       "src/features/ta/editor/TestResult.tsx": 1,
-      "src/features/ta/monitor/monitorPanels.tsx": 1,
-      "src/features/ta/signals/LiveCheckPanel.tsx": 1
+      "src/features/ta/monitor/monitorPanels.tsx": 1
     },
     "title": {
       "src/features/backtests/DayPage.tsx": 1,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { BacktestPaper, TaMonitorStep } from '@/lib/types'
+import type { BacktestPaper, TaEngine, TaMonitorStep } from '@/lib/types'
 import { monitorRule, NOW } from '@/test/monitor'
 import { readIn2026 } from '@/test/readIn2026'
 
@@ -16,6 +16,8 @@ import {
   continuedLabel,
   dayIn,
   differedLabel,
+  engineRunsOn,
+  engineSaid,
   filledBuckets,
   limitInView,
   limitText,
@@ -53,6 +55,30 @@ describe('the address of the Engine monitor', () => {
   it('names its periods, and its limits in whole seconds', () => {
     expect([1, 6, 24, 72, 168, 240, 720].map(periodLabel)).toEqual(['1 h', '6 h', '24 h', '3 days', '7 days', '10 days', '30 days'])
     expect([500, 10_000, 30_000, 60_000, 90_000].map(limitText)).toEqual(['500 ms', '10 s', '30 s', '1 min', '1 min 30 s'])
+  })
+})
+
+describe('the engine in a sentence', () => {
+  const engine = (figures: Record<string, unknown>): TaEngine => ({
+    enabled: true, status: 'ok', detail: '', rules: {},
+    engine: { updated_at: '2026-12-17T16:42:05Z', started_at: '2026-12-17T13:42:00Z', version: '1.0.0', state: 'ok', detail: null, figures },
+  })
+  const until = Date.parse('2026-12-17T16:15:00Z') / 1000
+
+  it('says the rules it runs, by mode, and how far', () => {
+    const said = (live: number, shadow: number) => engineSaid(engine({ live, shadow, covered_until: until }), 'Europe/Paris')
+    expect(said(1, 2)).toBe('The TA engine runs 1 live rule and 2 in shadow, on bars up to 17 Dec, 17:15.')
+    expect(said(2, 0)).toBe('The TA engine runs 2 live rules, on bars up to 17 Dec, 17:15.')
+    expect(said(0, 1)).toBe('The TA engine runs 1 rule in shadow, on bars up to 17 Dec, 17:15.')
+    expect(said(0, 0)).toBe('The TA engine runs no rule.')
+    expect(engineSaid(engine({ live: 1 }), 'Europe/Paris')).toBe('The TA engine runs 1 live rule.')
+  })
+
+  it('says what it runs on, and since when', () => {
+    expect(engineRunsOn(engine({ runner: { pinets: '0.13.1', node: 'v24.21.0' } }), 'Europe/Paris'))
+      .toBe('PineTS 0.13.1 on Node v24.21.0, started 17 Dec, 14:42.')
+    expect(engineRunsOn(engine({}), 'Europe/Paris')).toBe('Started 17 Dec, 14:42.')
+    expect(engineRunsOn({ ...engine({}), engine: null }, 'Europe/Paris')).toBeNull()
   })
 })
 

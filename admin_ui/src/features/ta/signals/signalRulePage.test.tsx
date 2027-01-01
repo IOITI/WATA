@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider, ToastProvider } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -324,7 +324,7 @@ describe("a signal rule's page", () => {
 
     // Its readiness, check by check, and in a few words.
     expect(await screen.findByText('A week in shadow')).toBeInTheDocument()
-    expect(screen.getByText(/to go before live|Ready to go live/)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'To go live: Edge Watch’s word on its paper trades' })).toHaveAttribute('href', '#going-live')
     expect(screen.getByText('Engine: running')).toBeInTheDocument()
     // What it ran over time.
     expect(await screen.findByText('Made by Claude')).toBeInTheDocument()
@@ -420,6 +420,27 @@ describe("a signal rule's page", () => {
     expect(sent.some((request) => request.method === 'DELETE' && request.path === `/api/ta/rules/${ID}?revision=r1`)).toBe(true)
   })
 
+  it('goes live, or into shadow first, from the panel that says whether it is ready', async () => {
+    const user = userEvent.setup()
+    renderAt(`/ta/signals/${ID}`)
+
+    const panel = () => within(screen.getByRole('heading', { name: 'Going live' }).closest('section')!)
+    await screen.findByRole('heading', { name: 'Going live' })
+    await user.click(panel().getByRole('button', { name: 'Go live…' }))
+    // The mode's own confirmation: nothing is sent before it.
+    const confirmation = await screen.findByRole('dialog', { name: /live/i })
+    expect(within(confirmation).getByText('Is it ready?')).toBeInTheDocument()
+    expect(sent.some((request) => request.path.endsWith('/mode'))).toBe(false)
+    cleanup()
+
+    rules = [rule({ mode: 'off' })]
+    renderAt(`/ta/signals/${ID}`)
+    await screen.findByRole('heading', { name: 'Going live' })
+    expect(panel().queryByRole('button', { name: 'Go live…' })).toBeNull()
+    await user.click(panel().getByRole('button', { name: 'Put it in shadow' }))
+    await waitFor(() => expect(sent.some((request) => request.method === 'POST' && request.path === `/api/ta/rules/${ID}/mode`)).toBe(true))
+  })
+
   it('lists WATA’s protections, each leading to where it is set, and what the account buys', async () => {
     renderAt(`/ta/signals/${ID}`)
 
@@ -479,6 +500,20 @@ describe("a rule's real trades beside its paper days and its backtest", () => {
     // The one linked in its place.
     expect(await within(panel).findByRole('link', { name: 'v4: room to the session extreme' })).toBeInTheDocument()
     expect(within(panel).queryByRole('button', { name: 'Link a backtest' })).toBeNull()
+  })
+
+  it('shows its ten newest days, and every one on demand', async () => {
+    rules = [rule({ mode: 'live' })]
+    const [newest] = liveCheck().days
+    checked = liveCheck({ days: Array.from({ length: 12 }, (_, at) => ({ ...newest, day: `2026-10-${String(30 - at).padStart(2, '0')}` })) })
+    renderAt(`/ta/signals/${ID}`)
+
+    const table = within(await screen.findByRole('table', { name: 'Each day of the rule, track by track' }))
+    expect(table.getAllByRole('row')).toHaveLength(1 + 10)
+    expect(screen.getByText('The newest 10 of 12 days.')).toBeInTheDocument()
+    const live = within(screen.getByRole('heading', { name: 'Live, paper and backtest' }).closest('section')!)
+    await userEvent.click(live.getByRole('button', { name: /all/i }))
+    expect(table.getAllByRole('row')).toHaveLength(1 + 12)
   })
 
   it('unfolds what the evenings measured', async () => {

@@ -1,6 +1,7 @@
 // A signal rule's real trades beside its paper days, the backtest configuration linked to it and that configuration's
-// calibrated run (src/admin/live_check.py): day by day, where the result went between them (the bridge, in points of the
-// turbo, which adds up), and what the live trades measure for the next backtest. GET /api/ta/rules/{id}/live-check.
+// calibrated run (internal/admin/livecheck): what each made, where the result went between them (the bridge, in points of
+// the turbo, which adds up), day by day, then the backtest it is held to and what the live trades measure for the next one.
+// GET /api/ta/rules/{id}/live-check.
 
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -26,15 +27,17 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
   useDescribeError,
   Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { configurationHref } from '@/features/backtests/configurations'
+import { MoreDays, NEWEST_DAYS } from '@/features/backtests/PaperParts'
 import { RunPeekLink } from '@/features/backtests/RunPeek'
 import { api } from '@/lib/api'
 import type { LiveCheck, LiveCheckSegment, TaRule } from '@/lib/types'
@@ -58,8 +61,6 @@ import {
 import { MODE_TONE } from './ruleModel'
 
 const STRATEGY_TONE = { success: 'success', danger: 'danger', neutral: 'neutral' } as const
-// The days the table lists, newest first: the rest stays on the page of each.
-const SHOWN_DAYS = 30
 
 /** A segment of the bridge: where the result went from one track to the next, bucket by bucket, as signed bars. */
 export function BridgeSegment({ segment }: { segment: LiveCheckSegment }) {
@@ -254,7 +255,7 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
             ))}
           </>
         ) : (
-          <p className="text-xs text-muted-foreground">Nothing measured: no backtest is linked, or the database cannot be read.</p>
+          <p className="text-xs text-muted-foreground">Nothing measured: the database cannot be read.</p>
         )}
         <FilterBar className="text-xs">
           <span className="text-muted-foreground">The calibrated run: {calibratedRunSaid(check)}</span>
@@ -299,7 +300,7 @@ export function LiveCheckPanel({ rule, enabled, className }: { rule: TaRule; ena
       id="live-check"
       className={className}
       title="Live, paper and backtest"
-      description="Its real trades beside its paper days and its backtest, day by day; where the result went between them, in points of the turbo (each trade in one place, so it adds up); and the backtest made again with what live measured."
+      description="Its real trades beside the same days on paper and in its backtest, in points of the turbo."
     >
       {!enabled ? (
         <p className="text-sm text-muted-foreground">
@@ -309,7 +310,6 @@ export function LiveCheckPanel({ rule, enabled, className }: { rule: TaRule; ena
         <QueryState query={query}>
           {(check) => (
             <div className="flex flex-col gap-5">
-              <LinkedBacktest rule={rule} check={check} />
               {!check.database && (
                 <Alert tone="warning">
                   <AlertDescription>The database cannot be read: its live trades are not known now.</AlertDescription>
@@ -317,7 +317,11 @@ export function LiveCheckPanel({ rule, enabled, className }: { rule: TaRule; ena
               )}
               <Summary check={check} />
               <Days check={check} ruleId={rule.id} />
-              <Calibration check={check} timeZone={timezone} />
+              <Section title="Its backtest">
+                <LinkedBacktest rule={rule} check={check} />
+              </Section>
+              {/* Measured for the backtest linked: nothing to say of it before one is. */}
+              {check.link && <Calibration check={check} timeZone={timezone} />}
             </div>
           )}
         </QueryState>
@@ -366,43 +370,42 @@ function Summary({ check }: { check: LiveCheck }) {
   )
 }
 
-/** Each day: each track's trades and summed result, and the gap to the backtest; a day opens on its own page. */
+/** Each day, the newest first and the others on demand: each track's trades and summed result, and the gap to the backtest. */
 function Days({ check, ruleId }: { check: LiveCheck; ruleId: string }) {
+  const id = useId()
+  const [all, setAll] = useState(false)
   const tracks = shownTracks(check.days)
   if (check.days.length === 0) return null
+  const shown = all ? check.days : check.days.slice(0, NEWEST_DAYS)
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full min-w-[34rem] text-left text-xs">
+    <div>
+      <Table id={id} density="compact" className="min-w-[34rem]">
         <caption className="sr-only">Each day of the rule, track by track</caption>
-        <thead className="text-muted-foreground">
-          <tr>
-            <th className="py-2 pr-4 font-medium">Day</th>
-            {tracks.map((track) => (
-              <th key={track} className="py-2 pr-4 text-right font-medium">{TRACK_LABEL[track]}</th>
-            ))}
-            <th className="py-2 text-right font-medium">Gap to the backtest</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/40">
-          {check.days.slice(0, SHOWN_DAYS).map((line) => {
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Day</TableHeaderCell>
+            {tracks.map((track) => <TableHeaderCell key={track} numeric>{TRACK_LABEL[track]}</TableHeaderCell>)}
+            <TableHeaderCell numeric>Gap to the backtest</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {shown.map((line) => {
             const row = dayRow(line)
             return (
-              <tr key={row.day}>
-                <td className="whitespace-nowrap py-2 pr-4 font-medium">
-                  <Link className="underline-offset-2 hover:underline" to={liveCheckDayHref(ruleId, row.day)}>
-                    {formatDay(row.day)}
-                  </Link>
+              <TableRow key={row.day}>
+                <TableCell className="whitespace-nowrap font-medium">
+                  <TextLink variant="hover" data-page-name={undefined} href={liveCheckDayHref(ruleId, row.day)}>{formatDay(row.day)}</TextLink>
                   {row.live && <Badge tone={MODE_TONE.live} className="ml-2">Live</Badge>}
-                </td>
+                </TableCell>
                 {tracks.map((track) => {
                   const cell = row.cells[track]
                   return (
-                    <td key={track} className="whitespace-nowrap py-2 pr-4 text-right tabular-nums">
+                    <TableCell key={track} numeric className="whitespace-nowrap">
                       {cell ? `${pointsText(cell.sum)} · ${cell.trades}` : <span className="text-muted-foreground">—</span>}
-                    </td>
+                    </TableCell>
                   )
                 })}
-                <td className="whitespace-nowrap py-2 text-right tabular-nums">
+                <TableCell numeric className="whitespace-nowrap">
                   {row.gap ? (
                     <span className={row.gap.points >= 0 ? 'text-positive' : 'text-negative'}>
                       {pointsText(row.gap.points)} <span className="text-muted-foreground">({TRACK_LABEL[row.gap.against].toLowerCase()})</span>
@@ -410,15 +413,13 @@ function Days({ check, ruleId }: { check: LiveCheck; ruleId: string }) {
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )
           })}
-        </tbody>
-      </table>
-      {check.days.length > SHOWN_DAYS && (
-        <p className="mt-2 text-xs text-muted-foreground">The newest {SHOWN_DAYS} of {check.days.length} days.</p>
-      )}
+        </TableBody>
+      </Table>
+      <MoreDays id={id} shown={shown.length} total={check.days.length} all={all} onAll={setAll} />
     </div>
   )
 }

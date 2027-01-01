@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { EdgeOwner, EdgeTrack, EdgeWatchList, RuleCheckSummary, TaRule, TaRuleState } from '@/lib/types'
 import { readIn2026 } from '@/test/readIn2026'
 
-import { edgeOf, holdingBack, liveReadiness, scriptAsRule, shadowDays, weekdaysBetween } from './readiness'
+import { edgeOf, holdingBack, liveReadiness, needsSaid, scriptAsRule, shadowDays, stillNeeds, weekdaysBetween } from './readiness'
 
 const ZONE = 'Europe/Paris'
 
@@ -169,5 +169,45 @@ describe('whether a rule is ready to go live', () => {
     // Being read, or made by the server first: nothing to hold back on yet, the server checks it again.
     expect(scriptAsRule(undefined).state).toBe('open')
     expect(scriptAsRule(null).detail).toBe('Its rule check is being made: the server makes it before the switch.')
+  })
+})
+
+describe('what a rule still needs before it goes live', () => {
+  const signalled = state({ last_alert_at: '2026-10-28T14:00:00Z' })
+  const now = Date.parse('2026-10-29T09:00:00Z')
+
+  it('says each thing missing in a few words, in the order of the checks', () => {
+    const made = Date.parse('2026-10-21T20:40:00Z')
+    expect(stillNeeds(rule(), state(), null, made, ZONE, { ...READY, verdict: 'needs_alerts' })).toEqual([
+      'a week in shadow', 'a first signal', 'a reference run', 'a script that can be a rule',
+    ])
+    const later = Date.parse('2026-10-26T09:00:00Z')
+    expect(stillNeeds(rule(), signalled, edge({ n: 19 }), later, ZONE, READY)).toEqual(['2 more weekdays in shadow', '1 more paper trade'])
+  })
+
+  it('needs nothing once every check passes: what the server would hold it back for, and nothing else', () => {
+    expect(stillNeeds(rule(), signalled, edge(), now, ZONE, READY)).toEqual([])
+    // A newer version of its script holds nothing back.
+    expect(stillNeeds(rule({ latest: { script: 6, libraries: {} } }), signalled, edge(), now, ZONE, READY)).toEqual([])
+  })
+
+  it('says what its reference, its trades or its engine lack', () => {
+    const needs = (of: EdgeOwner | null | undefined, running = signalled, check = READY) => stillNeeds(rule(), running, of, now, ZONE, check)
+    expect(needs(undefined)).toEqual(['Edge Watch’s word on its paper trades'])
+    expect(needs(edge({ verdict: 'no_model' }))).toEqual(['a longer reference run'])
+    expect(needs(edge({ verdict: 'no_edge_over_random' }))).toEqual(['a reference that beats random entries'])
+    expect(needs(edge({ rule_differs: ['script'] }))).toEqual(['a new reference run'])
+    expect(needs(edge({ verdict: 'broken' }))).toEqual(['paper trades like its reference’s'])
+    expect(needs(edge(), { ...signalled, state: 'error', detail: 'Boom' })).toEqual(['a run without fault'])
+    expect(needs(edge(), signalled, { ...READY, verdict: 'repaints' })).toEqual(['a script that does not repaint'])
+    expect(needs(edge(), signalled, { ...READY, verdict: 'may_repaint' })).toEqual(['a test of its script'])
+  })
+
+  it('says them as one sentence, the first of them where there is room for no more', () => {
+    expect(needsSaid(['a first signal'])).toBe('To go live: a first signal')
+    expect(needsSaid(['a week in shadow', 'a first signal'])).toBe('To go live: a week in shadow and a first signal')
+    expect(needsSaid(['a week in shadow', 'a first signal', 'a reference run'])).toBe('To go live: a week in shadow, a first signal and a reference run')
+    expect(needsSaid(['a week in shadow', 'a first signal', 'a reference run', 'a test of its script'], 2))
+      .toBe('To go live: a week in shadow, a first signal and 2 more')
   })
 })

@@ -172,16 +172,9 @@ export function edgeUnmet(owner: EdgeOwner | null): string[] {
   return unmet
 }
 
-/** A rule's Edge Watch on paper in the Signal rules list's line: its verdict, or why there is none. */
+/** What Edge Watch says of a rule's paper trades, over its days on paper: null while it judges none. */
 export function paperVerdict(owner: EdgeOwner | undefined): { text: string; tone: BadgeTone } | null {
   const track = owner?.tracks.paper
-  if (!owner || !track) return null
-  return { text: verdictLine(track), tone: VERDICT_TONE[track.verdict] }
-}
-
-/** Edge Watch's verdict on a live rule's real trades against its reference; null without a real track. */
-export function realVerdict(owner: EdgeOwner | undefined): { text: string; tone: BadgeTone } | null {
-  const track = owner?.tracks.real
   if (!owner || !track) return null
   return { text: verdictLine(track), tone: VERDICT_TONE[track.verdict] }
 }

@@ -1,9 +1,8 @@
-import type { Check } from 'ioiti-ui'
 import { describe, expect, it } from 'vitest'
 
 import type { TaRuleEvent, TaSignal } from '@/lib/types'
 
-import { changeSaid, eventSaid, firstDay, historyItems, liveSignalsSaid, openingDay, readinessSaid, ruleLayer, signalFate, steps } from './rulePageModel'
+import { changeSaid, eventSaid, firstDay, historyItems, liveSignalsSaid, openingDay, ruleLayer, signalFate, steps } from './rulePageModel'
 
 const PARIS = 'Europe/Paris'
 const ms = (iso: string) => Date.parse(iso)
@@ -83,17 +82,6 @@ describe("a rule's signals over a day", () => {
       signal({ ...sent, trader: { decided_at: '', outcome: 'refused', reason: 'Paused', position_id: null } }),
       signal({ outcome: 'refused', detail: 'Too old' }),
     ], 7)).toBe('In the last 7 days: 3 signals sent, 1 bought by the trader, 1 closing positions, 2 not taken.')
-  })
-})
-
-describe("a rule's readiness", () => {
-  const check = (id: string, state: Check['state']): Check => ({ id, label: id, state, detail: '' })
-
-  it('is said by what the server would hold it back for', () => {
-    expect(readinessSaid([check('shadow', 'pass'), check('signals', 'pass'), check('script', 'open')]))
-      .toEqual({ text: 'Ready to go live', ready: true })
-    expect(readinessSaid([check('shadow', 'open'), check('signals', 'fail'), check('paper', 'open')]))
-      .toEqual({ text: '2 to go before live', ready: false })
   })
 })
 

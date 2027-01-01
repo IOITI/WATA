@@ -24,8 +24,8 @@ The editor reads the script as you type and lists its problems. Two checks do it
 program that runs Pine on WATA.
 
 1. In the **Editor** tab, write. **Save** keeps a new version, even with errors in it, as long as the script says its Pine
-   version and begins with `indicator()`, `strategy()` or `library()`. No version is ever overwritten: **History** shows
-   what each one changed, and puts one back in the editor.
+   version and begins with `indicator()`, `strategy()` or `library()`. No version is ever overwritten: the tab **History**
+   shows what each one changed, and puts one back in the editor.
 2. Under **Test**, choose an asset, the bars and a day, then **Run**. The day is drawn with the script's plots, and its
    alerts are listed.
 3. In the **Chart** tab, change the code beside a chart: each change is drawn as soon as it compiles.
@@ -34,6 +34,9 @@ program that runs Pine on WATA.
 
 The other tabs say what surrounds it: **How it works**, a text you write or ask the [AI agent](../ai/the-ai-agent.md) for;
 **Backtests**, the runs made from it; **Rules**, the signal rules that run it.
+
+The menu **Actions**, beside **Save**, holds what you do next with a script: open it in Charts, backtest it, make a signal
+rule of it, compare its versions, or ask the AI agent about it.
 
 In the list, a star marks your favourites, and a family of your choice (trend, breakouts…) sorts them. Both narrow the list.
 

@@ -34,6 +34,15 @@
 - **"Clear the form" says what it does**, and goes back to the run you are repeating. It was "Start again", beside "Start the backtest".
 - **Paper trading says whether a rule holds**: Edge Watch's word on its paper trades comes first. It shows ten days, then the others on demand.
 
+**The list of signal rules says what each one still needs before it can go live.**
+
+- **"To go live: 16 more paper trades"**, or "Ready to go live", stands under the mode of each rule, and leads to its checks.
+- **The button that takes a rule live is beside its checks**, on its page. It was only in the list of modes at the top.
+- **The rules come first.** The engine's panel is one line while all is well, and says what is wrong otherwise.
+- **Each rule takes two lines** instead of up to six, and its actions are in one menu.
+- **"Live, paper and backtest" begins with its figures**, and shows every day on demand. It stopped at thirty, its settings first.
+- **An indicator's page has Save and one menu** in place of up to seven buttons. Asking the AI agent about a draft now says when it fails.
+
 ## v1.10.1 - Four corrections
 
 **Release date:** 2027-01-01

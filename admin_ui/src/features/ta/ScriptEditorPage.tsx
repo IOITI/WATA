@@ -6,17 +6,17 @@
 // in the header, as the Indicators list shows them.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Tabs, Button, ButtonLink, ErrorText, Fold, formatDateTime, Hint, Input, PageHeader, QueryState, TabPanel, WorkState } from 'ioiti-ui'
+import { Alert, AlertTitle, Tabs, Button, ErrorText, Fold, formatDateTime, Hint, Input, PageHeader, QueryState, TabPanel, WorkState } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLeaveGuard, RouterLink } from 'ioiti-ui/react-router'
-import { ChartSpline, FlaskConical, History, Radar, Save, Sparkles } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { FavouriteStar } from '@/components/FavouriteStar'
 import { NotFoundState } from '@/components/NotFoundState'
 import { AgentSheet } from '@/features/agent/AgentSheet'
-import { NEW, withAgent } from '@/features/agent/model'
+import { withAgent } from '@/features/agent/model'
 import { useAgentState } from '@/features/agent/useConversation'
 import { useSession } from '@/features/auth/auth-context'
 import { isSignIn } from '@/features/auth/returnPath'
@@ -25,9 +25,8 @@ import { LuxAlgoBadge } from '@/features/ta/luxalgo/LuxAlgoBadge'
 import { indicatorPath, originSaid } from '@/features/ta/luxalgo/luxalgoModel'
 import type { TaScript, TaScriptKind } from '@/lib/types'
 
-import { chartsPath } from './chartLinks'
 import { DiagnosticsList } from './editor/DiagnosticsList'
-import { HistoryDialog } from './editor/HistoryDialog'
+import { VersionsDialog } from './editor/VersionsDialog'
 import { PineEditor } from './editor/PineEditor'
 import { TestPanel } from './editor/TestPanel'
 import type { TestDone } from './editor/TestPanel'
@@ -39,6 +38,7 @@ import { ScriptFamily } from './script/ScriptFamily'
 import { ScriptHistoryTab } from './script/ScriptHistoryTab'
 import { ScriptHowTab } from './script/ScriptHowTab'
 import type { HowDraft } from './script/ScriptHowTab'
+import { ScriptMenu } from './script/ScriptMenu'
 import { lineOf, scriptTabHref, scriptTabOf, TAB_LABEL, tabsOf, versionOf } from './script/scriptPageModel'
 import type { ScriptTab } from './script/scriptPageModel'
 import { ScriptRulesTab } from './script/ScriptRulesTab'
@@ -110,7 +110,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
   const [conflict, setConflict] = useState<string | null>(null)
   // The draft last sent to the AI agent for review: a change it proposes on it goes into the editor while it holds it.
   const [reviewed, setReviewed] = useState<string | null>(null)
-  const [historyOpen, setHistoryOpen] = useState(false)
+  const [versionsOpen, setVersionsOpen] = useState(false)
   // The last test that ran, drawn under the editor, and whether one is running.
   const [tested, setTested] = useState<TestDone | null>(null)
   const [testing, setTesting] = useState(false)
@@ -271,43 +271,14 @@ function ScriptEditor({ id }: { id: string | undefined }) {
         actions={
           <>
             {script && (
-              <Button variant="outline" size="sm" leftIcon={<History className="size-3.5" />} onClick={() => setHistoryOpen(true)}>
-                History
-              </Button>
-            )}
-            {/* The next steps of a script that runs, each a page of its own: as saved, not as being edited. */}
-            {script && kind !== 'library' && (
-              <>
-                <ButtonLink href={chartsPath({ script: script.id })} variant="outline" size="sm" leftIcon={<ChartSpline className="size-3.5" />}>
-                  Open in Charts
-                </ButtonLink>
-                {backtestsEnabled && (
-                  <Hint content={`Backtest version ${script.version}, the one saved last`}>
-                    <ButtonLink
-                      href={`/backtests/new?script=${script.id}&version=${script.version}`}
-                      variant="outline"
-                      size="sm"
-                      leftIcon={<FlaskConical className="size-3.5" />}
-                    >
-                      Backtest v{script.version}
-                    </ButtonLink>
-                  </Hint>
-                )}
-                <ButtonLink href={`/ta/signals?new=${script.id}`} variant="outline" size="sm" leftIcon={<Radar className="size-3.5" />}>
-                  New signal rule
-                </ButtonLink>
-                <ButtonLink href={withAgent(searchParams, NEW)} variant="outline" size="sm" leftIcon={<Sparkles className="size-3.5" />}>
-                  Ask the AI agent
-                </ButtonLink>
-                {dirty && agentOn && (
-                  <Hint content="The agent reads your changes, unsaved, checks them and proposes a fix you put in here, or not">
-                    <Button variant="outline" size="sm" leftIcon={<Sparkles className="size-3.5" />} pending={review.isPending}
-                      onClick={() => draft && review.mutate(draft)}>
-                      Ask about this draft
-                    </Button>
-                  </Hint>
-                )}
-              </>
+              <ScriptMenu
+                script={script}
+                backtestsEnabled={backtestsEnabled}
+                dirty={dirty}
+                onVersions={() => setVersionsOpen(true)}
+                onReview={dirty && agentOn && kind !== 'library' ? () => draft && review.mutate(draft) : undefined}
+                reviewing={review.isPending}
+              />
             )}
             <Hint content={errors > 0 ? 'It can be saved with its errors, and fixed later' : null} wrap={!dirty}>
               {saveButton}
@@ -369,6 +340,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
               </Alert>
             )}
             {!conflict && <ErrorText error={saveMutation.error} />}
+            <ErrorText error={review.error} />
 
             {/* Kept while another tab is shown: its draft, its undo and the test's choices stay. */}
             <div hidden={tab !== 'editor'} className="flex flex-col gap-4">
@@ -491,14 +463,14 @@ function ScriptEditor({ id }: { id: string | undefined }) {
       </QueryState>
 
       {script && draft && (
-        <HistoryDialog
-          open={historyOpen}
-          onClose={() => setHistoryOpen(false)}
+        <VersionsDialog
+          open={versionsOpen}
+          onClose={() => setVersionsOpen(false)}
           script={script}
           current={draft.source}
           onRestore={(restored) => {
             update({ source: restored })
-            setHistoryOpen(false)
+            setVersionsOpen(false)
           }}
         />
       )}

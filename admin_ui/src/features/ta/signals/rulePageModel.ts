@@ -1,17 +1,16 @@
 // A signal rule's own page (SignalRulePage.tsx), what can be wrong there without a browser: the day it opens on and
 // the days it may step to, its journal's signals drawn over a day (the day chart's second layer), its history in
-// words, and what is said of its readiness and of a live rule's signals. Pure.
+// words, and what is said of a live rule's signals. Pure.
 
 import type { DrawingLabel } from '@luxalgo/vela'
 import { formatDateTime } from 'ioiti-ui'
-import type { Check, StatusTone, TimelineItem, TimelineStatus } from 'ioiti-ui'
+import type { StatusTone, TimelineItem, TimelineStatus } from 'ioiti-ui'
 
 import type { TaRule, TaRuleBars, TaRuleChange, TaRuleEvent, TaRuleRanScript, TaSignal } from '@/lib/types'
 
 import { barLocator, runLayer } from '../chart/runDayModel'
 import type { LayerOf } from '../chart/runDayModel'
 import { dayIn, nextWeekday } from '../data/wataBars'
-import { holdingBack } from './readiness'
 import { barsLabel } from './ruleModel'
 
 const isWeekend = (day: string) => [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay())
@@ -121,14 +120,6 @@ export function liveSignalsSaid(signals: readonly TaSignal[], days: number): str
   const missed = signals.filter((signal) => signalFate(signal).missed).length
   const counted = (count: number, what: string) => `${count} ${what}${count === 1 ? '' : 's'}`
   return `In the last ${days} days: ${counted(sent.length, 'signal')} sent, ${bought} bought by the trader, ${closing} closing positions, ${missed} not taken.`
-}
-
-// ── going live ──
-
-/** Its readiness in a few words: what the server would hold it back for (`holdingBack`). */
-export function readinessSaid(checks: Check[]): { text: string; ready: boolean } {
-  const missing = holdingBack(checks).length
-  return missing === 0 ? { text: 'Ready to go live', ready: true } : { text: `${missing} to go before live`, ready: false }
 }
 
 // ── its history ──

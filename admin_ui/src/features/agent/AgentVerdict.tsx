@@ -2,7 +2,7 @@
 // that thing's page in one line beside a link to the conversation it came from. Said to be from before when the
 // thing changed since (a rule that runs something else). Nothing while the agent is off.
 
-import { formatDateTime, StatusBadge } from 'ioiti-ui'
+import { formatDateTime, Hint, StatusBadge } from 'ioiti-ui'
 import { Sparkles } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -35,6 +35,22 @@ export function VerdictLine({ verdict, changedAt, className }: {
         {before ? 'before its last change, ' : ''}{formatDateTime(verdict.at, timezone, false)}
       </Link>
     </p>
+  )
+}
+
+/** The verdict in a word, for a row of a list: its sentence in a hint, the conversation it came from behind it. */
+export function VerdictBadge({ verdict, changedAt }: { verdict: Verdict; changedAt?: string | null }) {
+  return (
+    <Hint content={`${verdictBefore(verdict, changedAt) ? 'Before its last change: ' : ''}${verdict.line}`}>
+      <Link
+        className="inline-flex items-center gap-1"
+        aria-label={`The AI agent's verdict: ${VERDICT_SAID[verdict.tone]}`}
+        to={`/agent/${encodeURIComponent(verdict.conversation)}`}
+      >
+        <Sparkles aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+        <StatusBadge status={BADGE[verdict.tone]} label={VERDICT_SAID[verdict.tone]} />
+      </Link>
+    </Hint>
   )
 }
 

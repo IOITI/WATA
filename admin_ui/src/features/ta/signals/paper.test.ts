@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { BacktestPaper, EdgeOwner } from '@/lib/types'
 
-import { paperLine } from './paper'
+import { paperCell, paperLine } from './paper'
 
 const ENTRY: BacktestPaper['rules'][string] = {
   days: [
@@ -14,53 +14,46 @@ const ENTRY: BacktestPaper['rules'][string] = {
 }
 
 describe('a rule traded on paper', () => {
-  it('says its days, the last one, and its reference before Edge Watch has judged it', () => {
-    expect(paperLine(ENTRY, 'shadow')).toEqual({
-      total: '2 days, −5.60%',
-      report: null,
-      last: 'Last, 19 Oct: +0.40% in 2 trades',
-      reference: 'Its reference (EMA cross, 3 months): Edge Watch judges its paper trades after it.',
-      tone: 'neutral',
-    })
+  it('says its days and the last one', () => {
+    expect(paperLine(ENTRY, 'shadow')).toEqual({ total: '2 days, −5.60%', report: null, last: 'Last, 19 Oct: +0.40% in 2 trades' })
   })
 
-  it('says what Edge Watch says of its paper trades, in its tone', () => {
-    const edge: EdgeOwner = {
-      owner: 'r', name: 'EMA cross', mode: 'shadow', reference: null, since: '2026-10-10', model: null, verdict: 'watch', main: 'paper',
-      tracks: {
-        paper: {
-          verdict: 'watch', reasons: [], n: 24, cumulative: -3.1, rank: 4, drawdown: -6, drawdown_rank: 10, streak: 4, streak_rank: 9,
-          cusum: 2, h: 5, alarm_at: null, trades_to_tell: 80, progress: 0.3, settings_differ: [],
-        },
-      },
-    }
-    expect(paperLine(ENTRY, 'shadow', edge)).toMatchObject({ reference: 'Edge Watch: Worth watching after 24 trades, −3.10%.', tone: 'warning' })
-    const fine = { ...edge, tracks: { paper: { ...edge.tracks.paper!, verdict: 'as_expected' as const } } }
-    expect(paperLine(ENTRY, 'shadow', fine)?.tone).toBe('ok')
-  })
-
-  it('says a live rule’s real trades first, then its paper trades, in the real trades’ tone', () => {
-    const paper = {
-      verdict: 'as_expected' as const, reasons: [], n: 9, cumulative: 2.4, rank: 60, drawdown: -2, drawdown_rank: 50, streak: 1, streak_rank: 70,
-      cusum: 0.2, h: 5, alarm_at: null, trades_to_tell: 80, progress: 0.1, settings_differ: [],
-    }
-    const edge: EdgeOwner = {
-      owner: 'r', name: 'Kernel VWAP', mode: 'live', reference: null, since: '2026-10-28', model: null, verdict: 'broken', main: 'real',
-      tracks: { paper, real: { ...paper, verdict: 'broken', n: 22, cumulative: -14.2, alarm_at: 19 } },
-    }
-    expect(paperLine(ENTRY, 'live', edge)).toMatchObject({
-      reference: 'Edge Watch, its real trades: broken after 22 trades, −14.20%; on paper: as expected after 9 trades, +2.40%.',
-      tone: 'warning',
-    })
-    expect(paperLine({ ...ENTRY, reference: null }, 'live')?.reference).toBe(
-      'No reference run: set one from a run made from this rule, for its real trades to be judged too.',
-    )
-  })
-
-  it('without a reference, or before its first day', () => {
-    expect(paperLine({ ...ENTRY, reference: null }, 'shadow')?.reference).toBe('No reference run: set one from a run made from this rule.')
+  it('before its first day, says when it comes', () => {
     expect(paperLine(undefined, 'shadow')?.total).toBe('Each finished day, once the market is closed')
     expect(paperLine(undefined, 'live')).toBeNull()
+  })
+})
+
+describe('a rule on paper in the list of rules', () => {
+  const track = {
+    verdict: 'watch' as const, reasons: [], n: 24, cumulative: -3.1, rank: 4, drawdown: -6, drawdown_rank: 10, streak: 4, streak_rank: 9,
+    cusum: 2, h: 5, alarm_at: null, trades_to_tell: 80, progress: 0.3, settings_differ: [],
+  }
+  const edge = (changes: Partial<EdgeOwner>): EdgeOwner => ({
+    owner: 'r', name: 'EMA cross', mode: 'shadow', reference: null, since: '2026-10-10', model: null, verdict: 'watch', main: 'paper',
+    tracks: { paper: track }, ...changes,
+  })
+
+  it('says its days added up, and what Edge Watch says of its paper trades', () => {
+    expect(paperCell('r', ENTRY, 'shadow', edge({}))).toEqual({
+      result: '2 days, −5.60%', href: '/backtests/paper#rule-r', verdict: 'Edge Watch: worth watching', warning: true,
+    })
+    const fine = paperCell('r', ENTRY, 'shadow', edge({ tracks: { paper: { ...track, verdict: 'as_expected' } } }))
+    expect(fine).toMatchObject({ verdict: 'Edge Watch: as expected', warning: false })
+  })
+
+  it('says of a live rule what its real trades are judged to be', () => {
+    const live = edge({ mode: 'live', main: 'real', tracks: { paper: { ...track, verdict: 'as_expected' }, real: { ...track, verdict: 'broken', alarm_at: 19 } } })
+    expect(paperCell('r', ENTRY, 'live', live)).toMatchObject({ verdict: 'Edge Watch, its real trades: broken', warning: true })
+  })
+
+  it('says of a live rule that it has no reference, which a rule in shadow is told among what it needs', () => {
+    expect(paperCell('r', { ...ENTRY, reference: null }, 'live')).toMatchObject({ verdict: 'No reference run', warning: false })
+    expect(paperCell('r', { ...ENTRY, reference: null }, 'shadow')?.verdict).toBeNull()
+  })
+
+  it('has nothing to say before its first day', () => {
+    expect(paperCell('r', undefined, 'shadow')).toBeNull()
   })
 })
 
@@ -79,6 +72,12 @@ describe('a rule with its report', () => {
     expect(line?.report).toBe('Since 14 Oct: +1.18% in 9 trades')
     // Its days are still said, the last one linked.
     expect(line?.last).toBe('Last, 19 Oct: +0.40% in 2 trades')
+  })
+
+  it('has its result in the list, leading to it', () => {
+    expect(paperCell('r', { ...ENTRY, report: REPORT, next_report: null }, 'shadow')).toMatchObject({
+      result: '+1.18% in 9 trades', href: '/backtests/paper/r',
+    })
   })
 
   it('says it even before the days kept come back', () => {

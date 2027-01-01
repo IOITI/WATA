@@ -56,6 +56,9 @@ How the rules' scripts run on the bars of the Capital.com feed, and how a signal
 
 ## It measures itself
 
+**The engine is one line over the signal rules and its monitor** (`features/ta/monitor/EngineLine.tsx`, its sentences `engineSaid` and
+`ENGINE_TROUBLE` of `monitorModel.ts`) while all is well, and an alert with what the server says of it otherwise.
+
 **The engine measures itself, for the Engine monitor** (`internal/engine`, tables `ta_engine_tick` and `ta_rule_run`; the page is `/ta/monitor`, `internal/admin/enginemonitor`):
 
 - `tickMark` and `runMark` are set by plain assignments as the tick goes, and handed over once it is done, every signal sent (`engine.tick` wraps `engine.turn`, and the tests call it). Nothing is awaited for them between a run and its signals. A run that continued its rule's run says so in its row's `figures` (`continued`); a check is a `checkMark` in its tick's `figures.checks` (a check and an append of one rule share a tick, and `ta_rule_run` has one row per rule and tick).

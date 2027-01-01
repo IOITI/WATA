@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider, ToastProvider } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
-import type { BacktestPaper, EdgeWatchList, ScriptOrigin, Session, TaEngine, TaHistory, TaRule, TaScriptSummary, TaSignal } from '@/lib/types'
+import type { BacktestPaper, EdgeWatchList, ScriptOrigin, Session, TaEngine, TaHistory, TaRule, TaRuleState, TaScriptSummary, TaSignal } from '@/lib/types'
+import { findAlert } from '@/test/alerts'
 import { run as backtest } from '@/test/backtests'
 import { readIn2026 } from '@/test/readIn2026'
 import { WithTrail } from '@/test/WithTrail'
@@ -272,19 +273,76 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** The engine's word on the rule of these tests, other than failing: put back once the test is over. */
+async function whileItRuns(state: Partial<TaRuleState>, test: () => Promise<void>) {
+  const before = ENGINE.rules.aaaaaaaaaaaa
+  ENGINE.rules.aaaaaaaaaaaa = { ...before, state: 'running', detail: null, ...state }
+  try {
+    await test()
+  } finally {
+    ENGINE.rules.aaaaaaaaaaaa = before
+  }
+}
+
+/** The actions on a rule, behind the button of its row. */
+async function openActions(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name: `Actions on ${name}` }))
+  return within(await screen.findByRole('menu', { name: `Actions on ${name}` }))
+}
+
+const rowOf = (name: string) => within(screen.getByRole('link', { name }).closest('tr')!)
+
 describe('the Signal rules page', () => {
-  it('lists each rule with what it runs, what makes signals, and how the engine runs it', async () => {
+  it('lists each rule with what it runs, the signals it makes, and how the engine runs it', async () => {
+    rules = [rule({ alerts: [{ title: 'Up', action: 'long' }, { title: 'Up again', action: 'long' }, { title: 'Down', action: 'short' }, { title: 'Note', action: 'ignore' }] })]
     renderPage()
 
-    expect(await screen.findByText('Cross on US100', { selector: 'span' })).toBeInTheDocument()
     // Each rule's name leads to its own page.
-    expect(screen.getByRole('link', { name: 'Cross on US100' })).toHaveAttribute('href', '/ta/signals/aaaaaaaaaaaa')
-    expect(screen.getByText('“Up” → long')).toBeInTheDocument()
-    expect(screen.getByText('Failing')).toBeInTheDocument()
-    expect(screen.getByText('The script does not run: Undeclared identifier (script, line 4)')).toBeInTheDocument()
-    expect(screen.getByText('PineTS 0.11.1, Node v24.21.0')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Cross on US100' })).toHaveAttribute('href', '/ta/signals/aaaaaaaaaaaa')
+    const row = rowOf('Cross on US100')
+    expect(row.getByText('Cross v1 · US100, 1 min')).toBeInTheDocument()
+    // Each signal once, whatever the number of its alerts.
+    expect(row.getByText('long, short')).toBeInTheDocument()
+    expect(row.getByText('Failing')).toBeInTheDocument()
+    expect(row.getByText('The script does not run: Undeclared identifier (script, line 4)')).toBeInTheDocument()
     // The journal: the signal sent, and what the trader made of it.
     expect(await screen.findByText('Max trades per day reached')).toBeInTheDocument()
+  })
+
+  it('says under a rule’s name that a newer version of what it runs is saved', async () => {
+    rules = [
+      rule({ latest: { script: 2, libraries: {} } }),
+      rule({
+        id: 'dddddddddddd', name: 'With helpers', libraries: [{ id: 'eeeeeeeeeeee', version: 1, sha256: 'y', name: 'Helpers' }],
+        latest: { script: 1, libraries: { Helpers: 2 } },
+      }),
+    ]
+    renderPage()
+
+    expect(await screen.findByText('Cross v1 (v2 saved) · US100, 1 min')).toBeInTheDocument()
+    expect(screen.getByText('Cross v1 (Helpers v2 saved) · US100, 1 min')).toBeInTheDocument()
+  })
+
+  it('says of each rule what it still needs before it goes live, leading to its checks', async () => {
+    rules = [rule(), rule({ id: 'ffffffffffff', name: 'Trades', mode: 'live' }), rule({ id: 'dddddddddddd', name: 'Was tried', mode: 'off' })]
+    renderPage()
+
+    // No signal yet, and a run that fails: its days in shadow and its paper trades are enough.
+    const link = await screen.findByRole('link', { name: 'To go live: a first signal and a run without fault' })
+    expect(link).toHaveAttribute('href', '/ta/signals/aaaaaaaaaaaa#going-live')
+    // The first two of what is missing, and how many more.
+    expect(rowOf('Was tried').getByRole('link', { name: 'To go live: a week in shadow, a first signal and 1 more' })).toBeInTheDocument()
+    expect(rowOf('Trades').getByText('Since 19 Oct')).toBeInTheDocument()
+  })
+
+  it('says a rule ready once nothing holds it back', async () => {
+    await whileItRuns({ last_alert_at: '2026-10-19T09:32:01Z' }, async () => {
+      renderPage()
+
+      expect(await screen.findByRole('link', { name: 'Ready to go live' })).toHaveAttribute('href', '/ta/signals/aaaaaaaaaaaa#going-live')
+      expect(rowOf('Cross on US100').getByText('Running')).toBeInTheDocument()
+      expect(rowOf('Cross on US100').getByText(/^Last signal/)).toHaveTextContent(/ago/)
+    })
   })
 
   it('lists the live rule first, then those in shadow, then those that are off, each in the order they were made', async () => {
@@ -314,24 +372,40 @@ describe('the Signal rules page', () => {
     expect(screen.queryByText(/are loaded/)).not.toBeInTheDocument()
   })
 
-  it('leads to the Engine monitor, for the engine and for each rule it runs', async () => {
+  it('says the engine in one line while it is well, leading to its monitor', async () => {
     renderPage()
 
-    expect(await screen.findByRole('link', { name: 'Engine monitor' })).toHaveAttribute('href', '/ta/monitor')
-    expect(screen.getByRole('link', { name: 'run in 41 ms' })).toHaveAttribute('href', '/ta/monitor?rule=aaaaaaaaaaaa')
+    expect(await screen.findByText(/^The TA engine runs 1 rule in shadow, on bars up to /)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Engine monitor' })).toHaveAttribute('href', '/ta/monitor')
   })
 
-  it('says why each new bar runs a rule whole, when it does', async () => {
-    const state = ENGINE.rules.aaaaaaaaaaaa
-    const whole = { ...state, state: 'running' as const, detail: null, figures: { milliseconds: 1840, continued: false, whole: 'its script reads barstate.islast' } }
-    ENGINE.rules.aaaaaaaaaaaa = whole
+  it('says what is wrong with the engine once something is, and how to switch it on while it is off', async () => {
+    const { enabled, status, detail } = ENGINE
+    Object.assign(ENGINE, { status: 'down', detail: 'No sign of life for 3 minutes.' })
     try {
       renderPage()
+      const down = await findAlert()
+      expect(down).toHaveTextContent('The TA engine is down')
+      expect(down).toHaveTextContent('No sign of life for 3 minutes.')
+      cleanup()
 
-      expect(await screen.findByText('Each new bar runs it whole: its script reads barstate.islast.')).toBeInTheDocument()
+      Object.assign(ENGINE, { enabled: false, status: 'disabled', detail: 'Switched off.' })
+      renderPage()
+      expect(await screen.findByText('The signal rules are switched off')).toBeInTheDocument()
+      // Where it is switched on: the setting's own row.
+      expect(screen.getByRole('link', { name: 'Run the signal rules' })).toHaveAttribute('href', '/config/ta#p-trade-config-ta-engine-enabled')
     } finally {
-      ENGINE.rules.aaaaaaaaaaaa = state
+      Object.assign(ENGINE, { enabled, status, detail })
     }
+  })
+
+  it('warns that each new bar runs a rule whole once its run was let go, leading to why', async () => {
+    const figures = { milliseconds: 1840, continued: false, whole: 'its run was let go', whole_since: '2026-10-19T09:00:00Z', whole_for: 'heap' as const }
+    await whileItRuns({ figures }, async () => {
+      renderPage()
+
+      expect(await screen.findByRole('link', { name: 'Each new bar runs it whole' })).toHaveAttribute('href', '/ta/signals/aaaaaaaaaaaa#engine')
+    })
   })
 
   it('shows each shadow rule traded on paper, and what Edge Watch says of it', async () => {
@@ -348,10 +422,8 @@ describe('the Signal rules page', () => {
     }
     renderPage()
 
-    expect(await screen.findByText('2 days, −5.60%')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Last, 19 Oct: +0.40% in 2 trades' })).toHaveAttribute('href', '/backtests/20261020-010000-aaaaaa')
-    expect(screen.getByText('Edge Watch: As expected after 24 trades, +1.20%.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Every day on paper' })).toHaveAttribute('href', '/backtests/paper#rule-aaaaaaaaaaaa')
+    expect(await screen.findByRole('link', { name: '2 days, −5.60%' })).toHaveAttribute('href', '/backtests/paper#rule-aaaaaaaaaaaa')
+    expect(screen.getByText('Edge Watch: as expected')).toBeInTheDocument()
   })
 
   it('shows a shadow rule\'s report since it was made, in place of its days added up', async () => {
@@ -371,9 +443,8 @@ describe('the Signal rules page', () => {
     renderPage()
 
     // Its report, whatever its run is tonight: through the report's own address.
-    expect(await screen.findByRole('link', { name: 'Since 14 Oct: +1.18% in 9 trades' })).toHaveAttribute('href', '/backtests/paper/aaaaaaaaaaaa')
+    expect(await screen.findByRole('link', { name: '+1.18% in 9 trades' })).toHaveAttribute('href', '/backtests/paper/aaaaaaaaaaaa')
     expect(screen.queryByText('1 day, +0.40%')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Last, 19 Oct: +0.40% in 2 trades' })).toHaveAttribute('href', '/backtests/20261020-010000-aaaaaa')
   })
 
   it('switches a rule off at once while it loses no day in shadow, and asks before it goes live', async () => {
@@ -734,7 +805,7 @@ describe('what a rule in shadow loses', () => {
     rules = [rule(since('2026-12-24'))]
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Edit Cross on US100' }))
+    await user.click((await openActions(user, 'Cross on US100')).getByRole('menuitem', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog', { name: 'Signal rule: Cross on US100' })
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' again')
     for (let step = 0; step < 3; step += 1) await user.click(within(dialog).getByRole('button', { name: 'Next' }))
@@ -896,7 +967,7 @@ describe('the rule dialog, step by step', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Edit Cross on US100' }))
+    await user.click((await openActions(user, 'Cross on US100')).getByRole('menuitem', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog', { name: 'Signal rule: Cross on US100' })
     expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('Cross on US100')
     for (let step = 0; step < 3; step += 1) await user.click(within(dialog).getByRole('button', { name: 'Next' }))
@@ -917,13 +988,13 @@ describe('the rule dialog, step by step', () => {
     ]
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Run v2' }))
+    await user.click((await openActions(user, 'Cross on US100')).getByRole('menuitem', { name: 'Run version 2 of its script' }))
     let dialog = await screen.findByRole('dialog', { name: 'Signal rule: Cross on US100' })
     const current = () => within(within(dialog).getByRole('list', { name: 'Progress' })).getAllByRole('listitem').find((step) => step.getAttribute('aria-current') === 'step')
     expect(current()).toHaveTextContent('Inputs and alerts')
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
-    await user.click(await screen.findByRole('button', { name: 'Run Helpers v2' }))
+    await user.click((await openActions(user, 'Cross with helpers')).getByRole('menuitem', { name: 'Run Helpers v2' }))
     dialog = await screen.findByRole('dialog', { name: 'Signal rule: Cross with helpers' })
     expect(current()).toHaveTextContent('Review')
     expect(within(dialog).getByText('The libraries it imports run at their current versions.')).toBeInTheDocument()

@@ -1,8 +1,8 @@
 // Technical Analysis › Signal rules: WATA's own signals. A rule runs a script on
 // the bars of an asset of the Capital.com feed, and maps its alerts to signals:
 // journaled only in shadow, sent to the trader once the rule is live. The TA
-// engine (src/ta_engine) runs them; this page makes and switches them, and shows
-// what the engine did.
+// engine (internal/engine) runs them; this page makes and switches them, and says
+// of each what it still needs before it goes live. The rest is on its own page.
 
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -11,99 +11,81 @@ import {
   AlertDescription,
   Badge,
   Button,
-  ButtonLink,
   ConfirmAction,
-  formatDateTime,
-  Hint,
+  formatDay,
   PageHeader,
-  Panel,
   QueryState,
+  RelativeTime,
   Select,
+  Skeleton,
   Dialog,
-  StatusBadge,
+  TextLink,
   useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
-import { Eye, Pencil, Plus, PowerOff, Trash2 } from 'lucide-react'
+import { Eye, Plus, PowerOff, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { ClaudeBadge } from '@/components/status'
 import { AgentSheet } from '@/features/agent/AgentSheet'
-import { AgentVerdict, VerdictLine } from '@/features/agent/AgentVerdict'
-import { AskAgentLink } from '@/features/agent/AskAgentLink'
+import { AgentVerdict, VerdictBadge } from '@/features/agent/AgentVerdict'
 import { ABOUT_PARAM, subjectOf } from '@/features/agent/model'
 import { useVerdicts } from '@/features/agent/useConversation'
 import { useSession } from '@/features/auth/auth-context'
 import { useEdgeWatch } from '@/features/edgeWatch/useEdgeWatch'
-import { paperReportHref, paperTradingHref } from '@/features/backtests/paperModel'
 import { madeByClaude } from '@/features/system/claude'
+import { EngineLine } from '@/features/ta/monitor/EngineLine'
 import { monitorHref } from '@/features/ta/monitor/monitorModel'
 import { api } from '@/lib/api'
-import type { TaEngine, TaRule, TaRuleMode, TaRules } from '@/lib/types'
+import type { TaRule, TaRuleMode, TaRules, TaRuleState } from '@/lib/types'
 
 import { ComparisonPanel } from './ComparisonPanel'
 import { DeleteRuleDialog } from './DeleteRuleDialog'
 import { RuleDialog } from './RuleDialog'
 import type { RuleDialogStart } from './RuleDialog'
-import { barsLabel, byMode, conflictText, ENGINE_STATE, MODE_LABEL, MODE_TONE, mappedAlerts, newDraft, ruleDraftOfRun, rulePath, updatesOf } from './ruleModel'
-import { WholeLine } from './WholeLine'
+import { barsLabel, byMode, conflictText, ENGINE_STATE, MODE_LABEL, newDraft, ruleDraftOfRun, rulePath, signalsSaid, updatesOf, wholeLine } from './ruleModel'
 import type { RuleDraft } from './ruleModel'
-import { paperLine } from './paper'
+import { dayIn } from '../data/wataBars'
+import { paperCell } from './paper'
 import { useRuleChecks } from '../ruleCheck/useRuleCheck'
-import { edgeOf, liveReadiness, shadowDays, weekdaysSaid } from './readiness'
+import { edgeOf, liveReadiness, needsSaid, shadowDays, stillNeeds, weekdaysSaid } from './readiness'
+import { RuleMenu } from './RuleMenu'
 import { RuleModeDialog } from './RuleModeDialog'
 import { SignalJournal } from './SignalJournal'
 import { useRuleActions } from './useRuleActions'
 
-function EnginePanel({ engine, timeZone }: { engine: TaEngine; timeZone: string }) {
-  const figures = (engine.engine?.figures ?? {}) as { live?: number; shadow?: number; covered_until?: number | null; runner?: { pinets?: string; node?: string } }
+/** How the engine runs a rule: its state, and its last signal, or what is wrong with it. */
+function EngineCell({ rule, state, timeZone }: { rule: TaRule; state: TaRuleState | undefined; timeZone: string }) {
+  if (!state) return <span className="text-xs text-muted-foreground">{rule.mode === 'off' ? 'Off' : 'Not seen yet'}</span>
+  const shown = ENGINE_STATE[state.state] ?? { label: state.state, tone: 'neutral' as const }
+  const whole = wholeLine(state.figures, timeZone)
   return (
-    <Panel
-      title="TA engine"
-      description="The service that runs the rules on each bar of the Capital.com feed."
-      action={
-        <ButtonLink href={monitorHref({})} variant="outline" size="sm">
-          Engine monitor
-        </ButtonLink>
-      }
-    >
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <StatusBadge status={engine.status} />
-        <span>{engine.detail}</span>
-      </div>
-      {!engine.enabled && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          It runs once <code>trade.config.ta_engine.enabled</code> is true (<Link className="underline" to="/config">Configuration</Link>)
-          and <code>ta</code> is in <code>COMPOSE_PROFILES</code>. Rules can be made before: they wait for it.
+    <div className="min-w-0 max-w-56 whitespace-normal text-xs">
+      <Badge tone={shown.tone}>{shown.label}</Badge>
+      {state.state !== 'running' && state.detail ? (
+        <p className="mt-0.5 line-clamp-2 text-muted-foreground">{state.detail}</p>
+      ) : whole?.letGo ? (
+        // Why, and the setting that holds its run, are on its page.
+        <p className="mt-0.5">
+          <TextLink href={`${rulePath(rule.id)}#engine`} className="text-warning">Each new bar runs it whole</TextLink>
+        </p>
+      ) : (
+        <p className="mt-0.5 text-muted-foreground">
+          {state.last_alert_at ? <>Last signal <RelativeTime value={state.last_alert_at} timeZone={timeZone} past /></> : 'No signal yet'}
         </p>
       )}
-      {engine.engine && (
-        <dl className="mt-3 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="inline">Rules on: </dt>
-            <dd className="inline">{figures.live ?? 0} live, {figures.shadow ?? 0} in shadow</dd>
-          </div>
-          <div>
-            <dt className="inline">Bars up to: </dt>
-            <dd className="inline">
-              {figures.covered_until ? formatDateTime(new Date(figures.covered_until * 1000).toISOString(), timeZone) : 'none yet'}
-            </dd>
-          </div>
-          <div>
-            <dt className="inline">Said at: </dt>
-            <dd className="inline">{formatDateTime(engine.engine.updated_at, timeZone)}</dd>
-          </div>
-          <div>
-            <dt className="inline">Runs on: </dt>
-            <dd className="inline">
-              PineTS {figures.runner?.pinets ?? '?'}, Node {figures.runner?.node ?? '?'}
-            </dd>
-          </div>
-        </dl>
-      )}
-    </Panel>
+    </div>
+  )
+}
+
+/** Whether a rule could go live now, or what it still needs, under its mode: leads to its checks. */
+function GoingLive({ href, needs }: { href: string; needs: string[] }) {
+  return (
+    <TextLink variant="hover" data-page-name={undefined} href={href} className="block">
+      {needs.length === 0 ? <Badge tone="success">Ready to go live</Badge> : needsSaid(needs, 2)}
+    </TextLink>
   )
 }
 
@@ -143,7 +125,8 @@ export function SignalRulesPage() {
   const paperQuery = useQuery({ queryKey: ['backtest-paper'], queryFn: api.backtestPaper, enabled: backtestsEnabled, staleTime: 60_000 })
   const paper = paperQuery.data
   // Each rule's paper trades against its reference: the list's line and its readiness to go live.
-  const edges = useEdgeWatch(backtestsEnabled).data
+  const edgesQuery = useEdgeWatch(backtestsEnabled)
+  const edges = edgesQuery.data
   const rules: TaRules | undefined = rulesQuery.data
   const listed = useMemo(() => [...(rules?.rules ?? [])].sort(byMode), [rules])
   // What the AI agent last concluded on each rule (its go-live dossier, say).
@@ -153,6 +136,8 @@ export function SignalRulesPage() {
   const states = engineQuery.data?.rules ?? {}
   // Each rule's script as a rule, as going live reads it.
   const ruleChecks = useRuleChecks()
+  const needsOf = (rule: TaRule) =>
+    stillNeeds(rule, states[rule.id], edgeOf(edges, rule.id, backtestsEnabled), Date.now(), timezone, ruleChecks.data?.rules[rule.id])
 
   const [dialog, setDialog] = useState<{ rule: TaRule | null; start: RuleDialogStart } | null>(null)
 
@@ -249,70 +234,45 @@ export function SignalRulesPage() {
     : null
   const allIn = (mode: TaRuleMode) => chosen.length > 0 && chosen.every((rule) => rule.mode === mode)
 
+  // What its readiness reads besides the rule itself: until it is there, the list says nothing of it.
+  const readinessRead = !engineQuery.isPending && !ruleChecks.isPending && !(backtestsEnabled && edgesQuery.isPending)
+  // Each cell two lines at most, what matters first: the rest is on the rule's own page.
   const columns = useMemo<ColumnDef<TaRule>[]>(
     () => [
       {
         id: 'name',
         header: 'Rule',
-        accessorFn: (row) => `${row.name} ${row.script_name ?? ''}`,
+        accessorFn: (row) => `${row.name} ${row.script_name ?? ''} ${row.asset.key} ${barsLabel(row.bars)}`,
         sortable: true,
         cell: ({ row }) => {
+          const verdict = verdicts?.[`rule:${row.id}`]
           const updates = updatesOf(row)
+          const newer = updates.script !== null ? `v${updates.script}` : updates.libraries.map((entry) => `${entry.name} v${entry.to}`).join(', ')
           return (
-            <div className="min-w-0 max-w-80 whitespace-normal">
-              <Link className="font-medium underline-offset-2 hover:underline" data-page-name="" to={rulePath(row.id)}>
-                {row.name}
-              </Link>
-              {madeByClaude(row) && <ClaudeBadge className="ml-2" />}
-              <p className="text-xs text-muted-foreground">
-                <Link className="underline-offset-2 hover:underline" data-page-name={row.script_name ? '' : undefined} to={`/ta/indicators/${row.script.id}`}>
-                  {row.script_name ?? 'deleted script'}
-                </Link>{' '}
-                v{row.script.version}
-                {row.libraries.length > 0 && ` · ${row.libraries.map((entry) => `${entry.name} v${entry.version}`).join(', ')}`}
+            <div className="min-w-40 max-w-80 whitespace-normal">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <TextLink variant="hover" className="font-medium" href={rulePath(row.id)}>{row.name}</TextLink>
+                {madeByClaude(row) && <ClaudeBadge />}
+                {verdict && <VerdictBadge verdict={verdict} changedAt={row.run_changed_at} />}
               </p>
-              {updates.script !== null && (
-                <button type="button" className="text-xs underline underline-offset-2" onClick={() => setDialog({ rule: row, start: 'update-script' })}>
-                  Run v{updates.script}
-                </button>
-              )}
-              {updates.script === null && updates.libraries.length > 0 && (
-                <button type="button" className="text-xs underline underline-offset-2" onClick={() => setDialog({ rule: row, start: 'update-libraries' })}>
-                  Run {updates.libraries.map((entry) => `${entry.name} v${entry.to}`).join(', ')}
-                </button>
-              )}
-              {verdicts?.[`rule:${row.id}`] && (
-                <VerdictLine verdict={verdicts[`rule:${row.id}`]} changedAt={row.run_changed_at} className="mt-1 text-xs" />
-              )}
+              <p className="text-xs text-muted-foreground">
+                {row.script_name ?? 'Deleted script'} v{row.script.version}{newer && ` (${newer} saved)`} · {row.asset.key}, {barsLabel(row.bars)}
+              </p>
             </div>
           )
         },
-      },
-      {
-        id: 'asset',
-        header: 'Runs on',
-        accessorFn: (row) => `${row.asset.key} ${barsLabel(row.bars)}`,
-        sortable: true,
-        cell: ({ row }) => (
-          <div className="whitespace-nowrap">
-            {row.asset.key} · {row.side}
-            <p className="text-xs text-muted-foreground">{barsLabel(row.bars)}</p>
-          </div>
-        ),
       },
       {
         id: 'signals',
         header: 'Signals',
         accessorFn: (row) => row.indice,
-        cell: ({ row }) => {
-          const mapped = mappedAlerts(row)
-          return (
-            <div className="min-w-0 max-w-72 whitespace-normal text-xs">
-              <span className="font-medium">{row.indice}</span>
-              <p className="text-muted-foreground">{mapped.length > 0 ? mapped.join('; ') : 'No alert becomes a signal'}</p>
-            </div>
-          )
-        },
+        sortable: true,
+        cell: ({ row }) => (
+          <div className="min-w-0 whitespace-normal">
+            {row.indice}
+            <p className="text-xs text-muted-foreground">{signalsSaid(row) ?? 'no signal'}</p>
+          </div>
+        ),
       },
       {
         id: 'mode',
@@ -322,126 +282,59 @@ export function SignalRulesPage() {
         filterable: true,
         filterOptions: (['off', 'shadow', 'live'] as const).map((mode) => ({ value: mode, label: MODE_LABEL[mode] })),
         cell: ({ row }) => (
-          <div className="flex w-32 flex-col gap-1">
-            <Badge tone={MODE_TONE[row.mode]} dot={row.mode === 'live'} pulse={row.mode === 'live'}>
-              {MODE_LABEL[row.mode]}
-            </Badge>
-            <Select
-              aria-label={`Mode of ${row.name}`}
-              value={row.mode}
-              onChange={(event) => askMode(row, event.target.value as TaRuleMode)}
-              options={(['off', 'shadow', 'live'] as const).map((mode) => ({
-                value: mode,
-                label: MODE_LABEL[mode],
-                disabled: mode === 'live' && row.mode !== 'live' && !actionsEnabled,
-              }))}
-            />
+          <div className="w-44 space-y-1 whitespace-normal text-xs">
+            <div className="w-28">
+              <Select
+                aria-label={`Mode of ${row.name}`}
+                value={row.mode}
+                onChange={(event) => askMode(row, event.target.value as TaRuleMode)}
+                options={(['off', 'shadow', 'live'] as const).map((mode) => ({
+                  value: mode,
+                  label: MODE_LABEL[mode],
+                  disabled: mode === 'live' && row.mode !== 'live' && !actionsEnabled,
+                }))}
+              />
+            </div>
+            {row.mode === 'live' ? (
+              <p className="text-muted-foreground">Since {formatDay(dayIn(Date.parse(row.mode_changed_at), timezone), false)}</p>
+            ) : readinessRead ? (
+              <GoingLive href={`${rulePath(row.id)}#going-live`} needs={needsOf(row)} />
+            ) : (
+              <Skeleton className="h-4 w-32" />
+            )}
           </div>
         ),
-      },
-      {
-        id: 'state',
-        header: 'Engine',
-        accessorFn: (row) => states[row.id]?.state ?? '',
-        cell: ({ row }) => {
-          const state = states[row.id]
-          if (!state) return <span className="text-xs text-muted-foreground">{row.mode === 'off' ? 'Off' : 'Not seen yet'}</span>
-          const shown = ENGINE_STATE[state.state] ?? { label: state.state, tone: 'neutral' as const }
-          return (
-            <div className="min-w-0 max-w-72 whitespace-normal text-xs">
-              <Badge tone={shown.tone}>{shown.label}</Badge>
-              {state.detail && <p className="mt-1 text-muted-foreground">{state.detail}</p>}
-              {state.last_bar_time && (
-                <p className="text-muted-foreground">
-                  Last bar {formatDateTime(state.last_bar_time, timezone, false)}
-                  {state.figures.milliseconds != null && (
-                    <>
-                      ,{' '}
-                      <Link className="underline-offset-2 hover:underline" to={monitorHref({ rule: row.id })}>
-                        run in {state.figures.milliseconds} ms
-                      </Link>
-                    </>
-                  )}
-                </p>
-              )}
-              {state.last_alert_at && <p className="text-muted-foreground">Last signal {formatDateTime(state.last_alert_at, timezone, false)}</p>}
-              <WholeLine figures={state.figures} timeZone={timezone} />
-            </div>
-          )
-        },
       },
       {
         id: 'paper',
         header: 'On paper',
         cell: ({ row }) => {
-          const entry = paper?.rules[row.id]
-          const line = paperLine(entry, row.mode, edges?.rules[row.id])
-          if (!line) return <span className="text-xs text-muted-foreground">-</span>
-          const last = entry?.days.find((day) => day.day_percent !== null)
+          const line = paperCell(row.id, paper?.rules[row.id], row.mode, edges?.rules[row.id])
+          if (!line) return <span className="text-xs text-muted-foreground">None yet</span>
           return (
-            <div className="min-w-0 max-w-72 whitespace-normal text-xs">
-              {/* Its report, one run of every day since it was made, in place of its days added up. */}
-              {line.report ? (
-                <Link className="font-medium underline-offset-2 hover:underline" to={paperReportHref(row.id)}>
-                  {line.report}
-                </Link>
-              ) : (
-                <span className="font-medium">{line.total}</span>
-              )}
-              {line.last && (
-                <p className="text-muted-foreground">
-                  {last ? (
-                    <Link className="underline-offset-2 hover:underline" to={`/backtests/${last.run_id}`}>
-                      {line.last}
-                    </Link>
-                  ) : (
-                    line.last
-                  )}
-                </p>
-              )}
-              {line.reference && (
-                <p className={line.tone === 'warning' ? 'text-warning' : 'text-muted-foreground'}>{line.reference}</p>
-              )}
-              {entry && (entry.days.length > 0 || entry.report) && (
-                <Link className="text-muted-foreground underline underline-offset-2 hover:text-foreground" to={paperTradingHref(row.id)}>
-                  Every day on paper
-                </Link>
-              )}
+            <div className="min-w-0 max-w-56 whitespace-normal text-xs">
+              <TextLink variant="hover" data-page-name={undefined} href={line.href} className="whitespace-nowrap tabular-nums">{line.result}</TextLink>
+              {line.verdict && <p className={line.warning ? 'text-warning' : 'text-muted-foreground'}>{line.verdict}</p>}
             </div>
           )
         },
       },
       {
+        id: 'state',
+        header: 'Engine',
+        accessorFn: (row) => states[row.id]?.state ?? '',
+        cell: ({ row }) => <EngineCell rule={row} state={states[row.id]} timeZone={timezone} />,
+      },
+      {
         id: 'actions',
         header: 'Actions',
         align: 'right',
-        cell: ({ row }) => (
-          <div className="flex justify-end gap-1">
-            <AskAgentLink subject={{ kind: 'rule', id: row.id }} label={`Ask the AI agent about ${row.name}`} compact />
-            <Hint content="Edit">
-              <Button variant="ghost" size="icon" aria-label={`Edit ${row.name}`} onClick={() => setDialog({ rule: row, start: 'edit' })}>
-                <Pencil className="size-4" />
-              </Button>
-            </Hint>
-            {/* A live rule's Delete is disabled: its hint says why, reached through a wrapper that takes the focus. */}
-            <Hint content={row.mode === 'live' ? 'Switch it off before deleting it' : 'Delete'} wrap={row.mode === 'live'}>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Delete ${row.name}`}
-                disabled={row.mode === 'live'}
-                onClick={() => askDelete(row)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </Hint>
-          </div>
-        ),
+        cell: ({ row }) => <RuleMenu rule={row} onEdit={(start) => setDialog({ rule: row, start })} onDelete={() => askDelete(row)} />,
       },
     ],
     // askMode reads the latest rules through the mutation; the columns change with what they show.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [states, timezone, actionsEnabled, rules?.revision, paper, verdicts],
+    [states, timezone, actionsEnabled, rules?.revision, paper, verdicts, edges, ruleChecks.data, readinessRead],
   )
 
   const runnable = scripts.filter((script) => script.kind !== 'library')
@@ -468,7 +361,11 @@ export function SignalRulesPage() {
         }
       />
 
-      {engineQuery.data && <EnginePanel engine={engineQuery.data} timeZone={timezone} />}
+      {engineQuery.data && (
+        <EngineLine engine={engineQuery.data} timeZone={timezone}>
+          <TextLink href={monitorHref({})}>Engine monitor</TextLink>
+        </EngineLine>
+      )}
 
       <QueryState query={rulesQuery}>
         {() => (

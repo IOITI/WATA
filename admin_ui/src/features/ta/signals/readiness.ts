@@ -9,7 +9,8 @@
 import { formatDateTime, formatDay } from 'ioiti-ui'
 import type { Check } from 'ioiti-ui'
 
-import { edgeUnmet, verdictLine } from '@/features/edgeWatch/edgeWatch'
+import { anotherRule, edgeUnmet, READY_TRADES, verdictLine } from '@/features/edgeWatch/edgeWatch'
+import { plural } from '@/lib/plural'
 import type { EdgeOwner, EdgeWatchList, RuleCheckSummary, TaRule, TaRuleState } from '@/lib/types'
 
 import { addDays, dayIn } from '../data/wataBars'
@@ -191,4 +192,54 @@ export function holdingBack(checks: Check[]): Check[] {
   return checks.filter((check) =>
     check.id === 'shadow' || check.id === 'edge_watch' ? check.state !== 'pass' : check.id !== 'script' && check.state === 'fail',
   )
+}
+
+/** What its paper trades still need to be judged as its reference led to expect: the first of `edgeUnmet`, shortly. */
+function edgeNeeds(edge: EdgeOwner | null | undefined): string {
+  if (edge === undefined) return 'Edge Watch’s word on its paper trades'
+  const track = edge?.tracks.paper
+  if (!track) return 'a reference run'
+  if (track.verdict === 'no_model') return 'a longer reference run'
+  if (track.verdict === 'no_edge_over_random') return 'a reference that beats random entries'
+  if (anotherRule(track)) return 'a new reference run'
+  if (track.n < READY_TRADES) return plural(READY_TRADES - track.n, 'more paper trade')
+  return 'paper trades like its reference’s'
+}
+
+function scriptNeeds(check: RuleCheckSummary | null | undefined): string {
+  if (check?.verdict === 'repaints') return 'a script that does not repaint'
+  if (check?.verdict === 'may_repaint') return 'a test of its script'
+  return 'a script that can be a rule'
+}
+
+/**
+ * What a rule still needs before it goes live, each in a few words, in the order of its checks: what the server would
+ * hold it back for (`holdingBack`), said in the list of rules and over a rule's own page. Empty once it is ready.
+ */
+export function stillNeeds(
+  rule: TaRule,
+  state: TaRuleState | undefined,
+  edge: EdgeOwner | null | undefined,
+  now: number,
+  timeZone: string,
+  ruleCheck?: RuleCheckSummary | null,
+): string[] {
+  const inShadow = shadowDays(rule, now, timeZone)
+  const needs: Record<string, string> = {
+    shadow: inShadow === 0 ? 'a week in shadow' : `${plural(SHADOW_DAYS - inShadow, 'more weekday')} in shadow`,
+    signals: 'a first signal',
+    edge_watch: edgeNeeds(edge),
+    engine: 'a run without fault',
+    rule_check: scriptNeeds(ruleCheck),
+  }
+  return holdingBack(liveReadiness(rule, state, edge, now, timeZone, ruleCheck)).map((check) => needs[check.id] ?? check.label)
+}
+
+/** "To go live: a week in shadow and a first signal", the first `most` of what is missing where there is no room for all. */
+export function needsSaid(needs: string[], most = needs.length): string {
+  const shown = needs.slice(0, most)
+  const others = needs.length - shown.length
+  const words = others > 0 ? [...shown, `${others} more`] : shown
+  const last = words[words.length - 1]
+  return `To go live: ${words.length < 2 ? last : `${words.slice(0, -1).join(', ')} and ${last}`}`
 }

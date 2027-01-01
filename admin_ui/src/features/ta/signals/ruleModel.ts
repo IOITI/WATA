@@ -117,6 +117,15 @@ export function mappedAlerts(rule: Pick<TaRule, 'alerts' | 'alert_calls'>): stri
   return mapped
 }
 
+const SIGNAL_WORD: Record<TaAlertAction, string> = { long: 'long', short: 'short', 'close-position': 'close', message: 'as its message says', ignore: '' }
+
+/** What its alerts become, each signal once: "long, short, close"; null when none of them makes one. */
+export function signalsSaid(rule: Pick<TaRule, 'alerts' | 'alert_calls'>): string | null {
+  const actions = new Set<TaAlertAction>(rule.alerts.map((entry) => entry.action))
+  if (rule.alert_calls === 'message') actions.add('message')
+  return ALERT_ACTIONS.filter(({ value }) => value !== 'ignore' && actions.has(value)).map(({ value }) => SIGNAL_WORD[value]).join(', ') || null
+}
+
 export type InputValue = number | string | boolean
 
 export interface RuleDraft {

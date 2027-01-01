@@ -30,6 +30,7 @@ import {
   Section,
   Select,
   Skeleton,
+  TextLink,
   useDescribeError,
   useMainScroll,
 } from 'ioiti-ui'
@@ -63,11 +64,11 @@ import { ComparisonPanel } from './ComparisonPanel'
 import { LiveCheckPanel } from './LiveCheckPanel'
 import { ProtectionsPanel } from './ProtectionsPanel'
 import { DeleteRuleDialog } from './DeleteRuleDialog'
-import { edgeOf, liveReadiness } from './readiness'
+import { edgeOf, liveReadiness, needsSaid, stillNeeds } from './readiness'
 import { RuleDialog } from './RuleDialog'
 import { RuleModeDialog } from './RuleModeDialog'
-import { barsLabel, conflictText, ENGINE_STATE, MODE_LABEL, MODE_TONE, mappedAlerts, updatesOf } from './ruleModel'
-import { firstDay, historyItems, liveSignalsSaid, openingDay, readinessSaid, ruleLayer, steps } from './rulePageModel'
+import { barsLabel, conflictText, ENGINE_STATE, MODE_LABEL, mappedAlerts, updatesOf } from './ruleModel'
+import { firstDay, historyItems, liveSignalsSaid, openingDay, ruleLayer, steps } from './rulePageModel'
 import { SignalJournal } from './SignalJournal'
 import { useRuleActions } from './useRuleActions'
 import { WholeLine } from './WholeLine'
@@ -117,6 +118,24 @@ function DayStepper({ day, first, last, onDay }: { day: string; first: string; l
         <ChevronRight className="size-4" />
       </Button>
     </div>
+  )
+}
+
+/** The next step of a rule not live yet, in the panel that says whether it is ready for it: its week in shadow, then live. */
+function GoingFurther({ rule, ready, canAct, pending, onMode }: {
+  rule: TaRule
+  ready: boolean
+  canAct: boolean
+  pending: boolean
+  onMode: (mode: TaRule['mode']) => void
+}) {
+  if (rule.mode === 'off') {
+    return <Button size="sm" pending={pending} onClick={() => onMode('shadow')}>Put it in shadow</Button>
+  }
+  return (
+    <Hint content={canAct ? null : 'Operator actions are disabled in the configuration'} wrap={!canAct}>
+      <Button size="sm" variant={ready ? 'primary' : 'outline'} disabled={!canAct} onClick={() => onMode('live')}>Go live…</Button>
+    </Hint>
   )
 }
 
@@ -240,8 +259,12 @@ export function SignalRulePage() {
 
   if (rules && !rule) return <NotFoundState {...RULE_NOT_FOUND} />
 
-  const checks = rule ? liveReadiness(rule, state, edgeOf(edgesQuery.data, rule.id, backtestsEnabled), now, timezone, ruleChecks.data?.rules[rule.id]) : []
-  const readiness = readinessSaid(checks)
+  const edge = edgeOf(edgesQuery.data, id, backtestsEnabled)
+  const ruleCheck = ruleChecks.data?.rules[id]
+  const checks = rule ? liveReadiness(rule, state, edge, now, timezone, ruleCheck) : []
+  const needs = rule ? stillNeeds(rule, state, edge, now, timezone, ruleCheck) : []
+  // What its readiness reads besides the rule itself: until it is there, nothing is said of it in a word.
+  const readinessRead = !engineQuery.isPending && !ruleChecks.isPending && !(backtestsEnabled && edgesQuery.isPending)
   const engineShown = state ? (ENGINE_STATE[state.state] ?? { label: state.state, tone: 'neutral' as const }) : null
   const modeReadiness =
     changing?.mode === 'live'
@@ -282,13 +305,7 @@ export function SignalRulePage() {
       <QueryState query={rulesQuery}>
         {(rules) => rule && (
           <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={MODE_TONE[rule.mode]} dot={rule.mode === 'live'} pulse={rule.mode === 'live'}>
-                {MODE_LABEL[rule.mode]}
-              </Badge>
-              {madeByClaude(rule) && <ClaudeBadge />}
-              {engineShown && <Badge tone={engineShown.tone}>Engine: {engineShown.label.toLowerCase()}</Badge>}
-              {rule.mode !== 'live' && <Badge tone={readiness.ready ? 'success' : 'neutral'}>{readiness.text}</Badge>}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="w-36">
                 <Select
                   aria-label={`Mode of ${rule.name}`}
@@ -301,6 +318,11 @@ export function SignalRulePage() {
                   }))}
                 />
               </div>
+              {madeByClaude(rule) && <ClaudeBadge />}
+              {engineShown && <Badge tone={engineShown.tone}>Engine: {engineShown.label.toLowerCase()}</Badge>}
+              {rule.mode !== 'live' && readinessRead && (needs.length === 0
+                ? <Badge tone="success">Ready to go live</Badge>
+                : <TextLink className="text-sm" href="#going-live">{needsSaid(needs)}</TextLink>)}
             </div>
             {modeMutation.error && !changing && (
               <Alert tone="danger" role="alert">
@@ -350,7 +372,10 @@ export function SignalRulePage() {
             <ScrollProgressNav mode="sticky" containerRef={scroller ?? undefined} label="Parts of this page" sections={SECTIONS} />
 
             <Panel id="going-live" className={ANCHORED} title="Going live"
-              description="What the server checks before it takes the rule live: going live stays your switch, with its confirmation.">
+              description="What the server checks before it takes the rule live. The switch stays yours, and asks you to confirm."
+              action={rule.mode !== 'live' && (
+                <GoingFurther rule={rule} ready={readinessRead && needs.length === 0} canAct={actionsEnabled} pending={modeMutation.isPending} onMode={(mode) => askMode(rule, mode)} />
+              )}>
               {rule.mode === 'live' ? (
                 <div className="space-y-2 text-sm">
                   <p>Live since {formatDateTime(rule.mode_changed_at, timezone)}: its signals go to the trader.</p>

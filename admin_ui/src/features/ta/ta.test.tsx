@@ -609,14 +609,28 @@ describe("a script's Chart and How it works", () => {
   })
 })
 
+/** What is done with a script besides saving it, behind its page's one button. */
+async function openActions(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Actions' }))
+  return within(await screen.findByRole('menu', { name: 'Actions on EMA' }))
+}
+
 describe('the script editor', () => {
   it('leads to the next steps of the script as saved: its chart, a backtest, a signal rule', async () => {
+    const user = userEvent.setup()
     renderAt(`/ta/indicators/${EMA.id}`)
 
-    await screen.findByRole('textbox', { name: 'Pine source of EMA' })
-    expect(screen.getByRole('link', { name: 'Open in Charts' })).toHaveAttribute('href', `/ta/charts?script=${EMA.id}`)
-    expect(screen.getByRole('link', { name: 'Backtest v2' })).toHaveAttribute('href', `/backtests/new?script=${EMA.id}&version=2`)
-    expect(screen.getByRole('link', { name: 'New signal rule' })).toHaveAttribute('href', `/ta/signals?new=${EMA.id}`)
+    const editor = await screen.findByRole('textbox', { name: 'Pine source of EMA' })
+    const menu = await openActions(user)
+    expect(menu.getByRole('menuitem', { name: 'Open in Charts' })).toHaveAttribute('href', `/ta/charts?script=${EMA.id}`)
+    expect(menu.getByRole('menuitem', { name: 'Backtest version 2' })).toHaveAttribute('href', `/backtests/new?script=${EMA.id}&version=2`)
+    expect(menu.getByRole('menuitem', { name: 'New signal rule' })).toHaveAttribute('href', `/ta/signals?new=${EMA.id}`)
+    await user.keyboard('{Escape}')
+
+    // With changes not saved, each says that it takes the version saved last.
+    await user.type(editor, '// tuned')
+    const draft = await openActions(user)
+    expect(draft.getByRole('menuitem', { name: /^Backtest version 2/ })).toHaveTextContent('The version saved last, without your changes')
   })
 
   it('saves a changed source as a new version, naming the version it started from', async () => {
@@ -688,10 +702,10 @@ describe('the script editor', () => {
     renderAt(`/ta/indicators/${EMA.id}`)
 
     await screen.findByRole('textbox', { name: 'Pine source of EMA' })
-    await user.click(screen.getByRole('button', { name: 'History' }))
-    const dialog = await screen.findByRole('dialog', { name: 'History of EMA' })
+    await user.click((await openActions(user)).getByRole('menuitem', { name: 'Versions' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Versions of EMA' })
     // As wide as the screen allows: two scripts side by side, not 42rem for both and the list.
-    expect(within(dialog).getByRole('heading', { name: 'History of EMA' }).closest('.max-w-\\[110rem\\]')).not.toBeNull()
+    expect(within(dialog).getByRole('heading', { name: 'Versions of EMA' }).closest('.max-w-\\[110rem\\]')).not.toBeNull()
     expect(await within(dialog).findByText('Version 2 is the text in the editor.')).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('button', { name: /^v1/ }))
@@ -863,7 +877,8 @@ describe("a script's page", () => {
     expect(list.getByText(/Runs v2, the newest/)).toBeInTheDocument()
     expect(screen.getByText('1 live · 1 in shadow')).toBeInTheDocument()
     // Another rule of it is made from the page's header, whichever tab is shown.
-    expect(screen.getByRole('link', { name: 'New signal rule' })).toHaveAttribute('href', `/ta/signals?new=${EMA.id}`)
+    const menu = await openActions(userEvent.setup())
+    expect(menu.getByRole('menuitem', { name: 'New signal rule' })).toHaveAttribute('href', `/ta/signals?new=${EMA.id}`)
   })
 
   it('lists its backtests with their verdicts, every version or one, and backtests the newest', async () => {
@@ -878,7 +893,9 @@ describe("a script's page", () => {
     expect(within(rowOf('EMA v2 in October')).getByRole('link', { name: /Passes/ })).toBeInTheDocument()
     expect(within(rowOf('EMA v1 in October')).getByRole('link', { name: /Fails/ })).toBeInTheDocument()
     // A run of the newest version is asked from the page's header, whichever tab is shown.
-    expect(screen.getByRole('link', { name: 'Backtest v2' })).toHaveAttribute('href', `/backtests/new?script=${EMA.id}&version=2`)
+    const menu = await openActions(user)
+    expect(menu.getByRole('menuitem', { name: 'Backtest version 2' })).toHaveAttribute('href', `/backtests/new?script=${EMA.id}&version=2`)
+    await user.keyboard('{Escape}')
     expect(sent.some((request) => request.path === '/api/backtests')).toBe(true)
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Version' }), '1')

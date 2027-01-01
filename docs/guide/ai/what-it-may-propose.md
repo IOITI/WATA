@@ -54,7 +54,7 @@ The agent can also look at a change of yours before you save it:
 - **A setting**: in the window of **Save the configuration**, choose **Ask the AI agent first**. It tests what a backtest
   can test against your settings of today.
 - **A signal rule**: the same button stands in the rule's window. It tests the change against the rule as it runs.
-- **A script**: **Ask about this draft**, in the editor, while you have unsaved changes. If it proposes a correction,
+- **A script**: **Ask about this draft**, in its menu **Actions**, while you have unsaved changes. If it proposes a correction,
   **Put in the editor, unsaved** places it there for you to read.
 
 Asking saves nothing, and your change stays where it is.
