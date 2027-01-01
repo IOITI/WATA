@@ -11,7 +11,7 @@ the charts, the signal rules and the backtests. Three **providers** give these p
 | --- | --- | --- |
 | **Saxo Bank** | The turbos the trader could buy, and their index | Backtests and paper trading, at the prices the turbos really had |
 | **Capital.com** | The Nasdaq 100, live | Signal rules, their backtests, and charts that move |
-| **Dukascopy** | The Nasdaq 100 of past months, downloaded | Backtests over days that WATA did not record |
+| **Dukascopy** | Past months of the Nasdaq 100, downloaded | Backtests over days that WATA did not record |
 
 Everything is kept as bars of ten seconds, with the price to sell at (bid) and the price to buy at (ask). Saxo's index alone
 has a single price.
@@ -28,6 +28,16 @@ the day ends, 150 at most at a time.
 1. Under **Providers**, choose **Add provider**, then **Set up** beside **Saxo Bank**. The switch **Record Saxo's prices**
    is already on: choose **Review the changes**, then **Slide to save**.
 2. On the server, add `recorder` to `COMPOSE_PROFILES`, in `/app/wata/.env`, then run `watastart`.
+
+Saxo does not give every account a price of the index itself. Once the next trading day has begun, look for it in the
+**Assets View**. If it is not there, ask Saxo on the server:
+
+```bash
+wataprices probe --keywords "US Tech 100"
+```
+
+It lists the instruments found, says which ones your account gets a price for, and ends with the one to record. Enter it in
+the recorder's settings, under **Instruments recorded besides the turbos**, then restart the recorder.
 
 A trading day takes about 35 MB of disk. In the same window, **Keep** says for how many months; at 0, every day stays.
 [The disk](../operating/backups-and-disk.md#the-disk) says how long yours will do.
@@ -51,12 +61,15 @@ Its page then shows **The stream now**: how many quotes came in the last minute,
 
 ## Download the past
 
-Dukascopy publishes the history of many markets, years of it. WATA downloads the Nasdaq's. The first time, under
+Dukascopy publishes the history of many markets, years of it. WATA downloads the Nasdaq 100's. The first time, under
 **Providers**, choose **Add provider**, then **Set up** beside **Dukascopy**. There is no service to start and no login.
 
 - **A period, once**: choose the days, 92 at most, then **Fetch these days**.
 - **From now on**: switch **Keep the prices up to date** on, and choose **How far back**. WATA then fetches the missing days
   by itself, the newest first, while the market is closed.
+
+The US 500 and the Germany 40 can be downloaded too: add them on Dukascopy's page, under **Edit configuration**, then
+**Instruments**. Only the Nasdaq 100 is kept up to date by itself.
 
 Its server refuses many requests. A month takes hours, and often several downloads of the same period: run it again until no
 day is missing. A day takes about 5 MB.

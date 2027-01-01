@@ -78,6 +78,8 @@ These belong to the backtest alone:
 - **The time and the price of an order**: how long a signal takes to reach the trader, how long an order takes to be filled,
   what is paid beyond the quote. **Use the measured values** puts in what WATA's own orders took and cost in the last three
   months, once it has sent enough of them.
+- **Saxo's commission**: **Commission per order**, in euros, and **Commission on the amount of each order**, in percent, are
+  both at 0. If Saxo takes one on your orders, enter it, or every result is better than what you would have had.
 - **Two rules that WATA does not have**: sell a position in two parts, and buy with a limit. They are there
   [to be compared](sweeps-and-robustness.md#with-and-without-a-rule), and stay off until you set them.
 

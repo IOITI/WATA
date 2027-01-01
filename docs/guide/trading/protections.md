@@ -75,8 +75,8 @@ Both are off when WATA is installed.
 
 **Pause entries when Edge Watch says the live trades are broken** compares your real trades to the backtest you chose as
 their reference. When they look like random purchases instead, it pauses new entries and tells you why. It needs twenty real
-trades and a solid reference before it acts, and it judges nothing while the setting **Backtests** is off. See
-[Edge Watch](../research/paper-trading.md#edge-watch-broken-or-just-unlucky).
+trades and a solid reference before it acts, and it judges nothing while the console is stopped or the setting **Backtests**
+is off. See [Edge Watch](../research/paper-trading.md#edge-watch-broken-or-just-unlucky).
 
 ## What is watched without a setting
 

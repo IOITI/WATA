@@ -119,6 +119,11 @@ there are expected:
 - `deploy-setup-1` reads `Exited (0)`: its work is done.
 - `trader1`, `position_monitor1` and `watchlist_manager1` start again every few minutes, until Saxo is connected in step 7.
 
+If it stops on `address already in use`, or `port is already allocated`, another program of the server has port 80 or 443.
+Move that program elsewhere: the certificates need port 80, and TradingView calls no other than these two. If you cannot,
+`HTTP_PORT` and `HTTPS_PORT`, in `/app/wata/.env`, give WATA two others. A router or a proxy in front must then send 80 and
+443 to them.
+
 ## 6. Open the console
 
 1. On the server, run `wataadminpasswd` and choose a password of 12 characters or more. Until you do, nobody can sign in.

@@ -73,6 +73,7 @@ of yours.
 | Watchlist manager | | The trader searches for the turbo itself, a little more slowly |
 | Scheduler | The close of the day is not sent | The position monitor sells what is left one minute later |
 | TA engine, or Capital.com feed | Your signal rules send nothing, not even a close | What is held is watched and sold |
+| Console | No page opens, no backtest runs, and the AI agent and Claude are away. [Edge Watch](../research/paper-trading.md#edge-watch-broken-or-just-unlucky) judges nothing, so it pauses nothing | Trading goes on, with the settings, the limits and the pause it had |
 | Telegram | No message reaches you, and the bot no longer answers | Trading goes on. The messages wait, and arrive once it is back |
 | RabbitMQ | The console's **Close** and the day's report do not pass. The trader and the position monitor cannot start again | Signals are traded, and every exit sells. The services write to Telegram themselves |
 | Database | Nothing is bought, and no signal sells | The position monitor sells from what it last knew, as long as it is not started again |

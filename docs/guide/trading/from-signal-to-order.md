@@ -90,6 +90,9 @@ many bought.
 > **Failed** doesn't always mean that nothing was bought: an order may have gone without its position being seen, or a sale
 > may have failed. Read the reason, and look at Saxo, before you send the signal again.
 
+When it sees no position after about ten seconds, WATA asks Saxo to take the order back. In **Orders**, the order's row
+opens on what Saxo answered, under **Cancellation**.
+
 ## Send a signal yourself
 
 To buy or sell a turbo by hand, open **Signals**. Under **Send a signal**, choose what to do and on which index, then

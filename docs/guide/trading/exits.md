@@ -156,6 +156,9 @@ Saxo may stop quoting a turbo, or refuse a sale. WATA keeps trying: after 1, 2, 
 every minute after ten minutes and every five minutes after an hour. It stops only when Saxo no longer lists the position.
 Telegram tells you, less often as time goes on.
 
+WATA sells at the market's price, never with a limit. If Saxo answers that it takes only limit orders on that turbo, as may
+happen when the market jumps, no try goes through until that ends: sell it at Saxo yourself, with a limit.
+
 ## What no exit protects you from
 
 > [!CAUTION]

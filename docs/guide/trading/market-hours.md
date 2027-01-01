@@ -84,7 +84,9 @@ The dashboard names the next day off under **Next entry**.
 ## When it doesn't work
 
 - **"Outside trading hours" while the market is open.** Look at **Market's timezone**: the hours are read on that clock.
-- **Telegram says that a calendar ends soon.** Install a newer release: it brings the next year. Past its last day, WATA
-  does not know the holidays, and buys on them if Saxo quotes.
+- **Telegram says that a calendar ends soon.** Install a newer release: it brings the next dates. If there is none, add them
+  to the file that the message names, then build and install WATA again. Past the last day of the market's calendar, WATA
+  knows no holiday, and buys on them if Saxo quotes. Past the last of the US releases, it buys through them, the rule on or
+  not.
 - **Nothing was sold at the close of the day.** The scheduler sends the close, and the position monitor sells what is left a
   minute later. If neither ran, sell at Saxo, then look at **System**.

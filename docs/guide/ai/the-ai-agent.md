@@ -104,7 +104,8 @@ and the pictures and PDFs you attach, go to Anthropic as they are.
 
 ## Stop it
 
-- **One request**: the stop button, in the field of its conversation. It stops after the step under way.
+- **One request**: the stop button, in the field of its conversation. It stops after the step under way. The backtests it
+  started go on: **Stop**, on a run's own page, ends one.
 - **What is to come**: **Pause**, at the top of the page **AI agent**. No new request is taken until you choose **Resume**,
   not even one that WATA would start by itself. Those under way, and those marked **Waiting its turn**, still run and cost:
   stop them one by one. A [research task](memory-and-routines.md#give-it-a-task) ends with the request it is at.

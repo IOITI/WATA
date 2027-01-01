@@ -94,6 +94,10 @@ the new release is the danger.
 It undoes one apply, the last. To go further back, take the older version of the repository, build it and install it, as any
 release.
 
+> [!WARNING]
+> With [several servers](several-servers.md#go-back-to-one-server), go back to one before you install a version older than
+> 1.3.0. It does not ask which server leads, and would trade beside the one that does.
+
 > [!IMPORTANT]
 > The database is not put back. What a release adds to it stays, and the release before does without.
 
