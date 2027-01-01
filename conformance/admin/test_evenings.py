@@ -284,7 +284,7 @@ def test_protections(bench):
     assert {name: check["state"] for name, check in others.items() if check["state"] != its[name]["state"]} == {"signal_source": "fail", "funds": "open", "edge_guard": "fail"}, others
     for check, begins in (
         (its["signal_source"], "The web server takes us100's signals from WATA's engine"), (others["signal_source"], "The web server takes dax's signals from TradingView's alerts: going live is refused"),
-        (its["paused"], "Paused by the edge guard since "), (its["day_limits"], "No new entry once the day is at -25 %; 8 trades a day at most; 10 min without an entry after a stop-loss."),
+        (its["paused"], "Paused by the edge guard since "), (its["day_limits"], "No new entry once the day is at -25 %; 8 trades a day at most; 10 min without an entry after a loss."),
         (its["funds"], "At 1,234.56 €, an order at full scale buys a turbo of 617.28 € at most: 42 of the 62 entries"), (others["funds"], "At 1,234.56 €, an order at full scale buys a turbo of 617.28 € at most. No entry"),
         (its["edge_guard"], "On: a broken verdict on its real trades against Reference, with 20 real trades or more, pauses new entries. 40 of the 20"), (others["edge_guard"], "No reference run of the rule"),
         (its["release_window"], "Off: entries are taken through FOMC, CPI, NFP and PCE releases"), (its["telegram"], "No Telegram bot"),

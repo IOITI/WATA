@@ -490,6 +490,11 @@ describe('the session of now, for the dashboard', () => {
     const today = marketDayToday()
     const soon = { ...today, windows: today.windows.map((window) => ({ ...window, minutes_in: 12, early: null })) }
     expect(todayLine(soon)?.text).toBe('Before the US open, 12 min in: too early for a look (30 min)')
+    // Nothing recorded, or too few sessions before it: no look comes however long one waits.
+    const without = { ...today, windows: today.windows.map((window) => ({ ...window, minutes_in: 30, early: null })) }
+    expect(todayLine(without)?.text).toBe(
+      'Before the US open, 30 min in, no look: it needs the bars of its first 30 minutes, and five complete sessions before it',
+    )
 
     const over = {
       ...today, session: 'over' as const, current: 'day',

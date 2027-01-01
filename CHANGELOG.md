@@ -4,7 +4,7 @@
 
 **Release date:** not released yet
 
-**Writing WATA's guide meant reading what WATA does, and five things were not as they said.** They are corrected.
+**Writing WATA's guide meant reading what WATA does, and some of it was not as the console said.** It is corrected.
 
 - **A stop-loss without its minus sign is refused.** 15 in place of −15 was taken without a word, and would have sold a position at its first quote. A take-profit at zero or under it is refused as well. The console says it before anything is saved, and an install before anything is changed.
 - **A deploy that fails says so.** The deploy script ended with "is installed" whatever had happened. It now ends with an error, and says where to look.
@@ -12,6 +12,7 @@
 - **Edge Watch says when a rule no longer runs what its reference was made with.** A rule given a new version of its script, other inputs or other bars was still judged against the backtest of what it ran before. Its page, its protections, the System page, Telegram and Claude now say what differs, and the rule is not ready to go live until it has a new reference.
 - **The edge guard does not act on such a comparison.** After a correction of a live rule, make a run from it and set it as its reference: until then the guard does not pause the entries because of that rule, and says so.
 - **Three texts follow what WATA does.** A restart of the position monitor puts off the sales still being tried, it does not drop them. A signal sent by hand and refused may still sell the position held the other way. Going live no longer asks you to switch TradingView's alerts off, since an index takes its signals from one source alone.
+- **The settings say what they do, in four more places.** The pause after a loss follows any position that ended at a loss, not the stop-loss alone. The price range of the turbos is that of their bid. The day that the limits count ends at midnight UTC, whatever the trading timezone. On the dashboard, a session that can have no look says why, rather than "too early" all day long.
 - **The webhook is open to TradingView's four addresses and to the server itself**, and to nobody else.
 
 **Going back to v1.9.0** is safe.

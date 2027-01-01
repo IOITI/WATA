@@ -855,6 +855,9 @@ export function unknownReleases(sessions: readonly Pick<MarketDaySession, 'statu
 
 // ── today, for the dashboard ──
 
+/** How many minutes of a window make its first look. */
+const FIRST_LOOK = 30
+
 export interface TodayLine {
   text: string
   /** What the look has been worth, for the hint. */
@@ -887,7 +890,11 @@ export function todayLine(today: MarketDayToday): TodayLine | null {
   const early = window.early
   if (!early) {
     const minutes = window.minutes_in ?? 0
-    return { text: `${window.label}, ${minutes} min in: too early for a look (30 min)`, hint: null, href }
+    const why =
+      minutes < FIRST_LOOK
+        ? `: too early for a look (${FIRST_LOOK} min)`
+        : `, no look: it needs the bars of its first ${FIRST_LOOK} minutes, and five complete sessions before it`
+    return { text: `${window.label}, ${minutes} min in${why}`, hint: null, href }
   }
   const size = early.endings.size
   const such =

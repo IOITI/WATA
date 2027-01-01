@@ -116,9 +116,7 @@
 {"part": "params", "at": 7, "name": "trade.rules[risk_management].rule_config.pause_below_balance_eur", "digest": "67f8abdff777a17a"}
 {"part": "params", "at": 8, "name": "trade.rules[risk_management].rule_config.pause_after_drawdown_percent", "digest": "9d675cbff25633f1"}
 {"part": "params", "at": 9, "name": "trade.rules[risk_management].rule_config.pause_when_edge_broken", "digest": "a1973a179339310d"}
-{"part": "params", "at": 10, "name": "trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "digest": "92e4b520602eed70"}
 {"part": "params", "at": 11, "name": "trade.rules[risk_management].rule_config.max_trades_per_day", "digest": "498dc6db3db96680"}
-{"part": "params", "at": 12, "name": "trade.config.general.timezone", "digest": "ed3e153363886b09"}
 {"part": "params", "at": 13, "name": "trade.rules[market_hours]", "digest": "a82abcdfbbd21ed9"}
 {"part": "params", "at": 14, "name": "trade.rules[market_hours].rule_config.trading_start_hour", "digest": "c1534aa3a40ef46c"}
 {"part": "params", "at": 15, "name": "trade.rules[market_hours].rule_config.trading_end_hour", "digest": "3131f8109533c5b8"}
@@ -156,9 +154,7 @@
 {"part": "params", "at": 50, "name": "trade.config.position_sizing.confidence_scaling.min_confidence_threshold", "digest": "93e3709258837688"}
 {"part": "params", "at": 51, "name": "trade.config.position_sizing.confidence_scaling.scaling_rules", "digest": "c2153860a97f4996"}
 {"part": "params", "at": 52, "name": "trade.config.turbo_preference.exchange_id", "digest": "8cfb9002e7f92413"}
-{"part": "params", "at": 53, "name": "trade.config.turbo_preference.price_range.min", "digest": "4b7ce4c5adfc3045"}
 {"part": "params", "at": 54, "name": "trade.config.turbo_preference.max_spread_percent", "digest": "8648378511362e3e"}
-{"part": "params", "at": 55, "name": "trade.config.turbo_preference.price_range.max", "digest": "1ff509de1a565f2f"}
 {"part": "params", "at": 56, "name": "trade.config.turbo_cache.enabled", "digest": "28649e232c01dafc"}
 {"part": "params", "at": 57, "name": "trade.config.turbo_cache.ttl_seconds", "digest": "12e3becc9440c46e"}
 {"part": "params", "at": 58, "name": "trade.rules[allowed_indices]", "digest": "5f0ec89d2f344dd8"}

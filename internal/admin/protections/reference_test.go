@@ -91,7 +91,7 @@ func TestPythonSaysTheSameProtections(t *testing.T) {
 			said = telegram(set, known)
 		}
 		return same(t, c.Which+" "+c.Given, said, c.Said)
-	})
+	}, reference.Renamed{Was: "after a stop-loss", Is: "after a loss"}) // whatever ended the position
 }
 
 func objects(value any) []*pyjson.Object {

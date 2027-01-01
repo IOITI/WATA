@@ -191,9 +191,9 @@ func dayLimits(config *pyjson.Object) *pyjson.Object {
 	if trades > 0 {
 		first = strconv.Itoa(trades) + " trades a day at most"
 	}
-	second := "no pause after a stop-loss"
+	second := "no pause after a loss"
 	if cooldown > 0 {
-		second = strconv.Itoa(cooldown) + " min without an entry after a stop-loss"
+		second = strconv.Itoa(cooldown) + " min without an entry after a loss"
 	}
 	others := first + "; " + second
 	if !is || loss <= -100 {
