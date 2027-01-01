@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.10.0 - The guide
+
+**Release date:** not released yet
+
+**WATA was explained by a README of 1,652 lines and by a website that described the Python.** It now has one guide, written anew from what WATA does, and read in four places: in the console, on GitHub, on the website, and by the AI agent and Claude.
+
+- **Documentation, at the foot of the menu**: forty-eight pages, from the first install to the day something goes wrong, each thing to do before its explanations. Its search takes a question as you would ask it.
+- **Every page of the console opens its own part of it**: the question mark at the top leads to what explains the page you are looking at, a group of settings or a backtest included.
+- **The AI agent looks there before it explains WATA**, and gives the link to the part that matters. You can ask it about a page of the guide, or attach one to a question.
+- **Claude reads it too**, with two tools that change nothing, `docs_search` and `docs_read`. The Claude Desktop skill stays as it is.
+- **The pages of the settings are made from the console's own list**: each setting, its key, what it does, its value as installed. They cannot say something else than the console.
+- **The README is the way in**: what WATA does, what it can lose, how it is installed, in the order that works, and where to read the rest.
+- **Every picture comes from a made-up WATA**, in light and in dark. None shows a figure of an account.
+- **The website is made with the same guide**, and with the console's own design. Its former addresses lead to the new pages.
+
+**Going back to v1.9.1** is safe. It still reads a conversation about a page of the documentation, without the way back to that page.
+
+**On the live path:** nothing. The console's container alone is recreated; every container of WATA but the backups' is, market closed, when v1.9.1 comes with it. The AI agent's conversations under way lose what it thought in its earlier answers, as with any release that changes its tools.
+
 ## v1.9.1 - Found while writing the guide
 
 **Release date:** not released yet
