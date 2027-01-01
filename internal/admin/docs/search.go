@@ -38,8 +38,8 @@ const (
 
 // unsaid are the words that say nothing of what is searched, left out unless the search has no other; and what an apostrophe
 // leaves of some.
-var unsaid = wordSet("a an and are as at be been but by can could did do does for from had happen happens has have how i if in into is it its me mean means my now of on " +
-	"or our s should so t than that the their them then there these they this to was we were what when where which who why will with would you your")
+var unsaid = wordSet("a an and are as at be been but by can could did do does for from had happen happens has have how i if in into is it its me mean means much my now of on " +
+	"or our s should so t than that the their them then there these they this through to was we were what when where which who why will with would you your")
 
 func wordSet(text string) map[string]bool {
 	set := map[string]bool{}
@@ -351,11 +351,14 @@ func small(word string) string {
 
 // irregular are the forms that no ending tells, and the two nouns that everyone uses for their verb.
 var irregular = map[string]string{
-	"began": "begin", "begun": "begin", "bought": "buy", "built": "build", "chose": "choose", "chosen": "choose", "forgot": "forget",
-	"forgotten": "forget", "found": "find", "gave": "give", "given": "give", "gone": "go", "held": "hold", "indice": "index",
-	"indices": "index", "kept": "keep", "known": "know", "lost": "lose", "made": "make", "paid": "pay", "purchase": "buy",
-	"purchases": "buy", "ran": "run", "sale": "sell", "sales": "sell", "sent": "send",
-	"shown": "show", "sold": "sell", "taken": "take", "told": "tell", "took": "take", "went": "go", "written": "write", "wrote": "write",
+	"began": "begin", "begun": "begin", "bought": "buy", "broke": "break", "broken": "break", "built": "build", "came": "come",
+	"chose": "choose", "chosen": "choose", "fallen": "fall", "fell": "fall", "forgot": "forget", "forgotten": "forget",
+	"found": "find", "gave": "give", "given": "give", "goes": "go", "gone": "go", "got": "get", "held": "hold", "indice": "index",
+	"indices": "index", "kept": "keep", "known": "know", "led": "lead", "left": "leave", "lost": "lose", "made": "make",
+	"paid": "pay", "purchase": "buy", "purchases": "buy", "ran": "run", "risen": "rise", "rose": "rise", "said": "say",
+	"sale": "sell", "sales": "sell", "saw": "see", "seen": "see", "sent": "send", "shown": "show", "sold": "sell",
+	"spent": "spend", "stole": "steal", "stolen": "steal", "taken": "take", "told": "tell", "took": "take", "went": "go",
+	"won": "win", "written": "write", "wrote": "write",
 }
 
 // whatIs is a word whatever its form: "refus" for refuse, refuses, refused and refusing. It is made to be compared, not read.

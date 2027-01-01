@@ -68,8 +68,8 @@ Dukascopy publishes the history of many markets, years of it. WATA downloads the
 - **From now on**: switch **Keep the prices up to date** on, and choose **How far back**. WATA then fetches the missing days
   by itself, the newest first, while the market is closed.
 
-The US 500 and the Germany 40 can be downloaded too: add them on Dukascopy's page, under **Edit configuration**, then
-**Instruments**. Only the Nasdaq 100 is kept up to date by itself.
+The **US 500** (the S&P 500) and the **Germany 40** (the DAX) can be downloaded too: add them on Dukascopy's page, under
+**Edit configuration**, then **Instruments**. Only the Nasdaq 100 is kept up to date by itself.
 
 Its server refuses many requests. A month takes hours, and often several downloads of the same period: run it again until no
 day is missing. A day takes about 5 MB.

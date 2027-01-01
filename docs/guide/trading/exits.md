@@ -104,8 +104,8 @@ Both are on the page **Day targets and limits**, with the losses at which WATA s
 Saxo sends a new price for a turbo about every 30 seconds. Two things follow:
 
 - **A position is not sold the moment it reaches a level.** WATA sees the stop-loss on the next price Saxo sends, and the
-  order is filled at the price of that moment. In a fast market the sale can end several points below the level, and far
-  more when Saxo stops quoting the turbo for minutes.
+  order is filled at the price of that moment. In a fast market the price goes through the stop-loss, and the sale can end
+  several points below it: far more when Saxo stops quoting the turbo for minutes.
 - **A position just bought waits for a new price.** The price standing at the purchase may be older than the purchase, so no
   result is judged on it. The close of the day and the sale before a US release do not wait.
 

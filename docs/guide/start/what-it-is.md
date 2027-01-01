@@ -39,6 +39,8 @@ almost. You cannot lose more than you paid for it, but you can lose all of it wi
   all of it in the morning, and never less than half.
 - **It does not manage your other positions.** What you bought at Saxo yourself is left alone.
 - **It keeps nothing overnight.** What is still open is sold at the close of the day.
+- **It is made for the Nasdaq 100.** Another index, such as the DAX, can be added to **Indices traded**, in
+  **Configuration**. But the hours, the holidays and the US releases are one set for all, and they are the Nasdaq's.
 
 ## How the money can be lost
 

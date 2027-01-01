@@ -70,7 +70,7 @@ of yours.
 | Web server | No signal is received | Open positions are watched and sold |
 | Trader | Nothing is bought, and no signal sells | The position monitor sells at every level, and at the close of the day |
 | Position monitor | **No stop-loss, no take-profit, no target** | The trader sells on a signal, and at the close of the day |
-| Watchlist manager | | The trader searches for the turbo itself, a little more slowly |
+| Watchlist manager | No turbo is kept ready before a signal | The trader searches for the turbo itself, a little more slowly |
 | Scheduler | The close of the day is not sent | The position monitor sells what is left one minute later |
 | TA engine, or Capital.com feed | Your signal rules send nothing, not even a close | What is held is watched and sold |
 | Console | No page opens, no backtest runs, and the AI agent and Claude are away. [Edge Watch](../research/paper-trading.md#edge-watch-broken-or-just-unlucky) judges nothing, so it pauses nothing | Trading goes on, with the settings, the limits and the pause it had |

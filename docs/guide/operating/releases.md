@@ -87,9 +87,9 @@ On the server:
 watadeploy rollback
 ```
 
-It undoes the last apply, or the last full restart: each container goes back to the release it ran before. Name some of them
-to take only those back, as in `watadeploy rollback trader1`. The same waits hold: with a position open, add `--force` if
-the new release is the danger.
+It undoes the last update: each container goes back to the release it ran before the last apply, or the last full restart.
+Name some of them to take only those back, as in `watadeploy rollback trader1`. The same waits hold: with a position open,
+add `--force` if the new release is the danger.
 
 It undoes one apply, the last. To go further back, take the older version of the repository, build it and install it, as any
 release.
