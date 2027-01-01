@@ -659,8 +659,8 @@
    "effects": ["The trader compounds the day's closed results as the day's result is counted, and refuses entries once it is that far under its best."],
    "related": ["trade.rules[day_trading].rule_config.max_day_loss_percent", "trade.rules[risk_management].rule_config.max_consecutive_losses"],
    "caveats": [
-    "The day is counted on the server's clock, in UTC: the trading day of the US session lies within it.",
-    "From the start of the day it works as a day loss limit: the day's best is 0 until a trade wins."
+    "From the start of the day it works as a day loss limit: the day's best is 0 until a trade wins.",
+    "The day is counted on the server's clock, in UTC: the trading day of the US session lies within it."
    ],
    "unit": "points",
    "minimum": 0,
@@ -1066,8 +1066,8 @@
     "trade.config.position_management.protective_stop.percent"
    ],
    "caveats": [
-    "Always below zero: a loss of 15 % is written −15.",
-    "Judged on Saxo's quote of the turbo, which comes about every 30 s: the sale fills at the live price, often further."
+    "Judged on Saxo's quote of the turbo, which comes about every 30 s: the sale fills at the live price, often further.",
+    "Always below zero: a loss of 15 % is written −15."
    ],
    "unit": "%",
    "maximum": -0.1

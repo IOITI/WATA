@@ -1,8 +1,10 @@
 import { Badge, Button, cn, Fold, Hint, Section, Switch } from 'ioiti-ui'
 import { AlertTriangle, ChevronDown, Lock, RotateCcw } from 'lucide-react'
 import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { plural } from '@/lib/plural'
 import type { CatalogParam, JsonObject, JsonValue } from '@/lib/types'
 
 import {
@@ -180,13 +182,23 @@ function ReadOnlyValue({ param, value }: { param: CatalogParam; value: JsonValue
   )
 }
 
+/** What to watch with a parameter: its mark, then its words. */
+function Caveat({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex gap-1.5 text-xs text-text-secondary">
+      <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+      <p>{children}</p>
+    </div>
+  )
+}
+
 const ACCESS_SAID: Record<string, { label: string; tone: 'neutral' | 'warning' }> = {
   server: { label: 'Set on the server', tone: 'neutral' },
   credential: { label: 'Credential', tone: 'warning' },
   unused: { label: 'Read by nothing', tone: 'neutral' },
 }
 
-/** Everything the catalog says of a parameter: what it changes, with what, what to watch, and who reads it. */
+/** Everything the catalog says of a parameter but what its row says: what it changes, with what, what more to watch, who reads it. */
 function ParamDetails({ param }: { param: CatalogParam }) {
   const { catalog } = useConfigEditor()
   const names = serviceNames(catalog)
@@ -238,16 +250,9 @@ function ParamDetails({ param }: { param: CatalogParam }) {
           </ul>
         </div>
       )}
-      {param.caveats.length > 0 && (
-        <ul className="space-y-1">
-          {param.caveats.map((caveat) => (
-            <li key={caveat} className="flex gap-1.5 text-text-secondary">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
-              <span>{caveat}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {param.caveats.slice(1).map((caveat) => (
+        <Caveat key={caveat}>{caveat}</Caveat>
+      ))}
       {param.also_needs.length > 0 && (
         <p className="text-text-secondary">
           <span className="font-medium text-foreground">Also needs</span> {param.also_needs.join(' ')}
@@ -304,7 +309,17 @@ export function ParamRow({ param }: { param: CatalogParam }) {
         <p className="mt-1 text-xs text-muted-foreground">Its rule is not in the configuration.</p>
       )}
       {moment && <div className="mt-1.5"><MomentElsewhere {...moment} /></div>}
-      <p className="mt-2 text-xs text-text-secondary">{param.help}</p>
+      <div className="mt-2 space-y-1.5">
+        <p className="text-xs text-text-secondary">{param.help}</p>
+        {param.caveats.length > 0 && (
+          <Caveat>
+            {param.caveats[0]}
+            {param.caveats.length > 1 && (
+              <span className="text-muted-foreground"> {plural(param.caveats.length - 1, 'more warning')} under “What it changes”.</span>
+            )}
+          </Caveat>
+        )}
+      </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {param.readers.length > 0 && (
           <Hint content="Each reads the file when it starts: a saved change applies at its next start.">
@@ -388,6 +403,7 @@ export function RuleBlock({ ruleType, params }: { ruleType: string; params: Cata
       }
     >
       <div className="space-y-3">
+        {ruleParam?.caveats.map((caveat) => <Caveat key={caveat}>{caveat}</Caveat>)}
         {present ? (
           keys.map((param) => <ParamRow key={param.path} param={param} />)
         ) : ruleParam?.optional ? (

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import type { ConfigDocument, ConfigPreview, JsonObject, Session } from '@/lib/types'
-import { CATALOG, configFile, FRESH, START } from '@/test/configCatalog'
+import { CATALOG, configFile, FRESH, START, STOPLOSS } from '@/test/configCatalog'
 import { WithTrail } from '@/test/WithTrail'
 
 import { anchorOf } from './catalog'
@@ -191,6 +191,26 @@ describe('a group of parameters', () => {
     await user.click(within(row).getByRole('button', { name: 'What it changes' }))
     expect(row).toHaveTextContent('The trader takes entries from this hour.')
     expect(within(row).getByRole('link', { name: 'Trading ends at' })).toHaveAttribute('href', expect.stringContaining('/config/hours#'))
+  })
+
+  it('says what to watch of a parameter before it is opened, the rest once it is, and nothing twice', async () => {
+    const user = userEvent.setup()
+    renderPage('/config/exits')
+
+    const row = (await screen.findByText('The sale fills at the live price, often further.')).closest(`#${CSS.escape(anchorOf(STOPLOSS))}`) as HTMLElement
+    expect(row).toHaveTextContent('2 more warnings under “What it changes”')
+    expect(within(row).queryByText('Always below zero.')).not.toBeInTheDocument()
+
+    await user.click(within(row).getByRole('button', { name: 'What it changes' }))
+    expect(within(row).getByText('Always below zero.')).toBeInTheDocument()
+    expect(within(row).getByText('Judged on Saxo’s quote.')).toBeInTheDocument()
+    expect(within(row).getAllByText('The sale fills at the live price, often further.')).toHaveLength(1)
+  })
+
+  it('says what to watch of an optional rule, on or off', async () => {
+    renderPage('/config/hours')
+    const news = (await screen.findByText('No entry around US releases')).closest('section') as HTMLElement
+    expect(news).toHaveTextContent('Past the calendar’s last day nothing is known.')
   })
 
   it('puts the parameters that go together under one heading, and leads to each from the top', async () => {

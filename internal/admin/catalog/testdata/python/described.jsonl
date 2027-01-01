@@ -105,7 +105,6 @@
 {"part": "params", "at": 0, "name": "trade.rules[day_trading]", "digest": "51c47dde5715b0c8"}
 {"part": "params", "at": 2, "name": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "digest": "81c2b0a3def69682"}
 {"part": "params", "at": 5, "name": "trade.rules[risk_management].rule_config.max_consecutive_losses", "digest": "0c3f6ed933113b4c"}
-{"part": "params", "at": 6, "name": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "digest": "a0bde6dd4d7f27e6"}
 {"part": "params", "at": 7, "name": "trade.rules[risk_management].rule_config.pause_below_balance_eur", "digest": "67f8abdff777a17a"}
 {"part": "params", "at": 8, "name": "trade.rules[risk_management].rule_config.pause_after_drawdown_percent", "digest": "9d675cbff25633f1"}
 {"part": "params", "at": 9, "name": "trade.rules[risk_management].rule_config.pause_when_edge_broken", "digest": "a1973a179339310d"}
