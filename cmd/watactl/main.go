@@ -8,6 +8,7 @@
 //	watactl prices probe --keywords "US Tech 100"  does Saxo give this account a price for an instrument?
 //	watactl prices tradable [--minutes 10]         which orders Saxo takes on the turbos, and its tradable price beside the
 //	                                               InfoPrice WATA reads: nothing is ordered
+//	watactl prices history --days 2026-11-24       which past prices Saxo still gives of turbos, beside what WATA recorded
 //	watactl ta-runner                              does the Pine runner run here, confined? One run on made-up bars
 //	watactl ta-replay --rule <id> --from <day>     what a signal rule, or a script, would have raised on recorded days
 //	watactl ta-bench --rule <id> --day <day>       what its runs cost in the Pine runner on a recorded day
@@ -48,7 +49,7 @@ const usage = `usage: watactl check-config [config.json]
        watactl check-image
        watactl manifest [--root <folder>]
        watactl answers <address>
-       watactl prices export|probe|tradable [arguments]
+       watactl prices export|probe|tradable|history [arguments]
        watactl ta-runner
        watactl ta-replay (--rule <id> | --script <id> --asset <asset>) --from <day> [--to <day>] ...
        watactl ta-bench (--rule <id> | --script <id> --asset <asset>) --day <day> ...
@@ -89,6 +90,8 @@ func run(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 				return prices.Probe(ctx, rest, out, wrong)
 			case "tradable":
 				return prices.Tradable(ctx, rest, out, wrong)
+			case "history":
+				return prices.History(ctx, rest, out, wrong)
 			}
 		case command == "ta-runner" && len(given) == 0:
 			return tryRunner(ctx, out, wrong)

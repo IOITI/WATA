@@ -2,10 +2,14 @@ package prices
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"slices"
 
+	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/saxo/access"
 	"github.com/IOITI/wata/internal/vault"
 )
@@ -24,6 +28,7 @@ var questions = []question{
 	{"GET", regexp.MustCompile(`^openapi/ref/v1/instruments/?$`)},
 	{"GET", regexp.MustCompile(`^openapi/ref/v1/instruments/details/?$`)},
 	{"GET", regexp.MustCompile(`^openapi/trade/v1/infoprices/list/?$`)},
+	{"GET", regexp.MustCompile(`^openapi/chart/v3/charts/?$`)},
 	{"POST", regexp.MustCompile(`^openapi/trade/v1/infoprices/subscriptions/?$`)},
 	{"DELETE", regexp.MustCompile(`^openapi/trade/v1/infoprices/subscriptions/[\w-]+/[\w-]+/?$`)},
 	{"POST", regexp.MustCompile(`^openapi/trade/v1/prices/subscriptions/?$`)},
@@ -43,6 +48,16 @@ func allowed(method, path string) error {
 		return nil
 	}
 	return &notAllowed{method, path}
+}
+
+// logIn enters with the application that the recorder logs in as, which a renewal of the login needs.
+func logIn(ctx context.Context, db *postgres.DB, c *config.Config, log *logging.Log) (*access.Access, error) {
+	reader := program.Credentials(role, db, c, log)
+	credentials, err := reader.Read(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("PostgreSQL could not be read for the recorder's credentials (%s): try again.", postgres.Kind(err)) //nolint:staticcheck // a sentence
+	}
+	return enter(ctx, reader, credentials, db, log)
 }
 
 // enter logs in to Saxo as the recorder does, whose login it is. Nothing but questions leaves by it, whatever the code of

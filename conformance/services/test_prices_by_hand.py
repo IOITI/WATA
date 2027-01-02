@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import pytest
 
 from conformance.fakes import clock
-from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo, refused
+from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo, limited, refused
 from conformance.fakes.scripted import Answer
 from conformance.harness import ROOT, free_port, until
 from conformance.here import held_here
@@ -39,6 +39,16 @@ class Container:
         self.config = place.start(ROLE, programs=programs, changes={"trade.config.price_recorder.enabled": False}, environment=self.clock.environment)
         self.config.says("The service stays idle.")
         self.config.stop()
+
+    def configured(self, name: str, change) -> str:
+        """The path of its configuration once changed."""
+        with open(self.config.config, encoding="utf-8") as file:
+            config = json.load(file)
+        change(config)
+        path = os.path.join(self.place.folder, "etc", f"{name}.json")
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(config, file)
+        return path
 
     def runs(self, command: str, *arguments: str, **around: str) -> subprocess.Popen:
         program = [os.path.join(self._programs.folder, "watactl"), "prices", command]
@@ -288,17 +298,12 @@ def test_a_run_that_is_cut_short_leaves_no_subscription(container, saxo):
 
 
 def test_a_command_that_cannot_start_says_why(container, saxo):
-    for command in (["export", "--from", "2026-10-25"], ["probe", "--uic", "1"], ["tradable"]):
+    for command in (["export", "--from", "2026-10-25"], ["probe", "--uic", "1"], ["tradable"], ["history", "--days", "2026-11-20"]):
         assert ended(container.runs(*command, WATA_CONFIG_PATH="")) == (10, "", "WATA_CONFIG_PATH not set\n")
     code, said, wrong = ended(container.runs("tradable", "--minutes", "31"))
     assert (code, said, wrong.splitlines()[-1]) == (2, "", "wataprices tradable: error: --minutes must be between 0 and 30")
 
-    with open(container.config.config, encoding="utf-8") as file:
-        config = json.load(file)
-    config["postgresql"]["dsn"] = f"postgresql://wata:made-up@127.0.0.1:{free_port()}/wata"
-    elsewhere = os.path.join(container.place.folder, "etc", "without-a-database.json")
-    with open(elsewhere, "w", encoding="utf-8") as file:
-        json.dump(config, file)
+    elsewhere = container.configured("without-a-database", lambda config: config["postgresql"].update(dsn=f"postgresql://wata:made-up@127.0.0.1:{free_port()}/wata"))
     for command, why in ((["export", "--from", "2026-10-25"], ""), (["probe", "--uic", "1"], "ConnectionRefusedError"),
                          (["tradable"], "PostgreSQL could not be read for the recorder's credentials (ConnectionRefusedError): try again.")):
         code, said, wrong = ended(container.runs(*command, WATA_CONFIG_PATH=elsewhere, **saxo.environment))
@@ -317,3 +322,94 @@ def test_both_prices_stand_still_while_no_turbo_is_quoted(container, saxo):
     assert code == 0 and said.endswith("at p90\n\nNotes:\n    Saxo lists no instrument 999.\n")
     assert wrong.splitlines() == [f"WARNING src.configuration: {OF_THE_CONFIGURATION}",
                                   "Saxo quotes the turbos from 08:00 to 22:00 in Paris on weekdays: outside them, both prices stand still."]
+
+
+# ── which past prices does Saxo still give? ──
+
+CHART = "GET /openapi/chart/v3/charts"
+
+
+@pytest.fixture(scope="module")
+def friday(container):
+    """The Friday before: the index as Capital.com's feed recorded it, and two turbos, the first of them knocked out at noon."""
+    sql, (first, last) = container.place.sql, (datetime(2026, 11, 20, hour, tzinfo=timezone.utc) for hour in (7, 20))
+    for table in ("price_bar_10s", "capital_bar_10s"):
+        sql(f"CREATE TABLE IF NOT EXISTS {table}_y2026m11 PARTITION OF {table} FOR VALUES FROM ('2026-11-01') TO ('2026-12-01')")
+    sql("DELETE FROM price_instrument")
+    for number, uic, level in ((11, 211, 23000), (13, 213, 22900)):
+        sql("INSERT INTO price_instrument VALUES ($1, $2, 'MiniFuture', $3, $4, 'EUR', 'turbo', 'us100', $5, 'long', $6, 'SG', $7, $8)",
+            number, uic, f"T{uic}:xpar", f"NASDAQ100 MINI Long {level} SG", INDEX, level, first, last)
+    sql("INSERT INTO capital_instrument (id, epic, label, first_seen_at, last_seen_at) VALUES (1, 'US100', 'us100', $1, $1)", first)
+    # A price a minute, and the index under the first one's level from noon in Paris (11:00 UTC) on.
+    each = "generate_series('2026-11-20 07:00+00'::timestamptz, $1::timestamptz - interval '10 seconds', '10 seconds') AS at"
+    bid = "$2::float8 + floor(extract(epoch FROM at - '2026-11-20 07:00+00') / 60)::float8 / 1000"
+    for number, price, until_hour in ((11, 5.0, 11), (13, 4.25, 20)):
+        sql(f"""INSERT INTO price_bar_10s SELECT at, {number}, bid, bid, bid, bid, bid + 0.02, bid + 0.02, bid + 0.02, bid + 0.02, 1, 0
+                FROM (SELECT at, {bid} AS bid FROM {each}) AS quoted""", datetime(2026, 11, 20, until_hour, tzinfo=timezone.utc), price)
+    sql(f"""INSERT INTO capital_bar_10s SELECT at, 1, bid, bid, bid, bid, bid, bid, bid, bid, 1, 0
+            FROM (SELECT at, CASE WHEN at < '2026-11-20 11:00+00' THEN $2::float8 ELSE 22990 END AS bid FROM {each}) AS quoted""", last, 23100.0)
+    container.clock.shows(SATURDAY)
+    yield container.configured("with-the-feed", lambda config: config["trade"]["config"]["capital_feed"].update(enabled=True))
+    container.clock.shows(WEDNESDAY)
+
+
+def looked_back(container, friday, saxo, *arguments: str) -> tuple[int, str, str]:
+    return ended(container.runs("history", "--days", "2026-11-20", "--every", "1", *arguments, WATA_CONFIG_PATH=friday, **saxo.environment))
+
+
+def minutes(price: float, hours: int) -> list[dict]:
+    """Friday's, from 08:00 in Paris, as Saxo says them: one in ten is missing."""
+    return [{"Time": f"2026-11-20T{7 + number // 60:02}:{number % 60:02}:00Z", **{f"{what}Bid": price + number / 1000 for what in ("Open", "High", "Low", "Close")},
+             **{f"{what}Ask": price + number / 1000 + 0.02 for what in ("Open", "High", "Low", "Close")}} for number in range(60 * hours) if number % 10 != 9]
+
+
+def test_the_past_that_saxo_still_gives_is_told(container, friday, saxo):
+    saxo.charts = {211: minutes(5.0, 4), 213: minutes(4.25, 13)}
+    saxo.answers(DETAILS, Answer(200, {"Data": [{"Uic": 213, "AssetType": "MiniFuture", "CurrencyCode": "EUR", "TradableOn": ["12/34EUR"]}]}))
+    code, said, wrong = looked_back(container, friday, saxo)
+    path = re.search("Every answer: (.*)\n", said)[1]
+    assert code == 0 and re.fullmatch(r"var/lib/price_export/history-20261121T140\d\d\dZ\.jsonl\.gz", path), wrong
+    about, _, parts = said.partition("\n\n")
+    spent = re.fullmatch(r"The past prices that Saxo still gives of the turbos of us100: 20 questions in (\d+)s\. Times are those of Paris\.", about)
+    assert int(spent[1]) >= 19, about  # a second from each to the next
+    assert parts.partition("\n\n")[0] == """\
+In short
+    Past prices: a bid and an ask each minute, not late (MiniFuture).
+    Turbos near the money: 1 of 1 have them, back to 2026-11-20.
+    Turbos knocked out in November 2026: 1 of 1 have them, back to 2026-11-20.
+    Beside what WATA recorded (2 turbos compared of 2): the bids are 0% apart at the median, and 0% for the worst.
+    The spread there: 0.409% by Saxo's past prices, and 0.409% by WATA's.
+    Missing there: 102 of the 1020 minutes in which WATA had a new quote. The two clocks agree for 2 of 2.
+    A search of the turbos of us100 lists 3 long and 1 short, and 3 and 1 with those that cannot be traded: 1 of the 1 knocked out.
+    A search that names no underlying lists every turbo: 4, of 1 underlying."""
+
+    # Questions alone, the first of them about the last minutes of the turbo nearest to the index.
+    past, details, search = CHART, DETAILS.rstrip("?"), SEARCH.rstrip("/?")
+    assert asked(saxo) == [ACCOUNTS, *[past] * 6, details, *[past] * 2, *[search] * 8, PRICES, *[search] * 2]
+    first = dict(urllib.parse.parse_qsl(saxo.of(CHART)[0].path.partition("?")[2]))
+    assert re.fullmatch(r"2026-11-21T14:00:\d\dZ", first.pop("Time"))
+    assert first == {"AccountKey": ACCOUNT, "AssetType": "MiniFuture", "Uic": "213", "Horizon": "1", "Count": "1200", "Mode": "UpTo",
+                     "FieldGroups": "ChartInfo,Data,DisplayAndFormat", "ChartSampleFieldSet": "BidAsk"}
+
+    # Every answer is kept, and nothing of the account.
+    with gzip.open(os.path.join(container.place.folder, path), "rt", encoding="utf-8") as file:
+        kept = file.read()
+    assert [list(json.loads(line)) for line in kept.splitlines()] == [["at", "query", "answer"]] * 20
+    assert not [secret for secret in (ACCOUNT, CLIENT, SECRET, "access-", "12/34EUR", "TradableOn") if secret in kept]
+
+
+def test_it_ends_at_the_first_limit_and_tells_what_it_found(container, friday, saxo):
+    saxo.charts = {213: minutes(4.25, 13)}
+    saxo.answers(CHART, Answer(200, {"ChartInfo": {"Horizon": 1}, "Data": minutes(4.25, 13), "DataVersion": 1}), limited("ChartMinute", 30))
+    code, said, wrong = looked_back(container, friday, saxo)
+    assert code == 1 and wrong.splitlines()[-1] == "Saxo refused a question because of its limits (429). Nothing more was asked."
+    assert ": 2 questions in " in said and "near the money: 1 of 1 have them" in said and asked(saxo) == [ACCOUNTS, CHART, CHART]
+
+
+def test_it_waits_for_the_market_to_close(container, friday, saxo):
+    container.clock.shows(WEDNESDAY)
+    try:
+        code, said, wrong = looked_back(container, friday, saxo)
+    finally:
+        container.clock.shows(SATURDAY)
+    assert (code, said, saxo.asked) == (1, "", []) and wrong.splitlines()[-1].endswith("ask them once the market is closed, at night or on a weekend.")

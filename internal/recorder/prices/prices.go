@@ -1,6 +1,6 @@
-// Package prices is wataprices, three commands asked by hand beside the price recorder: Export writes what it recorded as a
-// file, Probe says whether Saxo gives this account a price for an instrument, and Tradable what Saxo answers about the
-// turbos WATA buys, without ever ordering one.
+// Package prices is wataprices, four commands asked by hand beside the price recorder: Export writes what it recorded as a
+// file, Probe says whether Saxo gives this account a price for an instrument, Tradable what Saxo answers about the turbos
+// WATA buys, without ever ordering one, and History which past prices of turbos Saxo still gives.
 //
 // Each is given its arguments and where to write, and gives its exit code: 0 once it is done, 1 when something failed, 2 for
 // arguments it does not take, 10 without a configuration, 130 when Ctrl-C ended it (the end of its context).

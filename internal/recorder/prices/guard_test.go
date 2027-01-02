@@ -94,6 +94,10 @@ func TestWhatTheCommandsAskLeaves(t *testing.T) {
 		"the end of a price":         func(ctx context.Context) error { return client.Unsubscribe(ctx, saxo.PriceFeed, "probe-1", "px-1") },
 		"how far the gateway is":     func(ctx context.Context) error { _, err := client.Trips(ctx, 1); return err },
 		"the stream's authorisation": func(ctx context.Context) error { return client.Authorise(ctx, "probe-1", "t") },
+		"a chart":                    func(ctx context.Context) error { _, err := client.Once().Charts(ctx, query); return err },
+		"a search, once":             func(ctx context.Context) error { _, err := client.Once().Instruments(ctx, query); return err },
+		"the details, once":          func(ctx context.Context) error { _, err := client.Once().InstrumentsDetails(ctx, query); return err },
+		"the quotes, once":           func(ctx context.Context) error { _, err := client.Once().InfoPrices(ctx, query); return err },
 	} {
 		before := len(reached())
 		if err := ask(t.Context()); err != nil {

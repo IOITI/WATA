@@ -445,8 +445,10 @@ set -euo pipefail
 # wataprices probe --keywords "US Tech 100"        does Saxo price this instrument for the account?
 # wataprices tradable [--uic N] [--minutes 10]     the orders Saxo takes on the turbos, and its tradable price
 #                                                  beside the InfoPrice WATA reads (nothing is ordered)
+# wataprices history --days 2026-11-24             which past prices Saxo still gives of turbos, beside what WATA
+#                                                  recorded that day (once the market is closed)
 case "${1:-}" in
-    probe | tradable) ;;
+    probe | tradable | history) ;;
     *) set -- export "$@" ;;
 esac
 exec watatool price_recorder1 /app/bin/watactl prices "$@"

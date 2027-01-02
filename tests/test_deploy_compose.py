@@ -1296,6 +1296,7 @@ CALLED = [
     (("wataprices",), "compose tool: price_recorder1 /app/bin/watactl prices export"),
     (("wataprices", "probe", "--keywords", "US Tech 100"), "compose tool: price_recorder1 /app/bin/watactl prices probe --keywords US Tech 100"),
     (("wataprices", "tradable"), "compose tool: price_recorder1 /app/bin/watactl prices tradable"),
+    (("wataprices", "history", "--days", "2026-11-24"), "compose tool: price_recorder1 /app/bin/watactl prices history --days 2026-11-24"),
 ]
 
 

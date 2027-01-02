@@ -16,7 +16,6 @@ import (
 	"github.com/IOITI/wata/internal/finder"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
-	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
@@ -108,16 +107,11 @@ func Tradable(ctx context.Context, arguments []string, out, wrong io.Writer) int
 			return err
 		}
 		defer db.Close()
-		reader := program.Credentials(role, db, c, log)
-		credentials, err := reader.Read(ctx) // the application it logs in as, which a renewal of the login needs
-		if err != nil {
-			return fmt.Errorf("PostgreSQL could not be read for the recorder's credentials (%s): try again.", postgres.Kind(err)) //nolint:staticcheck // a sentence
-		}
 		now := pytime.Now()
 		if asked.minutes != 0 && outsideHours(now) {
 			fmt.Fprintln(wrong, "Saxo quotes the turbos from 08:00 to 22:00 in Paris on weekdays: outside them, both prices stand still.")
 		}
-		client, err := enter(ctx, reader, credentials, db, log)
+		client, err := logIn(ctx, db, c, log)
 		if err != nil {
 			return err
 		}
@@ -153,8 +147,8 @@ func Tradable(ctx context.Context, arguments []string, out, wrong io.Writer) int
 
 // outsideHours says whether Saxo quotes no turbo at a moment: it does from 08:00 to 22:00 in Paris, on weekdays.
 func outsideHours(now time.Time) bool {
-	paris := now.In(pytime.MustZone("Europe/Paris"))
-	return paris.Weekday() == time.Saturday || paris.Weekday() == time.Sunday || paris.Hour() < 8 || paris.Hour() >= 22
+	there := now.In(paris)
+	return pytime.DateOf(there).Weekend() || there.Hour() < 8 || there.Hour() >= 22
 }
 
 // gateway is what Tradable asks of Saxo. A *saxo.Client is one.

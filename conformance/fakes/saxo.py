@@ -131,6 +131,7 @@ class Saxo(Scripted):
         self.cash, self.level = cash, "OrdersOnly"
         self.positions: dict[str, dict] = {}
         self.closed: list[dict] = []
+        self.charts: dict[int, list[dict]] = {}  # the minutes of the past it has of a turbo, oldest first
         self.resting: dict[str, dict] = {}  # the orders that are not filled yet
         self.filling = True  # an order is filled at once; otherwise once ``fills`` says so
         self.lasts = 1200  # how long the token of the requests is good for, once given
@@ -275,14 +276,18 @@ class Saxo(Scripted):
                     return _listed([{"Amount": order["Amount"], "BuySell": order["BuySell"], "OrderId": number, "Status": "Working", "Uic": order["Uic"]}
                                     for number, order in self.resting.items()])
                 case "GET", "openapi", "ref", "v1", "instruments":
-                    return _listed([turbo.found for turbo in self.turbos.values() if turbo.side.lower() in query["Keywords"].lower() and
-                                    str(turbo.underlying) in query["UnderlyingUics"].split(",")])
+                    # By its side and what it follows; whatever they are when the search does not say.
+                    found = [turbo.found for turbo in self.turbos.values() if turbo.side.lower() in query.get("Keywords", turbo.side).lower() and
+                             str(turbo.underlying) in query.get("UnderlyingUics", str(turbo.underlying)).split(",") and turbo.kind in query.get("AssetTypes", turbo.kind).split(",")]
+                    return _listed(found[int(query.get("$skip", 0)):])
                 case "GET", "openapi", "ref", "v1", "instruments", "details":
                     return _listed([self._detailed(turbo) for turbo in self._those(query["Uics"])])
                 case "GET", "openapi", "ref", "v1", "instruments", "details", uic, _:
                     return Answer(200, self._detailed(self.turbos[int(uic)])) if int(uic) in self.turbos else Answer(404)
                 case "GET", "openapi", "trade", "v1", "infoprices", "list":
                     return _listed([turbo.told(query.get("FieldGroups", "").split(",")) for turbo in self._those(query["Uics"])])
+                case "GET", "openapi", "chart", "v3", "charts":
+                    return self._chart(query)
                 case "POST", "openapi", "trade", "v2", "orders":
                     return self._order(request)
                 case "DELETE", "openapi", "trade", "v2", "orders", numbers:
@@ -311,6 +316,16 @@ class Saxo(Scripted):
 
     def _detailed(self, turbo: Turbo) -> dict:
         return {"AssetType": turbo.kind, "Description": turbo.shown["Description"], "SupportedOrderTypes": ["Market", "Limit", "StopIfTraded"], "TickSize": 0.01, "Uic": turbo.uic}
+
+    def _chart(self, query: dict) -> Answer:
+        """So many minutes of a turbo's past: until a moment or from it, that one included."""
+        samples, count = self.charts.get(int(query["Uic"]), []), int(query["Count"])
+        if query["Mode"] == "From":
+            data = [one for one in samples if one["Time"] >= query["Time"]][:count]
+        else:
+            data = [one for one in samples if one["Time"] <= query["Time"]][-count:]
+        first = {"FirstSampleTime": samples[0]["Time"]} if samples else {}
+        return Answer(200, {"ChartInfo": {"Horizon": int(query["Horizon"]), **first}, "Data": data, "DataVersion": 1})
 
     def _order(self, request: Asked) -> Answer:
         order, at, name = request.json, time.monotonic(), request.headers.get("x-request-id", "")
