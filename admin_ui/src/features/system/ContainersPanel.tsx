@@ -186,7 +186,7 @@ export function ContainersPanel({ timeZone }: { timeZone: string }) {
     <Panel
       id="containers"
       title="Containers"
-      description="What Docker says of each of WATA's containers, through the control service, the release each runs, and the saved changes each does not run with yet: a service reads the configuration when it starts, and a restart keeps the release it runs."
+      description="What Docker says of each container, the release it runs, and the saved changes it only reads once restarted."
       action={
         state &&
         pending.length > 0 && (

@@ -166,7 +166,7 @@ function SaxoProvider({ provider, onEdit }: { provider: SaxoProviderDetails; onE
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground">
             On the server, <code>wataprices probe --uic &lt;n&gt;</code> says whether Saxo quotes an instrument for the
             account, and prints the entry to add.
           </p>
@@ -394,7 +394,7 @@ function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetail
         <Panel
           bar
           title="The stream now"
-          description={`As the feed wrote it ${formatDateTime(feed.updated_at, timezone)}, over the last minute. The delay is Capital.com's time of a quote to the feed's receipt.`}
+          description={`Over the last minute, as the feed wrote it ${formatDateTime(feed.updated_at, timezone)}. The delay is from Capital.com’s time of a quote to its receipt.`}
         >
           <dl>
             <Row label="Account">{feed.environment === 'live' ? 'Live' : feed.environment === 'demo' ? 'Demo' : feed.environment ?? '—'}</Row>
@@ -550,7 +550,7 @@ function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetail
       {provider.quote_files && (
         <Panel
           title="Quote files"
-          description="Every quote as the feed received it, a compressed file per instrument and day of UTC (capital/quotes): when inside its ten seconds the price went where."
+          description="Every quote as the feed received it, a compressed file per instrument and day of UTC (capital/quotes)."
         >
           {provider.quote_files.every((files) => files.days === 0) ? (
             <p className="text-sm text-muted-foreground">None yet: the feed writes them once a minute.</p>

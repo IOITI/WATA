@@ -287,13 +287,13 @@ function Family({ found, onTry }: { found: RunSizes; onTry: () => void }) {
       </Panel>
       {compared ? (
         <>
-          <Panel title="Would the best one have been chosen?" description="Chosen on the earlier days, then read on the last ones, which chose nothing.">
+          <Panel title="Test of the choice" description="Chosen on the earlier days, then read on the last ones, which chose nothing.">
             <Choices compared={compared} name={name} />
           </Panel>
-          <Panel expandable title="Day after day" description="In percent, each day applied on the one before.">
+          <Panel expandable title="Daily results" description="In percent, each day applied on the one before.">
             <Curves sizes={found.sizes} held={compared.held_out_from} />
           </Panel>
-          <Panel title="Are they the same trades?" description="A size that takes the same entries a little sooner or later is not another idea. The mean of the trades of each group.">
+          <Panel title="Trades in common" description="A size that takes the same entries a little sooner or later is not another idea. The mean of the trades of each group.">
             <SameTrades compared={compared} name={name} />
           </Panel>
           <SessionsPanel

@@ -146,7 +146,7 @@ describe('Edge Watch’s panel', () => {
 
     expect(await screen.findByText('Broken after 40 trades, −24.60%')).toBeInTheDocument()
     const panel = screen.getByRole('heading', { name: 'Edge Watch: broken, or just unlucky?' }).closest('section') as HTMLElement
-    expect(within(panel).getByText(/Its real trades since it went live and since its reference/)).toBeInTheDocument()
+    expect(within(panel).getByText(/Whether its real trades still go as its reference’s days did/)).toBeInTheDocument()
     expect(within(panel).getByText(/Judged against/)).toHaveTextContent('; real trades since 03 Nov 2026.')
     expect(within(panel).getByRole('table', { name: 'Real trades against where its reference’s paths went' })).toBeInTheDocument()
     expect(within(panel).getByText(/On paper since .*: worth watching after 12 trades/)).toBeInTheDocument()

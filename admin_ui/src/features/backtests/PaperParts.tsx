@@ -122,7 +122,7 @@ export function PaperReport({
             />
           </KpiGrid>
         </Fold>
-        {versions && <p className="text-xs text-muted-foreground">{versions}</p>}
+        {versions && <p className="text-sm text-muted-foreground">{versions}</p>}
       </div>
     </Section>
   )
@@ -208,7 +208,7 @@ export function PaperDays({ days, madeAgain }: { days: BacktestPaperDay[]; madeA
   return (
     <div>
       <Table id={id} density="compact" className="min-w-[26rem]">
-        <caption className="sr-only">Its days on paper, newest first</caption>
+        <caption className="sr-only">Days on paper, newest first</caption>
         <TableHead>
           <TableRow>
             <TableHeaderCell>Day</TableHeaderCell>

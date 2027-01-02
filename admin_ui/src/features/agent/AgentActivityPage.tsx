@@ -202,7 +202,7 @@ export function AgentActivityPage() {
                     hint={data.model_label ?? data.model} />
                 </KpiGrid>
                 <Columns from="xl">
-                  <Panel bar title="Ask" description="A conversation about anything WATA records. Attach runs, scripts, rules, positions, signals, days or files with the paperclip, or drop a file on the field.">
+                  <Panel bar title="Ask" description="Ask about anything WATA records. The paperclip attaches runs, rules, positions, days or files.">
                     <AgentComposer onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
                   </Panel>
                   <Panel id="new-task" title="New research task" description="A goal it works on alone, request after request, within a budget: it goes on with the page closed.">

@@ -42,7 +42,7 @@ The run's page opens and shows how far it is. Once it is done, [read its result]
 > Begin with a rule you have in shadow, on all the days that were recorded, without changing a setting. You learn what your
 > settings of today make of it, and every later run has something to be compared with.
 
-## What makes the signals
+## Signals
 
 | Choice | What is traded | Use it to |
 | --- | --- | --- |

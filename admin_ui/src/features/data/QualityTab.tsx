@@ -95,7 +95,7 @@ function RecordedQuality({ asset, from, to, limits, timeZone }: Omit<QualityTabP
   return (
     <div className="flex flex-col gap-6">
       <Panel
-        title="What was recorded"
+        title="Recorded quotes"
         description={
           days > limits.availability
             ? `Worked out from every bar of the period: for ${limits.availability} days at most.`

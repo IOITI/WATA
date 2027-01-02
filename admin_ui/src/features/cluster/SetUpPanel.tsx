@@ -29,7 +29,7 @@ export function SetUpPanel({ unavailable }: { unavailable: string | null }) {
     <Panel
       bar
       title="Set up a cluster"
-      description="WATA runs on this server alone. With a second one, which holds a copy of everything, trading goes on by itself when this one fails."
+      description="WATA runs on this server alone. With a second one, holding a copy of everything, trading goes on when this one fails."
     >
       <form
         className="max-w-3xl space-y-6"
@@ -43,7 +43,7 @@ export function SetUpPanel({ unavailable }: { unavailable: string | null }) {
           <Field label="This server's name" description="Shown on this page and on Telegram." error={shown.name}>
             {text('name', { placeholder: 'srv1' })}
           </Field>
-          <Field label="Its address" description="Where the other servers reach it. Port 7443 unless you add another." error={shown.address}>
+          <Field label="Address" description="Where the other servers reach it. Port 7443 unless you add another." error={shown.address}>
             {text('address', { placeholder: '203.0.113.7' })}
           </Field>
         </div>

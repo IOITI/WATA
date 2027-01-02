@@ -48,7 +48,7 @@ export function TrackRecordPanel({ record }: { record: TrackRecord }) {
     <div className="flex flex-col gap-6">
       <Panel
         title="Track record"
-        description="Each kept conclusion is judged on the days after it, which no run of its family had seen: the only test no choice was fitted to. A share is given from five judged checks."
+        description="How each kept conclusion did on the days after it, which no run had seen. A share is given from five judged checks."
       >
         <KpiStrip
           columns={4}

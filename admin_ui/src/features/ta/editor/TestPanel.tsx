@@ -307,14 +307,14 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onSt
       </ItemList>
       {/* While a script is written it compiles, then does not, at each word. */}
       <Fold open={!prepared}>
-        <p className="text-xs text-muted-foreground">The script runs once it compiles.</p>
+        <p className="text-sm text-muted-foreground">The script runs once it compiles.</p>
       </Fold>
 
       <ErrorText error={runMutation.error} />
       {response && !response.ok && <ErrorText error={response.error} className="whitespace-pre-wrap" />}
       <Fold open={Boolean(response?.ok && response.op === 'run' && run)}>
         {response?.ok && response.op === 'run' && run && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Ran on {response.bars} bars of {tickerText(run.ticker)} in {response.milliseconds} ms: what it found is under the editor.
           </p>
         )}

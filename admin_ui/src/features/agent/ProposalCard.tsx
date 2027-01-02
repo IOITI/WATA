@@ -108,7 +108,7 @@ function NewScript({ proposal }: { proposal: AgentProposal }) {
 function OriginLine({ origin }: { origin: ScriptOrigin }) {
   const terms = licenceTerms(origin.licence)
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+    <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
       <LuxAlgoBadge origin={origin} />
       {originSaid(origin)}
       {terms ? ` Its licence asks for ${terms}.` : ''} Its terms are yours to check before trading it.
@@ -128,7 +128,7 @@ function SettingsChange({ proposal }: { proposal: AgentProposal }) {
       <ChangeList label="In config.json" changes={changes} />
       <RestsOn proposal={proposal} />
       {(proposal.same ?? []).length > 0 && (
-        <p className="text-xs text-muted-foreground">Left out, already at the value proposed: {proposal.same!.join(', ')}.</p>
+        <p className="text-sm text-muted-foreground">Left out, already at the value proposed: {proposal.same!.join(', ')}.</p>
       )}
     </div>
   )
@@ -140,7 +140,7 @@ function RestsOn({ proposal }: { proposal: AgentProposal }) {
   if (runs.length === 0) return null
   return (
     <div className="space-y-1">
-      <p className="text-xs text-muted-foreground">It rests on {runs.length === 1 ? 'this run' : 'these runs'}:</p>
+      <p className="text-sm text-muted-foreground">It rests on {runs.length === 1 ? 'this run' : 'these runs'}:</p>
       <ul className="space-y-1">
         {runs.map((run) => (
           <li key={run.id} className="flex flex-wrap items-baseline gap-x-2">

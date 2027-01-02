@@ -246,7 +246,7 @@ export function SystemPage() {
           <Panel
             bar
             title="Services"
-            description="Whether each service does its work: what it answers, what the trader and the position monitor say of themselves every fifteen seconds, the consumers on its queue, or the start and stop lines of its log. What Docker says of the containers is below."
+            description="Whether each service does its work. What Docker says of its container is under Containers."
             bodyClassName="pt-2"
           >
             {/* The services as a map, where there is room for it; the table says the same, line by line. */}

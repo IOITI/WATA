@@ -25,7 +25,7 @@ function MadeOf({ tried, onChange }: { tried: Tried; onChange: (tried: Tried) =>
   const ids = tried.members.map((member) => member.configuration)
   const cash = cashSaid(tried.members)
   return (
-    <Panel title="What it is made of" description="Each on its share of the account, put back every morning.">
+    <Panel title="Members" description="Each on its share of the account, put back every morning.">
       <div className="flex flex-col gap-5">
         <Field label="Configurations" description={`Two to ${MOST_MEMBERS}, each with a finished run.`}>
           <MultiSelect
@@ -39,7 +39,7 @@ function MadeOf({ tried, onChange }: { tried: Tried; onChange: (tried: Tried) =>
           />
         </Field>
         {tried.members.length > 0 && (
-          <ul aria-label="Their shares" className="flex flex-col gap-3">
+          <ul aria-label="Shares" className="flex flex-col gap-3">
             {tried.members.map((member) => {
               const name = names.get(member.configuration) ?? member.configuration
               return (

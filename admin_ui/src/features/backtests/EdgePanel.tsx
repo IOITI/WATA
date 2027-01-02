@@ -145,7 +145,7 @@ export function EdgePanel({ runId }: { runId: string }) {
     <Panel
       expandable={edge !== null}
       title="Edge of the entries"
-      description="How the asset moved after each entry signal, taken or not, in the signal's direction, in basis points of its price; beside moments drawn at random in the same hours of the same days. A trade's result also owes to the turbo, the stop and the day: this does not."
+      description="How the asset moved after each entry signal, in its direction, beside moments drawn at random in the same hours."
     >
       <QueryState query={edgeQuery}>
         {!edge || !verdict ? (
@@ -157,7 +157,7 @@ export function EdgePanel({ runId }: { runId: string }) {
             </Alert>
             {edge.horizons.some((row) => row.signals > 0) && <EdgeTables edge={edge} />}
             {edge.unpriced > 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {edge.unpriced} signal{edge.unpriced === 1 ? '' : 's'} came when the asset had no price: left out.
               </p>
             )}

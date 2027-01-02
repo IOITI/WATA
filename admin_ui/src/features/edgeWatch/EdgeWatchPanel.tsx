@@ -81,7 +81,7 @@ function Flags({ owner, track }: { owner: EdgeOwner; track: EdgeTrack }) {
   if (owner.reference?.stale) flags.push('Its reference was made with older backtest code: make it again.')
   if (flags.length === 0) return null
   return (
-    <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+    <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
       {flags.map((flag) => (
         <li key={flag}>{flag}</li>
       ))}
@@ -121,7 +121,7 @@ export function TrackCone({ cone, track, label }: { cone: EdgeOwner['cone']; tra
 function Guard({ owner }: { owner: EdgeOwner }) {
   if (!owner.tracks.real || !owner.guard) return null
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       {owner.guard.on
         ? `The edge guard is on: a broken verdict on ${owner.guard.least_trades} real trades or more pauses new entries until you resume them.`
         : 'The edge guard is off (Configuration › Pauses, trades and breakers): a broken verdict is said, never acted on.'}
@@ -187,10 +187,10 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
       title="Edge Watch: broken, or just unlucky?"
       description={
         live
-          ? 'WATA’s real trades since the live reference, but those of a live rule with a reference of its own, set against where that backtest’s trades went when its days are drawn again, and against what random entries made of the same days.'
+          ? 'Whether WATA’s real trades still go as the live reference’s days did, drawn again, and better than random entries.'
           : real || liveRule
-            ? 'Its real trades since it went live and since its reference, set against where that backtest’s trades went when its days are drawn again, and against what random entries made of the same days; its paper trades beside them.'
-            : 'Its paper trades since its reference, set against where that backtest’s trades went when its days are drawn again, and against what random entries made of the same days.'
+            ? 'Whether its real trades still go as its reference’s days did, drawn again, with its paper trades beside them.'
+            : 'Whether its paper trades go as its reference’s days did, drawn again, and better than random entries.'
       }
       action={track ? <Badge tone={VERDICT_TONE[track.verdict]}>{VERDICT_LABEL[track.verdict]}</Badge> : undefined}
     >
@@ -215,7 +215,7 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
               </Alert>
             )}
             {track.verdict !== 'broken' && <p className="text-sm">{reasonsText(track)}</p>}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Judged against{' '}
               {owner.reference ? (
                 <Link
@@ -240,13 +240,13 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
             <TrackCone cone={owner.cone} track={track} label={label} />
             <Flags owner={owner} track={track} />
             {live && owner.tracks.paper && owner.tracks.paper.n > 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 The signals received, on paper: {verdictLine(owner.tracks.paper).toLowerCase()} — what the trader would have had
                 while entries are paused.
               </p>
             )}
             {!live && real && owner.tracks.paper && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 On paper since {owner.since ? formatDay(owner.since) : 'its reference'}: {verdictLine(owner.tracks.paper).toLowerCase()}.
               </p>
             )}

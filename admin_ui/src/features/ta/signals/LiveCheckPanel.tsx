@@ -190,9 +190,9 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={STRATEGY_TONE[strategy.tone]}>{check.strategy?.same ? 'Same strategy' : check.strategy ? 'Another strategy' : 'Not checked'}</Badge>
-            <span className="text-xs text-muted-foreground">{strategy.text}</span>
+            <span className="text-sm text-muted-foreground">{strategy.text}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {check.link.nightly.on ? (
               <span>Made again after each trading day (its nightly is on), so each live day has its backtest.</span>
             ) : (
@@ -226,7 +226,7 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
   const now = check.calibration.now
   const run = check.calibrated?.run
   return (
-    <Section title="What the live trades measure">
+    <Section title="Measured fills">
       <div className="space-y-2">
         {now ? (
           <>
@@ -251,13 +251,13 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
               </TableBody>
             </Table>
             {[...now.said, slippageSaid(now)].filter(Boolean).map((said) => (
-              <p key={said} className="text-xs text-muted-foreground">{said}</p>
+              <p key={said} className="text-sm text-muted-foreground">{said}</p>
             ))}
           </>
         ) : (
-          <p className="text-xs text-muted-foreground">Nothing measured: the database cannot be read.</p>
+          <p className="text-sm text-muted-foreground">Nothing measured: the database cannot be read.</p>
         )}
-        <FilterBar className="text-xs">
+        <FilterBar className="text-sm">
           <span className="text-muted-foreground">The calibrated run: {calibratedRunSaid(check)}</span>
           {run && (
             <RunPeekLink id={run} className="underline-offset-2 hover:underline">
@@ -272,7 +272,7 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
         </FilterBar>
         {check.calibration.history.length > 0 && (
           <Disclosure
-            className="text-xs"
+            className="text-sm"
             summary={<span className="font-normal text-muted-foreground">What the evenings measured ({check.calibration.history.length})</span>}
           >
             <ul className="space-y-1">
@@ -317,7 +317,7 @@ export function LiveCheckPanel({ rule, enabled, className }: { rule: TaRule; ena
               )}
               <Summary check={check} />
               <Days check={check} ruleId={rule.id} />
-              <Section title="Its backtest">
+              <Section title="Backtest">
                 <LinkedBacktest rule={rule} check={check} />
               </Section>
               {/* Measured for the backtest linked: nothing to say of it before one is. */}
@@ -358,8 +358,8 @@ function Summary({ check }: { check: LiveCheck }) {
           }
         })}
       />
-      {agreement && <p className="text-xs text-muted-foreground">{agreement}</p>}
-      {calibrated && <p className="text-xs text-muted-foreground">{calibrated}</p>}
+      {agreement && <p className="text-sm text-muted-foreground">{agreement}</p>}
+      {calibrated && <p className="text-sm text-muted-foreground">{calibrated}</p>}
       {(totals.to_paper || totals.to_live) && (
         <div className="grid gap-5 lg:grid-cols-2">
           {totals.to_paper && <BridgeSegment segment={totals.to_paper} />}

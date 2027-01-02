@@ -580,10 +580,10 @@ describe("a script's Chart and How it works", () => {
     ])
 
     // Its revisions, the agent's among them, any one put back as the newest.
-    const button = screen.getByRole('button', { name: 'Its revisions' })
+    const button = screen.getByRole('button', { name: 'Revisions' })
     expect(button).toHaveAttribute('aria-expanded', 'false')
     await user.click(button)
-    const revisions = await screen.findByRole('list', { name: 'Its revisions' })
+    const revisions = await screen.findByRole('list', { name: 'Revisions' })
     expect(within(revisions).getByRole('link', { name: 'the AI agent' })).toHaveAttribute('href', '/agent/20261103-090000-a1b2c3')
     const first = within(revisions).getByText('Revision 1').closest('li') as HTMLElement
     await user.click(within(first).getByRole('button', { name: 'Put this one back' }))
@@ -592,8 +592,8 @@ describe("a script's Chart and How it works", () => {
     expect(query()).toBe('?tab=how')
 
     // Put away, they are gone from the page once folded.
-    await user.click(screen.getByRole('button', { name: 'Hide its revisions' }))
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Its revisions' })).toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Hide revisions' }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Revisions' })).toBeNull())
   })
 
   it('asks before leaving with a How it works being written', async () => {

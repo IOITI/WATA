@@ -52,7 +52,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
     <Panel
       expandable
       title={nameOf(scriptName)}
-      description={`${tickerText(run.ticker)} on ${run.day}: ${response.bars} bars run in ${response.milliseconds} ms, the day before warming the indicators up.`}
+      description={`${tickerText(run.ticker)} on ${run.day}: ${response.bars} bars run in ${response.milliseconds} ms, warmed up on the day before.`}
     >
       <ChartGroup className="flex flex-col gap-4 text-xs" data-testid="test-result">
         {chart.candles.length > 0 && (

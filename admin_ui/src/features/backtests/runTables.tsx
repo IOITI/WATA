@@ -437,7 +437,7 @@ export function SignalsTable({
       },
       {
         id: 'fate',
-        header: 'What became of it',
+        header: 'Outcome',
         accessorFn: (row) => FATE_LABEL[row.fate],
         sortable: true,
         filterable: true,

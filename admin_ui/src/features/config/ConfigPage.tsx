@@ -215,11 +215,11 @@ function ConfigEditor({ catalog, doc, history, lastSaved, onSaved, dismissSaved 
                   <Button variant="outline" size="sm" pending={askAgent.isPending} onClick={() => askAgent.mutate()}>
                     Ask the AI agent first
                   </Button>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     It tests what a backtest can test against the live values and says whether the data supports the
                     change. Nothing is saved; your changes stay here.
                   </p>
-                  <ErrorText error={askAgent.error} className="text-xs" />
+                  <ErrorText error={askAgent.error} className="text-sm" />
                 </div>
               )}
             </div>

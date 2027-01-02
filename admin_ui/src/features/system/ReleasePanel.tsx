@@ -78,7 +78,7 @@ export function ApplyProgress({ apply, running, timeZone }: { apply: ReleaseAppl
           ))}
         </ol>
         <Fold open={!running}>
-          <p className="pt-2 text-xs">{applyOutcome(apply)}</p>
+          <p className="pt-2 text-sm">{applyOutcome(apply)}</p>
         </Fold>
       </AlertDescription>
     </Alert>
@@ -151,7 +151,7 @@ function ApplyDialog({
                   </ul>
                 </AlertDescription>
               </Alert>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 The server checks the same again before each container and refuses unless you apply anyway. The audit
                 trail and the deploy&apos;s history then record what held it back.
               </p>
@@ -168,12 +168,12 @@ function ApplyDialog({
                 <p className="font-medium text-foreground">
                   {entry.container} <span className="font-normal text-muted-foreground">· {entry.version} → {newest}</span>
                 </p>
-                <p className="text-xs">Changes {reasonsSaid(entry)}.</p>
+                <p className="text-sm">Changes {reasonsSaid(entry)}.</p>
               </li>
             ))}
           </ul>
           {entries.some((entry) => entry.container === 'admin1') && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               The admin goes last: this page loses its session, sign in again in a few seconds.
             </p>
           )}
@@ -351,7 +351,7 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
     <Panel
       id="release"
       title="Release"
-      description="What waits for the newest release installed: a deploy recreates only the containers whose code, libraries or compose definition it changes, each once nothing holds it back. Containers, below, says what each one runs."
+      description="What waits for the newest release installed: each container it changes is recreated once nothing holds it back."
       action={
         state &&
         waiting.length > 0 && (
@@ -407,7 +407,7 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
               {waiting.length > 0 ? (
                 <Waiting state={state} onApply={setAsked} unavailable={unavailable} />
               ) : (
-                <p className="text-xs text-muted-foreground">Every container runs the code of {state.status.newest}.</p>
+                <p className="text-sm text-muted-foreground">Every container runs the code of {state.status.newest}.</p>
               )}
             </Views>
             <ApplyDialog

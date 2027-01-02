@@ -39,7 +39,7 @@ const SIGNAL_NOT_FOUND = {
 /** An order the signal gave, said in a line with what became of it, its position and its requests to Saxo. */
 function OrderSaid({ order, heading, timeZone }: { order: Order; heading: string; timeZone: string }) {
   return (
-    <div className="space-y-2 text-xs">
+    <div className="space-y-2 text-sm">
       <OrderHeading order={order} life={orderLife(order)} timeZone={timeZone} heading={heading} />
       {order.position ? (
         <LinkedPosition position={order.position} currency={order.instrument_currency} timeZone={timeZone} />
@@ -82,13 +82,13 @@ function Identity({ trace, timeZone }: { trace: SignalTrace; timeZone: string })
         </div>
         {engine?.alert_title && (
           <div>
-            <dt>Its alert</dt>
+            <dt>Alert</dt>
             <dd className="text-foreground/80">{engine.alert_title}</dd>
           </div>
         )}
         {engine && (
           <div>
-            <dt>Its script, as it ran</dt>
+            <dt>Script</dt>
             <dd>
               <Link to={`/ta/indicators/${encodeURIComponent(engine.script_id)}`} className={LINK}>
                 v{engine.script_version}
@@ -101,7 +101,7 @@ function Identity({ trace, timeZone }: { trace: SignalTrace; timeZone: string })
         )}
         {engine?.bar_closed_at && (
           <div>
-            <dt>Its bar closed</dt>
+            <dt>Bar closed</dt>
             <dd className="tabular-nums text-foreground/80">{formatDateTime(engine.bar_closed_at, timeZone)}</dd>
           </div>
         )}
@@ -130,7 +130,7 @@ function WhereNext({ trace, timeZone }: { trace: SignalTrace; timeZone: string }
       )}
       {rule && day && trace.source.mode === 'live' && (
         <ButtonLink href={liveCheckDayHref(rule, day)} variant="outline" size="sm">
-          Its day: live, paper, backtest
+          The day: live, paper, backtest
         </ButtonLink>
       )}
       {rule && (
@@ -190,20 +190,20 @@ export function SignalPage() {
               )}
               <Panel
                 bar
-                title="Its way, moment by moment"
-                description="Each moment on the server's clock, which the engine and the trader share, unless it says Saxo's or TradingView's. Between the web server receiving it and the order leaving, the trader's own steps are not recorded apart."
+                title="Timeline"
+                description="Each moment on the server’s clock, unless it says Saxo’s or TradingView’s."
               >
                 <MomentsTimeline items={traceTimeline(trace, timezone)} label="The moments of this signal" />
-                {trace.run_missing && <p className="mt-3 text-xs text-muted-foreground">{trace.run_missing}.</p>}
+                {trace.run_missing && <p className="mt-3 text-sm text-muted-foreground">{trace.run_missing}.</p>}
               </Panel>
               {trace.orders.length > 0 && (
-                <Panel title="What it bought" description="The order it gave, with what became of it, and its requests to Saxo.">
+                <Panel title="Order" description="The order it gave, with what became of it, and its requests to Saxo.">
                   <div className="flex flex-col gap-4">
                     {trace.orders.map((order) => (
                       <OrderSaid key={order.order_id} order={order} heading="Bought by order" timeZone={timezone} />
                     ))}
                     {trace.requests.length > 0 && (
-                      <div className="space-y-1 text-xs">
+                      <div className="space-y-1 text-sm">
                         <p className="font-medium text-foreground">Requests to Saxo for it</p>
                         <RequestList requests={trace.requests} timeZone={timezone} label="The requests sent to Saxo for this signal" />
                       </div>
@@ -212,14 +212,14 @@ export function SignalPage() {
                 </Panel>
               )}
               {trace.orders.length === 0 && trace.requests.length > 0 && (
-                <Panel title="Its requests to Saxo" description="Saxo took none of them: no order, no position.">
+                <Panel title="Requests to Saxo" description="Saxo took none of them: no order, no position.">
                   <RequestList requests={trace.requests} timeZone={timezone} label="The requests sent to Saxo for this signal" />
                 </Panel>
               )}
               {sales.length > 0 && (
                 <Panel
-                  title="Sold while it was handled"
-                  description="The sales the trader sent between receiving this signal and journaling it: the other side before an entry, or what a close asked for."
+                  title="Sales"
+                  description="The sales the trader sent for this signal: the other side before an entry, or what a close asked for."
                 >
                   <div className="flex flex-col gap-4">
                     {sales.map((sale) =>

@@ -64,7 +64,7 @@ export function ScriptFamily({ script }: { script: Pick<TaScriptSummary, 'id' | 
       >
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-xs">
-            <span className="text-text-secondary">Its family</span>
+            <span className="text-text-secondary">Family</span>
             <Input value={typed} maxLength={MAX_FAMILY} placeholder="Trend, Momentum, Breakouts…" autoFocus
               onChange={(event) => setTyped(event.target.value)}
               onKeyDown={(event) => {

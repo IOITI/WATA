@@ -148,27 +148,27 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
               {verdict}
               {notReady ? (
                 <>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Not ready: the server checks the same, all but the script’s version, and refuses the switch unless you
                     go live anyway. The audit trail then records what was missing.
                   </p>
                   <Checkbox label="Go live anyway" checked={anyway} onChange={(event) => setAnyway(event.target.checked)} />
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">What this page knows of it; the server checks the same before the switch.</p>
+                <p className="text-sm text-muted-foreground">What this page knows of it; the server checks the same before the switch.</p>
               )}
             </div>
             <div className="space-y-2 pt-2">
               <p className="font-medium">WATA’s protections</p>
               {protections.data ? (
                 <>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {protectionsLine(protections.data.checks)}: none of them holds the switch back. Each opens where it is set in a new tab.
                   </p>
                   <ProtectionList checks={protections.data.checks} newTab />
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {protections.error ? `Not read: ${protections.error.message}` : 'Reading them…'}
                 </p>
               )}

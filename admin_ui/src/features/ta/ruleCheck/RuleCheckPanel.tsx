@@ -60,7 +60,7 @@ export function RuleCheckPanel({
               <CheckIcon state={verdictState(report)} named={false} />
               {verdictSaid(report)}
             </p>
-            <p className="text-xs text-muted-foreground">{testing ? `${TESTING_SAID[testing]}…` : testedSaid(report.tested)}</p>
+            <p className="text-sm text-muted-foreground">{testing ? `${TESTING_SAID[testing]}…` : testedSaid(report.tested)}</p>
           </div>
           {test}
         </div>
@@ -77,7 +77,7 @@ export function RuleCheckPanel({
         {report.candidates.length > 0 && <Candidates candidates={report.candidates} onAdd={onAddAlerts} label={addAlertsLabel} />}
         {notes.length > 0 && (
           <Section title="Worth knowing">
-            <ul className="space-y-1.5 text-xs text-muted-foreground">
+            <ul className="space-y-1.5 text-sm text-muted-foreground">
               {notes.map((finding) => {
                 const place = placeSaid(finding)
                 const href = lineHref?.(finding) ?? null
@@ -111,7 +111,7 @@ function Candidates({ candidates, onAdd, label }: { candidates: AlertCandidate[]
   return (
     <Section
       title="Alerts it could have"
-      description="The events it draws, or acts on under an if: an alertcondition() on each, titled as it is drawn, makes them signals a rule can map."
+      description="What it draws, or acts on under an if. With an alertcondition() on each, a rule can map them to signals."
     >
       <div className="space-y-2">
         <ul className="space-y-2 text-sm">
@@ -133,7 +133,7 @@ function Candidates({ candidates, onAdd, label }: { candidates: AlertCandidate[]
               ) : (
                 <span className="font-medium">“{candidate.title}”</span>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 <code className="font-mono">{candidate.condition}</code>, from its {candidate.call} of line {candidate.line}
                 {candidate.risks.length > 0 ? ': it reads what may repaint, see Repainting above' : ''}.
               </p>

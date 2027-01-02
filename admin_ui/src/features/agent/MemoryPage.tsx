@@ -384,7 +384,7 @@ export function MemoryPage() {
     <>
       <PageHeader
         title="Memory"
-        description="What the AI agent keeps between conversations: its list is shared at each one's start, and it reads, saves and forgets entries as it works. Claude keeps entries here too, through the MCP endpoint. Yours start locked."
+        description="What the AI agent and Claude keep between conversations. The entries you write start locked."
         actions={
           data && (
             <>

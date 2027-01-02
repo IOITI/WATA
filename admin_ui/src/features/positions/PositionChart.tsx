@@ -61,7 +61,7 @@ export function PositionChart({ position, today }: { position: Position; today?:
   }
   if (refsQuery.isError && !refs) return null
   if (refs && !refs.turbo) {
-    return <p className="text-xs text-muted-foreground">Its turbo was not recorded by the price recorder: no chart of it.</p>
+    return <p className="text-sm text-muted-foreground">Its turbo was not recorded by the price recorder: no chart of it.</p>
   }
   return (
     <QueryState isPending={refsQuery.isPending || chartQuery.isPending} error={chartQuery.error} hasData={!!chart}>
@@ -81,7 +81,7 @@ export function PositionChart({ position, today }: { position: Position; today?:
             height={held ? 280 : 352}
             aria-label={`The bid of ${position.instrument_symbol ?? position.instrument_name ?? 'the turbo'}, with the index below`}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {held
               ? [
                   'Its bid every ten seconds and the index below, with the price paid and where WATA sells it.',

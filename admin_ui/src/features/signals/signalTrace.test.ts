@@ -10,7 +10,7 @@ describe('a signal of the engine that bought', () => {
     expect(traceEntries(TRACE).map(({ step, tag }) => [tag, step.label])).toEqual([
       ['Engine', 'Bar closed'],
       ['Engine', 'Raised by the engine'],
-      ['Engine', 'Its rule’s run began'],
+      ['Engine', 'The rule’s run began'],
       ['Engine', 'Run done: the alert raised'],
       ['Web server', 'Signal received'],
       ['Engine', 'The web server’s answer reached the engine'],
@@ -119,7 +119,7 @@ describe('a signal that never reached the trader', () => {
     expect(steps.map((step) => step.label)).toEqual([
       'Bar closed',
       'Raised by the engine',
-      'Its rule’s run began',
+      'The rule’s run began',
       'Run done: the alert raised',
       'The engine gave up sending it',
     ])

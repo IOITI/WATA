@@ -374,7 +374,7 @@ describe("a signal rule's page", () => {
     expect(screen.getByText('2 signals that engine day, on the bar each was raised on.')).toBeInTheDocument()
 
     // Its own stepper: the comparison with TradingView has one too.
-    const day = screen.getByRole('heading', { name: 'Its day' }).closest('section')!
+    const day = screen.getByRole('heading', { name: 'Day replay' }).closest('section')!
     await user.click(within(day).getByRole('button', { name: 'The weekday before' }))
     await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent(`/ta/signals/${ID}?day=${before}`))
     await waitFor(() => expect(sent.some((request) => request.path === `/api/ta/rules/${ID}/days/${before}/indicator`)).toBe(true))

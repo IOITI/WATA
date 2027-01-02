@@ -137,7 +137,7 @@ function HistoryPanel({ view }: { view: ClusterView }) {
   const { timezone } = useSession()
   const changes = [...(view.state!.history ?? [])].reverse()
   return (
-    <Panel title="What happened" description="Each change of the server that leads. Telegram says it too.">
+    <Panel title="Changes of leader" description="Each change of the server that leads. Telegram says it too.">
       {changes.length === 0 ? (
         <EmptyText>Nothing yet.</EmptyText>
       ) : (

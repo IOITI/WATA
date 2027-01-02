@@ -58,7 +58,7 @@ export function TaskForm({ onStarted, initial }: {
 
   return (
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); if (!why) start.mutate() }}>
-      <Field label="Its goal">
+      <Field label="Goal">
         <Textarea value={goal} maxLength={MAX_GOAL} rows={initial ? 10 : 3} onChange={(event) => setGoal(event.target.value)}
           placeholder="e.g. Find whether a slower fast line holds on the recorded days, with stress, and propose it if it does." />
       </Field>
@@ -67,7 +67,7 @@ export function TaskForm({ onStarted, initial }: {
           <PendingChips pending={attachments.pending} onRemove={attachments.remove} />
         </ItemList>
       </Fold>
-      {attachments.leftOut && <p role="status" className="text-xs text-muted-foreground">{attachments.leftOut}</p>}
+      {attachments.leftOut && <p role="status" className="text-sm text-muted-foreground">{attachments.leftOut}</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Dollars at most">
           <NumberInput value={usd} onChange={setUsd} min={0.5} max={limits?.usd} step={1} precision={2} prefix="$" />
@@ -93,7 +93,7 @@ export function TaskForm({ onStarted, initial }: {
           </Button>
         </Hint>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         It works alone until it says it is done, or its dollars or hours are spent: each request within what is left, the
         month within its budget. What it proposes waits for you.
       </p>

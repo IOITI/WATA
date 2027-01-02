@@ -70,9 +70,7 @@ export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'tradi
       title="Recording gaps"
       description={
         gaps && gaps.length > 0
-          ? `${gaps.length} in ${hours}, ${formatDuration(total * 1000)} in all. No bar exists for these times.${
-              left > 0 ? ` ${left} shorter ones of this instrument are not listed.` : ''
-            }`
+          ? `${gaps.length} in ${hours}, ${formatDuration(total * 1000)} in all: no bar exists for them.${left > 0 ? ` ${left} shorter ones are not listed.` : ''}`
           : `Times in ${hours} for which no bar exists.`
       }
       bodyClassName="pt-3"
@@ -119,7 +117,7 @@ export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'tradi
           }.`}
           className="mt-5"
         >
-          <ul className="flex flex-col gap-1 text-xs tabular-nums">
+          <ul className="flex flex-col gap-1 text-sm tabular-nums">
             {own.frozen_stretches.map((stretch) => (
               <li key={stretch.start}>
                 {formatDateTime(stretch.start, timeZone)} to {formatTime(stretch.end, timeZone)}, {formatDuration(stretch.seconds * 1000)}

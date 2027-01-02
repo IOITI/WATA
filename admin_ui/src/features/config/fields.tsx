@@ -286,7 +286,7 @@ export function FieldGrid({ children }: { children: ReactNode }) {
 
 export function MissingRule({ ruleType }: { ruleType: string }) {
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       The rule <code>{ruleType}</code> is not in the configuration. Add it in the JSON tab to edit it here.
     </p>
   )

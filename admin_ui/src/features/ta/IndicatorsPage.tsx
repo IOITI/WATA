@@ -605,7 +605,7 @@ export function IndicatorsPage() {
               />
             )}
           </TabPanel>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Every save keeps the version before it. A script's backtests are counted among the newest {MAX_LISTED_RUNS} runs.
             A script imports a library of WATA with{' '}
             <code className="font-mono">import user/Name/1 as alias</code>, Name being what the library declares in{' '}

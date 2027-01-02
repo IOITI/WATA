@@ -45,12 +45,12 @@ export function PositionExits({ position, timeZone, now }: { position: Position;
         </p>
       )}
       {lines.map((line) => (
-        <p key={line} className="text-xs text-muted-foreground">
+        <p key={line} className="text-sm text-muted-foreground">
           {line}
         </p>
       ))}
       {waiting?.some((service) => service.id === 'position_monitor') && (
-        <p className="text-xs text-warning">
+        <p className="text-sm text-warning">
           These are the exits saved since. The position monitor sells by those it started with until it is restarted, on{' '}
           <Link to="/system" className="underline underline-offset-2">
             System

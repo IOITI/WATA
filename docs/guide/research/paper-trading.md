@@ -25,7 +25,7 @@ On the page **Backtests**, choose **Paper trading**. Each rule has:
 
 - **Edge Watch**, in one line: whether its trades on paper still look like its backtest, once the rule has a
   [reference](#edge-watch-broken-or-just-unlucky). **Why** leads to the figures.
-- **Its days on paper**: one line a day, with its result and its trades, the newest ten first. Each is a small backtest of
+- **Days on paper**: one line a day, with its result and its trades, the newest ten first. Each is a small backtest of
   its own, which opens with its chart and its trades. Each starts from an account of its own: 1,000 €, or for a live rule
   what your account was worth that morning.
 - **Report**: every day since the rule was made, in one run, with one account carried from day to day. It is made again each
@@ -90,7 +90,7 @@ another exit. From backtest to paper, a gap comes from the signals (late bars, a
 the settings: WATA does not check that the backtest you linked has your live ones. From paper to live, it comes from the
 orders: prices, delays, refusals.
 
-**What the live trades measure** lists the delays and costs found. **Make a run with them** opens a new backtest filled in
+**Measured fills** lists the delays and costs found. **Make a run with them** opens a new backtest filled in
 with them: it is the most honest one you can have.
 
 ## The signals WATA received

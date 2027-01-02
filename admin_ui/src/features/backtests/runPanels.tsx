@@ -74,7 +74,7 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
   const otherwise = summary.stress ? stressSentences(summary.stress) : []
   return (
     <Panel
-      title="How far to trust these figures"
+      title="Luck and risk"
       description="WATA's exits decide much of a trade. A total says something of the entries only where random ones do worse."
     >
       <div className="grid gap-8 lg:grid-cols-2">
@@ -90,7 +90,7 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
                 {totals.length > 0 && (
                   <DistributionChart bins={distribution(totals, figures.total_percent)} counted="Random runs" own={figures.total_percent} ownLabel="This run" />
                 )}
-                <p className="text-xs leading-relaxed text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {randomSentence(found)} A random entry is ended by WATA&apos;s rules only: no signal closes it.
                 </p>
               </div>
@@ -109,17 +109,17 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
                   </Measure>
                 ))}
               </dl>
-              {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
+              {note && <p className="mt-2 text-sm text-muted-foreground">{note}</p>}
             </Section>
           )}
           {summary.rests_on && (
-            <Section title="Beyond the recorded quotes">
+            <Section title="Without a fresh quote">
               <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
                 {restsOnSentences(summary.rests_on).map((sentence) => (
                   <li key={sentence}>{sentence}</li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 When Saxo sent nothing for a turbo, a trade is priced as WATA would have been served: sold once it was quoted again, from
                 the index on a quote frozen for over two minutes, at nothing once the index reached its knock-out level.
               </p>
@@ -193,7 +193,7 @@ export function CurvesPanel({ summary }: { summary: BacktestSummary }) {
   return (
     <Panel
       expandable
-      title="Day after day"
+      title="Daily results"
       description={
         unit === 'percent'
           ? 'Each day as WATA counts it: its trades one after the other, each on the whole stake.'
@@ -242,9 +242,9 @@ export function WhyPanel({ summary }: { summary: BacktestSummary }) {
   const signals = summary.signals
   const funnel = signalFunnel(summary)
   return (
-    <Panel title="What became of the signals" description="Every signal of the period, as the trader decided; every position and what sold it.">
+    <Panel title="Signal outcomes" description="Every signal of the period, as the trader decided; every position and what sold it.">
       {funnel && (
-        <Section title="Where the entry signals went" className="mb-8 max-w-2xl">
+        <Section title="Entry signals" className="mb-8 max-w-2xl">
           <FunnelChart
             stages={funnel}
             formatValue={(value) => formatNumber(value)}
@@ -258,7 +258,7 @@ export function WhyPanel({ summary }: { summary: BacktestSummary }) {
         <Tally title="Signals" counts={signals?.by_fate} label={(name) => FATE_LABEL[name as keyof typeof FATE_LABEL] ?? name} />
         <Tally title="Entries refused" counts={signals?.refusals} label={ruleLabel} />
         <Tally title="Entries with no turbo, or failed" counts={signals?.failures} label={ruleLabel} />
-        <Tally title="What sold the positions" counts={summary.figures?.exits} label={(name) => name} />
+        <Tally title="Exits" counts={summary.figures?.exits} label={(name) => name} />
       </div>
     </Panel>
   )
@@ -313,8 +313,8 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
   return (
     <Panel
       expandable
-      title="Where the result comes from"
-      description="The trades by the hour and the weekday they were bought (and both at once), their direction, what sold them, their confidence, how long they were held, the turbo's price and its issuer; by their place against the US open and the kind of day they were made on (its session's shape, size and opening gap as the Market days page types it, its US open, its macro news)."
+      title="Breakdown"
+      description="The trades grouped by when they were bought, what sold them, the turbo, and the kind of day they were made on."
     >
       <QueryState query={breakdownsQuery}>
         {(breakdowns) => (
@@ -389,7 +389,7 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
                         {note.text} <TextLink href="/market-days">Market days</TextLink>
                       </p>
                     ))}
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Given back from the best level seen to the sale: {formatPercent(breakdowns.given_back.average_given_back, false)} on average;{' '}
                     {breakdowns.given_back.turned_negative_count} trade{breakdowns.given_back.turned_negative_count === 1 ? '' : 's'} (
                     {formatPercent(breakdowns.given_back.turned_negative_percent, false, 0)}) were in profit and closed at a loss.

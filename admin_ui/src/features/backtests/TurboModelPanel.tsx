@@ -39,7 +39,7 @@ export function TurboModelPanel() {
   return (
     <Panel
       title="Turbos made up from the index"
-      description={`For years of days: turbos priced from ${underlyingOfRef(model.underlying)} as the recorded ones were for the same distance to their level, knocked out when it crosses it. Measured on the days the price recorder kept turbos.`}
+      description={`For years of days: turbos priced from ${underlyingOfRef(model.underlying)} as the recorded ones were, measured on the days they were kept.`}
     >
       <div className="flex flex-col gap-4 text-sm">
         <p>{measureSentence(model.measure)}</p>

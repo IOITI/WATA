@@ -151,7 +151,7 @@ function RowsEditor({ label, hint, columns, rows, disabled, newRow, onChange }: 
         </div>
       </div>
       <Fold open={rows.length === 0}>
-        <p className="text-xs text-muted-foreground">No row.</p>
+        <p className="text-sm text-muted-foreground">No row.</p>
       </Fold>
       <Button
         variant="outline"
@@ -288,7 +288,7 @@ export function DateListField({ label, path, hint }: DateListFieldProps) {
           </li>
         ))}
         {dates.length === 0 && (
-          <li key="none" className="text-xs text-muted-foreground">
+          <li key="none" className="text-sm text-muted-foreground">
             No date.
           </li>
         )}

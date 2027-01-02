@@ -372,7 +372,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
                   />
                   <DiagnosticsList diagnostics={check.diagnostics} checking={check.checking} />
                   <Fold open={libraries.length > 0}>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Libraries inlined: {libraries.map((library) => `${library.name} (version ${library.version})`).join(', ')}.
                     </p>
                   </Fold>

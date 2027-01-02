@@ -79,7 +79,7 @@ function MemberBadges({ member, best }: { member: PortfolioMember; best: boolean
 
 function Standings({ read }: { read: Read }) {
   return (
-    <Table aria-label="Together, and each alone" density="compact">
+    <Table aria-label="Together and alone" density="compact">
       <TableHead>
         <TableRow>
           <TableHeaderCell>On the whole account</TableHeaderCell>
@@ -194,7 +194,7 @@ function Pair({ pair, name }: { pair: PortfolioPair; name: (configuration: strin
 
 function Limit({ limit, read }: { limit: NonNullable<Read['shared_limit']>; read: Read }) {
   return (
-    <Panel title="One day limit for all of them" description="Their trades merged in the order they opened: once the account’s day reaches the limit, those opened after it are left out.">
+    <Panel title="Shared day limit" description="Their trades merged in the order they opened: once the account’s day reaches the limit, those opened after it are left out.">
       <div className="flex flex-col gap-3 text-sm">
         <p>{limitSentence(limit, read.portfolio)}</p>
         {limit.stopped.length > 0 && (
@@ -233,13 +233,13 @@ export function PortfolioRead({ read }: { read: Read }) {
           <AlertDescription>{read.assumed.map((model) => `${model.name}: ${model.said}`).join(' ')}</AlertDescription>
         </Alert>
       )}
-      <Panel id="together" title="Together, and each alone" description="Each session applied on the one before, in percent of the account.">
+      <Panel id="together" title="Together and alone" description="Each session applied on the one before, in percent of the account.">
         <Together read={read} />
       </Panel>
-      <Panel expandable title="Session after session" description="In percent, each session applied on the one before.">
+      <Panel expandable title="Session by session" description="In percent, each session applied on the one before.">
         <Curves read={read} />
       </Panel>
-      <Panel id="apart" title="Do they lose on the same days?" description="Two strategies that lose together are one strategy, twice as large.">
+      <Panel id="apart" title="Losing days in common" description="Two strategies that lose together are one strategy, twice as large.">
         <div className="flex flex-col gap-6">
           {read.pairs.map((pair) => <Pair key={pair.members.join()} pair={pair} name={name} />)}
         </div>

@@ -195,7 +195,7 @@ function SessionCalendar({ calendar }: { calendar: readonly CauseDay[] }) {
   return (
     <div className="space-y-3">
       <div id={id}>
-        <Table aria-label="Its sessions, week by week" density="dense">
+        <Table aria-label="Sessions, week by week" density="dense">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Week of</TableHeaderCell>
@@ -270,7 +270,7 @@ function Tests({ found }: { found: DayCauseWhole }) {
             <div className="min-w-0">
               <p className="font-medium">{test.name}</p>
               <p className="text-muted-foreground">{test.said}</p>
-              {setting && <p className="text-xs"><TextLink href={setting}>Where it is set for real</TextLink></p>}
+              {setting && <p className="text-sm"><TextLink href={setting}>Where it is set for real</TextLink></p>}
             </div>
             {'href' in start ? (
               <ButtonLink href={start.href} size="sm" variant="outline" className="shrink-0">{start.label}</ButtonLink>
@@ -346,7 +346,7 @@ function Whole({ found }: { found: DayCauseWhole }) {
         {row.recurring ? <KpiTile {...noted} tone="warning" toneLabel={recurring.label} /> : <KpiTile {...noted} />}
         <KpiTile label="Of the losing sessions noted" value={counted({ with: row.losing, of: row.losing_noted })} hint={`${found.coverage.losing_noted} of ${found.coverage.losing} losing ones have a note`} />
         <KpiTile
-          label="Its sessions made"
+          label="Result of its sessions"
           value={<SignedValue value={row.percent} kind="percent" />}
           hint={row.worst_day ? <>The worst, {formatDay(row.worst_day)}: <SignedValue value={row.worst} kind="percent" /></> : undefined}
         />
@@ -361,7 +361,7 @@ function Whole({ found }: { found: DayCauseWhole }) {
       </p>
       <Panel
         bar
-        title="Its sessions"
+        title="Sessions"
         description="Those somebody noted for it, and those that only meet what measures it. The newest first."
         action={
           <SegmentedControl label="How its sessions are shown" size="sm" value={view} onChange={setView}
@@ -370,23 +370,23 @@ function Whole({ found }: { found: DayCauseWhole }) {
       >
         {view === 'calendar' ? <SessionCalendar calendar={found.calendar} /> : <SessionList found={found} />}
       </Panel>
-      <Panel title="What kind of sessions" description="Out of the sessions of that kind somebody noted. A type is known after the close: it explains, and it chooses nothing.">
+      <Panel title="Kinds of sessions" description="Out of the sessions of that kind somebody noted. A type is known after the close: it explains, and it chooses nothing.">
         <Columns>
           <Kinds label="Shape" rows={SHAPES.map((shape) => ({ name: SHAPE_LABELS[shape], count: found.kinds.shape[shape] }))} />
           <Kinds label="Size" rows={SIZES.map((size) => ({ name: SIZE_LABELS[size], count: found.kinds.size[size] }))} />
         </Columns>
       </Panel>
-      <Panel title="Before and after each change" description={`What it runs and the settings it trades with, as they changed. Under ${found.means.since} noted sessions since, it is too early to say.`}>
+      <Panel title="Before and after each change" description={`What it runs and trades with, as it changed. Under ${found.means.since} noted sessions since a change, it is too early to say.`}>
         {changes.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing it runs changed in these days.</p>
         ) : (
           <InteractiveTimeline key={changes.map((item) => item.id).join('|')} items={changes} label="What changed" defaultExpandedIds={changes.map((item) => item.id)} className="max-w-[60rem]" />
         )}
       </Panel>
-      <Panel title="Tests that fit it" description="Each is tried in an experiment, on days the idea did not come from.">
+      <Panel title="Suggested tests" description="Each is tried in an experiment, on days the idea did not come from.">
         <Tests found={found} />
       </Panel>
-      <Panel title="What was tried" description="The experiments that name it, and how often it was noted once each was concluded.">
+      <Panel title="Experiments" description="The experiments that name it, and how often it was noted once each was concluded.">
         <Tried found={found} timezone={timezone} />
       </Panel>
     </>

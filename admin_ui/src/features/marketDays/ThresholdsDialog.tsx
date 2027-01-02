@@ -115,7 +115,7 @@ function SettingsFields({
 
   return (
     <div className="text-sm">
-      <Section title="What the sessions kept suggest">
+      <Section title="Suggested values">
         <div className="space-y-3">
           {!calibration ? (
             <p className="text-muted-foreground">Reading the sessions…</p>
@@ -182,7 +182,7 @@ function SettingsFields({
         </div>
       </Section>
 
-      <Section title="What counts">
+      <Section title="Least data">
         <div className="space-y-3">
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             <Field

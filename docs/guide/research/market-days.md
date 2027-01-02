@@ -50,10 +50,10 @@ Open a day for its chart and the rest:
 - **After its first minutes**: how the sessions that looked the same after 30 or 60 minutes ended.
 - **Sessions like this one**: the five closest, and what your strategies made of them.
 - **Backtests on this session**: each configuration, ranked.
-- **What was noted**: why the day failed or worked, in your words or in Claude's.
+- **Notes**: why the day failed or worked, in your words or in Claude's.
 
 **Write a note** takes a minute while the day is fresh. Choose one cause or several, say what shows them, and say whose day
-it was: a note that names a strategy is counted in [Recurring failures](recurring-failures.md). **Whose day** begins on your
+it was: a note that names a strategy is counted in [Recurring failures](recurring-failures.md). **Strategy** begins on your
 live rule: change it when the note is about another strategy. A note is never changed: a later one answers it.
 
 ## Which strategy on which day

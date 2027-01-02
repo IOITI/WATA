@@ -43,6 +43,7 @@ import { Link } from 'react-router'
 import { todayIn } from '@/features/prices/chartData'
 import { notedLine } from '@/features/failures/failures'
 import { api } from '@/lib/api'
+import { plural } from '@/lib/plural'
 import type { DayShape, MarketDayConfiguration, MarketDayReleaseFilter, MarketDays, MarketDaySession, MarketDayView } from '@/lib/types'
 
 import { DayPanel } from './DayPanel'
@@ -556,7 +557,7 @@ export function MarketDaysPage() {
     <>
       <PageHeader
         title="Market days"
-        description="What kind of day each session of the index was, and how each backtest configuration did on it. A type describes a session once it is over; the table says how little, or how much, the sessions kept can tell."
+        description="What kind of day each session of the index was, once it is over, and how each backtest configuration did on it."
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
@@ -701,9 +702,7 @@ export function MarketDaysPage() {
                     expandable
                     id="by-kind"
                     title="Configurations by kind of day"
-                    description={`${data.from ? `${dayLabel(data.from, false)} to ${dayLabel(data.to ?? data.from, false)}` : 'No session in the period'}, ${
-                      data.frequencies.typed
-                    } typed session${data.frequencies.typed === 1 ? '' : 's'}${
+                    description={`${data.from ? `${dayLabel(data.from, false)} to ${dayLabel(data.to ?? data.from, false)}` : 'No session in the period'}, ${plural(data.frequencies.typed, 'typed session')}${
                       shapes.length + sizes.length > 0 || data.releases !== 'all' ? ', held to the sessions the filters keep' : ''
                     }.`}
                   >
@@ -726,7 +725,7 @@ export function MarketDaysPage() {
                 )}
               </>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               A session is a weekday of {cityOf(data.market_timezone)}, whose clock your market hours follow
               {data.market_timezone !== data.trading_timezone
                 ? `; nothing here is read on ${cityOf(data.trading_timezone)}'s clock but the hints that say so`

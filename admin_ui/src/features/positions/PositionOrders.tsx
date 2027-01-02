@@ -24,7 +24,7 @@ export function PositionOrders({ positionId }: { positionId: string }) {
 
   if (detailQuery.isPending) return <Skeleton className="h-16 w-full" />
   if (detailQuery.isError) {
-    return <p className="text-xs text-negative">Could not load the orders: {detailQuery.error.message}</p>
+    return <p className="text-sm text-negative">Could not load the orders: {detailQuery.error.message}</p>
   }
 
   const { position, orders } = detailQuery.data
@@ -37,7 +37,7 @@ export function PositionOrders({ positionId }: { positionId: string }) {
   const closingSignal = detailQuery.data.closing_signal ?? null
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-4 text-sm">
       {refusals && (
         // Said first, in red while it lasts: WATA wants this position sold and Saxo does not take the sell.
         <p className={cn('max-w-[60rem]', stillOpen ? 'font-medium text-negative' : 'text-foreground/80')}>

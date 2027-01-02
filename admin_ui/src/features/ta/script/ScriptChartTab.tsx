@@ -144,7 +144,7 @@ export function ScriptChartTab({ script, value, onChange, prepared, diagnostics,
           ) : (
             <div className={`${CHART_HEIGHT} rounded-xl border border-border`} aria-busy />
           )}
-          <p className="text-xs text-muted-foreground" aria-live="polite">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
             {drawnSaid({ prepared, checking, dirty, version: script.version })}
           </p>
           {refused && (
@@ -155,7 +155,7 @@ export function ScriptChartTab({ script, value, onChange, prepared, diagnostics,
         </div>
       </Panel>
       <Panel
-        title="Its code"
+        title="Code"
         description="The Editor's draft: a change here is one there, kept by the page's Save."
       >
         <div className="flex flex-col gap-3">

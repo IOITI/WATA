@@ -138,7 +138,7 @@ const held = async (ask) => {
 }
 
 /** The conversation's answer, without the list of what the agent did to find it. */
-const answerAlone = (page) => page.getByRole('main').getByRole('button', { name: /^What it did/ }).click()
+const answerAlone = (page) => page.getByRole('main').getByRole('button', { name: /^Steps/ }).click()
 
 /** What the page has opened of itself, folded: a timeline's moments say when, each on its line. */
 const foldAll = async (page) => {

@@ -118,13 +118,13 @@ describe('a paper run\'s page', () => {
     expect(line?.text).toBe(
       'Paper trading of Kernel VWAP: every day since 14 Oct, its account carried from one to the next, made again after each finished day, without random entries.',
     )
-    expect(line?.link).toEqual({ label: 'Its days on paper', href: '/backtests/paper#rule-a00000000001' })
+    expect(line?.link).toEqual({ label: 'Days on paper', href: '/backtests/paper#rule-a00000000001' })
   })
 
   it('says what a day is, and leads to the report; the signals received are named so', () => {
     expect(paperRunLine(listedRun({ ...ofRule, paper: { rule: PAPER_RULE.id, day: '2026-10-19' } }))).toEqual({
       text: 'One day on paper of Kernel VWAP, from an account of its own.',
-      link: { label: 'Its report since it began', href: '/backtests/paper/a00000000001' },
+      link: { label: 'Report since it began', href: '/backtests/paper/a00000000001' },
     })
     const received = listedRun({ source: { kind: 'journal', script: null, from_rule: null, signals: 4 }, paper: { rule: 'live', day: '2026-10-19' } })
     expect(paperRunLine(received)?.text).toBe('One day on paper of the signals WATA received, from an account of its own.')

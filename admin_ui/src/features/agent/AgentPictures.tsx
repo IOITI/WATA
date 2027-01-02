@@ -10,8 +10,8 @@ import { pictureCaption } from './model'
 export function AgentPictures({ conversationId, pictures }: { conversationId: string; pictures: AgentPicture[] }) {
   if (pictures.length === 0) return null
   return (
-    <section aria-label="What it looked at" className="space-y-2">
-      <h3 className="text-xs font-medium text-muted-foreground">What it looked at</h3>
+    <section aria-label="Pictures it looked at" className="space-y-2">
+      <h3 className="text-xs font-medium text-muted-foreground">Pictures it looked at</h3>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {pictures.map((picture) => {
           const url = agentFileUrl(conversationId, picture.file)

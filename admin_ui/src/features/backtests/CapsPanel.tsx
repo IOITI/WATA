@@ -28,7 +28,7 @@ export function CapsPanel({ runId }: { runId: string }) {
   return (
     <Panel
       title="The day's caps"
-      description="A day's target, its levels and its breakers shape its trades: a run that stops at its target can show every day positive while its entries have no edge. Its twin without them says what the caps make of its entries."
+      description="What the day’s target, levels and breakers make of its entries, told by the same run without them."
     >
       <QueryState query={decompositionQuery}>
         {(answer) => {
@@ -65,7 +65,7 @@ export function CapsPanel({ runId }: { runId: string }) {
                   <Button size="sm" pending={make.isPending} onClick={() => make.mutate()}>
                     Make it again without the day&apos;s caps
                   </Button>
-                  <span className="text-xs text-muted-foreground">The same days and signals, its random entries as they were.</span>
+                  <span className="text-sm text-muted-foreground">The same days and signals, its random entries as they were.</span>
                 </FilterBar>
               )}
               {making}
@@ -77,7 +77,7 @@ export function CapsPanel({ runId }: { runId: string }) {
                       <li key={sentence}>{sentence}</li>
                     ))}
                   </ul>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Its twin:{' '}
                     <RunPeekLink id={found.twin} className="font-mono underline-offset-2 hover:underline">
                       {found.twin}
@@ -106,7 +106,7 @@ export function CapsPanel({ runId }: { runId: string }) {
                       </tbody>
                     </table>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     A model: its days are drawn as if independent, and a trade the caps refuse changes nothing of the trades after it.
                   </p>
                 </>

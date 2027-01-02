@@ -42,7 +42,7 @@ export function ProjectionPanel({ run }: { run: BacktestRun }) {
     <Panel
       expandable
       title="At this pace"
-      description="The run’s own days drawn again, one for each trading day to come, 2,000 times: weekends, US holidays and early closes, and WATA’s closed dates left out."
+      description="The run’s own days drawn again 2,000 times, one for each trading day to come, holidays and closed dates left out."
       action={
         query.data?.usable && (
           <div className="flex gap-1" role="group" aria-label="Shown in">
@@ -181,7 +181,7 @@ function Projection({ projection, unit }: { projection: BacktestProjection; unit
         <section className="flex flex-col gap-2">
           <p className="text-sm">{daysSentence(days, skipped, horizon)}</p>
           {off.length > 0 && (
-            <ul className="grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2" aria-label="Weekdays off and early closes">
+            <ul className="grid gap-x-6 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2" aria-label="Weekdays off and early closes">
               {off.map((day) => (
                 <li key={day.day}>
                   <span className="tabular-nums text-foreground">{formatDay(day.day, true)}</span> · {day.name} · {day.what}
@@ -193,7 +193,7 @@ function Projection({ projection, unit }: { projection: BacktestProjection; unit
         </section>
       </TabPanel>
 
-      <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+      <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         {notes.map((note) => (
           <li key={note}>{note}</li>
         ))}

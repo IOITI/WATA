@@ -129,7 +129,7 @@ describe('the overview of the configuration', () => {
     const infrastructure = screen.getByRole('link', { name: /Infrastructure/ })
     expect(infrastructure).toHaveTextContent('1 set on the server')
     expect(infrastructure).toHaveTextContent('1 read by nothing')
-    expect(screen.getByText('Keys WATA does not know')).toBeInTheDocument()
+    expect(screen.getByText('Unknown keys')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: "Judge a new position on Saxo's next quote" })).toHaveAttribute(
       'href',
       `/config/exits#${anchorOf(FRESH)}`,
@@ -155,7 +155,7 @@ describe('the overview of the configuration', () => {
     await user.click(await screen.findByRole('link', { name: 'Previous versions' }))
 
     expect(router.state.location.pathname).toBe('/config/versions')
-    expect(await screen.findByText('What each save changed')).toBeInTheDocument()
+    expect(await screen.findByText('History of changes')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Settings' }))
     expect(router.state.location.pathname).toBe('/config')
   })

@@ -126,12 +126,12 @@ export function paperRunLine(run: Pick<BacktestRunListed, 'paper' | 'source' | '
   if (paper.report) {
     return {
       text: `Paper trading of ${of}: every day since ${formatDay(run.from, false)}, its account carried from one to the next, made again after each finished day, without random entries.`,
-      link: { label: 'Its days on paper', href: paperTradingHref(paper.rule) },
+      link: { label: 'Days on paper', href: paperTradingHref(paper.rule) },
     }
   }
   return {
     text: `One day on paper of ${of}, from an account of its own.`,
-    link: { label: 'Its report since it began', href: paperReportHref(paper.rule) },
+    link: { label: 'Report since it began', href: paperReportHref(paper.rule) },
   }
 }
 

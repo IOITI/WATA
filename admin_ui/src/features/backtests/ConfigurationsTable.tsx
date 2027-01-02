@@ -215,7 +215,7 @@ function OpenedConfiguration({ item, timezone }: { item: BacktestConfiguration; 
           Open the configuration
         </ButtonLink>
         {item.count > item.runs.length && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             The newest {item.runs.length} of its {item.count} runs: its page lists every one.
           </span>
         )}

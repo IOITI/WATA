@@ -102,7 +102,7 @@ export function HypothesisDialog({ onClose, onFiled, initial, daysSaid }: {
             A run of it is also judged without them: a result that needs them is not believed.{daysSaid && ` ${daysSaid}`}
           </FormDescription>
         </FormItem>
-        {problem && filled.title && <p className="text-xs text-muted-foreground">{problem}</p>}
+        {problem && filled.title && <p className="text-sm text-muted-foreground">{problem}</p>}
         {save.error && (
           <Alert tone="danger" role="alert">
             <AlertDescription>{save.error instanceof ApiError && save.error.status === 409 ? `${save.error.message}.` : describe(save.error)}</AlertDescription>

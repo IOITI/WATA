@@ -31,11 +31,7 @@ export function ProtectionsPanel({ rule, className }: { rule: TaRule; className?
       id="protections"
       className={className}
       title="Protections"
-      description={
-        rule.mode === 'live'
-          ? 'What keeps the account safe while the rule trades live, each leading to where it is set; and what the account buys of the turbos the rule bought in its backtest or on paper.'
-          : 'What would keep the account safe once the rule trades live, each leading to where it is set; and what the account buys of the turbos the rule bought in its backtest or on paper.'
-      }
+      description="What would keep the account safe once the rule trades live, and what the account can buy of its turbos."
     >
       <QueryState query={query}>
         <div className="space-y-4">
@@ -44,7 +40,7 @@ export function ProtectionsPanel({ rule, className }: { rule: TaRule; className?
           </p>
           {figures.length > 0 && <KpiStrip items={figures.map((figure) => ({ label: figure.label, value: figure.value, hint: figure.hint }))} />}
           <ProtectionList checks={checks} />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             WATA’s protections are the trader’s, for every rule and signal: each is set where it leads, and most apply at
             the services’ next start, as the Configuration page says. Nothing here holds the rule back from going live.
           </p>

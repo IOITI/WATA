@@ -496,7 +496,7 @@ describe('the AI agent', () => {
     const user = userEvent.setup()
     renderAt(`/agent/${TASK_ID}`)
 
-    const folds = await screen.findAllByRole('button', { name: /What it did/ })
+    const folds = await screen.findAllByRole('button', { name: /^Steps/ })
     expect(folds.map((fold) => fold.getAttribute('aria-expanded'))).toEqual(['false', 'true'])
     expect(folds[0]).toHaveTextContent('1 tool call · 1 note · 5 min')
     expect(screen.getAllByText(`Read run ${RUN}`)).toHaveLength(1)
@@ -642,7 +642,7 @@ describe('the AI agent', () => {
 
     const form = await screen.findByRole('button', { name: 'Start the task' })
     expect(form).toBeDisabled()
-    await user.type(screen.getByRole('textbox', { name: 'Its goal' }), 'Find whether a slower line holds')
+    await user.type(screen.getByRole('textbox', { name: 'Goal' }), 'Find whether a slower line holds')
     await user.click(screen.getByRole('button', { name: 'Start the task' }))
 
     await waitFor(() => expect(address()).toBe(`/agent/${TASK_ID}`))
@@ -707,7 +707,7 @@ describe('the AI agent', () => {
   it('shows the pictures its tools gave under what it did, each opening whole', async () => {
     renderAt(`/agent/${LOOKED_ID}`)
 
-    const looked = await screen.findByRole('region', { name: 'What it looked at' })
+    const looked = await screen.findByRole('region', { name: 'Pictures it looked at' })
     const day = within(looked).getByRole('img', { name: 'Cross v1 · capital/US100 bid · 1 min · Thu 23 Oct 2026, 08:00-22:00' })
     expect(day).toHaveAttribute('src', `/api/agent/conversations/${LOOKED_ID}/files/f00000000a1`)
     const whole = within(looked).getByRole('link', { name: "LuxAlgo's indicator on a day, whole" })
@@ -794,7 +794,7 @@ describe('the AI agent', () => {
     const user = userEvent.setup()
     renderAt(`/agent/${ASKING_ID}`)
 
-    const question = await screen.findByRole('region', { name: 'Its question' })
+    const question = await screen.findByRole('region', { name: 'Question' })
     expect(within(question).getByText('Fast lines or slow ones first?')).toBeInTheDocument()
     await user.click(within(question).getByRole('button', { name: 'Slow' }))
 
@@ -899,8 +899,8 @@ describe('the AI agent', () => {
     await user.click(await screen.findByRole('button', { name: 'From a template' }))
     await user.click(await screen.findByRole('menuitem', { name: /LuxAlgo scout/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Add the LuxAlgo scout' })
-    expect(within(dialog).getByRole('textbox', { name: 'Its name' })).toHaveValue('LuxAlgo scout')
-    expect(within(dialog).getByRole('textbox', { name: 'Its goal' })).toHaveValue(SCOUT.goal)
+    expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('LuxAlgo scout')
+    expect(within(dialog).getByRole('textbox', { name: 'Goal' })).toHaveValue(SCOUT.goal)
     await user.click(within(dialog).getByRole('button', { name: 'Make the routine' }))
 
     await waitFor(() => expect(sent.find((request) => request.method === 'POST' && request.path === '/api/agent/routines')?.body)
@@ -1079,7 +1079,7 @@ describe('what is attached to a request', () => {
     const picker = await screen.findByRole('dialog', { name: 'Attach to the conversation' })
     await user.click(await within(picker).findByRole('option', { name: /Kernel VWAP/ }))
     expect(within(screen.getByRole('group', { name: 'Given to the task' })).getByText('Script Kernel VWAP v10')).toBeInTheDocument()
-    await user.type(screen.getByRole('textbox', { name: 'Its goal' }), 'Find a slower line that holds.')
+    await user.type(screen.getByRole('textbox', { name: 'Goal' }), 'Find a slower line that holds.')
     await user.click(screen.getByRole('button', { name: 'Start the task' }))
 
     await waitFor(() => expect(sent.find((request) => request.method === 'POST' && request.path === '/api/agent/tasks')?.body)

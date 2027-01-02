@@ -104,7 +104,7 @@ function Waiting({ item, place, timezone, children }: { item: QueueItem; place: 
         <div className="min-w-0">
           <p className="font-medium">{item.title}</p>
           <p className="text-sm text-text-secondary">{item.hypothesis}</p>
-          {item.rationale && <p className="text-xs text-muted-foreground">{item.rationale}</p>}
+          {item.rationale && <p className="text-sm text-muted-foreground">{item.rationale}</p>}
           <ItemFacts item={item} timezone={timezone} />
         </div>
       </div>
@@ -185,7 +185,7 @@ export function ResearchQueuePage() {
     },
     {
       id: 'outcome',
-      header: 'What became of it',
+      header: 'Outcome',
       accessorFn: (row) => row.conclusion ?? '',
       cell: ({ row }) => (
         <div className="min-w-0 max-w-[26rem] whitespace-normal text-xs">

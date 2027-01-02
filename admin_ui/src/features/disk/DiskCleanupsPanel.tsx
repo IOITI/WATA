@@ -27,7 +27,7 @@ function Offer({ offer, onAsk, actionsEnabled }: { offer: DiskCleanupOffer; onAs
   // The cleanup waited for in front of the reader: its record, once watadeploy has written it, says whether it was made.
   const [asked, setAsked] = useState(offer.waiting?.id ?? null)
   if (offer.waiting && offer.waiting.id !== asked) setAsked(offer.waiting.id)
-  const last = offer.last && <p className="text-xs text-muted-foreground">{lastCleanupSentence(offer.last, moment)}</p>
+  const last = offer.last && <p className="text-sm text-muted-foreground">{lastCleanupSentence(offer.last, moment)}</p>
   const why = !actionsEnabled ? 'Operator actions are disabled in the configuration (admin.actions_enabled)' : offer.waiting
     ? 'Asked: watadeploy takes it within a minute'
     : offer.why_not
@@ -43,7 +43,7 @@ function Offer({ offer, onAsk, actionsEnabled }: { offer: DiskCleanupOffer; onAs
           {CLEANUP_TITLE[offer.id]} <span className="font-normal text-muted-foreground">· {cleanupGain(offer)}</span>
         </p>
         <p className="text-sm text-muted-foreground">{cleanupSentence(offer)}</p>
-        {kept && <p className="text-xs text-muted-foreground">{kept}</p>}
+        {kept && <p className="text-sm text-muted-foreground">{kept}</p>}
         {(offer.waiting || last) && (
           <WorkState
             className="gap-1"

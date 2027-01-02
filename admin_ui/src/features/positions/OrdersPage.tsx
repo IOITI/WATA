@@ -58,7 +58,7 @@ function EntryTiles({ figures, refused, timeZone }: { figures: EntryFigures; ref
   if (figures.tracked === 0) {
     return (
       <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           No order of this period has its moments: they are kept from the first order placed after the version
           that shows this page was installed.
         </p>
@@ -125,7 +125,7 @@ export function OrdersPage() {
     <>
       <PageHeader
         title="Orders"
-        description={`Orders sent to Saxo by the trader and the position monitor, what became of each, and the attempts Saxo did not take. Times are in ${timezone}.`}
+        description={`Every order sent to Saxo, what became of it, and the attempts Saxo did not take. Times are in ${timezone}.`}
       />
 
       <div className="flex flex-wrap items-center justify-end gap-2">
@@ -161,14 +161,14 @@ export function OrdersPage() {
                   )
                 }
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 “Took” runs from the order leaving to WATA seeing its position open (or closed), on the server’s clock:
                 it holds Saxo’s time and WATA’s own waits between two looks. Open a row for each moment, Saxo’s time
                 for the fill among them. A row “Refused by Saxo” is the attempts Saxo did not take for one position
                 (or one signal): open it for each attempt and Saxo’s answer.
               </p>
               {page.total > page.items.length && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Showing the {page.items.length} most recent of {page.total}. Narrow the date range to see older ones.
                 </p>
               )}

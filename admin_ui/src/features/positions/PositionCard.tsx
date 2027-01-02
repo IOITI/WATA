@@ -32,7 +32,7 @@ export function PositionCard({ position, timeZone, now, actionsEnabled }: Positi
           <p className="min-w-0 text-sm font-medium">{position.instrument_name ?? `Position ${position.position_id}`}</p>
           <ActionBadge action={position.action} />
         </div>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="mt-0.5 text-sm text-muted-foreground">
           {formatNumber(position.position_amount)} at {formatMoney(position.position_open_price, currency)}
           {position.execution_time_open && `, ${heldLine(position.execution_time_open, timeZone, now)}`}. Best so far{' '}
           <SignedValue value={position.position_max_performance_percent} kind="percent" />

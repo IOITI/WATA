@@ -96,9 +96,9 @@ function comparisonOf(runs: readonly BacktestRun[], differing: readonly Differin
   return {
     plans,
     categories: [
-      { id: 'ran', title: 'What it ran', features: ran },
+      { id: 'ran', title: 'Setup', features: ran },
       ...(differing.length > 0
-        ? [{ id: 'differs', title: 'What differs', features: differing.map((row) => textRow(`setting-${row.name}`, row.label, runs, row.values)) }]
+        ? [{ id: 'differs', title: 'Differences', features: differing.map((row) => textRow(`setting-${row.name}`, row.label, runs, row.values)) }]
         : []),
       { id: 'figures', title: 'Figures', features: figures },
     ],
@@ -127,13 +127,13 @@ function Comparison({ runs }: { runs: BacktestRun[] }) {
           linkComponent={PeekRouterLink}
         />
         {differing.length === 0 && optionsQuery.data && (
-          <p className="mt-3 text-xs text-muted-foreground">They were made with the same settings and inputs.</p>
+          <p className="mt-3 text-sm text-muted-foreground">They were made with the same settings and inputs.</p>
         )}
       </Panel>
 
       <Panel
         expandable
-        title="All days so far, one applied on the other"
+        title="Compounded, day by day"
         description="In percent, as WATA counts a day. Each run over the days it traded."
       >
         <div className="flex flex-col gap-3">

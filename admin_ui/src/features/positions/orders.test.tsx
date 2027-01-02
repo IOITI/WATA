@@ -613,7 +613,7 @@ describe('orders Saxo did not take', () => {
     expect(screen.getByText('35 earlier requests are not shown.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '5013' })).toHaveAttribute('href', '/orders?find=5013')
 
-    await user.click(within(attempts).getAllByText('What was sent and received')[0])
+    await user.click(within(attempts).getAllByText('Request and answer')[0])
     // The expanded row fades in from opacity 0: visible once its animation has begun, later on a busy machine.
     await waitFor(() => expect(screen.getAllByText(/"OrderType": "Market"/)[0]).toBeVisible())
   })

@@ -116,7 +116,7 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
         <AIAgentActivity
           activities={items}
           isRunning={running}
-          title="What it did"
+          title="Steps"
           agentName={asked}
           summary={activitySummary(request)}
           inputLabel="Given"

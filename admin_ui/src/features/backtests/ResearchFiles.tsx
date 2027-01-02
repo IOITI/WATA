@@ -21,7 +21,7 @@ export function ResearchFiles() {
   const status = statusQuery.data
   if (!status) return null
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
       <span>{researchSentence(status)}</span>
       {status.enabled && (
         <label className="flex items-center gap-2">
@@ -39,7 +39,7 @@ export function ResearchFiles() {
       <Button variant="ghost" size="sm" pending={change.isPending} onClick={() => change.mutate({ enabled: !status.enabled })}>
         {status.enabled ? 'Stop writing them' : 'Write them'}
       </Button>
-      <ErrorText error={[change.error, status.error]} className="text-xs" />
+      <ErrorText error={[change.error, status.error]} className="text-sm" />
     </div>
   )
 }

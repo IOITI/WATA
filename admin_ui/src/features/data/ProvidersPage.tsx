@@ -169,7 +169,7 @@ function CatalogDialog({
                   <ProviderMark id={item.entry.id} />
                   {item.entry.name} <span className="font-normal text-muted-foreground">· {KIND_LABELS[item.entry.kind]}</span>
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">{item.entry.description}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{item.entry.description}</p>
               </div>
               {item.state === 'active' && (
                 <Badge tone="success" dot>
@@ -196,20 +196,20 @@ function CatalogDialog({
                 ))}
             </div>
             {item.state === 'available' && item.entry.id === 'saxo' && (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Switches the recorder on in the configuration. On the server, <code>recorder</code> must then be added to{' '}
                 <code>COMPOSE_PROFILES</code>, then <code>watastart</code> makes its container.
               </p>
             )}
             {item.state === 'available' && item.entry.id === 'capital' && (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Switches the feed on in the configuration. Its login is set in Configuration, Credentials (a key made
                 in Capital.com&rsquo;s settings, a demo account is enough); on the server, <code>capital</code> is added to{' '}
                 <code>COMPOSE_PROFILES</code>, then <code>watastart</code> makes its container.
               </p>
             )}
             {item.state === 'available' && item.entry.id === 'dukascopy' && (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Nothing to switch on: fetch a first period from its page, or have the Nasdaq history kept up to date.
               </p>
             )}

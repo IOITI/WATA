@@ -93,7 +93,7 @@ export function ArtefactsPage() {
 
   return (
     <>
-      <PageHeader title="Artefacts" description="What the AI agent made: its backtests, its scripts, its experiments, what it proposed and what it kept in its memory; and the backtests Claude asked for its research tasks." />
+      <PageHeader title="Artefacts" description="What the AI agent made, proposed and kept in its memory, and the backtests Claude asked for its research tasks." />
       <QueryState query={query}>
         {(data) => (
           <AdvancedDataTable<AgentArtefact>

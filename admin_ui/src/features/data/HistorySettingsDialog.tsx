@@ -40,7 +40,7 @@ function AddInstrument({ offered, onAdded }: { offered: HistoryOffer[]; onAdded:
   const add = useMutation({ mutationFn: () => api.addHistoryInstrument({ symbol, label }), onSuccess: onAdded })
 
   if (offered.length === 0) {
-    return <p className="text-xs text-muted-foreground">Every instrument that can be fetched is already there.</p>
+    return <p className="text-sm text-muted-foreground">Every instrument that can be fetched is already there.</p>
   }
   return (
     <div className="space-y-3">
@@ -62,7 +62,7 @@ function AddInstrument({ offered, onAdded }: { offered: HistoryOffer[]; onAdded:
           Add
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The label names its folder of prices, and the indice its bars are written for. Only the indices whose prices
         Dukascopy publishes in thousandths, as the downloader reads them, are offered.
       </p>
@@ -122,7 +122,7 @@ function Settings({ provider }: { provider: DukascopyProviderDetails }) {
                 onChange={(days) => keepMutation.mutate({ enabled: keep.enabled, days: Number(days) })}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               The history backtests read only: the newest missing days first, a few at a time, while the market is closed.
               Another instrument is fetched when asked, from its provider&rsquo;s page.
             </p>
@@ -142,7 +142,7 @@ function Settings({ provider }: { provider: DukascopyProviderDetails }) {
                 onChange={(days) => keepMutation.mutate({ enabled: keep.enabled, days: keep.days, retain_days: Number(days) })}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Every instrument&rsquo;s days older than this are removed, their bars and the hours fetched for them, once the
               market is closed. A backtest that needs them (turbos made up from the index go back up to 731 days) cannot be
               made on them again until they are fetched again. The Disk page projects what each choice keeps.
@@ -181,7 +181,7 @@ function Settings({ provider }: { provider: DukascopyProviderDetails }) {
               </li>
             ))}
           </ItemList>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             An instrument no longer fetched keeps its days, and its asset stays on the Assets View.
           </p>
           {provider.enabled && (

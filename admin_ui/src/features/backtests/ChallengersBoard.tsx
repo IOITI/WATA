@@ -85,7 +85,7 @@ const COLUMNS: ColumnDef<ChallengerLine>[] = [
 /**
  * Each forward check's candidate beside the live configuration (the signals WATA received, traded on paper each
  * evening under the live settings) on the days both were traded: whether it would do better than what WATA trades now
- * (src/admin/challengers.py).
+ * (`internal/admin/forward`).
  */
 export function ChallengersBoard() {
   const checksQuery = useQuery({ queryKey: ['forward-checks'], queryFn: api.forwardChecks, refetchInterval: 60_000 })
@@ -94,7 +94,7 @@ export function ChallengersBoard() {
     <QueryState query={checksQuery}>
       <Panel
         title="Against the live configuration"
-        description="Each kept conclusion's candidate on its later days, set against the live configuration traded on paper on the same days: which day each did better, an exact sign test of those days, a 90 % interval of the mean daily difference with the days drawn again, and both compounded. A few days say little."
+        description="Each kept conclusion’s candidate beside the live configuration on paper, over the same later days. A few days say little."
       >
         <div className="flex flex-col gap-3">
           {board.length > 0 && (

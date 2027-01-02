@@ -18,7 +18,7 @@ const EVERY_MS = 5_000
 function Twins({ found, runId }: { found: RunTwins; runId: string }) {
   if (found.twins.length === 0) return null
   return (
-    <ItemList aria-label="Its twins">
+    <ItemList aria-label="Twins">
       {found.twins.map((twin) => (
         <div key={twin.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
           <div className="min-w-0 flex-1 basis-64">
@@ -28,7 +28,7 @@ function Twins({ found, runId }: { found: RunTwins; runId: string }) {
               </RunPeekLink>
               {twin.status.state !== 'done' && <StateBadge status={twin.status} />}
             </p>
-            <p className="text-xs text-muted-foreground">{twinSaid(twin) || 'Nothing else changed.'}</p>
+            <p className="text-sm text-muted-foreground">{twinSaid(twin) || 'Nothing else changed.'}</p>
           </div>
           {twin.status.state === 'done' && (
             <ButtonLink href={twinPath(runId, twin.id)} size="sm" variant="outline">Side by side</ButtonLink>
@@ -67,7 +67,7 @@ export function TwinsPanel({ run }: { run: BacktestRun }) {
   return (
     <Panel
       title="With and without"
-      description="Two rules that a backtest can trade by and WATA does not: a first part of a position sold early, and entries bought at a limit. Its twin is this run made again with one of them, or without the one it has: read side by side, trade by trade."
+      description="This run made again with a rule WATA does not trade by, or without it: a part sold early, entries bought at a limit."
     >
       <QueryState query={query}>
         {(found) => (
@@ -93,7 +93,7 @@ export function TwinsPanel({ run }: { run: BacktestRun }) {
               )}
             </FilterBar>
             {found.rules.some((one) => one.harsher) && (
-              <p className="text-xs text-muted-foreground">Paid at the limit is the harsher case of the same rule: it chooses nothing, so it counts as no try.</p>
+              <p className="text-sm text-muted-foreground">Paid at the limit is the harsher case of the same rule: it chooses nothing, so it counts as no try.</p>
             )}
             <ErrorText error={harsher.error} />
           </div>

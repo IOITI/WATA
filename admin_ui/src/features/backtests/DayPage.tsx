@@ -227,7 +227,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
                   height={416}
                   aria-label={`The bid of ${trade.turbo.symbol ?? 'the turbo'}, with ${assetLabel(run.request.chart.asset)} below`}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Its bid every ten seconds as the price recorder kept it. The solid line is the price paid, the dashed ones the
                   stop-loss{settings.first_target_percent > 0 ? ', the first target, the stop of the rest once it moved' : ''} and the
                   day&apos;s target (and the take-profit when it is near)
@@ -275,7 +275,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
                     </TableBody>
                   </Table>
                 )}
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   The twenty closest to their knock-out level that were recorded and alive then; the lowest bid in the price range was bought.
                 </p>
                 </div>
@@ -465,11 +465,7 @@ export function DayPage() {
                 // Vela's chart keeps the height it is given, and has tools of its own.
                 expandable={plain}
                 title={`${assetLabel(run.request.chart.asset)} · ${barsLabel(run.request.chart.bars)}`}
-                description={
-                  plain
-                    ? 'The asset the strategy read, as it read it. Arrows: the signals of entry (✕ when nothing was bought) and the purchases (#); dots: the sales, with what each made.'
-                    : 'The asset as the script read it, with the script drawn as it ran. Arrows: the signals (✕ when nothing was bought); the trades, bought (#) and sold with what each made, at the asset’s price then. The chart’s legend hides either.'
-                }
+                description="The script as it ran that day. Arrows are the signals (✕ when nothing was bought); # the trades, with what each made."
               >
                 {!plain ? (
                   <QueryState queries={[indicatorQuery, signalsQuery, tradesQuery]}>
@@ -513,7 +509,7 @@ export function DayPage() {
                           <p className="py-6 text-center text-sm text-muted-foreground">No bar of the asset that day.</p>
                         )}
                         {scripted && indicatorQuery.error && (
-                          <p className="text-xs text-muted-foreground">The script is not drawn: {indicatorQuery.error.message}</p>
+                          <p className="text-sm text-muted-foreground">The script is not drawn: {indicatorQuery.error.message}</p>
                         )}
                       </div>
                     )}

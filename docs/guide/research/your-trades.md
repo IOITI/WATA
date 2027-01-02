@@ -94,7 +94,7 @@ your orders, then nine in ten, reached Saxo sooner.
 | --- | --- |
 | **Turbo** is slow | The turbo was not kept ready, so Saxo had to be searched. See [The watchlist](../trading/watchlist.md) |
 | **Balance** or **Order** is slow | Saxo took its time, or your server is far from it |
-| The times are good, and the prices are not | Look at **What execution cost**, on the page [Orders](../trading/positions-and-orders.md) |
+| The times are good, and the prices are not | Look at **Execution costs**, on the page [Orders](../trading/positions-and-orders.md) |
 
 The time of a purchase leads to the orders of its day.
 

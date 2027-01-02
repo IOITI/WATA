@@ -84,8 +84,8 @@ An older conclusion has none: under **Judge a conclusion on later days**, choose
 
 Two other tabs draw the lesson:
 
-- **Against live** sets each candidate beside what you trade today, on paper, over the same days. **Ahead of live** needs
-  five days at least, and a few days say little.
+- **Against live** sets each candidate beside what you trade today, on paper, over the same days: on how many of them it did
+  better, by how much a day, and what both made in all. **Ahead of live** needs five days at least, and a few days say little.
 - **Track record** counts how many of the conclusions kept held afterwards, by family of ideas and by who made them. If two
   in ten held, believe the next one accordingly.
 

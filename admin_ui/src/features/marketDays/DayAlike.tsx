@@ -114,7 +114,7 @@ function FirstMinutes({ alike, label, days }: { alike: MarketDayAlike; label: st
                       )}
                     </p>
                     <p className="text-foreground">{endingsSentence(dimension, shown.endings[dimension], shown.minutes)}</p>
-                    {!allUnjudged && <p className="text-xs text-muted-foreground">{skillSentence(shown.skill[dimension])}</p>}
+                    {!allUnjudged && <p className="text-sm text-muted-foreground">{skillSentence(shown.skill[dimension])}</p>}
                   </li>
                 ))}
               </ul>
@@ -127,7 +127,7 @@ function FirstMinutes({ alike, label, days }: { alike: MarketDayAlike; label: st
             </div>
           )}
         </Views>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           The look is the type's own rules on the first minutes, its size set against the same minutes of the ten sessions
           before. {referenceSentence(alike.reference)} A look decides nothing: no rule reads it.
         </p>
@@ -228,7 +228,7 @@ function Twins({
       <div className="space-y-3">
         <Views value={`${alike.day} ${way}`} order={viewsOf(days, WAYS)}>
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">{twinWayNote(way, found.minutes)}</p>
+            <p className="text-sm text-muted-foreground">{twinWayNote(way, found.minutes)}</p>
             {none ? (
               <p className="text-sm text-muted-foreground">{none}</p>
             ) : (
@@ -259,7 +259,7 @@ function Twins({
             )}
           </div>
         </Views>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           The {alike.most} nearest of {found.compared} sessions compared, those that are close at all: where a distance stands
           among all pairs of sessions says how close. A handful of sessions chosen for looking alike is an illustration,
           never a sample: nothing is tested on them, and a mean is given only for a row that tested all {alike.most}.

@@ -258,7 +258,7 @@ export function ClaudePanel() {
           Claude
         </span>
       }
-      description="Claude Code on your Mac researches strategies here through the admin's MCP endpoint: it reads the recorded data, runs Pine studies and backtests, and keeps its own scripts, experiments and shadow rules. It cannot trade, change the configuration, or take a rule live."
+      description="Claude Code on your Mac researches strategies here. It cannot trade, change the configuration, or take a rule live."
       action={
         state?.enabled && (
           <Button
@@ -292,7 +292,7 @@ export function ClaudePanel() {
               </Alert>
             )}
             <Share state={state} />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Its runs wait behind yours and the paper runs. Its experiments and the lock box are on the{' '}
               <Link to="/backtests/experiments" className="underline underline-offset-2">
                 Experiments

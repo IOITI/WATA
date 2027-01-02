@@ -219,7 +219,7 @@ function LockboxPanel({ box }: { box: ResearchLockbox | null }) {
   return (
     <Panel
       title="Lock box"
-      description="Days no study or backtest of Claude's may read, kept for a candidate's last check, which the journal notes. Claude may only widen it; you may move it or clear it."
+      description="Days no study or backtest of Claude’s may read, kept for a candidate’s last check. Claude may only widen it."
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm">
@@ -298,7 +298,7 @@ export function ExperimentsPage() {
     <>
       <PageHeader
         title="Experiments"
-        description="The journal of the research: each idea with its hypothesis, the runs that tried it, how many configurations they tried, what was concluded, and how what was kept held on the days after it. Nothing here trades."
+        description="Each idea tried: its hypothesis, its runs, what was concluded, and how it held on later days. Nothing here trades."
       />
       <Tabs tabs={tabs} value={tab} onChange={setTab} linkComponent={RouterLink} renderContent={false} />
       <QueryState query={experimentsQuery}>

@@ -120,7 +120,7 @@ export function AssetStep({
       )}
       <Part
         title="Asset and bars"
-        description="What the strategy reads: an asset of the Data pages, as time bars or range bars. A replay of the signals WATA received draws its days on it."
+        description="What the strategy reads: an asset of the Data pages, as time bars or range bars. A replay draws its days on it."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           {/* A label beside the field, not around it: a label passes an option's click on to its field. */}
@@ -142,7 +142,7 @@ export function AssetStep({
           <BarsFields draft={draft.rule} update={updateRule} rangeNote={rangeHint(draft.rule.ticks, tick)} />
         </div>
         <Fold open={chosen?.provider === 'saxo'}>
-          <p className="text-xs text-muted-foreground">Saxo quotes the index only from 9:30 to 16:15 in New York, 15:30 to 22:15 in Paris: the strategy has no bar before.</p>
+          <p className="text-sm text-muted-foreground">Saxo quotes the index only from 9:30 to 16:15 in New York, 15:30 to 22:15 in Paris: the strategy has no bar before.</p>
         </Fold>
       </Part>
     </div>
@@ -184,8 +184,8 @@ export function StrategyStep({
   const runnable = scripts.filter((script) => script.kind !== 'library')
   return (
     <div className="space-y-5 text-sm">
-      <Part title="What makes the signals">
-        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="What makes the signals">
+      <Part title="Signals">
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Signals">
           {SOURCES.map(([kind, title, description]) => (
             <label
               key={kind}
@@ -231,7 +231,7 @@ export function StrategyStep({
                 invalidInputs={invalidInputs}
                 setInvalidInputs={setInvalidInputs}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Only alerts make signals: the orders of a Pine strategy() are not read. A signal reaches the trader{' '}
                 {options.signal_delay.pine} s after its bar closed, which the Settings step can change.
               </p>
@@ -240,7 +240,7 @@ export function StrategyStep({
         ) : draft.sourceKind === 'ta_signals' ? (
           <RaisedSignals draft={draft} rules={rules} onRule={onRule} />
         ) : (
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             The journal of the period is read when the backtest is asked for. The scheduler’s close of the day is left out:
             each day closes at the run’s own close time.
           </p>
@@ -271,7 +271,7 @@ function RaisedSignals({ draft, rules, onRule }: { draft: BacktestDraft; rules: 
           options={[...(chosen ? [] : [{ value: '', label: 'Choose a rule' }]), ...options]}
         />
       </label>
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The signals it raised in the period are read when the backtest is asked for, each reaching the trader as the
         journal says, which the Settings step can change. Its asset and bars, of the first step, only draw the days and
         measure the edge.
@@ -327,7 +327,7 @@ export function RecordedDays({ coverage, signals }: { coverage: BacktestCoverage
         ))}
       </ul>
       {!coverage.database && (
-        <p className="text-xs text-warning">The database cannot be read: what the recorder kept is not known here.</p>
+        <p className="text-sm text-warning">The database cannot be read: what the recorder kept is not known here.</p>
       )}
     </div>
   )
@@ -365,7 +365,7 @@ export function PeriodStep({
     <div className="space-y-5 text-sm">
       <Part
         title="Turbos"
-        description="Those the price recorder kept, or turbos made up from the index on any day it has, priced as the recorded ones were: years of days, at the cost of a model."
+        description="Those the price recorder kept, or turbos made up from the index: years of days, at the cost of a model."
       >
         <div className="flex flex-wrap gap-2" role="group" aria-label="Turbos traded">
           <Button size="sm" variant={modelled ? 'outline' : 'primary'} aria-pressed={!modelled} onClick={() => update({ turbos: 'recorded' })}>
@@ -381,14 +381,14 @@ export function PeriodStep({
             Made up from the index
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">{measureSentence(options.turbo_model)}</p>
+        <p className="text-sm text-muted-foreground">{measureSentence(options.turbo_model)}</p>
       </Part>
       <Part
         title="Days to trade"
         description={
           modelled
             ? `Local days of ${options.timezone}, ${periodLimit(draft, options)} at most. Every day the index has prices for is traded.`
-            : `Local days of ${options.timezone}, ${options.limits.period_days} at most. Only the days the price recorder kept turbos of can be traded.`
+            : `Local days of ${options.timezone}, ${options.limits.period_days} at most. Only the days with recorded turbos can be traded.`
         }
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -453,7 +453,7 @@ export function PeriodStep({
               />
             </div>
           ) : (
-            coveragePending && <p className="text-xs text-muted-foreground">Reading what was recorded…</p>
+            coveragePending && <p className="text-sm text-muted-foreground">Reading what was recorded…</p>
           )}
         </Fold>
       </Part>
@@ -466,14 +466,14 @@ export function PeriodStep({
 const GROUP_LABEL: Record<string, { title: string; description?: string }> = {
   entries: { title: 'Which signals are taken', description: 'The trader’s checks on an entry, in its order.' },
   day: { title: 'The day' },
-  exits: { title: 'What sells a position', description: 'The position monitor’s, on the turbo’s bid.' },
+  exits: { title: 'Exits', description: 'The position monitor’s, on the turbo’s bid.' },
   turbo: { title: 'The turbo bought', description: 'The lowest bid in this range, among the twenty closest to their knock-out level.' },
-  sizing: { title: 'How much is bought' },
+  sizing: { title: 'Order size' },
   execution: {
-    title: 'How the backtest fills its orders',
+    title: 'Order fills',
     description: 'Not settings of WATA: what a backtest assumes of the time things take and of what they cost.',
   },
-  engine: { title: 'How the script is run', description: 'The TA engine’s: each day of bars from a restart to the next.' },
+  engine: { title: 'Script engine', description: 'The TA engine’s: each day of bars from a restart to the next.' },
 }
 
 const AGAINST = 'Set against random entries, or sweep'
@@ -483,7 +483,7 @@ function RuleHints({ rule, typed }: { rule: OwnRule; typed: (name: string) => st
   const hints = ruleHints(rule, typed)
   if (hints.length === 0) return null
   return (
-    <ul className="flex flex-col gap-1 text-xs text-muted-foreground" aria-label={RULE_TITLE[rule]}>
+    <ul className="flex flex-col gap-1 text-sm text-muted-foreground" aria-label={RULE_TITLE[rule]}>
       {hints.map((hint) => (
         <li key={hint.text} className={cn(hint.tone === 'warning' && 'text-warning')}>{hint.text}</li>
       ))}
@@ -499,7 +499,7 @@ function ExecutionMeasured({ draft, update, fields }: { draft: BacktestDraft; up
   const changes = executionChanges(measured, draft.sourceKind, fields.map((field) => field.name))
   const already = Object.entries(changes).every(([name, value]) => draft.changes[name] === value)
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-foreground/[0.03] px-3 py-2 text-xs">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-foreground/[0.03] px-3 py-2 text-sm">
       <span className="min-w-0 flex-1 text-muted-foreground">{executionSentence(measured, draft.sourceKind)}</span>
       {Object.keys(changes).length > 0 && (
         <Button size="sm" variant="outline" disabled={already} onClick={() => update({ changes: { ...draft.changes, ...changes } })}>
@@ -609,7 +609,7 @@ export function SettingsStep({
           {/* What is said of a group whole is left out while it is narrowed to what is looked for. */}
           {group === 'execution' && whole && <ExecutionMeasured draft={draft} update={update} fields={options.fields} />}
           {group === 'sizing' && whole && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Hours and confidence bands, as the configuration sets them:{' '}
               {options.fixed.time_periods.map((period) => `${period.label || 'from'} ${String(Math.floor(period.start_minute / 60)).padStart(2, '0')}:${String(period.start_minute % 60).padStart(2, '0')} ${period.scale_percent} %`).join(', ') || 'none'}
               ; {options.fixed.confidence_bands.map((band) => `${band.least}–${band.below}: ${band.scale_percent} %`).join(', ') || 'no band'}.
@@ -621,7 +621,7 @@ export function SettingsStep({
       {setAgainst && (
         <Part
           title={AGAINST}
-          description="A run is traded again with entries at random to tell what its entries are worth. A sweep tries several values of one or two settings instead, with the last days held out of the choice."
+          description="Entries at random tell what the run’s own are worth. A sweep tries several values of one or two settings instead."
         >
           <Checkbox
             label="Try several values (a sweep)"
@@ -841,7 +841,7 @@ export function ReviewStep({
         </div>
       </div>
       {problems.length > 0 && (
-        <ul className="list-disc space-y-1 pl-5 text-xs text-negative">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-negative">
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}

@@ -144,7 +144,7 @@ function SetDialog({ credential, open, onClose, onSaved }: {
           if (complete) mutation.mutate()
         }}
       >
-        <ol className="list-decimal space-y-1 pl-5 text-xs text-text-secondary">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-text-secondary">
           {(HELPERS[credential.name] ?? []).map((step) => (
             <li key={step}>{step}</li>
           ))}
@@ -167,7 +167,7 @@ function SetDialog({ credential, open, onClose, onSaved }: {
             <FormDescription>{part.expected}</FormDescription>
           </FormItem>
         ))}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Sealed with the keys of {credential.readers.length === 1 ? 'the one service' : `the ${credential.readers.length} services`}{' '}
           that read it
           {credential.readers.includes('admin')
@@ -190,7 +190,7 @@ function SaxoAppInUse({ environment }: { environment: SaxoEnvironment }) {
   const inUse = saxo.data?.environment
   if (!inUse) return null
   return (
-    <p className="text-xs text-text-secondary">
+    <p className="text-sm text-text-secondary">
       {inUse === environment
         ? `In use: the services trade on the ${environment} account. `
         : `Not in use: the services trade on the ${inUse} account (saxo_auth.env, set on the server). `}
@@ -286,7 +286,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
       </dl>
       {saxoAppEnvironment(credential.name) && <SaxoAppInUse environment={saxoAppEnvironment(credential.name)!} />}
       {checks.length > 0 && (
-        <ul className="space-y-0.5 text-xs text-text-secondary">
+        <ul className="space-y-0.5 text-sm text-text-secondary">
           {checks.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -335,7 +335,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
             </code>
             <CopyButton value={show.data?.url ?? show.data?.path ?? ''} showLabel />
           </div>
-          {!show.data?.url && <p className="text-xs text-muted-foreground">On your API domain (API_DOMAIN of .env).</p>}
+          {!show.data?.url && <p className="text-sm text-muted-foreground">On your API domain (API_DOMAIN of .env).</p>}
         </div>
       </Fold>
       {tryBot.data && (
@@ -372,7 +372,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
           </AlertDescription>
         </Alert>
       )}
-      <Disclosure className="text-xs" summary={<span className="font-normal">How to get it</span>}>
+      <Disclosure className="text-sm" summary={<span className="font-normal">How to get it</span>}>
         <ol className="list-decimal space-y-1 pl-5 text-text-secondary">
           {(HELPERS[credential.name] ?? []).map((step) => (
             <li key={step}>{step}</li>
@@ -458,7 +458,7 @@ export function CredentialsPanel({ only }: { only?: string[] } = {}) {
       </QueryState>
       {!only && (
         <Panel title="Kept elsewhere" description="Credentials not set from these cards: where each is kept, and how it is changed.">
-          <ul className="space-y-1.5 text-xs">
+          <ul className="space-y-1.5 text-sm">
             {KEPT_ELSEWHERE.map((entry) => (
               <li key={entry.what}>
                 {entry.brands?.map((brand) => (

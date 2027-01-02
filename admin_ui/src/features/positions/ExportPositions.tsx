@@ -20,7 +20,7 @@ export function ExportPositions({ name, params, disabled }: { name: string; para
   })
   return (
     <div className="flex items-center gap-2">
-      <ErrorText error={exported.error} className="text-xs" />
+      <ErrorText error={exported.error} className="text-sm" />
       <Button
         variant="outline"
         size="sm"

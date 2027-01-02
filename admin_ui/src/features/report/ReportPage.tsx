@@ -231,7 +231,7 @@ function ReportContent({ report, today }: { report: Report; today: string }) {
 
       <Panel
         title="Milestones"
-        description="When the account would reach each milestone if each week, or each month, were the average one so far, every trade counted as the whole account. A projection, not a forecast."
+        description="When the account would reach each amount if every week, or month, were the average one so far. Not a forecast."
         bodyClassName="pt-3"
       >
         <Milestones report={report} />

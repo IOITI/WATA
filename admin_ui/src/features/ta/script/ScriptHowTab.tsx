@@ -65,10 +65,10 @@ function HowHistory({ script, current, onRestore, restoring }: {
   const [open, setOpen] = useState<number | null>(null)
   const textId = useId()
   return (
-    <Panel title="Its revisions" description="Every save is kept: one put back becomes the newest." density="compact">
+    <Panel title="Revisions" description="Every save is kept: one put back becomes the newest." density="compact">
       <QueryState query={history}>
         {({ items }) => (
-          <ul aria-label="Its revisions" className="divide-y divide-border/60">
+          <ul aria-label="Revisions" className="divide-y divide-border/60">
             {items.map((entry) => (
               <li key={entry.revision} className="flex flex-col gap-2 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -201,7 +201,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
       {(how.data?.revision ?? 0) > 0 && (
         <Button variant="ghost" size="sm" leftIcon={<History className="size-3.5" />} aria-expanded={showHistory} aria-controls={historyId}
           onClick={() => setShowHistory((before) => !before)}>
-          {showHistory ? 'Hide its revisions' : 'Its revisions'}
+          {showHistory ? 'Hide revisions' : 'Revisions'}
         </Button>
       )}
     </div>

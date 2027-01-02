@@ -133,12 +133,12 @@ function NoteForm({ day, asset, answering, strategies, onWritten, onCancel }: {
       <Field label="Causes" htmlFor="day-note-causes" description="Only those you saw: they are counted.">
         <MultiSelect id="day-note-causes" value={causes} onChange={setCauses} max={MOST_CAUSES} options={CAUSE_OPTIONS} placeholder="What made the day what it was" />
       </Field>
-      <Field label="What shows it">
+      <Field label="Evidence">
         <Textarea rows={3} maxLength={MOST_CHARACTERS} value={text} onChange={(event) => setText(event.target.value)}
           placeholder="e.g. Two shorts in the first quarter hour, against a straight rise." />
       </Field>
       {!fixed && (
-        <Field label="Whose day" htmlFor="day-note-about" description="A note that names no strategy is read, and counted for none.">
+        <Field label="Strategy" htmlFor="day-note-about" description="A note that names no strategy is read, and counted for none.">
           <Combobox id="day-note-about" className="w-full" value={about} onChange={setChosen} placeholder="No strategy"
             options={strategies.map((one) => ({ value: one.strategy, label: strategyName(one), description: strategySaid(one) }))} />
         </Field>
@@ -149,7 +149,7 @@ function NoteForm({ day, asset, answering, strategies, onWritten, onCancel }: {
           <Button type="submit" size="sm" disabled={!!why} pending={write.isPending}>Write it</Button>
         </Hint>
       </div>
-      <p className="text-xs text-muted-foreground">A note is never changed once written: a later one answers it.</p>
+      <p className="text-sm text-muted-foreground">A note is never changed once written: a later one answers it.</p>
       <ErrorText error={write.error} />
     </form>
   )
@@ -165,7 +165,7 @@ export function DayNotes({ day, asset, lockbox }: { day: string; asset: string; 
   const answered = answeredNotes(query.data?.notes ?? [])
   return (
     <Section
-      title="What was noted"
+      title="Notes"
       description="Why the session failed or worked, written once its result was known."
       action={
         lockbox ? undefined : (
@@ -200,7 +200,7 @@ export function DayNotes({ day, asset, lockbox }: { day: string; asset: string; 
               </ul>
             )}
         </QueryState>
-        <p className="text-xs">
+        <p className="text-sm">
           <TextLink href={failuresPath()}>What recurs, cause by cause</TextLink>
         </p>
       </div>

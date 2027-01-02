@@ -18,7 +18,7 @@ const COLUMNS: ColumnDef<BacktestAutopsyFeature>[] = [
   { id: 'label', header: 'Known at entry', accessorKey: 'label', sortable: true, cell: ({ row }) => <span className="font-medium">{row.label}</span> },
   {
     id: 'cut',
-    header: 'Its cut',
+    header: 'Cut',
     accessorFn: (row) => featureSaid(row),
     cell: ({ row }) => <span className="block max-w-80 whitespace-normal text-xs">{featureSaid(row)}</span>,
   },
@@ -87,7 +87,7 @@ export function AutopsyPanel({ runId, runName = null, family = null }: { runId: 
   return (
     <Panel
       title="Winners and losers"
-      description="What separated its winning trades from its losing ones, known at entry: each cut chosen on its first days, then tested on the later ones, with a bootstrap of whole days and a false discovery rate of 10 %. What held is a hypothesis to test in an experiment, never a result."
+      description="What told the winning trades from the losing ones as they were bought. What held is an idea to test, never a result."
     >
       <QueryState query={autopsyQuery}>
         {(found) => (
@@ -129,9 +129,9 @@ export function AutopsyPanel({ runId, runName = null, family = null }: { runId: 
                   <li key={sentence}>{sentence}</li>
                 ))}
               </ul>
-              <p className="mt-1 text-xs text-muted-foreground">Hints of what to sweep: read on the same days, they prove nothing.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Hints of what to sweep: read on the same days, they prove nothing.</p>
             </div>
-            <p className="text-xs text-muted-foreground">Left out, as known only after the entry: {found.left_out.join('; ')}.</p>
+            <p className="text-sm text-muted-foreground">Left out, as known only after the entry: {found.left_out.join('; ')}.</p>
           </div>
         )}
       </QueryState>

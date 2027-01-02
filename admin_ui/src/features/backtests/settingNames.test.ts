@@ -29,10 +29,10 @@ describe('the short names of the settings', () => {
 })
 
 describe('a setting looked for', () => {
-  const stop = searchedAs({ name: 'stoploss_percent', label: 'Stop-loss' }, 'What sells a position')
+  const stop = searchedAs({ name: 'stoploss_percent', label: 'Stop-loss' }, 'Exits')
 
   it('is found by the beginnings of its words, whatever the order, the case and the hyphens', () => {
-    for (const typed of ['stop', 'STOP-LOSS', 'loss stop', 'stoploss', 'sells', '']) expect(matches(stop, typed), typed).toBe(true)
+    for (const typed of ['stop', 'STOP-LOSS', 'loss stop', 'stoploss', 'exits', '']) expect(matches(stop, typed), typed).toBe(true)
     for (const typed of ['take', 'stop take', 'oss']) expect(matches(stop, typed), typed).toBe(false)
   })
 })

@@ -27,7 +27,7 @@ export function ReconciliationPanel({ runId }: { runId: string }) {
     <Panel
       expandable={Boolean(found && found.pairs.length > 0)}
       title="Against real trades"
-      description="Each trade of the replay beside WATA's real position of the same signal, and the trades only one side made: how far a backtest's figures are from what WATA does."
+      description="Each trade beside WATA’s real position of the same signal: how far the backtest is from what WATA does."
     >
       <QueryState query={reconciliationQuery}>
         {!found || !verdict ? (

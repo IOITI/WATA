@@ -82,7 +82,7 @@ const SECTIONS = [
   { id: 'going-live', label: 'Going live' },
   { id: 'protections', label: 'Protections' },
   { id: 'live-check', label: 'Live, paper, backtest' },
-  { id: 'day', label: 'Its day' },
+  { id: 'day', label: 'Day replay' },
   { id: 'paper', label: 'On paper' },
   { id: 'edge-watch', label: 'Edge Watch' },
   { id: 'signals', label: 'Signals' },
@@ -179,7 +179,7 @@ function TestAsItRuns({ rule }: { rule: TaRule }) {
   const testing = testingOf(checked.data?.state, { rule: rule.id })
   const report = checked.data?.report
   return (
-    <FilterBar className="text-xs text-muted-foreground">
+    <FilterBar className="text-sm text-muted-foreground">
       <Button size="sm" variant="outline" disabled={testing !== null || checked.data?.state.available === false}
         pending={ask.isPending} onClick={() => ask.mutate({})}>
         {testing ? TESTING_SAID[testing] : 'Test its script as it runs it'}
@@ -331,7 +331,7 @@ export function SignalRulePage() {
             )}
             <AgentVerdict about={`rule:${rule.id}`} changedAt={rule.run_changed_at} />
 
-            <Panel bar title="What it runs">
+            <Panel bar title="Setup">
               <DescriptionList
                 items={[
                   {
@@ -354,7 +354,7 @@ export function SignalRulePage() {
                   },
                   { term: 'Runs on', details: `${rule.asset.key}, its ${rule.side}, ${barsLabel(rule.bars)}` },
                   {
-                    term: 'Its days of history',
+                    term: 'Days of history',
                     details: rule.history_days === null || rule.history_days === undefined
                       ? `The engine’s, ${rules.engine_history_days} day${rules.engine_history_days === 1 ? '' : 's'}`
                       : `${rule.history_days} day${rule.history_days === 1 ? '' : 's'} of its own`,
@@ -392,7 +392,7 @@ export function SignalRulePage() {
                   )}
                   <CheckList checks={checks} label="Is it ready to go live?" />
                   <TestAsItRuns rule={rule} />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Short of its readiness, only “Go live anyway” goes past, and the audit trail records what was missing.
                   </p>
                 </div>
@@ -406,8 +406,8 @@ export function SignalRulePage() {
             <Panel
               id="day"
               className={ANCHORED}
-              title="Its day"
-              description="Its script on the bars the engine ran it on that day, from its days of history before the engine’s restart, with the signals it raised. Nothing is run live, nothing is saved."
+              title="Day replay"
+              description="Its script on the bars the engine ran it on that day, with the signals it raised. Nothing is run live."
               action={ticker && (
                 <Link
                   to={chartsPath({ symbol: ticker, tf: rule.bars.type === 'time' ? rule.bars.timeframe : '1', script: rule.script.id })}
@@ -439,7 +439,7 @@ export function SignalRulePage() {
                             layer={layer}
                           />
                         </Suspense>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           {answer.signals.length === 0
                             ? 'No signal that engine day.'
                             : `${answer.signals.length} signal${answer.signals.length === 1 ? '' : 's'} that engine day, on the bar each was raised on.`}
@@ -475,7 +475,7 @@ export function SignalRulePage() {
                 <QueryState query={paperQuery}>
                   <div>
                     <PaperReport owner={rule.id} entry={paper} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
-                    <Section title="Its days on paper">
+                    <Section title="Days on paper">
                       <div className="space-y-2">
                         <Reference reference={paper?.reference ?? null} ruleId={rule.id} />
                         <PaperDays days={paper?.days ?? []} madeAgain={rule.mode !== 'off'} />
@@ -514,7 +514,7 @@ export function SignalRulePage() {
               id="history"
               className={ANCHORED}
               title="History"
-              description="What it ran over time: its making, each change of what it runs, and its switches into and out of live, as the audit trail recorded them."
+              description="What it ran over time: when it was made, each change, and its switches into and out of live."
             >
               <QueryState query={historyQuery}>
                 {items.length === 0 ? (

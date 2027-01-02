@@ -15,7 +15,7 @@ const LINK = 'font-mono text-foreground underline decoration-border underline-of
 export function RefusalDetail({ run, timeZone }: { run: Refusal; timeZone: string }) {
   const attemptsShown = run.requests.filter((request) => request.operation === 'place').length
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge tone={REQUEST_RESULTS[run.outcome].tone}>{runLabel(run)}</Badge>
         {run.position_id && (

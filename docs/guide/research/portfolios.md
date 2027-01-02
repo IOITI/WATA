@@ -48,11 +48,11 @@ more than chance.
 
 Then:
 
-- **Together, and each alone** sets the whole beside each member, as if that member had had the whole account.
-- **Do they lose on the same days?** takes them two by two: what one made on the sessions the other lost. Two strategies
+- **Together and alone** sets the whole beside each member, as if that member had had the whole account.
+- **Losing days in common** takes them two by two: what one made on the sessions the other lost. Two strategies
   that lose together are one strategy, twice as large.
 - **On which sessions** splits the result by [kind of day](market-days.md).
-- **One day limit for all of them** shows what a single limit would change for the whole account, once you have filled in
+- **Shared day limit** shows what a single limit would change for the whole account, once you have filled in
   **Day’s loss limit for all** or **Day’s target for all**. It is an approximation: the trades opened after the limit are
   taken out, those open at that moment go on to their own end, and no run is made again.
 
@@ -87,7 +87,7 @@ on.
 A kept portfolio is made of its configurations, not of their runs. When a configuration gets a newer run,
 [each evening](configurations.md#make-it-again-each-evening) for example, the figures of the portfolio follow.
 
-- **Its account** changes what it starts with and its day limit.
+- **Account** changes what it starts with and its day limit.
 - **Try other shares** opens the same strategies to try another split. Other shares make another portfolio, and another try.
 - **Remove** takes it out of the list. The configurations and their runs stay.
 

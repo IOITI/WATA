@@ -70,13 +70,13 @@ export function HistoryDaysField({
         />
       </label>
       <div className="space-y-2 sm:col-span-2">
-        <div id={helpId} className="space-y-1 text-xs leading-relaxed text-muted-foreground">
+        <div id={helpId} className="space-y-1 text-sm text-muted-foreground">
           {historyHelp(restartTime, engineHistoryDays, timezone).map((text) => (
             <p key={text}>{text}</p>
           ))}
         </div>
         {asked && (
-          <section aria-label="Its bars now" aria-live="polite" className="space-y-2 rounded-lg border border-border/70 px-3 py-2 text-xs">
+          <section aria-label="Bars now" aria-live="polite" className="space-y-2 rounded-lg border border-border/70 px-3 py-2 text-xs">
             {history ? (
               <div className={cn('space-y-2', count.isPlaceholderData && 'opacity-60')}>
                 <p>

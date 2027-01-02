@@ -68,7 +68,7 @@ function Screened({ kept }: { kept: PropFirmKept }) {
         </>
       )}
       {(answer.note || answer.disclaimer) && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           LuxAlgo: {[answer.note, answer.disclaimer].filter(Boolean).join(' ')}
         </p>
       )}
@@ -106,7 +106,7 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
     <Panel
       expandable={Boolean(kept)}
       title="Funded challenges (LuxAlgo)"
-      description="Would a funded-account challenge pass with these trades? LuxAlgo's simulator draws many paths from the run's results, keeping their streaks, and screens the challenges it knows against a pass per attempt of one in two. A screen of distributions, not a ranking."
+      description="Would a funded-account challenge pass with these trades? LuxAlgo’s simulator draws many paths from the run’s results."
     >
       <QueryState query={state}>
         {state.data?.refused ? (
@@ -136,7 +136,7 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
               </label>
               {typeof asked === 'string' ? <Hint content={asked} wrap>{button}</Hint> : button}
             </FilterBar>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {sentSaid(figures)}
               {check.isPending && ' LuxAlgo screens each challenge with thousands of paths: up to a minute for 40 of them.'}
             </p>

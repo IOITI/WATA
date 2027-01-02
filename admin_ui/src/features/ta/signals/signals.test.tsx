@@ -691,7 +691,7 @@ describe('the Signal rules page', () => {
     expect(days).toHaveAccessibleDescription(/^Each day at \d\d:\d\d \(21:15 UTC\) the engine starts the rule again on the bars of these days before/)
     expect(within(dialog).getByText(/a weekend or a holiday counts, and brings no bar\..*Left empty: the engine’s history_days, 1 day\.$/)).toBeInTheDocument()
 
-    const count = await within(dialog).findByRole('region', { name: 'Its bars now' })
+    const count = await within(dialog).findByRole('region', { name: 'Bars now' })
     expect(
       await within(count).findByText('The script was started on 1,374 bars at the last restart (Thu 22 Oct, 23:15), and would run on 1,412 bars now.'),
     ).toBeInTheDocument()

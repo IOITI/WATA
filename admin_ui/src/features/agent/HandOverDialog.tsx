@@ -41,7 +41,7 @@ export function HandOverDialog({ conversation, task, open, onClose }: {
       open={open}
       onClose={hand.isPending ? () => {} : onClose}
       title="Let the AI agent go on"
-      description="Its next request is told what Claude noted and ran. It then works alone until it says it is done, or its dollars or hours are spent."
+      description="It is told what Claude noted and ran, then works alone until it is done, or its dollars or hours are spent."
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={hand.isPending}>Cancel</Button>
@@ -58,11 +58,11 @@ export function HandOverDialog({ conversation, task, open, onClose }: {
             <ChoiceMenus state={state.data} choice={choice} onChoose={setChosen} writers={writersOf(conversation)} />
           </div>
         )}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Left of the task: {left.backtests} {left.backtests === 1 ? 'backtest' : 'backtests'} and{' '}
           {formatDuration(left.milliseconds)}. Claude stops working on it, unless it takes it again.
         </p>
-        {why && state.data && <p role="status" className="text-xs text-muted-foreground">{why}</p>}
+        {why && state.data && <p role="status" className="text-sm text-muted-foreground">{why}</p>}
         {hand.error && (
           <Alert tone="danger" role="alert"><AlertDescription>{describe(hand.error)}</AlertDescription></Alert>
         )}

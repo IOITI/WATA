@@ -113,13 +113,7 @@ export function SweepPanel({
     <Panel
       expandable
       title={stress ? 'Later and dearer fills' : noisy ? 'Fills moved at random' : 'The combinations'}
-      description={
-        stress
-          ? 'The same signals on the same days, each order filled later (rows) and at a worse price a turbo (columns) than the run was. Its own fills are the first cell.'
-          : noisy
-            ? 'The same signals on the same days, each fill moved at random by up to a share of its price, either way (rows), each share drawn several times (columns). What the total keeps of the luck of its fills.'
-            : 'Each combination traded on the same days and the same signals, with its own account. The values are chosen on the first days; the last ones, held out, say whether the choice holds.'
-      }
+      description="The same signals, each fill moved at random by up to a share of its price (rows), drawn several times (columns)."
     >
       <QueryState query={sweepQuery}>
         {(sweep) => {
@@ -187,7 +181,7 @@ export function SweepPanel({
                 onChoose={(cell) => setChosen((held) => (held === cell ? null : cell))}
                 disabled={cellRun.isPending}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {!choosing
                   ? 'All the days of the run, each trade as the whole stake.'
                   : sweep.held_out_from
@@ -230,7 +224,7 @@ export function ChoicePanel({ runId, summary, fields }: { runId: string; summary
   return (
     <Panel
       expandable
-      title="Would choosing have worked"
+      title="Test of the choice"
       description="The best of many combinations looks good by chance. These say whether choosing one would have held on days that had no say in it."
     >
       <div className="flex flex-col gap-4">

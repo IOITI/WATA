@@ -83,7 +83,7 @@ function NightlyPanel({ item, onSwitch }: { item: BacktestConfiguration; onSwitc
           <p>{nightlySentence(nightly)}</p>
           {nightly?.on && <p className="text-text-secondary">{nextSentence(nightly)}</p>}
           {nightly?.last && <p className="text-text-secondary">{lastSentence(nightly)}</p>}
-          {nightly?.on && nightly.telegram && <p className="text-xs text-muted-foreground">Its result is said on Telegram once each run ends.</p>}
+          {nightly?.on && nightly.telegram && <p className="text-sm text-muted-foreground">Its result is said on Telegram once each run ends.</p>}
         </div>
       )}
     </Panel>
@@ -96,7 +96,7 @@ function HistoryPanel({ page, timezone }: { page: PageAnswer; timezone: string }
   if (page.history.length === 0) return null
   return (
     <Panel
-      title="What each evening found"
+      title="Nightly results"
       description="The result of each nightly run as it was, its days growing one trading day at a time."
       action={
         totals.length > 1 ? (
@@ -267,7 +267,7 @@ export function ConfigurationPage() {
               {latest ? (
                 <Panel
                   bar
-                  title={`Its latest result: ${formatDay(latest.from)} to ${formatDay(latest.to)}`}
+                  title={`Latest result: ${formatDay(latest.from)} to ${formatDay(latest.to)}`}
                   description={`${daysBetween(latest.from, latest.to)} days asked${latest.nightly ? (item.nightly?.on ? ', made again each evening' : ', its last nightly run') : ''}.`}
                   action={
                     <ButtonLink href={`/backtests/${latest.id}`} size="sm" variant="outline">
@@ -314,7 +314,7 @@ export function ConfigurationPage() {
               )}
 
               <Panel
-                title={`Its runs (${count})`}
+                title={`Runs (${count})`}
                 description="The newest first; a nightly run is replaced by the next once that one is done, unless something rests on it."
                 action={
                   older.length > 0 ? (
@@ -369,7 +369,7 @@ export function ConfigurationPage() {
               )}
 
               {item.nightly?.last?.seconds !== null && item.nightly?.last?.seconds !== undefined && (
-                <p className="text-xs text-muted-foreground">Its last nightly run took {formatSpan(item.nightly.last.seconds)}.</p>
+                <p className="text-sm text-muted-foreground">Its last nightly run took {formatSpan(item.nightly.last.seconds)}.</p>
               )}
             </div>
           )}

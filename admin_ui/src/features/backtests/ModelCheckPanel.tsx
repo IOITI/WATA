@@ -25,8 +25,8 @@ function CheckResult({ run }: { run: BacktestRun }) {
   const found = run.summary?.model_check
   return (
     <Panel
-      title="Made-up turbos beside the recorded ones"
-      description="The run it checks made again on turbos made up from the index, by the measure of when it was asked: the same signals on the same days, without random entries."
+      title="Turbo model check"
+      description="The run it checks, made again on turbos made up from the index: the same signals on the same days."
     >
       {found ? <Sentences found={found} /> : <p className="text-sm text-muted-foreground">Nothing was compared: the run it checks kept no trade.</p>}
     </Panel>
@@ -59,8 +59,8 @@ function CheckAction({ run }: { run: BacktestRun }) {
 
   return (
     <Panel
-      title="Made-up turbos beside these"
-      description="This run made again on turbos made up from the index: how far a run on made-up turbos is from the recorded ones, on the same signals. Check it before trusting a long history on made-up turbos."
+      title="Turbo model check"
+      description="This run made again on turbos made up from the index. Check it before trusting a long history on such turbos."
       action={
         <Button
           size="sm"

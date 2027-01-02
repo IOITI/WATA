@@ -23,7 +23,7 @@ function body(text: string): string {
 
 function Sent({ request }: { request: OrderRequest }) {
   return (
-    <Disclosure className="col-span-full text-xs" summary={<span className="font-normal">What was sent and received</span>}>
+    <Disclosure className="col-span-full text-xs" summary={<span className="font-normal">Request and answer</span>}>
       <dl className="grid gap-x-4 gap-y-1 text-muted-foreground sm:grid-cols-[9rem_minmax(0,1fr)]">
         {request.reason && (
           <>
@@ -91,7 +91,7 @@ export function RequestList({ requests, timeZone, label, hidden = 0 }: RequestLi
         <span>Time</span>
         <span>Request</span>
         <span>Result</span>
-        <span>What Saxo said</span>
+        <span>Saxo’s answer</span>
       </div>
       <ol aria-label={label} className="divide-y divide-border/40">
         {requests.map((request) => {

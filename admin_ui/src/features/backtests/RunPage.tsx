@@ -124,7 +124,7 @@ function runGroups(run: BacktestRun, luxalgo: boolean): RunGroup[] {
       parts: [
         ...when(judged, 'verdict', 'Verdict'),
         { id: 'figures', label: 'Figures' },
-        { id: 'curves', label: 'Day after day' },
+        { id: 'curves', label: 'Daily results' },
         ...when(projectable(run), 'pace', 'At this pace'),
       ],
     },
@@ -132,7 +132,7 @@ function runGroups(run: BacktestRun, luxalgo: boolean): RunGroup[] {
       id: 'evidence',
       label: 'The evidence',
       parts: [
-        { id: 'trust', label: 'Trust' },
+        { id: 'trust', label: 'Luck and risk' },
         ...when(run.request.source.kind === 'journal', 'reconciliation', 'Real trades'),
         { id: 'edge', label: 'Edge' },
         { id: 'stress', label: 'Stress' },
@@ -143,8 +143,8 @@ function runGroups(run: BacktestRun, luxalgo: boolean): RunGroup[] {
       id: 'reasons',
       label: 'Why',
       parts: [
-        { id: 'why', label: 'Its signals' },
-        { id: 'breakdowns', label: 'Where it comes from' },
+        { id: 'why', label: 'Signal outcomes' },
+        { id: 'breakdowns', label: 'Breakdown' },
         // A day on paper has none of these: too few trades to test a cut, and no twin of its own.
         ...when(judged && !run.paper, 'autopsy', 'Winners and losers'),
         ...when(switchable(run), 'twins', 'With and without'),
@@ -157,7 +157,7 @@ function runGroups(run: BacktestRun, luxalgo: boolean): RunGroup[] {
       parts: [
         ...when(luxalgo && judged, 'propfirms', 'Funded challenges'),
         { id: 'tables', label: 'Trades, signals, days' },
-        { id: 'setup', label: 'What it ran' },
+        { id: 'setup', label: 'Setup' },
       ],
     },
   ]
@@ -172,7 +172,7 @@ function sweepParts(run: BacktestRun): Listed[] {
     ...(isJudged(run) ? [{ id: 'verdict', label: 'Verdict' }] : []),
     { id: 'sweep', label: 'Combinations' },
     ...(choosing ? [{ id: 'choice', label: 'Choosing' }] : []),
-    { id: 'setup', label: 'What it ran' },
+    { id: 'setup', label: 'Setup' },
   ]
 }
 
@@ -342,7 +342,7 @@ export function RunPage() {
       return (
         <NotFoundState
           title="Replaced by a newer nightly run"
-          description={`This run of ${replaced.name ?? 'a configuration'}${replaced.to ? `, to ${formatDay(replaced.to)}` : ''}, was made again since, over more days: its configuration shows the newest.`}
+          description={`This run of ${replaced.name ?? 'a configuration'}${replaced.to ? `, to ${formatDay(replaced.to)}` : ''}, was made again over more days: its configuration shows the newest.`}
           suggestions={[
             { label: replaced.name ?? 'Its configuration', href: configurationHref(replaced.configuration), description: 'Its newest result and every run of it' },
             ...RUN_NOT_FOUND.suggestions,

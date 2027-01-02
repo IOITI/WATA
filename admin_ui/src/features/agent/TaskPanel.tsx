@@ -46,12 +46,12 @@ function Question({ conversation, question }: { conversation: AgentConversation;
     onSuccess: () => setOwn(''),
   })
   return (
-    <section aria-label="Its question" className="space-y-3 rounded-lg border border-border bg-surface p-3 text-sm accent:border-(--brand)">
+    <section aria-label="Question" className="space-y-3 rounded-lg border border-border bg-surface p-3 text-sm accent:border-(--brand)">
       <p className="flex items-center gap-1.5 font-medium text-foreground">
         <MessageCircleQuestion aria-hidden className="size-4" /> It asks you, and waits
       </p>
       <p className="whitespace-pre-wrap text-foreground">{question.question}</p>
-      <p className="text-xs text-text-secondary">{question.why}</p>
+      <p className="text-sm text-text-secondary">{question.why}</p>
       {question.choices.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {question.choices.map((choice) => (
@@ -67,7 +67,7 @@ function Question({ conversation, question }: { conversation: AgentConversation;
         </Field>
         <Button type="submit" size="sm" disabled={!own.trim()} pending={answer.isPending}>Answer</Button>
       </form>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Asked {formatDateTime(question.asked_at, timezone, false)}. Its hours do not count while it waits; unanswered for
         two days, it ends.
       </p>
@@ -146,7 +146,7 @@ export function TaskPanel({ conversation, task }: { conversation: AgentConversat
         )}
         {task.goal && conversation.requests.length === 0 && (
           <div className="space-y-1 text-sm">
-            <p className="font-medium text-foreground">Its goal</p>
+            <p className="font-medium text-foreground">Goal</p>
             <p className="whitespace-pre-wrap text-text-secondary">{task.goal}</p>
           </div>
         )}

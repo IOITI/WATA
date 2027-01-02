@@ -117,7 +117,7 @@ function engineSteps(trace: SignalTrace): LifeStep[] {
   const steps: LifeStep[] = []
   const run = trace.run
   if (run?.started_at) {
-    steps.push({ key: 'run-start', label: 'Its rule’s run began', at: run.started_at, clock: 'wata', note: '' })
+    steps.push({ key: 'run-start', label: 'The rule’s run began', at: run.started_at, clock: 'wata', note: '' })
   }
   if (run?.ended_at) {
     const took = between(run.started_at, run.ended_at)

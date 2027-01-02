@@ -127,12 +127,12 @@ function Figures({ figures, beside }: { figures: TwinFigures; beside: TwinsBesid
   return (
     <>
       {figures.edge && (
-        <Panel title="What were the entries it left out worth?" description="How the index moved after them, before any exit and whatever the turbos did: the question to answer first. Every entry the limit left out, those the other run would not have made either included.">
+        <Panel title="Entries left out" description="How the index moved after every entry the limit left out, before any exit: the question to answer first.">
           <LeftOut edge={figures.edge} />
         </Panel>
       )}
       <Columns>
-        <Panel title={beside.rule === 'two_parts' ? 'Where it helped, and where it cost' : 'What it changed of the trades'} description="Trade by trade, paired by the signal that opened them.">
+        <Panel title="Effect on the trades" description="Trade by trade, paired by the signal that opened them.">
           <Said sentences={beside.rule === 'two_parts' ? partsSentences(figures.trades) : limitSentences(figures.trades, beside.as)} />
         </Panel>
         <Panel title="Day by day" description="Each session as a whole, whatever became of its trades.">
@@ -165,7 +165,7 @@ function Trades({ beside }: { beside: TwinsBeside }) {
   const shown = all ? rows : rows.slice(0, ROWS_SHOWN)
   return (
     <Panel
-      title="The trades"
+      title="Trades"
       description="Once a day parts ways its trades are no longer the same ones: they are shown, and set beside nothing."
       action={<SegmentedControl label="Which trades" size="sm" value={order} onChange={setOrder} options={[{ value: 'changed', label: 'Changed most' }, { value: 'time', label: 'All, in time order' }]} />}
     >
@@ -213,7 +213,7 @@ function Days({ beside }: { beside: TwinsBeside }) {
   const table = useId()
   const names = sideNames(beside)
   return (
-    <Panel expandable title="The sessions" description="What each made of each session that both tested.">
+    <Panel expandable title="Sessions" description="What each made of each session that both tested.">
       <div className="flex flex-col gap-3">
         <Table id={table} aria-label="Each session in the two runs" density="compact">
           <TableHead>
@@ -263,7 +263,7 @@ function Beside({ beside }: { beside: TwinsBeside }) {
           <AlertDescription>{beside.notes.join(' ')}</AlertDescription>
         </Alert>
       )}
-      <Panel bar title="The two runs" description={valuesSaid(beside.rule, beside.values)}>
+      <Panel bar title="Runs" description={valuesSaid(beside.rule, beside.values)}>
         <div className="flex flex-col gap-3">
           <Sides beside={beside} />
           <p className="text-sm text-muted-foreground">

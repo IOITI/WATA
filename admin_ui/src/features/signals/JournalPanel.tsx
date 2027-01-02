@@ -137,8 +137,8 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
           </div>
           {funnel && (
             <Panel
-              title="Where the entry signals went"
-              description={`The long and short signals the trader decided, counted over the ${formatNumber(items.length)} decisions read: from ${formatDateTime(funnel.from, timeZone)} to ${formatDateTime(funnel.to, timeZone)}.`}
+              title="Entry signals, stage by stage"
+              description={`The ${formatNumber(items.length)} decisions above, from ${formatDateTime(funnel.from, timeZone)} to ${formatDateTime(funnel.to, timeZone)}: the long and short signals alone.`}
             >
               <FunnelChart
                 className="max-w-2xl"

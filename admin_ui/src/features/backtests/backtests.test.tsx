@@ -603,7 +603,7 @@ describe('a configuration’s page', () => {
     expect(screen.getByText('Next: 14 Oct to 21 Oct, in a few minutes.')).toBeInTheDocument()
     expect(await screen.findByText('All days')).toBeInTheDocument()
     expect(screen.queryByText('All days, on the account')).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'What each evening found' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Nightly results' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open the run' })).toHaveAttribute('href', `/backtests/${RUN_ID}`)
     expect(screen.getAllByRole('link', { name: /19 Oct/ }).map((link) => link.getAttribute('href'))).toContain('/backtests/20261020-213000-cccccc')
 
@@ -661,13 +661,13 @@ describe('a configuration’s page', () => {
     configurationPages[CONFIGURATION_ID] = configurationPage({ configuration: { ...configurations[0], runs: [...configurations[0].runs, older], count: 3 } })
     renderAt(here)
 
-    const part = (await screen.findByRole('heading', { name: 'Its runs (3)' })).closest('section') as HTMLElement
+    const part = (await screen.findByRole('heading', { name: 'Runs (3)' })).closest('section') as HTMLElement
     const lines = () => within(part).getAllByRole('listitem').filter((line) => !line.closest('[inert]'))
     expect(lines()).toHaveLength(3)
     await user.click(within(part).getByRole('button', { name: 'Remove the 1 older run' }))
 
     expect(lines()).toHaveLength(2)
-    expect(screen.getByRole('heading', { name: 'Its runs (2)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Runs (2)' })).toBeInTheDocument()
     expect(within(part).queryByRole('button', { name: /older run/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
@@ -1421,10 +1421,10 @@ describe('a run', () => {
     const linksOf = (nav: HTMLElement) => within(nav).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
     expect(linksOf(bar)).toEqual([['01The result', '#result'], ['02The evidence', '#evidence'], ['03Why', '#reasons'], ['04The detail', '#detail']])
     expect(linksOf(beside)).toEqual([
-      ['The result', '#result'], ['Verdict', '#verdict'], ['Figures', '#figures'], ['Day after day', '#curves'], ['At this pace', '#pace'],
-      ['The evidence', '#evidence'], ['Trust', '#trust'], ['Edge', '#edge'], ['Stress', '#stress'], ['Made-up turbos', '#model-check'],
-      ['Why', '#reasons'], ['Its signals', '#why'], ['Where it comes from', '#breakdowns'], ['Winners and losers', '#autopsy'], ['With and without', '#twins'], ['The day’s caps', '#caps'],
-      ['The detail', '#detail'], ['Trades, signals, days', '#tables'], ['What it ran', '#setup'],
+      ['The result', '#result'], ['Verdict', '#verdict'], ['Figures', '#figures'], ['Daily results', '#curves'], ['At this pace', '#pace'],
+      ['The evidence', '#evidence'], ['Luck and risk', '#trust'], ['Edge', '#edge'], ['Stress', '#stress'], ['Made-up turbos', '#model-check'],
+      ['Why', '#reasons'], ['Signal outcomes', '#why'], ['Breakdown', '#breakdowns'], ['Winners and losers', '#autopsy'], ['With and without', '#twins'], ['The day’s caps', '#caps'],
+      ['The detail', '#detail'], ['Trades, signals, days', '#tables'], ['Setup', '#setup'],
     ])
     // Each is an anchor of the page, its groups and its parts in the order they are drawn.
     const places = linksOf(beside).map(([, href]) => document.getElementById((href as string).slice(1)) as HTMLElement)
@@ -1715,7 +1715,7 @@ describe('a sweep', () => {
     await user.click(screen.getByRole('button', { name: 'Make it a run of its own' }))
     await waitFor(() => expect(asked()).toEqual([`/api/backtests/${STRESS_ID}/cells/5/run`]))
     // Nothing is chosen among worse fills.
-    expect(screen.queryByText('Would choosing have worked')).not.toBeInTheDocument()
+    expect(screen.queryByText('Test of the choice')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Days shown' })).not.toBeInTheDocument()
 
     // And the run it stresses shows the same, its verdict too.
@@ -1754,7 +1754,7 @@ describe('a sweep', () => {
     }
     renderAt(`/backtests/${STRESS_ID}`)
 
-    expect(await screen.findByText('Would choosing have worked')).toBeInTheDocument()
+    expect(await screen.findByText('Test of the choice')).toBeInTheDocument()
     expect(screen.getByText(/the choice is mostly fitting/)).toBeInTheDocument()
     const walk = await findPart('Walk-forward')
     expect(within(walk).getByText(/again every 1 day, made −0\.50% over the 2 days after each choice/)).toBeInTheDocument()

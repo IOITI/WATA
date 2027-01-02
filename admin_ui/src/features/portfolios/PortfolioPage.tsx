@@ -40,7 +40,7 @@ function AccountDialog({ kept, revision, onClose }: { kept: PortfolioKept; revis
     <Dialog
       open
       size="lg"
-      title="Its account"
+      title="Account"
       description="What it starts with, and one day limit for all of its members. The figures are counted again."
       onClose={save.isPending ? () => {} : onClose}
       footer={
@@ -117,7 +117,7 @@ export function PortfolioPage() {
           subject && kept ? (
             <>
               <AskAgentLink subject={subject} />
-              <Button size="sm" variant="outline" leftIcon={<SlidersHorizontal aria-hidden className="size-3.5" />} onClick={() => setDoing('account')}>Its account</Button>
+              <Button size="sm" variant="outline" leftIcon={<SlidersHorizontal aria-hidden className="size-3.5" />} onClick={() => setDoing('account')}>Account</Button>
               <ButtonLink href={tryPath({ ...kept, experiment: kept.experiment?.verdict === null ? kept.experiment.id : null, screened: 0 })} size="sm" variant="outline">Try other shares</ButtonLink>
               {removing}
             </>

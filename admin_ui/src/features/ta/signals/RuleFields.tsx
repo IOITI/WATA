@@ -93,7 +93,7 @@ function AsARule({ scriptId, version, newest }: { scriptId: string; version: num
   const found = version === newest ? listed.data?.scripts[scriptId] : undefined
   const badge = badgeOf(found)
   return (
-    <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:col-span-2">
+    <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:col-span-2">
       {badge && found ? (
         <>
           <Badge tone={badge.tone} dot>{badge.label}</Badge>
@@ -286,7 +286,7 @@ export function ScriptSettings({
     <>
       <Section title="Inputs">
         <div className="space-y-2">
-          {inputs.pending && source && <p className="text-xs text-muted-foreground">Reading the script’s inputs…</p>}
+          {inputs.pending && source && <p className="text-sm text-muted-foreground">Reading the script’s inputs…</p>}
           {inputs.error && (
             <Alert tone="danger">
               <AlertDescription>
@@ -294,7 +294,7 @@ export function ScriptSettings({
               </AlertDescription>
             </Alert>
           )}
-          {meta && meta.length === 0 && <p className="text-xs text-muted-foreground">The script has no inputs.</p>}
+          {meta && meta.length === 0 && <p className="text-sm text-muted-foreground">The script has no inputs.</p>}
           {meta && meta.length > 0 && (
             // In the sections the script declares them in: each group in a box named after it.
             <div className="space-y-3">
@@ -333,10 +333,10 @@ export function ScriptSettings({
         </div>
       </Section>
 
-      <Section title="What its alerts become">
+      <Section title="Alerts">
         <div className="space-y-2">
           {outline && titles.length === 0 && !outline.alertCalls && (
-            <p className="text-xs text-muted-foreground">This version raises no alert: alertcondition() and alert() are what become signals.</p>
+            <p className="text-sm text-muted-foreground">This version raises no alert: alertcondition() and alert() are what become signals.</p>
           )}
           <div className="space-y-2">
             {titles.map((title) => {
@@ -377,11 +377,11 @@ export function ScriptSettings({
               </label>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             A message is read as WATA’s webhook JSON, as TradingView sends it: its action (long, short or close-position), its
             indice (which must be the rule’s) and its confidence. WATA stamps each signal with the close of its bar.
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             One bar, one trade: when a bar raises an entry and a close of positions, only the entry is sent. It sells the other
             side before it buys, and a close after it would sell the position it just opened.
           </p>

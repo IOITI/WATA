@@ -48,8 +48,6 @@ const MEMORY_COLORS: Record<string, string> = {
   shadow_rss_mb: 'var(--chart-compare-3)',
   engine_rss_mb: 'var(--chart-compare-4)',
 }
-// The run charts measure runs: a bar of time in which no rule had a new bar (on range bars, a quiet price) has none.
-const NO_NEW_BAR = 'Where the line breaks, no rule had a new bar to run: nothing was measured then.'
 const SIGNAL_BARS: SeriesLine[] = [
   { key: 'sent', label: 'Sent', color: 'var(--chart-positive)' },
   { key: 'not_sent', label: 'Not sent', color: 'var(--chart-negative)' },
@@ -215,7 +213,7 @@ export function RulesPanel({ period, timeZone }: { period: TaMonitor; timeZone: 
       expandable={period.rules.length > 0}
       id="rules"
       title="Rules"
-      description={`Each rule's runs in the period: the runner's time (median and 95 %), against its limit, the runner's ${limitText(limits.run_timeout_ms)} or its bar when shorter; and from its bar's close to its signals journaled and sent.`}
+      description="How long each rule’s runs took beside their limit, and how long from its bar’s close to its signals sent."
     >
       <AdvancedDataTable<TaMonitorRule>
         searchPlaceholder="Search…"
@@ -294,13 +292,14 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
       expandable
       id="charts"
       title="Over time"
-      description={`In bars of ${barLength(period.bucket_seconds)}. A limit is drawn once the figures come near it; the dotted lines across are the engine's restarts (each day's, a runner started again) and the moments a rule's run was let go, each of its new bars a whole run from then on.`}
+      description={`In bars of ${barLength(period.bucket_seconds)}. The dotted lines across are the engine’s restarts, and the moments a rule’s run was let go.`}
     >
       {/* Over the same time, read together: what the ticks and the memory were at a slow run. */}
       <ChartGroup className="grid gap-x-8 gap-y-10 lg:grid-cols-2">
         <ChartCard
           title="Run time"
-          description={`${chosen ? ruleName(chosen) : 'Every rule'}: the runner's time over each new bar; its limit ${limitText(runLimit)}. ${NO_NEW_BAR}`}
+          // A run is measured: a bar of time in which no rule had a new bar (on range bars, a quiet price) has none.
+          description={`${chosen ? ruleName(chosen) : 'Every rule'}: the runner’s time over each new bar, ${limitText(runLimit)} at most. Where the line breaks, no rule had a new bar.`}
         >
           <TimeSeriesChart
             points={runs}
@@ -315,7 +314,7 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
         </ChartCard>
         <ChartCard
           title="Bar close → signals done"
-          description={`How long after a bar closed its run had journaled and sent its signals; a live signal is refused past ${limitText(limits.max_signal_age_ms)}. ${NO_NEW_BAR}`}
+          description={`From a bar’s close to its signals sent; a live one is refused past ${limitText(limits.max_signal_age_ms)}. Where the line breaks, no rule had a new bar.`}
         >
           <TimeSeriesChart
             points={runs}
@@ -330,7 +329,7 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
         </ChartCard>
         <ChartCard
           title="Tick time"
-          description={`One tick every ${limitText(limits.tick_ms)} gives each rule its new bars; the longest are the daily restart's, which loads every rule, and those that checked a continued run against a whole one.`}
+          description={`One tick every ${limitText(limits.tick_ms)} gives each rule its new bars. The longest are the daily restart’s, and the checks of a whole run.`}
         >
           <TimeSeriesChart
             points={ticks}
@@ -422,7 +421,7 @@ function Counts({ title, items }: { title: string; items: (TaMonitorCount & { de
     <div className="min-w-0">
       <Section title={title}>
         {shown.length === 0 ? (
-          <p className="text-xs text-muted-foreground">None in this period.</p>
+          <p className="text-sm text-muted-foreground">None in this period.</p>
         ) : (
           <ul className="space-y-1.5 text-sm">
             {shown.map((item) => (
@@ -450,7 +449,7 @@ function SlowestSignals({ signals, timeZone, oneRule }: { signals: TaMonitorSlow
       description="From the bar's close to the position seen, or to the trader's outcome without one. Each opens its way, moment by moment."
       className="mt-6"
     >
-      <ul className="divide-y divide-border/40 text-xs">
+      <ul className="divide-y divide-border/40 text-sm">
         {signals.map((signal) => (
           <li key={signal.ref ?? `${signal.rule_id}-${signal.bar_closed_at}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
             <span className="min-w-0">
@@ -483,7 +482,7 @@ export function DeliveryPanel({ period, timeZone }: { period: TaMonitor; timeZon
     <Panel
       id="delivery"
       title="Delivery of the live signals"
-      description="From a bar's close to its position, each step between two moments the journals keep, all on the server's clock: the engine's (its tick, its run, the web server's answer), then the trader's (its order, Saxo's answer, the position)."
+      description="How long each step takes, from a bar’s close to its position, all on the server’s clock."
     >
       {steps.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">No live signal was sent in this period.</p>
@@ -513,20 +512,20 @@ export function DeliveryPanel({ period, timeZone }: { period: TaMonitor; timeZon
       )}
       <Columns from="md" className="mt-6">
         <Counts
-          title="What the engine did with the signals"
+          title="Signals raised"
           items={[
             ...delivery.engine.filter((item) => item.key !== 'not_sent'),
             ...delivery.refusals.map((refusal) => ({ ...refusal, label: `Not sent: ${refusal.label.toLowerCase()}`, detail: refusal.example })),
           ]}
         />
         <Counts
-          title="What the trader made of those sent"
+          title="Signals sent"
           items={delivery.trader.map((outcome) => ({ ...outcome, detail: outcome.reason }))}
         />
       </Columns>
       <SlowestSignals signals={delivery.slowest ?? []} timeZone={timeZone} oneRule={Boolean(delivery.rule)} />
       {delivery.shadow_late > 0 && (
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 text-sm text-muted-foreground">
           {formatNumber(delivery.shadow_late)} signal{delivery.shadow_late === 1 ? '' : 's'} of the shadow rules came too late to be sent,
           had {delivery.shadow_late === 1 ? 'its rule' : 'their rules'} been live.
         </p>
@@ -542,7 +541,7 @@ export function ResultsPanel({ rows, backtestsEnabled }: { rows: ResultRow[]; ba
     <Panel
       id="results"
       title="Results"
-      description="What the rules' signals made in the period: the positions a live rule's signals opened, and a shadow rule's finished days traded on paper (a backtest of each, once the market is closed)."
+      description="What the rules’ signals made in the period: a live rule’s positions, a shadow rule’s finished days traded on paper."
     >
       {rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">No position and no day on paper in this period.</p>

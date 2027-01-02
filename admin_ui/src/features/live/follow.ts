@@ -206,7 +206,7 @@ export function signalProgress(
       ...base,
       status: 'unknown',
       title: 'No decision seen',
-      description: `The trader journaled nothing for it within a minute. A newer signal${sent.indice ? ` for ${sent.indice}` : ''} may have replaced it before the trader read it, and such a signal never reaches the trader.`,
+      description: `The trader journaled nothing for it within a minute: a newer signal${sent.indice ? ` for ${sent.indice}` : ''} may have replaced it before it was read.`,
       figures: [],
       final: true,
     }

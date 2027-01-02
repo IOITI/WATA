@@ -1152,7 +1152,7 @@ describe('the quality of the data', () => {
     serve({ availability: { 1: recorded(), 2: stopped, 5: recorded() } })
     renderPage('/data/assets/saxo/2?tab=quality')
 
-    const panel = (await screen.findByRole('heading', { name: 'What was recorded' })).closest('section') as HTMLElement
+    const panel = (await screen.findByRole('heading', { name: 'Recorded quotes' })).closest('section') as HTMLElement
     const fact = async (label: string) => (await within(panel).findByText(label)).nextSibling
     expect(await fact('Stopped')).toHaveTextContent('No more quote after 13:00:00, while other turbos were still quoted')
     expect(await fact('Availability')).toHaveTextContent('35.7%')

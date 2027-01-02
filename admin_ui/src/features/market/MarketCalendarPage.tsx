@@ -355,7 +355,7 @@ export function MarketCalendarPage() {
     <>
       <PageHeader
         title="Market calendar"
-        description="Every day the trader takes no entry, or fewer: the US market's holidays and early closes, the closed dates of config.json, and the windows around US releases."
+        description="Every day the trader takes no entry, or fewer: US holidays and early closes, your closed dates, the US releases."
       />
       <QueryState query={query}>
         {(calendar) => year !== null && view && (
@@ -400,7 +400,7 @@ export function MarketCalendarPage() {
               <YearPanel calendar={calendar} year={year} days={days} view={view} />
               <DaysPanel calendar={calendar} days={days} />
             </TabPanel>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               The US holidays and early closes come with WATA (<code>internal/market/data/us_market_calendar.csv</code>, known until{' '}
               {calendar.us.until ?? 'nothing'}), as the release days do (<code>internal/market/data/macro_calendar.csv</code>
               {calendar.news.known_until ? `, known until ${calendar.news.known_until}` : ''}): a release brings their next year. The{' '}

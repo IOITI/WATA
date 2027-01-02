@@ -53,7 +53,7 @@ function columnsOf(timezone: string): ColumnDef<PortfolioListed>[] {
     { id: 'fall', header: 'Worst fall', accessorFn: (row) => row.headline?.portfolio?.worst_drawdown ?? null, sortable: true, align: 'right', cell: ({ row }) => percent(row.headline?.portfolio?.worst_drawdown) },
     {
       id: 'best',
-      header: 'Its best member alone',
+      header: 'Best member alone',
       accessorFn: (row) => row.headline?.alone?.total_percent ?? null,
       sortable: true,
       align: 'right',
@@ -77,7 +77,7 @@ export function PortfoliosPage() {
     <>
       <PageHeader
         title="Portfolios"
-        description="Several backtest configurations on one account, each on its share: whether together they fall less deep than the best of them alone."
+        description="Backtest configurations that share one account: whether together they fall less deep than the best of them alone."
         actions={
           enabled && (
             <Hint content={full ? `${query.data.most} are kept at most: remove one first` : undefined}>

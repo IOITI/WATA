@@ -41,7 +41,7 @@ export function LivePositionChart({ position }: { position: Position }) {
         showReadout={false}
         aria-label={`Performance of ${name} over the last 15 minutes`}
       />
-      <figcaption className="mt-2 text-xs text-muted-foreground">
+      <figcaption className="mt-2 text-sm text-muted-foreground">
         No recorded price of its turbo to draw: its performance as the position monitor says it, from when this tab first
         read it.
       </figcaption>

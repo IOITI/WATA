@@ -272,7 +272,7 @@ describe('what an experiment rests on, and how it held on later days', () => {
     expect(await screen.findByRole('link', { name: 'EMA cross on 5 min' })).toHaveAttribute('href', '/backtests/experiments/forward/f1234abcd')
     expect(screen.getByText(/1 running of 10 at most/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Experiment'), '9z9z9z')
-    await user.selectOptions(screen.getByLabelText('Its run to judge'), '20261020-080500-aaaaaa')
+    await user.selectOptions(screen.getByLabelText('Run to judge'), '20261020-080500-aaaaaa')
     await user.click(screen.getByRole('button', { name: 'Start its forward check' }))
 
     await waitFor(() =>
@@ -338,7 +338,7 @@ describe('what an experiment rests on, and how it held on later days', () => {
     expect(screen.getByText(/Of 6 sessions, 1 did better together and 5 worse\./)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: `The portfolio ${PORTFOLIO}` })).toHaveAttribute('href', `/backtests/portfolios/${PORTFOLIO}`)
     expect(screen.getByText(/not asked: No bar of these days/)).toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: 'Its run' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Run' })).not.toBeInTheDocument()
   })
 
   it('leads from an experiment to the portfolio it keeps, and offers its portfolios to a forward check', async () => {

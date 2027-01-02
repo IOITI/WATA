@@ -76,7 +76,7 @@ received, sent to Saxo, accepted, filled. It leads to the rule, the order and th
 
 ![A signal's page: received 80 ms after its bar closed, its order sent 450 ms later and accepted by Saxo in 218 ms, its position seen 1.1 s after the bar. Each moment follows, with its time.](../pictures/signal-path.webp)
 
-**Where the entry signals went**, under the journal, counts them: how many were decided, how many passed the checks, how
+**Entry signals, stage by stage**, under the journal, counts them: how many were decided, how many passed the checks, how
 many bought.
 
 | Outcome | What it means |

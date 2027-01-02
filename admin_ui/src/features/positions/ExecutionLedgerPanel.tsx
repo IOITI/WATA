@@ -25,7 +25,7 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
 
   return (
     <Panel
-      title="What execution cost"
+      title="Execution costs"
       description={`${query.data ? `${coveredText(query.data, params)}: what each` : 'What each closed trade'} lost between its signal and its fills, in points of its result.`}
       bodyClassName="pt-2"
     >
@@ -65,7 +65,7 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
                   </TableBody>
                 </Table>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {deliveryText(ledger.by_source) ? `Signals reached WATA in, typically: ${deliveryText(ledger.by_source)}. ` : ''}
                 {saxoText(ledger)}. The spread paid at entry was {costText(ledger.summary.spread_percent.median)} typically,
                 already in each result. Times by Saxo’s clock and WATA’s are not one clock; a TradingView signal’s way is

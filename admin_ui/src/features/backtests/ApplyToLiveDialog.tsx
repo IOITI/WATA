@@ -173,7 +173,7 @@ function ApplyForm({ run, found, fields, onClose, onSaved, onReread }: {
             </Alert>
           )}
           {found.backtest_only.length > 0 && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Only a backtest has these, nothing to apply:{' '}
               {found.backtest_only.map((entry) => `${entry.label} ${differenceValue(entry.value, entry, fields.find((field) => field.name === entry.setting))}`).join(' · ')}.
             </p>
@@ -226,7 +226,7 @@ function DifferenceRow({ row, field, checked, onChange }: {
           <p className="text-sm">{row.label}</p>
         )}
         {(row.why_not ?? row.note) && (
-          <p className={row.why_not ? 'text-xs text-warning' : 'text-xs text-muted-foreground'}>{row.why_not ?? row.note}</p>
+          <p className={row.why_not ? 'text-sm text-warning' : 'text-sm text-muted-foreground'}>{row.why_not ?? row.note}</p>
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">

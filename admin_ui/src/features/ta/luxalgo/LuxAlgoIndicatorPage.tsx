@@ -300,7 +300,7 @@ function RuleTab({ slug, source, check, lineHref }: {
       testPending={ask.isPending}
       lineHref={lineHref}
       aside={report.candidates.length > 0 ? (
-        <p className="text-xs text-muted-foreground">Take it as your script to add these alerts: its editor writes them in, unsaved.</p>
+        <p className="text-sm text-muted-foreground">Take it as your script to add these alerts: its editor writes them in, unsaved.</p>
       ) : null}
     />
   )
@@ -336,7 +336,7 @@ function AtAGlance({ indicator, source, compat, asRule, families, picture }: {
             { term: 'As a rule', details: asRule ? VERDICT_LABEL[asRule.verdict] : 'Not checked yet' },
           ]}
         />
-        {terms && <p className="text-xs text-muted-foreground">Its licence: {terms}. Its terms are yours to check before trading it.</p>}
+        {terms && <p className="text-sm text-muted-foreground">Its licence: {terms}. Its terms are yours to check before trading it.</p>}
         {!!indicator.concepts?.length && (
           <div className="flex flex-wrap gap-2">
             {indicator.concepts.map((concept) => (

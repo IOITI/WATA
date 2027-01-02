@@ -95,7 +95,7 @@ describe('Recurring failures', () => {
 
   it('sets apart a cause that only the figures show', async () => {
     open('/recurring-failures')
-    expect(await screen.findByText('Seen in the figures, noted by nobody')).toBeInTheDocument()
+    expect(await screen.findByText('Seen, not noted')).toBeInTheDocument()
     expect(screen.getByText(/Three losses in a row or more: 4 of 29 sessions/)).toBeInTheDocument()
   })
 
@@ -146,7 +146,7 @@ describe('A cause', () => {
 
   it('shows every session week by week, each saying what it is', async () => {
     open(`${page}&view=calendar`)
-    const table = await screen.findByRole('table', { name: 'Its sessions, week by week' })
+    const table = await screen.findByRole('table', { name: 'Sessions, week by week' })
     expect(within(table).getAllByRole('row')).toHaveLength(3)
     expect(within(table).getAllByRole('link', { name: /Noted for it/ })).toHaveLength(2)
     expect(within(table).getByRole('link', { name: /no trade. Nobody noted it/ })).toBeInTheDocument()
@@ -159,8 +159,8 @@ describe('A cause', () => {
     const tried = within(screen.getByRole('table', { name: 'The experiments on it' }))
     expect(tried.getByText('2 of 7')).toBeInTheDocument()
     expect(tried.getByText('Rejected')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Its run again, changed' })).toHaveAttribute('href', '/backtests/new?again=20261110-080000-abcdef')
-    expect(screen.getByRole('link', { name: 'Its run with it and without' })).toHaveAttribute('href', '/backtests/20261110-080000-abcdef#twins')
+    expect(screen.getByRole('link', { name: 'Run it again with changes' })).toHaveAttribute('href', '/backtests/new?again=20261110-080000-abcdef')
+    expect(screen.getByRole('link', { name: 'Its run with and without' })).toHaveAttribute('href', '/backtests/20261110-080000-abcdef#twins')
   })
 
   it('opens an experiment that names the cause, the strategy and the noted days', async () => {

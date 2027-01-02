@@ -87,20 +87,20 @@ describe('a portfolio', () => {
 
   it('says whether it can be believed before what it made, each member alone beside it', async () => {
     open(page)
-    const table = await screen.findByRole('table', { name: 'Together, and each alone' })
+    const table = await screen.findByRole('table', { name: 'Together and alone' })
     const [, together, cross] = within(table).getAllByRole('row')
     expect(together).toHaveTextContent('Together')
     expect(within(cross).getByText('Best alone')).toBeInTheDocument()
     expect(within(cross).getByRole('link', { name: 'Passes its checks' })).toHaveAttribute('href', '/backtests/20261201-090000-aaaaaa#verdict')
     const headings = screen.getAllByRole('heading').map((heading) => heading.textContent)
-    expect(headings.indexOf('Can it be believed?')).toBeLessThan(headings.indexOf('Together, and each alone'))
+    expect(headings.indexOf('Can it be believed?')).toBeLessThan(headings.indexOf('Together and alone'))
     expect(screen.getByText(/Of the 14 sessions Cross lost, Fade won 9/)).toBeInTheDocument()
   })
 
   it('changes its account at the revision read, never its members', async () => {
     open(page)
-    await userEvent.click(await screen.findByRole('button', { name: 'Its account' }))
-    const dialog = within(await screen.findByRole('dialog', { name: 'Its account' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Account' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Account' }))
     const loss = dialog.getByRole('spinbutton', { name: /loss limit/ })
     await userEvent.type(loss, '2')
     await userEvent.click(dialog.getByRole('button', { name: 'Save' }))

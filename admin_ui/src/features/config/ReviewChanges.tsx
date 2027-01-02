@@ -84,7 +84,7 @@ export function ReviewChanges({ catalog, preview }: { catalog: ConfigCatalog; pr
   }))
   if (unknown.length > 0) {
     listed.push({
-      title: 'Keys WATA does not know (nothing reads them)',
+      title: 'Unknown keys (nothing reads them)',
       changes: unknown.map((change) => changeOf(catalog, change)),
     })
   }
@@ -92,7 +92,7 @@ export function ReviewChanges({ catalog, preview }: { catalog: ConfigCatalog; pr
   return (
     <div className="space-y-3">
       {preview.warnings.length > 0 && (
-        <ul className="space-y-1.5 rounded-lg border border-warning/40 bg-warning/5 p-3 text-xs">
+        <ul className="space-y-1.5 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm">
           {preview.warnings.map((warning) => (
             <li key={`${warning.path}-${warning.message}`} className="flex gap-1.5">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />

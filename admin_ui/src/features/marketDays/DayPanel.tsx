@@ -278,7 +278,7 @@ function Detail({
                         <CheckList label={`The rule of ${reason.title.toLowerCase()}`} checks={reason.checks} />
                       </section>
                     ))}
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       The rules are tried in this order: reversal, trend, range. The first whose checks all hold names the shape;
                       none, and the session is mixed. The size is its range against the median of the ten sessions before.
                     </p>
@@ -342,7 +342,7 @@ function Detail({
               ) : (
                 <>
                   <Ranking ranked={ranked} letters={letters} />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     A result is the trades bought in the window, compounded, in points of the turbo. Results within 0.05 point
                     share a rank: a best or a worst is named only when one stands apart. One session ranks nothing: read the
                     matrix for what holds over many.
@@ -350,7 +350,7 @@ function Detail({
                 </>
               )}
               {!detail.lockbox && detail.untested.length > 0 && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Not tested by {detail.untested.map((entry) => `${entry.name} (${UNTESTED[entry.status ?? ''] ?? 'outside its days'})`).join(', ')}.
                 </p>
               )}
@@ -359,7 +359,7 @@ function Detail({
         </Section>
       )}
       {detail.us !== 'closed' && <DayNotes key={detail.day} day={detail.day} asset={detail.asset} lockbox={detail.lockbox} />}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Times are {marketCity}'s, whose clock your market hours follow{detail.trading_timezone !== detail.market_timezone ? `; ${cityOf(detail.trading_timezone)}'s are in the hints` : ''}.
       </p>
     </div>

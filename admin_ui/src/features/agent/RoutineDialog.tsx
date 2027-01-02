@@ -60,11 +60,11 @@ export function RoutineDialog({ open, routine, template = null, revision, state,
       }
     >
       <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (!problem) save.mutate() }}>
-        <Field label="Its name">
+        <Field label="Name">
           <Input value={draft.name} maxLength={80} onChange={(event) => change({ name: event.target.value })}
             placeholder="e.g. Weekly edge check" />
         </Field>
-        <Field label="Its goal">
+        <Field label="Goal">
           <Textarea value={draft.goal} rows={3} maxLength={8000} onChange={(event) => change({ goal: event.target.value })}
             placeholder="e.g. Run the reference runs again with the week's days, and say which rule lost its edge." />
         </Field>
@@ -115,7 +115,7 @@ export function RoutineDialog({ open, routine, template = null, revision, state,
             <ChoiceMenus state={state} choice={choice} onChoose={(chosen) => change({ model: chosen.model, effort: chosen.effort })} />
           </div>
         )}
-        <Switch label="Its end said on Telegram" checked={draft.telegram} onChange={(telegram) => change({ telegram })}
+        <Switch label="Say its end on Telegram" checked={draft.telegram} onChange={(telegram) => change({ telegram })}
           description="Its conclusion's first lines, once its task ends." />
         <Switch label="On" checked={draft.enabled} onChange={(enabled) => change({ enabled })}
           description="Off, it waits: Run now still starts it." />

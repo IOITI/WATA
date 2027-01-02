@@ -71,14 +71,14 @@ function TokenFigures({ status, timeZone }: { status: SaxoStatus; timeZone: stri
 function RedirectAddress({ status }: { status: SaxoStatus }) {
   if (!status.redirect_url) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         No redirect address: set <code>SAXO_REDIRECT_URL</code> in <code>.env</code> (the admin&apos;s{' '}
         <code>/api/saxo/callback</code>), and register it in the app in Saxo&apos;s developer portal.
       </p>
     )
   }
   return (
-    <div className="space-y-1 text-xs">
+    <div className="space-y-1 text-sm">
       <p className="text-muted-foreground">Redirect address, to register in the app in Saxo&apos;s developer portal:</p>
       <div className="flex flex-wrap items-center gap-2">
         <code className="break-all rounded-md border border-border bg-surface-raised/60 px-2 py-1">{status.redirect_url}</code>
@@ -309,7 +309,7 @@ export function SaxoPanel() {
                   work={
                     <div className="space-y-4">
                       {status.last_refusal && (
-                        <p className="text-xs text-muted-foreground">Saxo&apos;s last answer: {status.last_refusal}</p>
+                        <p className="text-sm text-muted-foreground">Saxo&apos;s last answer: {status.last_refusal}</p>
                       )}
                       <Authorisation status={status} actionsEnabled={actionsEnabled} />
                     </div>

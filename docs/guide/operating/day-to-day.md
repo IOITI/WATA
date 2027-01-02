@@ -95,8 +95,8 @@ The database, RabbitMQ and Traefik are never restarted from the console. A chang
 default: what makes your WATA yours.
 
 Some settings read **Set on the server**: where the services connect, the switches of the console itself. They are changed
-in `/app/wata/etc/config.json`, on the server. **Keys WATA does not know** lists what that file holds and nothing reads,
-often a name misspelt.
+in `/app/wata/etc/config.json`, on the server. **Unknown keys** lists what that file holds and nothing reads, often a
+name misspelt.
 
 ### Go back to an earlier configuration
 
@@ -105,7 +105,7 @@ change. Then choose **Restore**. All that this page can change comes back: the A
 on again. The credentials, and what reads **Set on the server**, stay as they are now. The services must then start again,
 as after any change.
 
-**What each save changed**, on the same page, lists every setting changed from the console, its value before and after, and
+**History of changes**, on the same page, lists every setting changed from the console, its value before and after, and
 when.
 
 ## Read the logs

@@ -82,7 +82,7 @@ export function MomentElsewhere({ hour, minute, zone }: { hour: number; minute: 
   const paris = zone === 'Europe/Paris' ? null : gapBetween(zone, 'Europe/Paris')
   const clock = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       Today {clock} in {zoneLabel(zone)} is{' '}
       {moments.map((moment, index) => (
         <span key={moment.zone}>
@@ -185,7 +185,7 @@ function ReadOnlyValue({ param, value }: { param: CatalogParam; value: JsonValue
 /** What to watch with a parameter: its mark, then its words. */
 function Caveat({ children }: { children: ReactNode }) {
   return (
-    <div className="flex gap-1.5 text-xs text-text-secondary">
+    <div className="flex gap-1.5 text-sm text-text-secondary">
       <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
       <p>{children}</p>
     </div>
@@ -205,7 +205,7 @@ function ParamDetails({ param }: { param: CatalogParam }) {
   const consumers = new Map(catalog.consumers.map((consumer) => [consumer.id, consumer]))
   const bounds = boundsSaid(param)
   return (
-    <div className="space-y-3 rounded-lg border border-border/70 bg-surface-raised/30 p-3 text-xs leading-relaxed">
+    <div className="space-y-3 rounded-lg border border-border/70 bg-surface-raised/30 p-3 text-sm">
       {param.effects.length > 0 && (
         <div>
           <p className="font-medium text-foreground">What it changes</p>
@@ -306,11 +306,11 @@ export function ParamRow({ param }: { param: CatalogParam }) {
       </div>
       {param.access === 'editable' ? <ParamControl param={param} at={at} /> : <ReadOnlyValue param={param} value={value} />}
       {at === null && param.access === 'editable' && (
-        <p className="mt-1 text-xs text-muted-foreground">Its rule is not in the configuration.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Its rule is not in the configuration.</p>
       )}
       {moment && <div className="mt-1.5"><MomentElsewhere {...moment} /></div>}
       <div className="mt-2 space-y-1.5">
-        <p className="text-xs text-text-secondary">{param.help}</p>
+        <p className="text-sm text-text-secondary">{param.help}</p>
         {param.caveats.length > 0 && (
           <Caveat>
             {param.caveats[0]}
@@ -407,9 +407,9 @@ export function RuleBlock({ ruleType, params }: { ruleType: string; params: Cata
         {present ? (
           keys.map((param) => <ParamRow key={param.path} param={param} />)
         ) : ruleParam?.optional ? (
-          <p className="text-xs text-muted-foreground">Off: none of its settings applies.</p>
+          <p className="text-sm text-muted-foreground">Off: none of its settings applies.</p>
         ) : (
-          <p className="text-xs text-negative">
+          <p className="text-sm text-negative">
             This rule is missing from the file: the services refuse a configuration without it.
           </p>
         )}

@@ -62,7 +62,7 @@ export function AssetSummary({ asset, assets, timeZone, today }: AssetSummaryPro
     <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-3">
         <Facts facts={facts} id={`asset-facts-${asset.ref}`} />
-        {recorded && availability === undefined && <p className="text-xs text-muted-foreground">Reading what was recorded of it…</p>}
+        {recorded && availability === undefined && <p className="text-sm text-muted-foreground">Reading what was recorded of it…</p>}
         <Link
           to={assetHref(asset)}
           className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-foreground/5"

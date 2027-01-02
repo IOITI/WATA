@@ -105,7 +105,7 @@ export function RestartDialog({
                   </ul>
                 </AlertDescription>
               </Alert>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 The server checks the same, again before each service of the plan, and refuses unless you restart anyway.
                 The audit trail then records what held it back.
               </p>
@@ -128,7 +128,7 @@ export function RestartDialog({
             </div>
           )}
           {leftOut && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Left out, held back now: {heldNow.map((entry) => entry.name).join(', ')}. Restart{' '}
               {heldNow.length === 1 ? 'it' : 'them'} once nothing holds {heldNow.length === 1 ? 'it' : 'them'} back.{' '}
               <button type="button" className="underline underline-offset-2" onClick={() => setLeftOut(false)}>
@@ -145,13 +145,13 @@ export function RestartDialog({
             {services.map((service) => (
               <li key={service.id} className="rounded-lg border border-border/60 px-3 py-2">
                 <p className="font-medium text-foreground">{service.name}</p>
-                <p className="text-xs">{service.cost}</p>
-                {pendingSaid(service) && <p className="mt-1 text-xs text-muted-foreground">Now: {pendingSaid(service)}.</p>}
+                <p className="text-sm">{service.cost}</p>
+                {pendingSaid(service) && <p className="mt-1 text-sm text-muted-foreground">Now: {pendingSaid(service)}.</p>}
               </li>
             ))}
           </ul>
           {services.some((service) => service.id === 'admin') && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               The admin restarts last: this page loses its session, sign in again in a few seconds.
             </p>
           )}
@@ -187,7 +187,7 @@ export function RestartProgress({ plan, services }: { plan: RestartPlan; service
           ))}
         </ol>
         <Fold open={!running}>
-          <p className="pt-2 text-xs">{planOutcome(plan, names)}</p>
+          <p className="pt-2 text-sm">{planOutcome(plan, names)}</p>
         </Fold>
       </AlertDescription>
     </Alert>
@@ -245,7 +245,7 @@ export function RestartAction({ ids, label }: { ids: string[]; label?: string })
       : null
   if (!state.available) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {state.error}. <Link className="underline underline-offset-2" to="/system">System</Link> lists the containers.
       </p>
     )

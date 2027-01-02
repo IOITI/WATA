@@ -157,7 +157,7 @@ describe('the Cluster page', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getAllByText('Needed.')).toHaveLength(3)
     await user.type(screen.getByLabelText("This server's name"), 'srv1')
-    await user.type(screen.getByLabelText('Its address'), '192.0.2.1')
+    await user.type(screen.getByLabelText('Address'), '192.0.2.1')
     await user.click(screen.getByRole('radio', { name: 'Three servers' }))
     await user.click(screen.getByRole('button', { name: 'Set up the cluster' }))
     await slide(user)

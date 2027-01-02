@@ -126,7 +126,7 @@ function Coverage({ data }: { data: DayCauses }) {
   const { coverage } = data
   const recurring = data.rows.filter((row) => row.recurring).length
   return (
-    <Panel bar title="What the counts rest on" description={coverageSentence(coverage)}>
+    <Panel bar title="Coverage" description={coverageSentence(coverage)}>
       <KpiGrid>
         <KpiTile label="Losing sessions with a note" value={counted({ with: coverage.losing_noted, of: coverage.losing })}>
           <Meter ratio={ratio(coverage.losing_noted, coverage.losing)} label="Losing sessions with a note" />
@@ -225,7 +225,7 @@ function Rows({ data, period }: { data: DayCauses; period: string | null }) {
             density="compact"
             icon={<NotebookPen />}
             title="No session of it has a note that counts"
-            description="A note is written once a session is over: by you on its panel in Market days, by Claude, or by the daily debrief once it is switched on. It counts for the strategy it says it is about."
+            description="A note is written once a session is over: by you, on its panel in Market days, by Claude, or by the daily debrief."
             actions={<ButtonLink href="/market-days" size="sm" variant="outline">Market days</ButtonLink>}
           />
         ) : (
@@ -233,7 +233,7 @@ function Rows({ data, period }: { data: DayCauses; period: string | null }) {
         )}
       </Panel>
       {measured.length > 0 && (
-        <Panel density="compact" title="Seen in the figures, noted by nobody" description="Sessions that meet what measures a cause, though no note names it. A measure explains nothing by itself: look at the days.">
+        <Panel density="compact" title="Seen, not noted" description="Sessions that meet what measures a cause, though no note names it. A measure explains nothing by itself: look at the days.">
           <ul className="space-y-2 text-sm">
             {measured.map((row) => (
               <li key={row.cause}>
@@ -275,7 +275,7 @@ export function RecurringFailuresPage() {
     <>
       <PageHeader
         title="Recurring failures"
-        description="Why the sessions of a strategy failed, as noted once each was over, and what comes back. A failure seen once is not one to correct."
+        description="Why a strategy’s sessions failed, and what comes back. A failure seen once is not one to correct."
       />
       <FilterBar align="end" end={<DateRangeFilter value={range} onChange={setRange} />}>
         <Field label="Strategy" htmlFor={id} className="w-full sm:w-96">

@@ -123,7 +123,7 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
           <AlertDescription>{warning}</AlertDescription>
         </Alert>
       ))}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The recorder reads its settings when it starts: once saved, its page offers to restart it, which leaves the
         trading services as they are. Switching it on for the first time also needs <code>recorder</code> in{' '}
         <code>COMPOSE_PROFILES</code>, then <code>watastart</code> on the server, which makes its container: one
@@ -222,7 +222,7 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {invalidFields.size > 0
             ? `${invalidFields.size} field${invalidFields.size === 1 ? ' is' : 's are'} not a number`
             : changes.length === 0

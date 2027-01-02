@@ -394,7 +394,7 @@ export function AssetChart({
   )
 
   const footer = (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       Pinch, or scroll with ⌘ or Ctrl held, to zoom; drag to move.
       {streaming
         ? ranged

@@ -82,7 +82,7 @@ export function NightlyDialog({
         />
         <label className="flex flex-col gap-1">
           <span className="text-xs text-text-secondary">From</span>
-          <Input type="date" value={first} max={to} onChange={(event) => setFirst(event.target.value)} aria-label="Its first day" />
+          <Input type="date" value={first} max={to} onChange={(event) => setFirst(event.target.value)} aria-label="First day" />
         </label>
         {first && to && (
           <p className="text-text-secondary">

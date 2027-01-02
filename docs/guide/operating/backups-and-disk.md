@@ -198,7 +198,7 @@ Telegram says once that the disk turns low or critical, then each morning while 
 
 The recorded prices are what grows: about 35 MB a trading day for Saxo's turbos alone, and as installed every month is kept.
 
-1. In **Where it goes**, type how long you would keep each kind, then choose **Project**. It only computes: the chart shows
+1. In **Projection**, type how long you would keep each kind, then choose **Project**. It only computes: the chart shows
    the space that would be left, in a year for example.
 2. Change what you chose where it is set: each field leads there.
 
@@ -222,4 +222,4 @@ Backtests stay until you remove them, in **Backtests**. WATA's logs never take m
 | **Database backups** says that the dump failed, or that there is none since a date | `docker logs pg_backup1` says why. Often, the disk is full |
 | "No copy sent off the server since…" | `docker logs pg_backup1` too: an access key that was refused, or a wrong endpoint |
 | "database is being accessed by other users", at step 5 | A service still runs: stop it, then do step 5 again. Nothing was renamed |
-| **Clean up** gives little back | The space is elsewhere: **What takes the disk** says where |
+| **Clean up** gives little back | The space is elsewhere: **Disk use** says where |

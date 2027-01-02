@@ -220,7 +220,7 @@ describe('Paper trading', () => {
     expect(within(report).getByRole('link', { name: 'Open the report' })).toHaveAttribute('href', `/backtests/paper/${PAPER_RULE.id}`)
     expect(within(report).getByText('Its signals were raised by v3 and v4 of the script: the rule changed meanwhile.')).toBeInTheDocument()
 
-    const days = getPart('Its days on paper', await rulePanel())
+    const days = getPart('Days on paper', await rulePanel())
     expect(within(days).getByRole('link', { name: '19 Oct 2026' })).toHaveAttribute('href', '/backtests/20261019-223000-cccccc')
     expect(within(await rulePanel()).getByRole('link', { name: 'Kernel VWAP, 3 months' })).toHaveAttribute('href', '/backtests/20261012-100000-eeeeee')
     // Two days: all of them, and nothing more to ask for.
@@ -257,7 +257,7 @@ describe('Paper trading', () => {
     rule.days = Array.from({ length: 13 }, (_, index) => ({ ...rule.days[0], day: `2026-10-${String(19 - index).padStart(2, '0')}`, run_id: `202610${19 - index}-223000-cccccc` }))
     renderAt('/backtests/paper')
 
-    const days = await findPart('Its days on paper', await rulePanel())
+    const days = await findPart('Days on paper', await rulePanel())
     expect(within(days).getAllByRole('row')).toHaveLength(1 + 10)
     expect(within(days).getByText('The newest 10 of 13 days.')).toBeInTheDocument()
     await user.click(within(days).getByRole('button', { name: /all/i }))
@@ -275,7 +275,7 @@ describe('Paper trading', () => {
     }]
     renderAt('/backtests/paper')
 
-    const days = await findPart('Its days on paper', await rulePanel())
+    const days = await findPart('Days on paper', await rulePanel())
     const marked = within(days).getByText('Older code')
     // Beside its day alone, the day made with today's code left as it is; why on hover, focus or a tap.
     expect(within(days).getByRole('row', { name: /^16 Oct 2026/ })).toContainElement(marked)
@@ -331,7 +331,7 @@ describe('a report', () => {
     expect(await screen.findByRole('heading', { name: 'Paper: Kernel VWAP, since 2026-10-14' })).toBeInTheDocument()
     expect(screen.getByText(/^Signals Kernel VWAP raised · Capital\.com US100 · 1 min/)).toBeInTheDocument()
     expect(screen.getByText(/^Paper trading of Kernel VWAP: every day since 14 Oct/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Its days on paper' })).toHaveAttribute('href', `/backtests/paper#rule-${PAPER_RULE.id}`)
+    expect(screen.getByRole('link', { name: 'Days on paper' })).toHaveAttribute('href', `/backtests/paper#rule-${PAPER_RULE.id}`)
     expect(screen.getByText(/by v3 and v4 of its script/)).toBeInTheDocument()
     const trail = screen.getAllByRole('navigation', { name: 'Breadcrumb' })[0]
     expect(trail).toHaveTextContent(/Backtests.*Paper trading.*Paper: Kernel VWAP/)

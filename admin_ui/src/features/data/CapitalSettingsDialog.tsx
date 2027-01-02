@@ -159,7 +159,7 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
           <AlertDescription>{warning}</AlertDescription>
         </Alert>
       ))}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The feed reads its settings when it starts: once saved, its page offers to restart it, which leaves the
         trading services as they are. Switching it on for the first time also needs its login (Configuration,
         Credentials) and <code>capital</code> in <code>COMPOSE_PROFILES</code>, then <code>watastart</code>{' '}
@@ -290,7 +290,7 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {invalidFields.size > 0
             ? `${invalidFields.size} field${invalidFields.size === 1 ? ' is' : 's are'} not a number`
             : changes.length === 0

@@ -123,7 +123,7 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
   return (
     <Panel
       title="Previous versions"
-      description="Each save keeps the file it replaced. The twenty most recent are kept. Open one to see what restoring it would change: all that this page can change comes back, and nothing else."
+      description="Each save keeps the file it replaced, the twenty most recent. Open one to see what restoring it would change."
     >
       <QueryState query={backupsQuery}>
         {({ items }) => items.length === 0 ? (

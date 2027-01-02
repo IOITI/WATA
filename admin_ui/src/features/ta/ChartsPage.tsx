@@ -62,7 +62,7 @@ export function ChartsPage() {
     <>
       <PageHeader
         title="Charts"
-        description="WATA's prices on Vela, with your Pine scripts in its indicator list. Capital.com moves live, Saxo every ten seconds; Dukascopy is history."
+        description="WATA’s prices, with your Pine scripts in the indicator list. Capital.com’s move live, Saxo’s every ten seconds."
       />
       {skipped.length > 0 && (
         <Alert tone="warning">

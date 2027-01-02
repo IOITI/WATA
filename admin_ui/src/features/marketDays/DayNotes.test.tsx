@@ -79,9 +79,9 @@ describe('The notes of a session', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Write a note' }))
     const form = within(await screen.findByRole('form', { name: 'A note of yours' }))
     expect(form.getByRole('button', { name: 'Write it' })).toBeDisabled()
-    await waitFor(() => expect(form.getByRole('combobox', { name: 'Whose day' })).toHaveTextContent('Cross live'))
+    await waitFor(() => expect(form.getByRole('combobox', { name: 'Strategy' })).toHaveTextContent('Cross live'))
     await choose('Whipsaw', 'Wide spread')
-    await userEvent.type(form.getByLabelText('What shows it'), 'Four trades in a quiet range.')
+    await userEvent.type(form.getByLabelText('Evidence'), 'Four trades in a quiet range.')
     await userEvent.click(form.getByRole('button', { name: 'Write it' }))
     await waitFor(() => expect(written).toEqual([
       { day: '2026-11-09', asset: 'capital/US100', causes: ['whipsaw', 'spread'], text: 'Four trades in a quiet range.', about: LIVE_RULE.strategy },
@@ -94,8 +94,8 @@ describe('The notes of a session', () => {
     show()
     await userEvent.click(await screen.findByRole('button', { name: 'Answer it' }))
     const form = within(await screen.findByRole('form', { name: 'Answer the note' }))
-    expect(form.queryByRole('combobox', { name: 'Whose day' })).not.toBeInTheDocument()
-    await userEvent.type(form.getByLabelText('What shows it'), 'The stop was right: the spread took it.')
+    expect(form.queryByRole('combobox', { name: 'Strategy' })).not.toBeInTheDocument()
+    await userEvent.type(form.getByLabelText('Evidence'), 'The stop was right: the spread took it.')
     await userEvent.click(form.getByRole('button', { name: 'Write it' }))
     await waitFor(() => expect(written).toEqual([expect.objectContaining({ answers: 'n0a1b2c3d', about: LIVE_RULE.strategy, causes: ['stop_tight'] })]))
     expect(await screen.findByText('Answered')).toBeInTheDocument()
@@ -108,10 +108,10 @@ describe('The notes of a session', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Write a note' }))
     const form = within(await screen.findByRole('form', { name: 'A note of yours' }))
     await choose('Gap')
-    await userEvent.type(form.getByLabelText('What shows it'), 'The gap filled.')
+    await userEvent.type(form.getByLabelText('Evidence'), 'The gap filled.')
     await userEvent.click(form.getByRole('button', { name: 'Write it' }))
     expect(await form.findByText(/no session that day/)).toBeInTheDocument()
-    expect(form.getByLabelText('What shows it')).toHaveValue('The gap filled.')
+    expect(form.getByLabelText('Evidence')).toHaveValue('The gap filled.')
   })
 
   it('offers no note on a session of the lock box', async () => {

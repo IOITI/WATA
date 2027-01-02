@@ -66,7 +66,7 @@ export function TwinDialog({ runId, offer, settings, held, experiment, onAsked, 
       open
       size="lg"
       title={offer.on ? `${RULE_TITLE[offer.rule]}: without it` : RULE_TITLE[offer.rule]}
-      description={`The same days, signals, settings and random entries, ${offer.on ? 'without this rule' : 'with this rule'} and nothing else changed. It is a run of its own.`}
+      description={`The same days, signals, settings and random entries, ${offer.on ? 'without this rule' : 'with this rule'} and nothing else changed.`}
       onClose={ask.isPending ? () => {} : onClose}
       footer={
         <>

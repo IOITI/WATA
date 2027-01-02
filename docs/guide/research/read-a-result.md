@@ -94,9 +94,8 @@ days, one total in twenty ends below −3 %. That run may well have been lucky.
 
 ## Where the result comes from
 
-- **What became of the signals** follows them: how many became trades, what refused the others, and what sold the
-  positions.
-- **Where the result comes from** splits the trades by hour, weekday, direction, holding time, kind of day and more. With so
+- **Signal outcomes** follows the signals: how many became trades, what refused the others, and what sold the positions.
+- **Breakdown** splits the trades by hour, weekday, direction, holding time, kind of day and more. With so
   many groups, one always looks good by chance: take it as an idea to test on other days, never as a result.
 - **Winners and losers** looks for what told them apart as they were bought, and keeps only what held on the later days.
   What it finds can go to the [research queue](../ai/memory-and-routines.md#the-research-queue).

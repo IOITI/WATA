@@ -115,7 +115,7 @@ function Ranked({ found, onQueue }: { found: Partners; onQueue: (row: PartnerRow
             <TableHeaderCell numeric>Later ones</TableHeaderCell>
             <TableHeaderCell numeric>Correlation</TableHeaderCell>
             <TableHeaderCell>Half and half, on every later session</TableHeaderCell>
-            <TableHeaderCell>What to do with it</TableHeaderCell>
+            <TableHeaderCell>Next step</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -173,7 +173,7 @@ function Found({ found, cause, onQueue }: { found: Partners; cause: string | nul
           <AlertDescription>{found.base.name} lost under five of the earlier sessions: too few to rank anybody on them.</AlertDescription>
         </Alert>
       )}
-      <Panel bar title={cause ? `Who made something of “${cause}”` : 'Who makes something of the sessions it does not win'} description={`${rankedOnSentence(found, cause)} ${screenedSentence(found)}`}>
+      <Panel bar title={cause ? `Strategies that won on “${cause}”` : 'Strategies that win the sessions it does not'} description={`${rankedOnSentence(found, cause)} ${screenedSentence(found)}`}>
         <div className="flex flex-col gap-4">
           <Ranked found={found} onQueue={onQueue} />
           {found.copies_of_base.length > 0 && (

@@ -128,8 +128,8 @@ function KindsPanel({ overview }: { overview: DiskOverview }) {
     <Panel
       bar
       id="kinds"
-      title="What takes the disk"
-      description="Each kind of data WATA keeps, from the newest sample: its size, its pace over the samples kept, and what bounds it. System is what the disk holds besides."
+      title="Disk use"
+      description="Each kind of data WATA keeps: its size, its pace, and what bounds it. System is what the disk holds besides."
     >
       <Table density="compact" className="min-w-[44rem]">
         <TableHead>
@@ -265,8 +265,8 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
   return (
     <Panel
       id="projection"
-      title="Where it goes"
-      description="Each kind at its pace of the samples kept, under the retentions as set now and under those you try here. A retention tried here is only computed with: change it where it is set."
+      title="Projection"
+      description="Where each kind of data goes at its pace, under the retentions set now and those you try here. Nothing tried is saved."
     >
       <form
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -391,7 +391,7 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
           </div>
         )}
       </QueryState>
-      <p className="mt-4 text-xs text-muted-foreground">
+      <p className="mt-4 text-sm text-muted-foreground">
         A kind whose pace is not known yet stays as it is. Growth only: a kind that shrank over the samples (a prune, a run removed) is not taken to keep shrinking. The Sunday dumps hold the bars, so they grow with them.
         {overview.details.docker?.reclaimable?.build_cache
           ? ` Docker could give back ${formatBytes(overview.details.docker.reclaimable.build_cache)} of its build cache: Clean up takes what nothing used for a day.`
@@ -453,7 +453,7 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
         )}
         {details.releases && details.releases.length > 0 && (
           <Disclosure variant="boxed" summary={`Release folders (${details.releases.length})`}>
-            <p className="mb-2 text-xs text-muted-foreground">watadeploy prune keeps the newest three and those a container runs.</p>
+            <p className="mb-2 text-sm text-muted-foreground">watadeploy prune keeps the newest three and those a container runs.</p>
             <Table density="compact">
               <TableBody>
                 {details.releases.map((release) => (
@@ -551,7 +551,7 @@ export function DiskPage() {
             {/* Made again when a retention is set elsewhere meanwhile: the form starts from the values set now. */}
             {overview.sample && <ProjectionPanel key={JSON.stringify(overview.retentions.values)} overview={overview} />}
             {overview.sample && <DetailsPanel overview={overview} />}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               The levels are set in{' '}
               <Link className="underline underline-offset-2" to="/config">
                 Configuration

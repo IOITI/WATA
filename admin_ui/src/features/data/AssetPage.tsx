@@ -218,7 +218,7 @@ function AssetView({ details }: { details: AssetDetails }) {
 
   return (
     <>
-      <p className="-mt-3 text-xs text-muted-foreground">
+      <p className="-mt-3 text-sm text-muted-foreground">
         {anchor === today
           ? `Times are in ${timezone}.`
           : `Its last day with data is ${formatDay(anchor)}. Times are in ${timezone}.`}

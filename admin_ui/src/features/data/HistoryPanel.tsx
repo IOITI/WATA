@@ -239,7 +239,7 @@ export function HistoryPanel({ label, title = 'Prices', name = 'the index' }: Hi
                     onChange={(days) => keepMutation.mutate({ enabled: keep.enabled, days: Number(days) })}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   The service then fetches what is missing by itself: the newest days first, a few at a time, only while
                   the market is closed, and it waits longer each time the source stops answering. A day of prices takes
                   about 5 MB of disk.
@@ -280,7 +280,7 @@ export function HistoryPanel({ label, title = 'Prices', name = 'the index' }: Hi
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 From Dukascopy, another broker than the one WATA trades with. Its server refuses many requests: a
                 month takes hours, and usually several downloads of the same period. One runs at a time.
               </p>

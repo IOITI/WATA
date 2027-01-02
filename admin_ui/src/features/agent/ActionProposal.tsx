@@ -122,13 +122,13 @@ export function ActionProposal({ conversationId, proposal }: { conversationId: s
             {actionSaid(action)}…
           </Button>
           {proposal.fresh_until && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               From here until {formatDateTime(proposal.fresh_until, timezone, false)}, through the page&apos;s own confirmation.
             </span>
           )}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {actionsEnabled
             ? 'Proposed over 30 minutes ago: the situation may have changed. '
             : 'Operator actions are disabled in the configuration (admin.actions_enabled). '}

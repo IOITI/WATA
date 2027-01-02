@@ -74,7 +74,7 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
           </Section>
         )}
         {known.runs.length > 0 && (
-          <Section title="Their backtests">
+          <Section title="Backtests">
             <ul className="flex flex-col gap-1">
               {known.runs.map((run) => (
                 <li key={run.id} className="flex flex-wrap items-center gap-2">

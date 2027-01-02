@@ -78,7 +78,7 @@ export function PaperTradingPage() {
                   <Reference reference={entry?.reference ?? null} ruleId={rule.id} />
                 </div>
                 <PaperReport owner={rule.id} entry={entry} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
-                <Section title="Its days on paper" description="Each from an account of its own, where the report carries one account from day to day.">
+                <Section title="Days on paper" description="Each from an account of its own, where the report carries one account from day to day.">
                   <PaperDays days={entry?.days ?? []} madeAgain={rule.mode !== 'off'} />
                 </Section>
               </Panel>

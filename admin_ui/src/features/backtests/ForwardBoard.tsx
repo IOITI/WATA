@@ -136,7 +136,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
   return (
     <Panel
       title="Judge a conclusion on later days"
-      description="A kept conclusion starts its forward check by itself. One concluded before, or stopped, can be judged here: its run asked again each evening on the days after the latest its family had seen."
+      description="A kept conclusion starts its forward check by itself. One concluded before, or stopped, is started here."
     >
       <FilterBar align="end">
         <label className="flex w-full flex-col gap-1 text-xs sm:w-72">
@@ -151,7 +151,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
           />
         </label>
         <label className="flex w-full flex-col gap-1 text-xs sm:w-64">
-          <span className="text-text-secondary">Its run to judge</span>
+          <span className="text-text-secondary">Run to judge</span>
           <Select
             value={candidate}
             disabled={!chosen}
@@ -168,7 +168,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
           Start its forward check
         </Button>
       </FilterBar>
-      {full && <p className="mt-2 text-xs text-muted-foreground">Ten checks run already: one must end, or be stopped, first.</p>}
+      {full && <p className="mt-2 text-sm text-muted-foreground">Ten checks run already: one must end, or be stopped, first.</p>}
       {start.error && (
         <Alert tone="danger" className="mt-3">
           <AlertDescription>{describe(start.error)}</AlertDescription>

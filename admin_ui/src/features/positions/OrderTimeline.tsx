@@ -111,7 +111,7 @@ export function OrderTimeline({
   const life = orderLife(order, refusal)
 
   return (
-    <div className="space-y-2 text-xs">
+    <div className="space-y-2 text-sm">
       <OrderHeading order={order} life={life} timeZone={timeZone} heading={heading} />
       {life.purpose === 'open' && order.signal && (
         <SignalLine

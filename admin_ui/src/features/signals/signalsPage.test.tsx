@@ -81,7 +81,7 @@ describe('the signals received', () => {
 
     const journal = await screen.findByText('Signal journal')
     const form = screen.getByRole('heading', { name: 'Send a signal' })
-    const funnel = screen.getByRole('heading', { name: 'Where the entry signals went' })
+    const funnel = screen.getByRole('heading', { name: 'Entry signals, stage by stage' })
     expect(journal.compareDocumentPosition(funnel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(funnel.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

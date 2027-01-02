@@ -47,7 +47,7 @@ function RunsOfTheDay({ found }: { found: LiveCheckDay }) {
   const runs = (['backtest', 'calibrated', 'paper'] as const).filter((track) => found.runs[track])
   if (runs.length === 0) return null
   return (
-    <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {runs.map((track) => (
         <Link key={track} className="underline-offset-2 hover:underline" to={`/backtests/${found.runs[track]}/days/${found.day}`}>
           {TRACK_LABEL[track]}: its run’s day
@@ -92,7 +92,7 @@ function Signals({ found, timeZone }: { found: LiveCheckDay; timeZone: string })
                   {track === 'live' && side?.ref && (
                     <div className="flex flex-wrap gap-x-3 text-muted-foreground">
                       <Link to={signalLink(side.ref)} className="underline underline-offset-2 hover:text-foreground">
-                        Its way, moment by moment
+                        Timeline
                       </Link>
                       {side.position_id && (
                         <span>
@@ -229,14 +229,14 @@ export function LiveCheckDayPage() {
               />
               <RunsOfTheDay found={found} />
               {(found.bridge.to_paper || found.bridge.to_live) && (
-                <Panel bar title="Where the day’s result went" description="Each trade in one place: the parts add up from one track to the next.">
+                <Panel bar title="Result, part by part" description="Each trade in one place: the parts add up from one track to the next.">
                   <div className="grid gap-5 lg:grid-cols-2">
                     {found.bridge.to_paper && <BridgeSegment segment={found.bridge.to_paper} />}
                     {found.bridge.to_live && <BridgeSegment segment={found.bridge.to_live} />}
                   </div>
                 </Panel>
               )}
-              <Panel title="The day drawn" description="The rule’s script on its bars that day, each track’s purchases (arrows) and sales (dots): B backtest, C calibrated, P paper, L live.">
+              <Panel title="Chart" description="The rule’s script that day, each track’s purchases (arrows) and sales (dots): B backtest, C calibrated, P paper, L live.">
                 <QueryState query={chartQuery}>
                   {(answer) => (
                     <Suspense fallback={<Skeleton className="h-[28rem] w-full" />}>
@@ -254,10 +254,10 @@ export function LiveCheckDayPage() {
                   )}
                 </QueryState>
               </Panel>
-              <Panel expandable={found.trades.length > 0} title="Its trades" description="Each track’s trade of each entry signal: its prices, when it was held, how it ended, and how far from paper.">
+              <Panel expandable={found.trades.length > 0} title="Trades" description="Each track’s trade of each entry signal: its prices, when it was held, how it ended, and how far from paper.">
                 <Trades found={found} timeZone={timezone} />
               </Panel>
-              <Panel expandable={found.signals.length > 0} title="Its signals" description="What became of each signal on each track; why the engine raised nothing at a bar the backtest alerted on.">
+              <Panel expandable={found.signals.length > 0} title="Signals" description="What became of each signal on each track; why the engine raised nothing at a bar the backtest alerted on.">
                 <Signals found={found} timeZone={timezone} />
               </Panel>
             </div>

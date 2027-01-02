@@ -171,7 +171,7 @@ export function ScriptHistoryTab({
     <Panel
       bar
       title="Versions"
-      description="Each save of a changed text is a version, never written again. One put back in the editor stays unsaved there: saving it makes a new version."
+      description="Each save of a changed text makes a version. One put back in the editor becomes a new version once saved."
     >
       <ul aria-label="Versions">
         {[...script.versions].reverse().map((entry) => (

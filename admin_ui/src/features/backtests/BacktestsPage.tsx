@@ -303,7 +303,7 @@ export function BacktestsPage() {
     <>
       <PageHeader
         title="Backtests"
-        description="A Pine script, the signals WATA received or those a rule raised, traded as WATA trades on the turbos the price recorder kept. Nothing here trades."
+        description="A script’s or a rule’s signals, or those WATA received, traded as WATA trades on recorded turbos. Nothing here trades."
         actions={
           enabled && (
             <>
@@ -382,7 +382,7 @@ export function BacktestsPage() {
                       }
                     />
                   )}
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {view === 'configurations' &&
                       'A configuration is every run of the same strategy and settings, whatever its days; its latest run is what it shows, and switched on, it is made again after each trading day to the day just over. '}
                     Every trade buys a turbo the price recorder kept, at its recorded ask, and sells it at its recorded bid;
@@ -392,7 +392,7 @@ export function BacktestsPage() {
                   </p>
                 </TabPanel>
                 {storage && (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
                     <span>
                       {storage.runs.count} run{storage.runs.count === 1 ? '' : 's'} take {formatBytes(storage.runs.bytes)} on disk.
                     </span>

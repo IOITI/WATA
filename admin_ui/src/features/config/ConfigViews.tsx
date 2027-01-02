@@ -234,7 +234,7 @@ export function ConfigOverview() {
                           <GroupIcon group={group.id} className="text-text-secondary" />
                           {group.title}
                         </p>
-                        <p className="mt-1 text-xs text-muted-foreground">{group.summary}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{group.summary}</p>
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           <Badge variant="outline">{plural(counts.total, 'setting')}</Badge>
                           {counts.unsaved > 0 && <Badge tone="warning">{counts.unsaved} unsaved</Badge>}
@@ -250,10 +250,10 @@ export function ConfigOverview() {
             ))}
             {doc.unknown.length > 0 && (
               <Panel
-                title="Keys WATA does not know"
+                title="Unknown keys"
                 description="In the file but read by no service: a typo, or a leftover of an earlier WATA. Nothing uses them."
               >
-                <ul className="space-y-2 text-xs">
+                <ul className="space-y-2 text-sm">
                   {doc.unknown.map((entry) => {
                     const nearest = entry.nearest ? lookup(catalog, entry.nearest) : undefined
                     return (
@@ -278,7 +278,7 @@ export function ConfigOverview() {
             <Panel title="Settings kept elsewhere" description="What changes WATA's work without being in config.json.">
               <ul className="grid gap-3 sm:grid-cols-2">
                 {ELSEWHERE.map((entry) => (
-                  <li key={entry.label} className="text-xs">
+                  <li key={entry.label} className="text-sm">
                     {entry.href ? (
                       <Link to={entry.href} className="font-medium text-foreground underline-offset-2 hover:underline">
                         {entry.label}
@@ -451,11 +451,11 @@ export function ConfigVersionsView() {
   return (
     <ConfigFrame title="Previous versions" view="versions" description="Each save keeps the file it replaces, and writes down what it changed.">
       <BackupsPanel configDoc={doc} timeZone={timezone} />
-      <Panel bar title="What each save changed" description="Newest first: the keys of each save, their values masked as the page shows them.">
+      <Panel bar title="History of changes" description="Newest first: the keys of each save, their values masked as the page shows them.">
         {history === undefined ? (
-          <p className="text-xs text-muted-foreground">Reading…</p>
+          <p className="text-sm text-muted-foreground">Reading…</p>
         ) : history.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No save written down yet.</p>
+          <p className="text-sm text-muted-foreground">No save written down yet.</p>
         ) : (
           <ol className="space-y-3">
             {history.map((entry) => (

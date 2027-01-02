@@ -53,7 +53,7 @@ export function StressPanel({ run }: { run: BacktestRun }) {
   return (
     <Panel
       title="Later and dearer fills"
-      description="The same signals on the same days, each order filled up to 15 s later and up to 0.05 € a turbo dearer than this run was. A result that only lives at its own fills will not live with real ones."
+      description="The same signals, each order filled up to 15 s later and up to 0.05 € a turbo dearer. A real result survives it."
       action={
         <div className="flex flex-wrap gap-2">
           <Button

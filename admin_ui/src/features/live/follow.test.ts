@@ -183,6 +183,6 @@ describe('following a signal sent by hand', () => {
     const state = signalProgress(SENT, undefined, undefined, ASKED_AT + SIGNAL_GIVE_UP_MS, ZONE)
 
     expect(state).toMatchObject({ status: 'unknown', title: 'No decision seen', final: true })
-    expect(state.description).toContain('A newer signal for US100 may have replaced it')
+    expect(state.description).toContain('a newer signal for US100 may have replaced it')
   })
 })

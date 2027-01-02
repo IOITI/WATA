@@ -48,7 +48,7 @@ function historyColumns(timezone: string, ofPortfolio: boolean): ColumnDef<Forwa
     // A portfolio's members have a run each, named beside them.
     ...(ofPortfolio ? [] : [{
       id: 'run',
-      header: 'Its run',
+      header: 'Run',
       accessorKey: 'run',
       cell: ({ row }) => row.run && <CandidateLink id={row.run} className="text-xs underline-offset-2 hover:underline" />,
     } satisfies ColumnDef<ForwardCheckLine>]),
@@ -138,7 +138,7 @@ export function ForwardCheckPage() {
             {check.against_live && (
               <Panel
                 title="Against the live configuration"
-                description="Its days set against the live configuration traded on paper on the same days: whether it would do better than what WATA trades now."
+                description="Its days beside those of the live configuration on paper: whether it would do better than what WATA trades now."
               >
                 <div className="flex flex-col gap-2 text-sm">
                   <div>
@@ -148,7 +148,7 @@ export function ForwardCheckPage() {
                 </div>
               </Panel>
             )}
-            <Panel title="What it judges">
+            <Panel title="Setup">
               <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs text-muted-foreground">Candidate</dt>
@@ -176,7 +176,7 @@ export function ForwardCheckPage() {
                 </div>
                 {check.portfolio ? (
                   <div className="sm:col-span-2">
-                    <dt className="text-xs text-muted-foreground">Its members, as it was concluded</dt>
+                    <dt className="text-xs text-muted-foreground">Members when concluded</dt>
                     <dd>
                       <ul className="flex flex-col gap-1">
                         {check.portfolio.members.map((member) => (
@@ -191,7 +191,7 @@ export function ForwardCheckPage() {
                   </div>
                 ) : (
                   <div>
-                    <dt className="text-xs text-muted-foreground">Its model</dt>
+                    <dt className="text-xs text-muted-foreground">Model</dt>
                     <dd>
                       {check.model?.reference
                         ? `${check.model.reference.trades} trades over ${check.model.reference.days} days, ${formatPercent(check.model.reference.mean, true)} a trade`

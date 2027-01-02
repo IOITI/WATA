@@ -45,7 +45,7 @@ The verdict of a sweep looks at its days and its code like that of any run, then
 The first one looks at ranks alone. Read what the best combination made on the days held out: it can be in the better half
 and still lose money.
 
-**Would choosing have worked** says more of them. **Walk-forward** is the closest to real life: it chooses the best
+**Test of the choice** says more of them. **Walk-forward** is the closest to real life: it chooses the best
 combination on, say, 20 days, keeps it for the 5 days after, chooses again, and adds up only those days after. If that total
 is poor, choosing in this way would not have worked, however good the table looks.
 

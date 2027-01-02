@@ -87,7 +87,7 @@ export function RuleDialog({ open, rule, draft, start = 'edit', rules, scripts, 
 function StepProblems({ problems }: { problems: string[] }) {
   if (problems.length === 0) return null
   return (
-    <ul className="list-disc space-y-1 pl-5 text-xs text-negative">
+    <ul className="list-disc space-y-1 pl-5 text-sm text-negative">
       {problems.map((problem) => (
         <li key={problem}>{problem}</li>
       ))}
@@ -258,8 +258,8 @@ function RuleForm({
           {problems.length > 0 && (
             // What is left to put right, each leading back to its step.
             <div className="space-y-1">
-              <p className="text-xs font-medium text-negative">Before it can be {rule ? 'saved' : 'made'}:</p>
-              <ul className="list-disc space-y-1 pl-5 text-xs text-negative">
+              <p className="text-sm font-medium text-negative">Before it can be {rule ? 'saved' : 'made'}:</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-negative">
                 {problems.map((problem) => (
                   <li key={problem.text}>
                     {problem.text}{' '}
@@ -315,7 +315,7 @@ function RuleForm({
       </StepPanels>
 
       {step === REVIEW && agentOn && ready && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {askAgent.data ? (
             <>The AI agent reviews it:{' '}
               <a className="underline" href={`/agent/${encodeURIComponent(askAgent.data.id)}`} target="_blank" rel="noreferrer">
@@ -329,7 +329,7 @@ function RuleForm({
               It tests the change against the rule as it runs. Nothing is saved.
             </>
           )}
-          <ErrorText error={askAgent.error} className="text-xs" />
+          <ErrorText error={askAgent.error} className="text-sm" />
         </p>
       )}
 

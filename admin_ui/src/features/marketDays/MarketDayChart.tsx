@@ -76,7 +76,7 @@ export function MarketDayChart({ detail, windowName }: { detail: MarketDayDetail
           focus={focus}
           aria-label={`${detail.asset} on ${dayLabel(detail.day)}, one-minute bars, ${cityOf(zone)} time`}
         />
-        <figcaption className="text-xs text-muted-foreground">
+        <figcaption className="text-sm text-muted-foreground">
           One-minute bars of the middle price, in {cityOf(zone)} time. The line is the window's average price so far
           {weighted ? ', weighted by the quote changes of each minute: the feed has no traded volume, so it is not a true VWAP' : ''}.
         </figcaption>

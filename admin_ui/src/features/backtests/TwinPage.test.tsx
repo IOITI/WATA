@@ -178,7 +178,7 @@ describe('what a run offers', () => {
   it('lists its twins, the finished ones beside it', async () => {
     found = runTwins({ twins: [twinRun(IN_PARTS), twinRun(LIMITED, { id: '20261102-120000-eeeeee', status: { ...run().status, state: 'queued' } })] })
     panel()
-    const list = await screen.findByRole('list', { name: 'Its twins' })
+    const list = await screen.findByRole('list', { name: 'Twins' })
     expect(within(list).getAllByRole('link', { name: 'Side by side' }).map((link) => link.getAttribute('href'))).toEqual([`/backtests/${RUN_ID}/twins/${TWIN_ID}`])
     expect(within(list).getByText('Bought with a limit')).toBeInTheDocument()
   })

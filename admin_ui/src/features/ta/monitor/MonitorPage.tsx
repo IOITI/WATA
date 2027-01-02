@@ -33,7 +33,7 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
       bar
       id="now"
       title={`The last ${now.window_minutes} minutes`}
-      description="What can cost a live signal. A check fails at half of the limit it watches, and the top bar and the System page say the first that failed; the rest is said here alone."
+      description="What can cost a live signal. A check fails at half of the limit it watches; the top bar names the first that failed."
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <CheckList checks={now.checks} label="Checks of the last minutes" hrefOf={checkHref} />
@@ -48,7 +48,7 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
         </div>
       </div>
       {now.notes.length > 0 && (
-        <ul aria-label="Notes" className="mt-5 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+        <ul aria-label="Notes" className="mt-5 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           {now.notes.map((note) => (
             <li key={note}>{note}</li>
           ))}
@@ -123,7 +123,7 @@ export function MonitorPage() {
           linkComponent={RouterLink}
           renderContent={false}
         />
-        {line && <p className="text-xs text-muted-foreground">{line.text}</p>}
+        {line && <p className="text-sm text-muted-foreground">{line.text}</p>}
       </div>
       {line?.warning && (
         <Alert tone="warning">

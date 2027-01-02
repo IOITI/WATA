@@ -25,7 +25,7 @@ Once the market is closed, WATA asks for the newest run again with the same sett
 over. What you change in WATA afterwards does not reach it. It waits for the runs you asked for yourself. The window is 365
 days at most; past that, its first day moves on.
 
-**What each evening found** keeps the result of every night. A strategy that fades shows there first.
+**Nightly results** keeps the result of every night. A strategy that fades shows there first.
 
 > [!NOTE]
 > The nightly run of the day before is removed once the new one is done. WATA keeps it if something rests on it: a

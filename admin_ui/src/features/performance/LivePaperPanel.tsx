@@ -37,9 +37,9 @@ export function LivePaperPanel({ enabled, withReference = true }: { enabled: boo
       <QueryState query={query}>
         {(live) => (
           <div className="space-y-3">
-            {withReference && <p className="text-xs text-muted-foreground">{referenceText(live.reference)}</p>}
+            {withReference && <p className="text-sm text-muted-foreground">{referenceText(live.reference)}</p>}
             {live.report && (
-              <p className="text-xs">
+              <p className="text-sm">
                 Their report:{' '}
                 <Link className="font-medium underline-offset-2 hover:underline" to={paperReportHref('live')}>
                   {reportLine(live.report)}
@@ -48,7 +48,7 @@ export function LivePaperPanel({ enabled, withReference = true }: { enabled: boo
               </p>
             )}
             {live.days.some((day) => day.on_account) && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 On the days marked “on the account”, orders were sized to the day’s loss: both results are what the account did, not each trade as the whole
                 stake.
               </p>

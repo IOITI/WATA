@@ -163,7 +163,7 @@ describe('the Engine monitor', () => {
   it('says, under the charts of the runs, that a break in their lines is a time without a new bar', async () => {
     renderPage()
 
-    const said = await screen.findAllByText(/Where the line breaks, no rule had a new bar to run: nothing was measured then\./)
+    const said = await screen.findAllByText(/Where the line breaks, no rule had a new bar\./)
     expect(said).toHaveLength(2)
   })
 

@@ -206,7 +206,7 @@ function Checked() {
       title="Checked by WATA"
       description={checks?.available === false
         ? 'The checks need the Pine studies, which this admin does not run.'
-        : `Each indicator WATA read whole, checked as a script is: whether it compiles in PineTS and what alerts it declares.${
+        : `Each indicator WATA read, checked as a script is: whether it compiles, and the alerts it declares.${
           checks?.queued?.length ? ` ${checks.queued.length} waiting.` : ''}`}
       action={
         <div className="flex flex-wrap gap-2">
@@ -335,7 +335,7 @@ export function LuxAlgoPage() {
     <>
       <PageHeader
         title="LuxAlgo Library"
-        description="LuxAlgo's trading concepts and indicators with their Pine source, read through the admin. An indicator taken becomes one of your scripts, its header and licence kept."
+        description="LuxAlgo’s trading concepts and indicators with their Pine source. One you take becomes a script of yours."
       />
       {returned && (
         <Alert tone={returned.tone} dismissible onDismiss={dismiss}>

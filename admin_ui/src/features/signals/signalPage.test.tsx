@@ -80,7 +80,7 @@ describe('the page of one signal', () => {
     renderAt(`/signals/${UUID}`)
 
     expect(await screen.findByRole('link', { name: 'Its rule' })).toHaveAttribute('href', '/ta/signals/0123456789ab')
-    expect(screen.getByRole('link', { name: 'Its day: live, paper, backtest' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'The day: live, paper, backtest' })).toHaveAttribute(
       'href',
       '/ta/signals/0123456789ab/live/2026-11-23',
     )
