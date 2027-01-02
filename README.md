@@ -177,6 +177,7 @@ You should know what a turbo is and how you lose with one, and be at ease with t
 | You want to | Read |
 | --- | --- |
 | Know what you risk | [What WATA is, and its risks](docs/guide/start/what-it-is.md) |
+| Know whether it suits you | [Frequent questions](docs/guide/start/faq.md) · [What you need](docs/guide/start/what-you-need.md) |
 | Install it | [Install and start](docs/guide/start/install.md) · [Connect Saxo](docs/guide/start/connect-saxo.md) · [Access to the console](docs/guide/operating/access.md) |
 | Follow one strategy from its script to its verdict | [Your first strategy, step by step](docs/guide/start/first-strategy.md) |
 | Understand a trade | [From a signal to an order](docs/guide/trading/from-signal-to-order.md) · [Turbo and size](docs/guide/trading/turbo-and-size.md) · [Exits](docs/guide/trading/exits.md) |

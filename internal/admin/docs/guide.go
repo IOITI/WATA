@@ -59,9 +59,16 @@ type Part struct {
 // ID names a page: "trading/exits".
 func (p *Page) ID() string { return p.Section + "/" + p.Name }
 
-// Lists says whether it is one of the reference's lists, each line a setting of WATA or a tool of Claude's.
+// Lists says whether it is a list, which names what other pages explain: the reference's, each line a setting of WATA or a
+// tool of Claude's, and the frequent questions, each a few words and the page that says more.
 func (p *Page) Lists() bool {
-	return p.Section == "reference" && (strings.HasPrefix(p.Name, "settings-") || p.Name == "claude-tools")
+	switch p.Section {
+	case "reference":
+		return strings.HasPrefix(p.Name, "settings-") || p.Name == "claude-tools"
+	case "start":
+		return p.Name == "faq"
+	}
+	return false
 }
 
 // Address is a page's in the console, or one of its parts'.

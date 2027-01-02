@@ -33,7 +33,7 @@ const (
 	begun        = 0.7  // of a word whose beginning alone is searched
 	together     = 0.5  // more, for two words that follow one another as they do in the search: "stop-loss", "end of the day"
 	nothingElse  = 1.5  // times more, for a heading that says what is searched and nothing else: "What a turbo is"
-	ofAList      = 0.33 // times less, for a page that lists the settings or the tools one by one: what explains them comes first
+	ofAList      = 0.33 // times less, for a page that lists the settings, the tools or the questions: what explains them comes first
 )
 
 // unsaid are the words that say nothing of what is searched, left out unless the search has no other; and what an apostrophe

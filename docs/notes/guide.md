@@ -54,6 +54,9 @@ only theirs.
   outside the console too: none says "this page". `reference/claude-tools.md` is by hand, a line for each tool of `tools.json`, which says
   of those that write that they do.
 - What explains a thing is found before a list that names it: a page of settings or of tools weighs less in the search (`ofAList`).
+- **The frequent questions** (`start/faq.md`) are what no page's title answers: a few sentences each, and the page that says more. They
+  weigh as a list too (`Page.Lists`), or their headings, which are questions, would come before the pages they lead to. What outgrows a
+  few sentences goes to a page, and the question keeps its link.
 - **The walkthrough** (`start/first-strategy.md`) follows one strategy, the run and the rule in shadow of the pictures (`RUN` of
   `pictures.mjs`, `seed_rule` of `dev/fake_ta.py`): an EMA cross 20/50 on 3 minutes. Its five slow lengths were swept on that run in the
   made-up console, and no picture shows them: ask the sweep again once the run's figures have moved.
