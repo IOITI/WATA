@@ -216,8 +216,10 @@ cd admin_ui && npm ci && npm test              # Node.js, in the version of admi
 `npm run dev:api`, in `admin_ui/`, opens the console over a made-up WATA on your computer, with no account and no server:
 [its README](admin_ui/README.md) says what that needs.
 
-Issues and pull requests are welcome. [`AGENTS.md`](AGENTS.md) says what each kind of change brings with it, for a person as
-for an AI. This repository is public: no price, trade or setting of a real account goes in it.
+Questions, issues and pull requests are welcome: [`CONTRIBUTING.md`](CONTRIBUTING.md) says where each goes, and
+[`AGENTS.md`](AGENTS.md) what each kind of change brings with it, for a person as for an AI. A way past what protects WATA is
+reported in private, as [`SECURITY.md`](SECURITY.md) says. This repository is public: no price, trade or setting of a real
+account goes in it.
 
 ## Licence
 

@@ -16,12 +16,13 @@ import (
 var operators = []string{"deploy/.env", "deploy/tools/ansible/inventory/inventory.ini", "etc/config.json"}
 
 // AGENTS.md is read at the start of every session, a note (docs/notes) with the files it is about, README.md and the guide
-// (docs/guide) by whoever installs WATA: a file that they name is there, and so is the note that another sends to.
+// (docs/guide) by whoever installs WATA, CONTRIBUTING.md and SECURITY.md by who has something to say of it: a file that they
+// name is there, and so is the note that another sends to.
 func TestTheFilesThatTheDocumentsNameAreThere(t *testing.T) {
 	named := regexp.MustCompile("(?:^|[\\s(`\"])((?:cmd|conformance|deploy|docs/(?:brand|go-port|guide|notes)|etc|internal|lab|skills|tests|\\.github|admin_ui)/[\\w./*-]*[\\w*])(-?<)?")
 	sentTo := regexp.MustCompile("`([a-z][a-z-]*\\.md)`")
 	root := reference.Root(t)
-	least := map[string]int{"AGENTS.md": 20, "README.md": 20}
+	least := map[string]int{"AGENTS.md": 20, "README.md": 20, "CONTRIBUTING.md": 3, "SECURITY.md": 3}
 	for _, one := range notes(t) {
 		least["docs/notes/"+one.name] = 1
 	}

@@ -1,0 +1,63 @@
+name: Something does not work
+description: WATA did something else than what its guide or its console says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Leave out every password, token and key, and every figure of your account. Read a log before you paste it: WATA takes its passwords and tokens out of its logs, but they say what you bought and for how much.
+
+        Is a position open? Look after it first: [When something goes wrong](https://github.com/IOITI/wata/blob/main/docs/guide/operating/when-something-goes-wrong.md).
+
+        Could somebody get in through it? [Report it in private](https://github.com/IOITI/wata/security/advisories/new) instead.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, step by step, and what WATA did then.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: If a page of the guide says so, name it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It stands beside the logo, at the top of the console's menu.
+      placeholder: v1.12.0
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - The console
+        - Signals and orders
+        - Exits and open positions
+        - Recorded prices
+        - Signal rules and scripts
+        - Backtests and research
+        - The AI agent or Claude
+        - Installation and releases
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: What the log says
+      description: The lines around that moment, from the page Logs of the console, without the amounts.
+      render: text
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you send
+      options:
+        - label: I read this again, and it holds no password, no token and no figure of my account.
+          required: true

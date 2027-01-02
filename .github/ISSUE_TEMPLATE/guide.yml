@@ -1,0 +1,26 @@
+name: A question, or the guide
+description: You did not find an answer, or a page of the guide is wrong, unclear or missing.
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Leave out every password, token and key, and every figure of your account.
+
+        The [frequent questions](https://github.com/IOITI/wata/blob/main/docs/guide/start/faq.md) may have your answer. Nobody here says what to buy, nor whether your strategy is a good one.
+  - type: textarea
+    id: looked
+    attributes:
+      label: What you want to know, or what is wrong
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Where you looked
+      description: The page of the guide or of the console, if there is one.
+  - type: textarea
+    id: better
+    attributes:
+      label: What would have helped
+      description: The sentence you would have liked to read, if you have one.

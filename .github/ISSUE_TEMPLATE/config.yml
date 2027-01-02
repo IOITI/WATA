@@ -1,0 +1,9 @@
+# An idea goes in a blank issue: CONTRIBUTING.md says what to write in it.
+blank_issues_enabled: true
+contact_links:
+  - name: The guide
+    url: https://ioiti.github.io/wata-docs/
+    about: How to install WATA, trade with it, and find out why it did what it did. It has a search.
+  - name: A way past what protects WATA
+    url: https://github.com/IOITI/wata/security/advisories/new
+    about: Report it in private. Only the maintainer reads it.
