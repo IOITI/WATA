@@ -325,6 +325,13 @@ export interface SeriesLimit {
   label: string
 }
 
+/** A moment drawn across a chart (epoch seconds): its name beside its line, two words at most, and what it was, which the tooltip says. */
+export interface SeriesMark {
+  t: number
+  name: string
+  said: string
+}
+
 /** A bar of time (`t`, epoch seconds) and its figures; `null` where nothing was measured. */
 type SeriesPoint = { t: number } & Record<string, number | null | boolean>
 
@@ -338,8 +345,8 @@ interface TimeSeriesChartProps {
   /** The time zone the axis's round moments are read in. */
   timeZone: string
   limit?: SeriesLimit | null
-  /** Moments drawn across the chart: the engine's restarts (epoch seconds). */
-  marks?: { t: number; label: string }[]
+  /** Moments drawn across the chart: the engine's restarts. */
+  marks?: SeriesMark[]
 }
 
 /** The figures of the lines alone, a moment in milliseconds: what LineChart reads. */
@@ -355,13 +362,18 @@ function linePoints(points: SeriesPoint[], lines: SeriesLine[]): LinePoint[] {
  * any is a gap. A limit is drawn and named where one is given; the restarts are lines across.
  */
 export function TimeSeriesChart({ points, lines, format, title, timeZone, limit, marks = [] }: TimeSeriesChartProps) {
+  const marked = (t: number) => {
+    const said = marks.filter((mark) => mark.t === t).map((mark) => mark.said)
+    return said.length > 0 ? [{ label: 'Dotted line', value: said.join('; ') }] : []
+  }
   return (
     <LineChart
       aria-label={lines.map((line) => line.label).join(', ')}
       data={linePoints(points, lines)}
       series={lines.map((line) => ({ key: line.key, label: line.label, color: line.color, dashed: line.dashed }))}
       references={limit ? [{ value: limit.value, label: limit.label, tone: 'danger' }] : []}
-      markers={marks.map((mark) => ({ t: mark.t * 1000, label: mark.label }))}
+      markers={marks.map((mark) => ({ t: mark.t * 1000, label: mark.name }))}
+      details={marks.length > 0 ? (_, index) => marked(points[index].t) : undefined}
       height={CHART_HEIGHT}
       timeZone={timeZone}
       formatValue={format}

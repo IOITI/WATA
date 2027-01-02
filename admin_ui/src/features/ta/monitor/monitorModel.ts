@@ -427,6 +427,14 @@ export function checksLabel(rule: Pick<TaMonitorRule, 'continued' | 'checks' | '
   return `${formatNumber(rule.checks)} check${rule.checks === 1 ? '' : 's'} against a whole run${longest}`
 }
 
+/** A mark's name beside its line: the server's own sentence, which the tooltip says, would run over the chart beside. */
+export const MARK_NAMES: Record<TaMonitorMark['kind'], string> = {
+  daily_restart: 'Daily restart',
+  engine_started: 'Engine restart',
+  runner_started: 'Runner restart',
+  run_whole: 'Runs whole',
+}
+
 /** What the dotted lines across the charts are, as their legend names them; none without one. */
 export function marksLegend(marks: readonly Pick<TaMonitorMark, 'kind'>[]): string | undefined {
   const whole = marks.some((mark) => mark.kind === 'run_whole')

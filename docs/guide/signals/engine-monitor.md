@@ -37,8 +37,9 @@ Below, for the period and the rule you choose:
 - **Rules**: how often each one ran, how long it took, and how many times it failed.
 - **Over time**: the same as lines. In **Run time** and **Bar close → signals done**, a line that breaks means that no rule
   had a new bar, at night for example. In the others, it means that the engine was not running. The dotted lines across mark
-  each restart of the engine, and each time a rule lost its place: from there it runs whole at each bar. The longest ticks are
-  normally those of the daily restart, which loads every rule, and those that check a rule against a whole run.
+  each restart of the engine, and each time a rule lost its place: from there it runs whole at each bar. Point at one to read
+  which rule, and why. The longest ticks are normally those of the daily restart, which loads every rule, and those that check
+  a rule against a whole run.
 - **Delivery of the live signals**: each step of the way, and the slowest signals of all. One click opens a signal's own
   page.
 - **Results**: what the signals made, in trades won and lost: the real positions of a live rule, the days on paper of a rule

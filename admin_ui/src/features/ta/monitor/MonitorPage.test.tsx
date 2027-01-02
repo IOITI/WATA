@@ -150,7 +150,7 @@ describe('the Engine monitor', () => {
       }],
       series: {
         ...base.series,
-        marks: [...base.series.marks, { t: 1792058400, kind: 'run_whole', label: 'Runs whole from here (its runner\'s heap): “Claude · cross”' }],
+        marks: [...base.series.marks, { t: 1792662600, kind: 'run_whole', label: 'Runs whole from here (its runner\'s heap): “Claude · cross”' }],
       },
     })
     renderPage()
@@ -158,6 +158,10 @@ describe('the Engine monitor', () => {
     const line = await screen.findByText(/^Each new bar runs it whole since 22 Oct, \d\d:52 \(its runner's heap\)$/)
     expect(line.closest('details')).toHaveTextContent('trade.config.ta_engine.shadow_runner_memory_mb, 256 MB now in the configuration')
     expect(screen.getAllByText('Restarts, rules run whole').length).toBeGreaterThan(0)
+    // Two words beside its line, or its name runs over the chart beside it; the whole of it in the tooltip and the table.
+    const chart = screen.getByRole('heading', { name: 'Tick time' }).closest('section')!
+    expect(within(chart).getByText('Runs whole')).toBeInTheDocument()
+    expect(within(chart).getByText("Dotted line Runs whole from here (its runner's heap): “Claude · cross”")).toBeInTheDocument()
   })
 
   it('says, under the charts of the runs, that a break in their lines is a time without a new bar', async () => {

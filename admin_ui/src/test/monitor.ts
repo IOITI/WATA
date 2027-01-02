@@ -66,13 +66,13 @@ export function monitorPeriod(changes: Partial<TaMonitor> = {}): TaMonitor {
     series: {
       ticks: [
         {
-          t: 1792058400, ticks: 60, tick_p50_ms: 120, tick_max_ms: 800, slow: 0, feed_lag_p50_ms: 11_500, feed_lag_max_ms: 13_200,
+          t: 1792663200, ticks: 60, tick_p50_ms: 120, tick_max_ms: 800, slow: 0, feed_lag_p50_ms: 11_500, feed_lag_max_ms: 13_200,
           live_rss_mb: 214, shadow_rss_mb: 151, engine_rss_mb: 92, memory_used_mb: 522, memory_limit_mb: 1024, restarted: false, deferred: 3,
         },
       ],
-      runs: [{ t: 1792058400, runs: 70, loads: 0, failed: 0, run_p50_ms: 40, run_p95_ms: 61, run_max_ms: 70, delay_p50_ms: 1600, delay_max_ms: 2100 }],
-      signals: [{ t: 1792058400, sent: 1, not_sent: 0, shadow: 2 }],
-      marks: [{ t: 1792098900, kind: 'daily_restart', label: 'Daily restart' }],
+      runs: [{ t: 1792663200, runs: 70, loads: 0, failed: 0, run_p50_ms: 40, run_p95_ms: 61, run_max_ms: 70, delay_p50_ms: 1600, delay_max_ms: 2100 }],
+      signals: [{ t: 1792663200, sent: 1, not_sent: 0, shadow: 2 }],
+      marks: [{ t: 1792617000, kind: 'daily_restart', label: 'Daily restart' }],
     },
     delivery: {
       rule: null,

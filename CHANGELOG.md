@@ -77,6 +77,7 @@
 - **An index is called an index.** Some pages and some settings said "indice".
 - **On the Market calendar, a closed day, an early close and a release each have their shape**, not a colour alone.
 - **On a phone, a page's figures stand two by two**, on every page. On five of them each took the whole width.
+- **On the Engine monitor, what a dotted line marks is said as you point at it.** Its whole sentence was written over the chart beside it.
 
 **Going back to v1.10.1** is safe.
 

@@ -40,6 +40,7 @@ import { StickyNote } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
+import { useNarrow } from '@/components/useNarrow'
 import { todayIn } from '@/features/prices/chartData'
 import { notedLine } from '@/features/failures/failures'
 import { api } from '@/lib/api'
@@ -470,6 +471,7 @@ function Notices({ data }: { data: MarketDays }) {
 }
 
 export function MarketDaysPage() {
+  const narrow = useNarrow()
   const [address, update] = useAddress()
   const [range, setRange] = useAddressRange('period', { default: 'all' })
   const [asset, setAsset] = useAddressParam('asset', TEXT)
@@ -587,14 +589,24 @@ export function MarketDaysPage() {
                   />
                 </Field>
               )}
-              {data.windows.length > 1 && (
-                <SegmentedControl
-                  label="Window of the session"
-                  value={data.window}
-                  onChange={chooseWindow}
-                  options={data.windows.map((window) => ({ value: window.name, label: window.label }))}
-                />
-              )}
+              {data.windows.length > 1 &&
+                (narrow ? (
+                  // A list on a phone: side by side, the windows run past its edge.
+                  <Field label="Window of the session">
+                    <Select
+                      value={data.window}
+                      onChange={(event) => chooseWindow(event.target.value)}
+                      options={data.windows.map((window) => ({ value: window.name, label: window.label }))}
+                    />
+                  </Field>
+                ) : (
+                  <SegmentedControl
+                    label="Window of the session"
+                    value={data.window}
+                    onChange={chooseWindow}
+                    options={data.windows.map((window) => ({ value: window.name, label: window.label }))}
+                  />
+                ))}
               {data.backtests && (
                 <Field label="Configurations" htmlFor="market-days-configurations" className="min-w-[16rem] max-w-md">
                   <MultiSelect

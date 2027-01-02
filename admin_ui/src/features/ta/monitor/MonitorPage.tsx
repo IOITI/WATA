@@ -49,7 +49,7 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
         </KpiGrid>
       </div>
       {now.notes.length > 0 && (
-        <ul aria-label="Notes" className="mt-5 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+        <ul aria-label="Notes" className="mt-5 list-disc space-y-1 pl-5 text-sm break-words text-muted-foreground">
           {now.notes.map((note) => (
             <li key={note}>{asPagesWrite(note)}</li>
           ))}

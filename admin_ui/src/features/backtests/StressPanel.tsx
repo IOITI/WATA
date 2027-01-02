@@ -55,7 +55,8 @@ export function StressPanel({ run }: { run: BacktestRun }) {
       title="Later and dearer fills"
       description="The same signals, each order filled up to 15 s later and up to €0.05 a turbo dearer. A real result survives it."
       action={
-        <div className="flex flex-wrap gap-2">
+        // One under the other on a phone: the panel's header does not fold its actions, wider than it side by side.
+        <div className="flex gap-2 max-sm:flex-col">
           <Button
             size="sm"
             variant="outline"

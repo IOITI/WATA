@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router'
@@ -7,6 +7,7 @@ import { MemoryRouter, useLocation } from 'react-router'
 import type { MarketDayAlike, MarketDayDetail, MarketDays } from '@/lib/types'
 import { resetCharts, seriesOf, theChart } from '@/test/fakeCharts'
 import { findPart } from '@/test/parts'
+import { stubPhone } from '@/test/phone'
 import {
   cell,
   early,
@@ -322,6 +323,19 @@ describe('the Market days page', () => {
     expect(screen.getByText(/a cell counts only the trades bought after that hour/)).toBeInTheDocument()
     expect(screen.getByText(/The look is read 60 minutes into the window/)).toBeInTheDocument()
     expect(screen.getByText(/its trades bought in\s+the window after its first 60 minutes, compounded/)).toBeInTheDocument()
+  })
+
+  it('chooses the window of the session in a row, and from a list on a phone, whose edge the row runs past', async () => {
+    renderPage()
+    expect(await screen.findByRole('radiogroup', { name: 'Window of the session' })).toBeInTheDocument()
+    cleanup()
+
+    stubPhone()
+    renderPage()
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Window of the session' }), 'US session')
+    expect(screen.queryByRole('radiogroup', { name: 'Window of the session' })).not.toBeInTheDocument()
+    expect(address().get('window')).toBe('us')
+    await waitFor(() => expect(asked.some((request) => request.path === '/api/market-days?window=us&by=shape')).toBe(true))
   })
 
   it('keeps the sessions with or without a release, of the kinds chosen, in the address', async () => {

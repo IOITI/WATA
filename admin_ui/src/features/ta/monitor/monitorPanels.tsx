@@ -28,6 +28,7 @@ import {
   filledBuckets,
   limitInView,
   limitText,
+  MARK_NAMES,
   marksLegend,
   memoryLines,
   monitorHref,
@@ -245,7 +246,7 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
   const { limits, series } = period
   const clock = axisClock(period.hours, timeZone)
   const title = bucketTitle(period.bucket_seconds, timeZone)
-  const marks = series.marks.map((mark) => ({ t: mark.t, label: mark.label }))
+  const marks = series.marks.map((mark) => ({ t: mark.t, name: MARK_NAMES[mark.kind], said: mark.label }))
   const gaps = <T extends { t: number }>(points: readonly T[]) =>
     filledBuckets(points as unknown as ({ t: number } & Record<string, number | null>)[], period.start, period.end, period.bucket_seconds, (t) => ({ t }))
   const runs = gaps(series.runs)
