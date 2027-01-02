@@ -220,7 +220,14 @@ def seed_rule(store: ScriptStore) -> None:
         {**fields, "name": "Claude · EMA cross 10 s", "bars": {"type": "time", "timeframe": "10S"}, "indice": "us100" if PICTURES else "us500"},
         rules.load()["revision"], made_by="claude",
     )
-    shadow = rules.create({**fields, "name": "EMA cross 9/21 in shadow", "inputs": []}, rules.load()["revision"])["rule"]
+    # In the guide's pictures, the strategy that its walkthrough follows (docs/guide/start/first-strategy.md): the backtest's
+    # own lengths and bars (pictures.mjs, RUN).
+    lengths = [{"id": "in_0", "var": "fastLength", "title": "Fast length", "value": 20},
+               {"id": "in_1", "var": "slowLength", "title": "Slow length", "value": 50}]
+    followed = {"name": "EMA cross 20/50 in shadow", "inputs": lengths, "bars": {"type": "time", "timeframe": "3"}}
+    shadow = rules.create(
+        {**fields, **(followed if PICTURES else {"name": "EMA cross 9/21 in shadow", "inputs": []})}, rules.load()["revision"],
+    )["rule"]
     made = (datetime.now(timezone.utc) - timedelta(days=PAPER_RULE_DAYS)).isoformat()
     with open(rules.path, encoding="utf-8") as in_file:
         listed = json.load(in_file)
@@ -255,11 +262,13 @@ class FakeEngine:
     def _signals_of(self, rule: dict, day: datetime, now: datetime) -> list[dict]:
         rng = _rng(rule["id"], day.date())
         signals = []
-        moment = day.replace(hour=7, minute=rng.randint(0, 50), second=0, microsecond=0)
+        timeframe = rule["bars"].get("timeframe", "")
+        length = int(timeframe) if timeframe.isdigit() else 1  # its bars' minutes: a bar begins on a multiple of them
+        moment = day.replace(hour=7, minute=rng.randint(0, 50) // length * length, second=0, microsecond=0)
         action = rng.choice(["long", "short"])
         titles = {entry["action"]: entry["title"] for entry in rule["alerts"]}
-        while moment.hour < 20 and moment + timedelta(minutes=1) < now:
-            closed = moment + timedelta(minutes=1)
+        while moment.hour < 20 and moment + timedelta(minutes=length) < now:
+            closed = moment + timedelta(minutes=length)
             live = rule["mode"] == LIVE and moment >= now - timedelta(days=2)
             refused = live and rng.random() < 0.1
             signal = {
@@ -288,7 +297,7 @@ class FakeEngine:
                     "reason": None if executed else "Max trades per day reached", "position_id": "5025%03d" % rng.randint(0, 999) if executed else None,
                 }
             signals.append(signal)
-            moment += timedelta(minutes=rng.randint(35, 140))
+            moment += timedelta(minutes=rng.randint(35, 140) // length * length)
             action = "short" if action == "long" else "long"
         # One in three of the live rule's today, for the pictures: the day keeps room for another trade.
         return signals[::3] if PICTURES and rule["mode"] == LIVE and day.date() == now.date() else signals

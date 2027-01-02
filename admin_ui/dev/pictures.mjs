@@ -144,6 +144,31 @@ const unfold = (...sections) => async (page) => {
   for (const name of sections) await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
 }
 
+/** RUN asked in the form of a new backtest, as the guide's walkthrough asks it, as far as the step that starts it. */
+const askTheRun = async (page) => {
+  const form = page.getByRole('main')
+  const next = () => form.getByRole('button', { name: 'Next', exact: true }).click()
+  const [minutes, ...lengths] = BACKTESTS[RUN]
+  await form.locator('select').filter({ hasText: 'Other length…' }).selectOption({ label: 'Other length…' })
+  await form.getByRole('textbox', { name: 'Length of the bars' }).fill(minutes)
+  await next()
+  for (const [place, name] of ['Fast length', 'Slow length'].entries()) await form.getByLabel(name).fill(String(lengths[place]))
+  for (const [alert, signal] of [['Cross up', 'Long'], ['Cross down', 'Short']]) {
+    await form.getByRole('combobox', { name: `What “${alert}” becomes` }).selectOption({ label: signal })
+  }
+  await next()
+  // The session of the pictures' day is not over: the period ends the day before.
+  await form.getByRole('button', { name: /2 Nov 2026/ }).click()
+  await page.getByRole('button', { name: /^Monday, 2 November/ }).click()
+  await page.getByRole('button', { name: /next month/i }).click()
+  await page.getByRole('button', { name: /^Wednesday, 16 December/ }).click()
+  await form.getByText(/^33 days of the 45 can be traded/).waitFor()
+  await next()
+  await next()
+  await form.getByLabel('Name (optional)').fill(RUN)
+  await form.getByLabel('Name (optional)').blur()
+}
+
 // ── the pictures ──
 
 /** The width of a window that gives a page of tables and charts its place. */
@@ -159,6 +184,10 @@ const PICTURES = {
   'signal-path': { at: async (ask) => `/signals/${await signal(ask)}`, of: downTo(860), width: WIDE, first: foldAll },
   'signal-rules': { at: '/ta/signals', of: downTo(860), width: WIDE },
   indicator: { at: async (ask) => `/ta/indicators/${(await script(ask)).id}?tab=chart`, of: downTo(panel('On a chart')), width: WIDE },
+  'new-backtest': {
+    at: async (ask) => `/backtests/new?script=${(await script(ask)).id}`, width: WIDE, first: askTheRun,
+    of: downTo(frameOf((page) => page.getByRole('button', { name: 'Start the backtest' }))),
+  },
   // With what the agent said of the run, which its conversation leaves on the run's page.
   backtest: {
     at: async (ask) => `/backtests/${await conversation(ask) && await run(ask)}`, width: WIDE,

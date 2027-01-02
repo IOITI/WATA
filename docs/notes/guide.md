@@ -54,6 +54,9 @@ only theirs.
   outside the console too: none says "this page". `reference/claude-tools.md` is by hand, a line for each tool of `tools.json`, which says
   of those that write that they do.
 - What explains a thing is found before a list that names it: a page of settings or of tools weighs less in the search (`ofAList`).
+- **The walkthrough** (`start/first-strategy.md`) follows one strategy, the run and the rule in shadow of the pictures (`RUN` of
+  `pictures.mjs`, `seed_rule` of `dev/fake_ta.py`): an EMA cross 20/50 on 3 minutes. Its five slow lengths were swept on that run in the
+  made-up console, and no picture shows them: ask the sweep again once the run's figures have moved.
 - **The search is written twice**: `internal/admin/docs/search.go` for the console, the agent and Claude, `src/search.ts` of `wata-docs` for the
   website, which has no server. A word, a weight or a rule changed in one is changed in the other.
 

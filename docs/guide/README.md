@@ -12,6 +12,7 @@ WATA's AI agent and Claude read it too, and answer with a link to the part that 
 - [What you need](start/what-you-need.md): The server, the accounts and the budget to plan before you install WATA.
 - [Install and start](start/install.md): Put WATA on a server of yours, from an empty Ubuntu machine to a console you can sign in to.
 - [Connect Saxo](start/connect-saxo.md): Make Saxo's app, give it to WATA, sign in, and know what to do the day Saxo asks you to sign in again.
+- [Your first strategy, step by step](start/first-strategy.md): One simple strategy, from its script to the question of trading it live, and what to decide at each step.
 
 ## Trading
 
