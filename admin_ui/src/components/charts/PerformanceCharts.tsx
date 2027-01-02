@@ -35,8 +35,19 @@ function percentTick(value: number): string {
   return `${value}%`
 }
 
+/** A day as the charts take it. What is not known of its trades (a backtest keeps their number alone) is not said. */
+export type ChartDay = Pick<DailyPerformance, 'day_date' | 'profit_loss' | 'cumulative_profit_loss' | 'performance_percent'> &
+  Partial<Pick<DailyPerformance, 'trade_count' | 'win_count' | 'loss_count'>>
+
+/** The trades of a day under the pointer: how many, and of them how many won and lost where that is known. */
+function tradesOf(day: ChartDay): ChartDetail[] {
+  if (day.trade_count === undefined) return []
+  const split = day.win_count === undefined || day.loss_count === undefined ? '' : ` (${day.win_count} won, ${day.loss_count} lost)`
+  return [{ label: 'Trades', value: `${day.trade_count}${split}` }]
+}
+
 interface ChartProps {
-  days: DailyPerformance[]
+  days: ChartDay[]
   currency?: string
   /** What the figures of a day are: an amount, or a percentage (a backtest has no amounts). */
   unit?: 'money' | 'percent'
@@ -90,7 +101,7 @@ export function DailyProfitChart({ days, currency = 'EUR', unit = 'money', besid
         return [
           // In percent the day's result is that figure already.
           ...(unit === 'percent' ? [] : [{ label: 'Day performance', value: formatPercent(day.performance_percent, true) }]),
-          { label: 'Trades', value: `${day.trade_count} (${day.win_count} won, ${day.loss_count} lost)` },
+          ...tradesOf(day),
         ]
       }}
       showLegend={false}

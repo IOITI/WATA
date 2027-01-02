@@ -1,7 +1,7 @@
 import { formatBytes, formatDay, formatPercent } from 'ioiti-ui'
 import type { BadgeTone, CheckState, FunnelStage } from 'ioiti-ui'
 
-import type { NamedCurve } from '@/components/charts/PerformanceCharts'
+import type { ChartDay, NamedCurve } from '@/components/charts/PerformanceCharts'
 import { madeByClaude } from '@/features/system/claude'
 import { barsLabel } from '@/features/ta/signals/ruleModel'
 import { withUnit } from '@/lib/percent'
@@ -9,6 +9,7 @@ import type {
   BacktestAgainstRandom,
   BacktestAsset,
   BacktestCurvePoint,
+  BacktestDay,
   BacktestDayStatus,
   BacktestFate,
   BacktestField,
@@ -21,7 +22,6 @@ import type {
   BacktestSummary,
   BacktestTurbos,
   BacktestValue,
-  DailyPerformance,
   ResearchFiles,
 } from '@/lib/types'
 
@@ -191,13 +191,20 @@ export function settingChanges(
 
 // ── the days as the performance charts take them ──
 
-/** The days of a run as the charts of the Performance page take them, in percent or in money. */
-export function curveDays(curve: readonly BacktestCurvePoint[], unit: 'percent' | 'money', capital: number): DailyPerformance[] {
+/**
+ * The days of a run as the charts of the Performance page take them, in percent or in money. How many trades each had
+ * is not in the curve but in ``tested``, the run's days: until they are there, no number is given.
+ */
+export function curveDays(
+  curve: readonly BacktestCurvePoint[],
+  unit: 'percent' | 'money',
+  capital: number,
+  tested: readonly Pick<BacktestDay, 'day' | 'trades'>[] = [],
+): ChartDay[] {
+  const trades = new Map(tested.map((day) => [day.day, day.trades]))
   return curve.map((point) => ({
     day_date: point.day,
-    trade_count: 0,
-    win_count: 0,
-    loss_count: 0,
+    trade_count: trades.get(point.day),
     profit_loss: unit === 'percent' ? point.percent : point.profit_loss,
     cumulative_profit_loss: unit === 'percent' ? point.cumulative : (point.equity ?? capital) - capital,
     performance_percent: point.percent,

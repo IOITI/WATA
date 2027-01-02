@@ -185,11 +185,13 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
 }
 
 /** The run's days one after the other, in percent (each trade as the whole stake) or in money. */
-export function CurvesPanel({ summary }: { summary: BacktestSummary }) {
+export function CurvesPanel({ runId, summary }: { runId: string; summary: BacktestSummary }) {
   const [unit, setUnit] = useState<'percent' | 'money'>('money')
   const curve = summary.curve ?? []
   const capital = summary.money?.capital ?? 0
-  const days = curveDays(curve, unit, capital)
+  // The curve has each day's result, and the days themselves how many trades made it.
+  const daysQuery = useQuery({ queryKey: ['backtest-days', runId], queryFn: () => api.backtestDays(runId), staleTime: Infinity })
+  const days = curveDays(curve, unit, capital, daysQuery.data?.items)
   return (
     <Panel
       expandable

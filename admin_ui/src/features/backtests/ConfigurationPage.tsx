@@ -294,7 +294,7 @@ export function ConfigurationPage() {
                   .
                 </p>
               )}
-              {latestRun?.summary && latestRun.kind === 'run' && <CurvesPanel summary={latestRun.summary} />}
+              {latestRun?.summary && latestRun.kind === 'run' && <CurvesPanel runId={latestRun.id} summary={latestRun.summary} />}
 
               <HistoryPanel page={page} timezone={timezone} />
 

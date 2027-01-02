@@ -99,6 +99,13 @@ describe('the curves', () => {
     ])
   })
 
+  it('takes each day\'s number of trades from the run\'s days, and gives none that is not known', () => {
+    const curve = SUMMARY.curve ?? []
+    const tested = [{ day: '2026-10-14', trades: 3 }, { day: '2026-10-16', trades: 0 }]
+    expect(curveDays(curve, 'money', 10250, tested).map((day) => day.trade_count)).toEqual([3, undefined, 0])
+    expect(curveDays(curve, 'percent', 10250).map((day) => day.trade_count)).toEqual([undefined, undefined, undefined])
+  })
+
   it('counts a tally, the most frequent first, with each one\'s share', () => {
     expect(tally({ market_hours: 51, day_profit: 59 })).toEqual([
       { name: 'day_profit', count: 59, share: 59 / 110 },

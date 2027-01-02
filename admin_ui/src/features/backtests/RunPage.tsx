@@ -387,7 +387,7 @@ export function RunPage() {
         )}
       </div>
     ),
-    curves: <CurvesPanel summary={summary} />,
+    curves: <CurvesPanel runId={run.id} summary={summary} />,
     pace: <ProjectionPanel run={run} />,
     trust: <TrustPanel runId={run.id} summary={summary} />,
     reconciliation: <ReconciliationPanel runId={run.id} />,
