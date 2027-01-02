@@ -1,4 +1,4 @@
-import { Panel } from 'ioiti-ui'
+import { Panel, TextLink } from 'ioiti-ui'
 
 const SOURCE = 'https://github.com/IOITI/WATA'
 
@@ -9,9 +9,9 @@ const SOURCE = 'https://github.com/IOITI/WATA'
  */
 export function LicencesPanel() {
   const link = (href: string, label: string) => (
-    <a href={href} target="_blank" rel="noreferrer noopener" className="text-foreground underline underline-offset-2">
+    <TextLink href={href} target="_blank" rel="noreferrer noopener" reloadDocument>
       {label}
-    </a>
+    </TextLink>
   )
   return (
     <Panel title="Licences and source" description="This admin, and what it is built with.">

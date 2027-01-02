@@ -7,6 +7,7 @@ import {
   formatNumber,
   formatTime,
   formatWait,
+  Hint,
   KpiTile,
   PageHeader,
   QueryState,
@@ -41,9 +42,11 @@ function RefusedTile({ refused, timeZone, className }: { refused: RefusalFigures
       value={<span className={cn(refused.attempts > 0 && 'text-negative')}>{formatNumber(refused.attempts)}</span>}
       hint={
         latest ? (
-          <span className="line-clamp-2" title={answerText(latest)}>
-            {runs}. Last at {formatTime(latest.last_at, timeZone)}: {answerText(latest)}
-          </span>
+          <Hint content={answerText(latest)} wrap>
+            <span className="line-clamp-2">
+              {runs}. Last at {formatTime(latest.last_at, timeZone)}: {answerText(latest)}
+            </span>
+          </Hint>
         ) : (
           'Orders Saxo did not take, attempt by attempt'
         )

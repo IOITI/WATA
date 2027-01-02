@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { formatDay, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { formatDay, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink } from 'ioiti-ui'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
 
 import { paperReportHref, reportLine } from '@/features/backtests/paperModel'
 import { MoreDays, NEWEST_DAYS } from '@/features/backtests/PaperParts'
@@ -32,7 +31,6 @@ export function LivePaperPanel({ enabled, withReference = true }: { enabled: boo
     <Panel
       title="Paper days of the signals received"
       description="Each finished weekday, the signals WATA received replayed under the live settings, beside what WATA really made."
-      bodyClassName="pt-2"
     >
       <QueryState query={query}>
         {(live) => (
@@ -41,9 +39,9 @@ export function LivePaperPanel({ enabled, withReference = true }: { enabled: boo
             {live.report && (
               <p className="text-sm">
                 Their report:{' '}
-                <Link className="font-medium underline-offset-2 hover:underline" to={paperReportHref('live')}>
+                <TextLink variant="hover" className="font-medium" href={paperReportHref('live')} data-page-name={undefined}>
                   {reportLine(live.report)}
-                </Link>
+                </TextLink>
                 , every trade on paper beside WATA’s real one.
               </p>
             )}
@@ -72,9 +70,9 @@ export function LivePaperPanel({ enabled, withReference = true }: { enabled: boo
                         <TableCell className="font-medium">
                           <span className="inline-flex items-center gap-2">
                             {day.paper_run_id ? (
-                              <Link className="underline-offset-2 hover:underline" to={`/backtests/${day.paper_run_id}`}>
+                              <TextLink variant="hover" href={`/backtests/${day.paper_run_id}`} data-page-name={undefined}>
                                 {formatDay(day.day)}
-                              </Link>
+                              </TextLink>
                             ) : (
                               formatDay(day.day)
                             )}

@@ -21,6 +21,7 @@ import {
   Dialog,
   FilterBar,
   TabPanel,
+  TextLink,
 } from 'ioiti-ui'
 import type { ColumnDef, UploadFileItem, UploadResult } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -73,9 +74,9 @@ function ScriptNames({ entries }: { entries: { name: string; script?: TaScriptSu
       {entries.map((entry) => (
         <li key={entry.script?.id ?? entry.name}>
           {entry.script ? (
-            <Link to={`/ta/indicators/${entry.script.id}`} data-page-name="" className="underline-offset-4 hover:underline">
+            <TextLink variant="hover" href={`/ta/indicators/${entry.script.id}`}>
               {entry.name}
-            </Link>
+            </TextLink>
           ) : (
             entry.name
           )}
@@ -101,9 +102,9 @@ function ScriptTitle({ script, onFavourite }: { script: TaScriptSummary; onFavou
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <FavouriteStar on={Boolean(script.favourite)} name={script.name} onToggle={() => onFavourite(script)} className="-ml-1" />
-      <Link to={`/ta/indicators/${script.id}`} data-page-name="" className="font-medium underline-offset-4 hover:underline">
+      <TextLink variant="hover" href={`/ta/indicators/${script.id}`} className="font-medium">
         {script.name}
-      </Link>
+      </TextLink>
       {madeByClaude(script) && <ClaudeBadge />}
       {script.origin && <LuxAlgoBadge origin={script.origin} />}
       {script.family && <Badge variant="outline">{script.family}</Badge>}
@@ -191,18 +192,18 @@ function scriptColumns(
             {rules === 'None' ? (
               <span className="text-muted-foreground">No rule</span>
             ) : (
-              <Link to={`/ta/indicators/${row.id}${scriptTabHref('rules')}`} className="underline-offset-4 hover:underline">
+              <TextLink variant="hover" href={`/ta/indicators/${row.id}${scriptTabHref('rules')}`} data-page-name={undefined}>
                 {rules}
-              </Link>
+              </TextLink>
             )}
             {backtests &&
               row.kind !== 'library' &&
               (!runs || runs.runs === 0 ? (
                 <span className="text-muted-foreground">No run</span>
               ) : (
-                <Link to={`/ta/indicators/${row.id}${scriptTabHref('backtests')}`} className="underline-offset-4 hover:underline">
+                <TextLink variant="hover" href={`/ta/indicators/${row.id}${scriptTabHref('backtests')}`} data-page-name={undefined}>
                   {runs.runs} run{runs.runs === 1 ? '' : 's'}, {runs.passing === 0 ? 'none passing' : `${runs.passing} passing`}
-                </Link>
+                </TextLink>
               ))}
           </div>
         )

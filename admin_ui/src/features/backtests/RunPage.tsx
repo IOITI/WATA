@@ -27,6 +27,7 @@ import {
   useMainScroll,
   useToast,
   WorkState,
+  TextLink,
 } from 'ioiti-ui'
 import type { SplitButtonOption } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -608,50 +609,46 @@ export function RunPage() {
                 <OwnRuleBadges run={run} />
                 {run.model_check_of && <Badge tone="neutral">Model check</Badge>}
                 {run.stress_of && (
-                  <RunPeekLink id={run.stress_of} className="text-sm font-medium underline-offset-4 hover:underline">
+                  <RunPeekLink id={run.stress_of} className="text-sm">
                     The run it stresses
                   </RunPeekLink>
                 )}
                 {run.noise_of && (
-                  <RunPeekLink id={run.noise_of} className="text-sm font-medium underline-offset-4 hover:underline">
+                  <RunPeekLink id={run.noise_of} className="text-sm">
                     The run whose fills it moves
                   </RunPeekLink>
                 )}
                 {run.model_check_of && (
-                  <RunPeekLink id={run.model_check_of} className="text-sm font-medium underline-offset-4 hover:underline">
+                  <RunPeekLink id={run.model_check_of} className="text-sm">
                     The run it checks
                   </RunPeekLink>
                 )}
                 {run.forward_of && <Badge tone="neutral">Forward check</Badge>}
                 {run.forward_of && (
-                  <RunPeekLink id={run.forward_of} className="text-sm font-medium underline-offset-4 hover:underline">
+                  <RunPeekLink id={run.forward_of} className="text-sm">
                     The candidate it judges on later days
                   </RunPeekLink>
                 )}
                 {run.calibrated_of && <Badge tone="neutral">Calibrated on live</Badge>}
                 {run.calibrated_of && (
-                  <RunPeekLink id={run.calibrated_of} className="text-sm font-medium underline-offset-4 hover:underline">
+                  <RunPeekLink id={run.calibrated_of} className="text-sm">
                     The run it makes again with what live measured
                   </RunPeekLink>
                 )}
                 {run.calibrated && (
-                  <Link to={`/ta/signals/${run.calibrated.rule}#live-check`} className="text-sm font-medium underline-offset-4 hover:underline">
+                  <TextLink href={`/ta/signals/${run.calibrated.rule}#live-check`} className="text-sm">
                     Its rule’s live check
-                  </Link>
+                  </TextLink>
                 )}
                 {run.forward && (
-                  <Link
-                    to={`/backtests/experiments/forward/${run.forward.check}`}
-                    className="text-sm font-medium underline-offset-4 hover:underline"
-                  >
+                  <TextLink href={`/backtests/experiments/forward/${run.forward.check}`} className="text-sm">
                     Its forward check
-                  </Link>
+                  </TextLink>
                 )}
                 {run.made_via?.startsWith('agent:') && (
-                  <Link to={`/agent/${encodeURIComponent(run.made_via.slice('agent:'.length))}`}
-                    className="text-sm font-medium underline-offset-4 hover:underline">
+                  <TextLink href={`/agent/${encodeURIComponent(run.made_via.slice('agent:'.length))}`} className="text-sm">
                     Started by the AI agent
-                  </Link>
+                  </TextLink>
                 )}
                 {run.tags.map((tag) => (
                   <Link key={tag} to={`/backtests?tag=${encodeURIComponent(tag)}`} aria-label={`The runs tagged ${tag}`} className="rounded-full">
@@ -664,13 +661,9 @@ export function RunPage() {
                   {run.nightly
                     ? 'A nightly run of the configuration '
                     : 'Of the configuration '}
-                  <Link
-                    to={configurationHref(configuration.id)}
-                    data-page-name=""
-                    className="font-medium text-foreground underline-offset-4 hover:underline"
-                  >
+                  <TextLink href={configurationHref(configuration.id)} data-page-name="">
                     {configuration.name}
-                  </Link>
+                  </TextLink>
                   {` (${configuration.count} run${configuration.count === 1 ? '' : 's'})`}
                   {run.nightly
                     ? ': the next replaces it once done, unless something rests on it.'
@@ -682,18 +675,18 @@ export function RunPage() {
               {run.switched_of && run.switched && (
                 <p className="text-sm text-muted-foreground">
                   {twinTitle(run.switched)}, the twin of another run:{' '}
-                  <Link to={twinPath(run.switched_of, run.id)} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  <TextLink href={twinPath(run.switched_of, run.id)}>
                     the two side by side
-                  </Link>
+                  </TextLink>
                   .
                 </p>
               )}
               {(run.sizes_of || otherSizes > 0) && (
                 <p className="text-sm text-muted-foreground">
                   {run.sizes_of ? 'One of the bar sizes tried of another run: ' : 'Tried on other bar sizes: '}
-                  <Link to={sizesPath(run.id)} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  <TextLink href={sizesPath(run.id)}>
                     {run.sizes_of ? 'its sizes side by side' : `${otherSizes + 1} sizes side by side`}
-                  </Link>
+                  </TextLink>
                   .
                 </p>
               )}
@@ -703,9 +696,9 @@ export function RunPage() {
               {paperLine && (
                 <p className="text-sm text-muted-foreground">
                   {paperLine.text}{' '}
-                  <Link to={paperLine.link.href} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  <TextLink href={paperLine.link.href}>
                     {paperLine.link.label}
-                  </Link>
+                  </TextLink>
                 </p>
               )}
 
@@ -833,7 +826,7 @@ function RemadeLine({
   asking: { mutate: () => void; isPending: boolean; error: Error | null }
 }) {
   const link = (id: string, label: string) => (
-    <RunPeekLink id={id} className="font-medium text-foreground underline-offset-4 hover:underline">
+    <RunPeekLink id={id}>
       {label}
     </RunPeekLink>
   )

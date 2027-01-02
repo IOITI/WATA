@@ -1,5 +1,4 @@
-import { Badge, formatNumber, formatTime } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { Badge, formatNumber, formatTime, TextLink } from 'ioiti-ui'
 
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import type { Refusal } from '@/lib/types'
@@ -8,8 +7,6 @@ import { isSignalUuid, orderLink, signalLink } from './orderLife'
 import { REQUEST_RESULTS, answerText, refusalSummary, runLabel } from './orderRequests'
 import { PositionPeekLink } from './PositionPeek'
 import { RequestList } from './RequestList'
-
-const LINK = 'font-mono text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground'
 
 /** An opened run of attempts Saxo did not take: what happened, Saxo's answers counted, every attempt. */
 export function RefusalDetail({ run, timeZone }: { run: Refusal; timeZone: string }) {
@@ -21,7 +18,7 @@ export function RefusalDetail({ run, timeZone }: { run: Refusal; timeZone: strin
         {run.position_id && (
           <span className="text-muted-foreground">
             Position{' '}
-            <PositionPeekLink id={run.position_id} className={LINK}>
+            <PositionPeekLink id={run.position_id} className="font-mono">
               {run.position_id}
             </PositionPeekLink>
           </span>
@@ -32,18 +29,18 @@ export function RefusalDetail({ run, timeZone }: { run: Refusal; timeZone: strin
         {run.followed_by?.order_id && (
           <span className="text-muted-foreground">
             then order{' '}
-            <Link to={orderLink(run.followed_by.order_id)} className={LINK}>
+            <TextLink href={orderLink(run.followed_by.order_id)} className="font-mono">
               {run.followed_by.order_id}
-            </Link>
+            </TextLink>
           </span>
         )}
         {run.signal_uuid && (
           <span className="text-muted-foreground">
             Signal{' '}
             {isSignalUuid(run.signal_uuid) ? (
-              <Link to={signalLink(run.signal_uuid)} className={LINK}>
+              <TextLink href={signalLink(run.signal_uuid)} className="font-mono">
                 {run.signal_uuid}
-              </Link>
+              </TextLink>
             ) : (
               <span className="font-mono text-foreground/80">{run.signal_uuid}</span>
             )}

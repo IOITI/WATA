@@ -17,7 +17,7 @@ export function RulePeek({ id }: { id: string }) {
     ['Mode', MODE_LABEL[rule.mode]],
     ['Script', `${rule.script_name ?? rule.script.id} v${rule.script.version}`],
     ['Runs on', `${rule.asset.key}, ${barsLabel(rule.bars)}`],
-    ['Indice', rule.indice],
+    ['Index', rule.indice],
   ]
   return (
     <div className="space-y-2.5">

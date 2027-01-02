@@ -18,12 +18,13 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  TextLink,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Pause, Play, Settings, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
@@ -58,7 +59,7 @@ function columns(timezone: string, remove: (row: AgentConversationListed) => voi
       sortable: true,
       cell: ({ row }) => (
         <div className="min-w-0 max-w-[28rem] whitespace-normal">
-          <Link className="font-medium underline-offset-2 hover:underline" data-page-name="" to={`/agent/${encodeURIComponent(row.id)}`}>{row.title}</Link>
+          <TextLink variant="hover" className="font-medium" href={`/agent/${encodeURIComponent(row.id)}`}>{row.title}</TextLink>
           {(row.task || askedBy(row.by)) && (
             <span className="ml-2 inline-flex gap-1 align-middle">
               {row.task && (
@@ -70,7 +71,7 @@ function columns(timezone: string, remove: (row: AgentConversationListed) => voi
             </span>
           )}
           {row.subject && (
-            <Link className="block text-xs text-muted-foreground hover:underline" to={subjectLink(row.subject)}>{subjectSaid(row.subject)}</Link>
+            <TextLink variant="quiet" className="block" href={subjectLink(row.subject)}>{subjectSaid(row.subject)}</TextLink>
           )}
           {moreAttached(row) > 0 && (
             <span className="block text-xs text-muted-foreground">

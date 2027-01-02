@@ -350,7 +350,7 @@ export function draftProblems(draft: RuleDraft, otherNames: string[]): RuleProbl
     const ticks = Number(draft.ticks)
     if (!Number.isInteger(ticks) || ticks < 1 || ticks > MAX_RANGE_TICKS) say('market', `Range bars are 1 to ${MAX_RANGE_TICKS} ticks.`)
   }
-  if (!INDICE.test(draft.indice)) say('market', 'Choose the indice its signals are for.')
+  if (!INDICE.test(draft.indice)) say('market', 'Choose the index its signals are for.')
   if (draft.historyDays.trim() !== '') {
     const days = Number(draft.historyDays)
     if (!Number.isInteger(days) || days < 0 || days > MAX_HISTORY_DAYS) {
@@ -387,7 +387,7 @@ export function ruleChanges(before: TaRule | null, after: TaRuleFields, scriptNa
   )
   add('Asset', before ? `${before.asset.key} · ${before.side}` : null, `${after.asset.key} · ${after.side}`)
   add('Bars', before ? barsLabel(before.bars) : null, barsLabel(after.bars))
-  add('Indice', before?.indice, after.indice)
+  add('Index', before?.indice, after.indice)
   const inputsOf = (entries: { id: string; title: string | null; value: InputValue }[]) =>
     entries.map((entry) => `${entry.title ?? entry.id} = ${described(entry.value)}`).join(', ') || 'the script’s defaults'
   add('Inputs', before ? inputsOf(before.inputs) : null, inputsOf(after.inputs))

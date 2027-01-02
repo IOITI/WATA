@@ -23,7 +23,7 @@ function Twins({ found, runId }: { found: RunTwins; runId: string }) {
         <div key={twin.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
           <div className="min-w-0 flex-1 basis-64">
             <p className="flex flex-wrap items-center gap-2 text-sm">
-              <RunPeekLink id={twin.id} className="font-medium underline-offset-4 hover:underline">
+              <RunPeekLink variant="hover" id={twin.id} className="font-medium">
                 {twin.switched ? twinTitle(twin.switched) : twin.name}
               </RunPeekLink>
               {twin.status.state !== 'done' && <StateBadge status={twin.status} />}
@@ -75,7 +75,7 @@ export function TwinsPanel({ run }: { run: BacktestRun }) {
             {found.of && run.switched && (
               <p className="text-sm">
                 {twinTitle(run.switched)}: the twin of{' '}
-                <RunPeekLink id={found.of.id} className="font-medium underline-offset-4 hover:underline">{found.of.name}</RunPeekLink>.{' '}
+                <RunPeekLink variant="hover" id={found.of.id} className="font-medium" data-page-name="">{found.of.name}</RunPeekLink>.{' '}
                 <TextLink href={twinPath(found.of.id, run.id)}>Read them side by side</TextLink>
               </p>
             )}

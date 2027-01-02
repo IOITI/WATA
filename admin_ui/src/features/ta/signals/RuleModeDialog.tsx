@@ -90,6 +90,8 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
   // What keeps the account safe once it trades: said beside its readiness, never holding the switch back.
   const protections = useRuleProtections(change?.rule.id, goingLive)
   const licence = licenceToCheck(origin)
+  // Nothing of it is traded while its index takes another's signals: asked for first, unless it is known to take the engine's.
+  const sourced = protections.data?.checks.find((check) => check.id === 'signal_source')?.state === 'pass'
 
   return (
     <ConfirmLiveAction
@@ -111,7 +113,7 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
       error={conflictText(mutation.error) ?? mutation.error}
       warning={
         goingLive
-          ? `Its signals are traded with the account’s money. ${change?.rule.indice} has to take the engine’s signals first (Configuration › Signals): TradingView’s alerts for it are then ignored.`
+          ? `Its signals are traded with the account’s money.${sourced ? '' : ` ${change?.rule.indice} has to take the engine’s signals first (Configuration › Signals): TradingView’s alerts for it are then ignored.`}`
           : leavingShadow
             ? null
             : undefined

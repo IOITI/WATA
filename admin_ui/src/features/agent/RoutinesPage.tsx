@@ -14,6 +14,7 @@ import {
   Hint,
   PageHeader,
   QueryState,
+  TextLink,
   useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
@@ -110,9 +111,9 @@ export function RoutinesPage() {
       cell: ({ row }) => (row.runs[0]
         ? (
           <div className="min-w-0 max-w-56 whitespace-normal">
-            <Link className="underline underline-offset-2" to={`/agent/${encodeURIComponent(row.runs[0].conversation)}`}>
+            <TextLink variant="hover" href={`/agent/${encodeURIComponent(row.runs[0].conversation)}`} data-page-name={undefined}>
               {formatDateTime(row.runs[0].at, timezone, false)}
-            </Link>
+            </TextLink>
             {row.kind === 'autopilot' && 'hypothesis' in row.runs[0] && (
               <p className="text-xs text-muted-foreground">
                 {row.runs[0].hypothesis ? row.runs[0].hypothesis.title : 'The queue was empty: it looked for what to try'}

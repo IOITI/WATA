@@ -55,7 +55,7 @@ Under `trade.config.price_recorder`.
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Record Saxo's prices** `enabled` | Ten-second bars of the turbos of each indice traded and of their index, kept for backtests. | Off |
+| **Record Saxo's prices** `enabled` | Ten-second bars of the turbos of each index traded and of the index itself, kept for backtests. | Off |
 | **Instruments recorded at most** `max_instruments` | The instruments followed at once, the indices included: past it, the turbos seen longest ago are let go. | 150 |
 | **Instruments recorded besides the turbos** `instruments` | Other instruments of Saxo to record, such as the one quoted for an index. | None |
 | **Record Saxo's volume** `record_volume` | Also asks Saxo for the day's traded volume of each instrument, kept beside the bars. | Off |

@@ -1,11 +1,8 @@
-import { formatDateTime } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { formatDateTime, TextLink } from 'ioiti-ui'
 
 import { RulePeekName } from '@/features/ta/signals/RulePeek'
 
 import { signalLink, signalRef } from './orderLife'
-
-const LINK = 'tabular-nums text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground'
 
 /**
  * The signal an order or a position came from, in a line: what it was to it ("From the signal of", "Sold for the
@@ -35,9 +32,9 @@ export function SignalLine({
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
       <span>{heading}</span>
-      <Link to={signalLink(ref)} className={LINK}>
+      <TextLink href={signalLink(ref)} className="tabular-nums">
         {at ? formatDateTime(at, timeZone) : 'its page'}
-      </Link>
+      </TextLink>
       {ruleId ? (
         <span>
           raised by rule <RulePeekName id={ruleId} name={ruleName ?? ruleId} />

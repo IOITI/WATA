@@ -62,7 +62,7 @@ const ENTRY: JournalEntry = {
 
 /** The row of the latest signal, once its journal is read. */
 async function latest() {
-  const table = await screen.findByRole('table', { name: 'Latest signal per indice' })
+  const table = await screen.findByRole('table', { name: 'Latest signal per index' })
   return within(table).getAllByRole('row')[1]
 }
 

@@ -19,10 +19,11 @@ import {
   Switch,
   TabPanel,
   Tabs,
+  TextLink,
 } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { configKeyHref } from '@/features/config/catalog'
 import type { BlockedDay, DayEffect, MarketCalendar } from '@/lib/types'
@@ -56,10 +57,12 @@ import {
 import type { Month, ReleaseView } from './marketCalendarModel'
 import { MARKET_CALENDAR_QUERY } from './marketCalendarQuery'
 
+// Told apart by their shape as by their colour: a closed day is filled whole, one that closes early from its middle on, and a
+// release window has a line at its foot.
 const EFFECT_CELL: Record<DayEffect, string> = {
   closed: 'bg-negative/15 text-negative font-semibold',
-  early_close: 'bg-warning/15 text-warning font-semibold',
-  window: 'bg-info/15 text-info',
+  early_close: 'bg-linear-to-r from-transparent from-50% to-warning/25 to-50% text-warning font-semibold',
+  window: 'bg-info/10 text-info shadow-[inset_0_-2px_0_0_currentColor]',
   // Blocks nothing: an outline alone, said in words too (the hint, the list, the words for screen readers).
   none: 'border border-dashed border-muted-foreground/70 text-muted-foreground',
 }
@@ -94,9 +97,9 @@ function Notices({ calendar }: { calendar: MarketCalendar }) {
         <Alert tone="danger">
           <AlertDescription>
             The{' '}
-            <Link className="underline underline-offset-2" to={newsHref}>
+            <TextLink href={newsHref}>
               macro_news rule
-            </Link>{' '}
+            </TextLink>{' '}
             in config.json could not be read ({calendar.news.rule_error}): no window is kept around releases.
           </AlertDescription>
         </Alert>
@@ -110,9 +113,9 @@ function Notices({ calendar }: { calendar: MarketCalendar }) {
         <Alert tone="warning">
           <AlertDescription>
             Not a date: {calendar.closed_dates.unreadable.join(', ')} in config.json's{' '}
-            <Link className="underline underline-offset-2" to={closedHref}>
+            <TextLink href={closedHref}>
               closed dates
-            </Link>
+            </TextLink>
             .
           </AlertDescription>
         </Alert>
@@ -121,9 +124,9 @@ function Notices({ calendar }: { calendar: MarketCalendar }) {
         <Alert tone="neutral">
           <AlertDescription>
             No window is kept around US releases: the{' '}
-            <Link className="underline underline-offset-2" to={newsHref}>
+            <TextLink href={newsHref}>
               macro_news rule
-            </Link>{' '}
+            </TextLink>{' '}
             is not in config.json, so FOMC, CPI, NFP and PCE days block nothing. "US releases not applied" shows them
             without changing that.
           </AlertDescription>
@@ -207,6 +210,7 @@ function MonthGrid({ month, timeZone, today }: { month: Month; timeZone: string;
               return (
                 <td key={position}>
                   <Hint
+                    className="flex w-full"
                     content={
                       <span className="block max-w-xs space-y-1 text-left">
                         <span className="block font-medium">
@@ -221,7 +225,7 @@ function MonthGrid({ month, timeZone, today }: { month: Month; timeZone: string;
                       </span>
                     }
                   >
-                    <a href={`#${dayAnchor(blocked.day)}`} className={cn(frame, EFFECT_CELL[blocked.effect], 'hover:underline')}>
+                    <a href={`#${dayAnchor(blocked.day)}`} className={cn(frame, EFFECT_CELL[blocked.effect], 'grow hover:underline')}>
                       <span aria-hidden>{cell.date}</span>
                       <span className="sr-only">{`${cell.date} ${month.label}: ${EFFECT_LABELS[blocked.effect]}`}</span>
                     </a>
@@ -239,7 +243,7 @@ function MonthGrid({ month, timeZone, today }: { month: Month; timeZone: string;
 function YearPanel({ calendar, year, days, view }: { calendar: MarketCalendar; year: number; days: BlockedDay[]; view: ReleaseView }) {
   const months = useMemo(() => monthsOf(year, days, calendar.today), [year, days, calendar.today])
   return (
-    <Panel bar id="year" title={`${year} at a glance`} description="Each blocked day in the colour of what it does; a day leads to its line below.">
+    <Panel bar id="year" title={`${year} at a glance`} description="Each blocked day, marked by what it does, leads to its line below.">
       <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
         {months.map((month) => (
           <MonthGrid key={month.month} month={month} timeZone={calendar.timezone} today={calendar.today} />
@@ -312,9 +316,9 @@ function DaysPanel({ calendar, days }: { calendar: MarketCalendar; days: Blocked
                         {block.kind === 'config_closed' && block.also_us && (
                           <>
                             {' '}
-                            <Link className="underline underline-offset-2" to={closedHref}>
+                            <TextLink href={closedHref}>
                               Closed dates
-                            </Link>
+                            </TextLink>
                           </>
                         )}
                       </p>
@@ -404,13 +408,13 @@ export function MarketCalendarPage() {
               The US holidays and early closes come with WATA (<code>internal/market/data/us_market_calendar.csv</code>, known until{' '}
               {calendar.us.until ?? 'nothing'}), as the release days do (<code>internal/market/data/macro_calendar.csv</code>
               {calendar.news.known_until ? `, known until ${calendar.news.known_until}` : ''}): a release brings their next year. The{' '}
-              <Link className="underline underline-offset-2" to={closedHref}>
+              <TextLink href={closedHref}>
                 closed dates
-              </Link>{' '}
+              </TextLink>{' '}
               and the{' '}
-              <Link className="underline underline-offset-2" to={newsHref}>
+              <TextLink href={newsHref}>
                 window around releases
-              </Link>{' '}
+              </TextLink>{' '}
               are set in Configuration.
             </p>
           </>

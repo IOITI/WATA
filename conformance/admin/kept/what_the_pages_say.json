@@ -4777,7 +4777,7 @@
       "state": "pass",
       "detail": "The Capital.com feed was 8.6 s behind at most, the engine's first tick after a start aside (nothing is sent past 90 s)."
      },
-     {"id": "memory", "label": "Memory", "state": "fail", "detail": "The kernel stopped 2 processs of the engine's container for memory."},
+     {"id": "memory", "label": "Memory", "state": "fail", "detail": "The kernel stopped 2 processes of the engine's container for memory."},
      {
       "id": "continued",
       "label": "Continued runs as whole runs",
@@ -5517,7 +5517,7 @@
   }
  ],
  "test_the_positions_looked_for": [
-  {"asked": "/api/positions?status=open", "said": {"items": "4 of them: 3558 characters, 677a9018967d463d", "total": 4}},
+  {"asked": "/api/positions?status=open", "said": {"items": "4 of them: 6018 characters, 4fa5602feaa58324", "total": 4}},
   {"asked": "/api/positions?limit=2&status=closed", "said": {"items": "2 of them: 1532 characters, bbbcce424ccdd104", "total": 97}},
   {
    "asked": "/api/positions?limit=2&q=citi",
@@ -8678,7 +8678,8 @@
        "sum_profit": 14.399999999999999
       },
       {"day_date": "2026/11/18", "action": "short", "position_count": 1, "avg_percent": 5.06, "max_percent": 5.06, "min_percent": 5.06, "sum_profit": 2.04}
-     ]
+     ],
+     "if_sold_now_percent": null
     },
     "limits": {
      "profit_target_percent": 1.7,
@@ -8706,7 +8707,7 @@
     "entries_paused_by_edge_guard": null,
     "breakers": null,
     "saxo_login": {"renewal_failing_since": null, "error": null, "lapses_at": null},
-    "open_positions": "4 of them: 3558 characters, 677a9018967d463d",
+    "open_positions": "4 of them: 6018 characters, 4fa5602feaa58324",
     "recent_days": "18 of them: 2925 characters, 3e14c59e52aeccc9"
    }
   }

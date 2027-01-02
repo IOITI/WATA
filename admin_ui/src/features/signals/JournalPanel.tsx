@@ -1,7 +1,6 @@
-import { AdvancedDataTable, Badge, formatDateTime, formatNumber, FunnelChart, Panel, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, formatDateTime, formatNumber, FunnelChart, Panel, QueryState, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
@@ -26,15 +25,15 @@ export function DecisionDetail({ entry }: { entry: Pick<JournalEntry, 'reason' |
       {entry.position_id && (
         <span className="block">
           Position{' '}
-          <PositionPeekLink id={entry.position_id} className="font-mono underline decoration-border underline-offset-2">
+          <PositionPeekLink variant="hover" id={entry.position_id} className="font-mono">
             {entry.position_id}
           </PositionPeekLink>
           {entry.order_id && (
             <>
               {' '}by order{' '}
-              <Link to={orderLink(entry.order_id)} className="font-mono underline decoration-border underline-offset-2">
+              <TextLink variant="hover" href={orderLink(entry.order_id)} className="font-mono" data-page-name={undefined}>
                 {entry.order_id}
-              </Link>
+              </TextLink>
             </>
           )}
         </span>
@@ -59,9 +58,9 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
         // Its own page: every moment of its way, from its bar or its alert to its position.
         cell: ({ row }) =>
           isSignalUuid(row.signal_uuid) ? (
-            <Link to={signalLink(row.signal_uuid)} className="underline decoration-border underline-offset-2 hover:decoration-foreground">
+            <TextLink variant="hover" href={signalLink(row.signal_uuid)} data-page-name={undefined}>
               {formatDateTime(row.decided_at, timeZone)}
-            </Link>
+            </TextLink>
           ) : (
             formatDateTime(row.decided_at, timeZone)
           ),
@@ -73,7 +72,7 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
         sortable: true,
         cell: ({ row }) => <ActionBadge action={row.action} />,
       },
-      { id: 'indice', header: 'Indice', accessorKey: 'indice', sortable: true },
+      { id: 'indice', header: 'Index', accessorKey: 'indice', sortable: true },
       {
         id: 'outcome',
         header: 'Outcome',
@@ -132,7 +131,7 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
               selectable={false}
             />
             <p className="text-sm text-muted-foreground">
-              A signal replaced by a newer one for the same indice before the trader read it is not listed: it never reached the trader.
+              A signal replaced by a newer one for the same index before the trader read it is not listed: it never reached the trader.
             </p>
           </div>
           {funnel && (

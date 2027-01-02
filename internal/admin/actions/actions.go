@@ -84,7 +84,7 @@ func (p *Pages) signal(r *http.Request, in *struct {
 		if in.Body.Index != nil {
 			asked = *in.Body.Index
 		}
-		return nil, web.Refuse(http.StatusUnprocessableEntity, fmt.Sprintf("Indice '%s' is not in the allowed indices", pytext.Str(asked)))
+		return nil, web.Refuse(http.StatusUnprocessableEntity, fmt.Sprintf("Index '%s' is not in the allowed indices", pytext.Str(asked)))
 	default:
 		index = *in.Body.Index
 	}

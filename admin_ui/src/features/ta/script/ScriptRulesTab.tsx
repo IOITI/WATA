@@ -3,8 +3,7 @@
 // the rules whose pins hold it, beside the scripts that import it.
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Panel, QueryState } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { Badge, Panel, QueryState, TextLink } from 'ioiti-ui'
 
 import { ClaudeBadge } from '@/components/status'
 import { paperReportHref } from '@/features/backtests/paperModel'
@@ -24,9 +23,9 @@ function RuleRow({ rule, script, paper }: { rule: TaRule; script: TaScriptSummar
     <li className="flex flex-col gap-1 border-b border-border/60 py-3 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2">
-          <Link to={rulePath(rule.id)} data-page-name="" className="font-medium underline-offset-4 hover:underline">
+          <TextLink variant="hover" href={rulePath(rule.id)} className="font-medium">
             {rule.name}
-          </Link>
+          </TextLink>
           <Badge tone={MODE_TONE[rule.mode]} dot={rule.mode === 'live'} pulse={rule.mode === 'live'}>
             {MODE_LABEL[rule.mode]}
           </Badge>
@@ -39,9 +38,9 @@ function RuleRow({ rule, script, paper }: { rule: TaRule; script: TaScriptSummar
       {paper && (
         <div className="shrink-0 text-xs sm:max-w-72 sm:text-right">
           {paper.report ? (
-            <Link className="font-medium underline-offset-2 hover:underline" to={paperReportHref(rule.id)}>
+            <TextLink variant="hover" className="font-medium" href={paperReportHref(rule.id)} data-page-name={undefined}>
               {paper.report}
-            </Link>
+            </TextLink>
           ) : (
             <span className="font-medium">{paper.total}</span>
           )}
@@ -96,9 +95,9 @@ export function ScriptRulesTab({ script }: { script: TaScriptSummary }) {
             <ul className="flex flex-col gap-1 text-sm">
               {users.map((user) => (
                 <li key={user.id}>
-                  <Link to={`/ta/indicators/${user.id}`} data-page-name="" className="underline-offset-4 hover:underline">
+                  <TextLink variant="hover" href={`/ta/indicators/${user.id}`}>
                     {user.name}
-                  </Link>
+                  </TextLink>
                 </li>
               ))}
             </ul>

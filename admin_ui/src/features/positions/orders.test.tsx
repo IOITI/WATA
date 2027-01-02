@@ -618,6 +618,20 @@ describe('orders Saxo did not take', () => {
     await waitFor(() => expect(screen.getAllByText(/"OrderType": "Market"/)[0]).toBeVisible())
   })
 
+  it('list the first ten attempts, and the others on demand', async () => {
+    const user = userEvent.setup()
+    const requests = Array.from({ length: 14 }, (_, at) => ({ ...REFUSED_SELL, request_id: `request-${at + 1}` }))
+    serve([SELL], { refusals: [{ ...RUN, requests, requests_total: 14 }] })
+    renderAt('/orders')
+
+    const row = (await screen.findByText('Refused by Saxo ×37')).closest('tr') as HTMLElement
+    await user.click(within(row).getByRole('button', { name: 'Expand row details' }))
+    const attempts = screen.getByRole('list', { name: 'The attempts of refused by saxo ×37' })
+    expect(within(attempts).getAllByRole('listitem')).toHaveLength(10)
+    await user.click(screen.getByRole('button', { name: 'Show all 14' }))
+    expect(within(attempts).getAllByRole('listitem')).toHaveLength(14)
+  })
+
   it('can be shown alone, and found with the sale by the position\'s id', async () => {
     const user = userEvent.setup()
     serve([BUY, SELL, GIVEN_UP], { refusals: [RUN] })

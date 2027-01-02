@@ -2,11 +2,10 @@
 // best member alone. Research only: WATA trades one strategy an index.
 
 import { useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Alert, AlertDescription, Badge, ButtonLink, formatDateTime, formatDay, formatPercent, Hint, PageHeader, QueryState, SignedValue } from 'ioiti-ui'
+import { AdvancedDataTable, Alert, AlertDescription, Badge, ButtonLink, formatDateTime, formatDay, formatPercent, Hint, PageHeader, QueryState, SignedValue, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { Plus } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
 
 import { ClaudeBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
@@ -28,7 +27,7 @@ function columnsOf(timezone: string): ColumnDef<PortfolioListed>[] {
       sortable: true,
       cell: ({ row }) => (
         <div className="min-w-0 max-w-[30rem] whitespace-normal">
-          <Link to={portfolioPath(row.id)} data-page-name="" className="font-medium underline-offset-4 hover:underline">{row.name}</Link>
+          <TextLink variant="hover" href={portfolioPath(row.id)} className="font-medium">{row.name}</TextLink>
           {row.made_by === 'claude' && <ClaudeBadge className="ml-2" />}
           <p className="text-xs text-muted-foreground">
             {row.members.map((member, index) => `${typedPercent(member.share)} ${row.names?.[index] ?? member.configuration}`).join(', ')}

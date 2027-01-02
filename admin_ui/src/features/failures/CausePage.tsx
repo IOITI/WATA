@@ -316,7 +316,7 @@ function Tried({ found, timezone }: { found: DayCauseWhole; timezone: string }) 
               </TableCell>
               <TableCell>
                 {experiment.candidate ? (
-                  <CandidateLink id={experiment.candidate} className="text-xs underline underline-offset-2" />
+                  <CandidateLink variant="hover" id={experiment.candidate} className="text-xs" />
                 ) : '—'}
               </TableCell>
               <TableCell numeric>{experiment.noted_since ? counted(experiment.noted_since) : '—'}</TableCell>

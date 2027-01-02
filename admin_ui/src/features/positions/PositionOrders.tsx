@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { cn, formatMoney, Skeleton } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { cn, formatMoney, Skeleton, TextLink } from 'ioiti-ui'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
@@ -42,9 +41,9 @@ export function PositionOrders({ positionId }: { positionId: string }) {
         // Said first, in red while it lasts: WATA wants this position sold and Saxo does not take the sell.
         <p className={cn('max-w-[60rem]', stillOpen ? 'font-medium text-negative' : 'text-foreground/80')}>
           {sellRefusalSentence(refusals, timezone, stillOpen)}{' '}
-          <Link to={orderLink(position.position_id)} className="underline decoration-current/40 underline-offset-2">
+          <TextLink href={orderLink(position.position_id)}>
             See them among the orders
-          </Link>
+          </TextLink>
         </p>
       )}
       <dl className="flex flex-wrap gap-x-8 gap-y-2 text-muted-foreground">

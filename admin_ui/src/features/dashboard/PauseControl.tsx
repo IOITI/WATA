@@ -1,6 +1,5 @@
-import { Alert, AlertDescription, AlertTitle, Button, formatDateTime } from 'ioiti-ui'
+import { Alert, AlertDescription, AlertTitle, Button, formatDateTime, TextLink } from 'ioiti-ui'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { PauseDialog } from './PauseDialog'
 
@@ -51,9 +50,9 @@ export function PauseControl({ pausedSince, pausedByGuard = null, pausedByEdgeGu
             {!pausedByGuard && pausedByEdgeGuard && (
               <>
                 The live trades since the live reference look like random entries’ rather than the reference’s:{' '}
-                <Link className="font-medium underline underline-offset-2" to="/performance#edge-watch">
+                <TextLink href="/performance#edge-watch">
                   Edge Watch
-                </Link>{' '}
+                </TextLink>{' '}
                 says why. Resuming starts its test afresh.{' '}
               </>
             )}

@@ -81,7 +81,7 @@ export const RULE_LABEL: Record<string, string> = {
   closed_date: 'Market closed that day',
   market_hours: 'Outside the trading hours',
   risky_hours: 'Risky hour of the day',
-  indice: 'Indice not traded',
+  indice: 'Index not traded',
   duplicate: 'Same direction already open',
   day_profit: 'The day made enough',
   day_loss: 'The day lost too much',

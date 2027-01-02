@@ -1,8 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, formatNumber, KpiTile, QueryState, SignedValue } from 'ioiti-ui'
+import { AdvancedDataTable, formatNumber, KpiTile, QueryState, SignedValue, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
 
 import { positionColumns } from '@/features/positions/columns'
 import { positionLink } from '@/features/positions/orderLife'
@@ -21,13 +20,13 @@ const LINK: ColumnDef<Position> = {
   header: '',
   align: 'right',
   cell: ({ row }) => (
-    <Link
-      to={positionLink(row.position_id)}
-      className="text-xs text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
+    <TextLink
+      variant="quiet"
+      href={positionLink(row.position_id)}
       aria-label={`Position ${row.position_id} on the Positions page`}
     >
       Open
-    </Link>
+    </TextLink>
   ),
 }
 

@@ -17,13 +17,14 @@ import {
   QueryState,
   StepPanels,
   Stepper,
+  TextLink,
   useDescribeError,
   WorkState,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { BrandMark } from '@/components/BrandMark'
 import { useSession } from '@/features/auth/auth-context'
@@ -293,9 +294,9 @@ export function SaxoPanel() {
                   <AlertDescription>
                     The {ACCOUNT[status.environment!]}&apos;s app is not sealed in PostgreSQL yet: the services read
                     config.json&apos;s. Set it in{' '}
-                    <Link className="underline underline-offset-2" to="/config/credentials">
+                    <TextLink href="/config/credentials">
                       Configuration, Credentials
-                    </Link>
+                    </TextLink>
                     .
                   </AlertDescription>
                 </Alert>

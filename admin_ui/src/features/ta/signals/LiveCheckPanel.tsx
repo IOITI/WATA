@@ -33,7 +33,6 @@ import {
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { configurationHref } from '@/features/backtests/configurations'
@@ -175,13 +174,13 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
         <div className="space-y-2 text-sm">
           <p>
             Its backtest:{' '}
-            <Link className="font-medium underline-offset-2 hover:underline" to={configurationHref(check.link.configuration)}>
+            <TextLink href={configurationHref(check.link.configuration)} data-page-name={check.template ? '' : undefined}>
               {check.template?.name ?? check.link.configuration}
-            </Link>
+            </TextLink>
             {check.template && (
               <>
                 {', its newest run '}
-                <RunPeekLink id={check.template.id} className="underline-offset-2 hover:underline">
+                <RunPeekLink id={check.template.id}>
                   {check.template.from} to {check.template.to}
                 </RunPeekLink>
               </>
@@ -260,7 +259,7 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
         <FilterBar className="text-sm">
           <span className="text-muted-foreground">The calibrated run: {calibratedRunSaid(check)}</span>
           {run && (
-            <RunPeekLink id={run} className="underline-offset-2 hover:underline">
+            <RunPeekLink id={run}>
               Its run
             </RunPeekLink>
           )}

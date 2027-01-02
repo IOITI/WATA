@@ -17,13 +17,14 @@ import {
   QueryState,
   TabPanel,
   Tabs,
+  TextLink,
   useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { ClaudeBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
@@ -103,9 +104,9 @@ function experimentColumns(timezone: string, trials: Map<string, number>): Colum
           <span className="tabular-nums">
             {row.runs.length > 0 ? (
               // Every one of them, in the list of runs narrowed to this experiment.
-              <Link to={`/backtests?experiment=${row.id}`} className="underline-offset-2 hover:underline">
+              <TextLink variant="hover" href={`/backtests?experiment=${row.id}`} data-page-name={undefined}>
                 {row.runs.length} run{row.runs.length === 1 ? '' : 's'}
-              </Link>
+              </TextLink>
             ) : (
               '0 runs'
             )}
@@ -172,9 +173,9 @@ function experimentColumns(timezone: string, trials: Map<string, number>): Colum
       cell: ({ row }) =>
         row.forward_check ? (
           <div className="min-w-0 max-w-64 whitespace-normal text-xs">
-            <Link to={forwardCheckPath(row.forward_check.id)} className="underline-offset-2 hover:underline">
+            <TextLink variant="hover" href={forwardCheckPath(row.forward_check.id)} data-page-name={undefined}>
               <Badge tone={forwardTone(row.forward_check.verdict)}>{row.forward_check.state === 'active' ? 'Judged' : 'Was judged'}</Badge>
-            </Link>
+            </TextLink>
             <p className="mt-1 text-muted-foreground">{forwardSentence(row.forward_check)}</p>
             {row.review && <ReviewLine review={row.review} />}
           </div>
@@ -194,9 +195,9 @@ function ReviewLine({ review }: { review: ExperimentReview }) {
   const said = REVIEW_SAID[review.tone ?? 'none']
   return (
     <div className="mt-1.5">
-      <Link to={`/agent/${encodeURIComponent(review.conversation)}`} className="underline-offset-2 hover:underline">
+      <TextLink variant="hover" href={`/agent/${encodeURIComponent(review.conversation)}`} data-page-name={undefined}>
         <Badge tone={said.tone}>{said.label}</Badge>
-      </Link>
+      </TextLink>
       {review.line && <p className="mt-1 text-muted-foreground">{review.line}</p>}
     </div>
   )

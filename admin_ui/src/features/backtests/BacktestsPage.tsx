@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { TabPanel, Tabs, Button, ButtonLink, ErrorText, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog, FilterBar } from 'ioiti-ui'
+import { TabPanel, Tabs, Button, ButtonLink, ErrorText, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog, FilterBar, TextLink } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { FlaskConical, Newspaper, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { MAX_COMPARED } from '@/components/charts/compare'
 import { useSession } from '@/features/auth/auth-context'
@@ -117,9 +117,9 @@ function RemakeLine({
           {remaking.failed.length > 0 && `, ${remaking.failed.length} could not be`}. Each waits until no other run does.
         </span>
         {running.map((run) => (
-          <Link key={run.id} to={`/backtests/${run.id}`} data-page-name="" className="underline-offset-2 hover:underline">
+          <TextLink variant="hover" key={run.id} href={`/backtests/${run.id}`}>
             {run.name}
-          </Link>
+          </TextLink>
         ))}
         <Button variant="ghost" size="sm" pending={stop.isPending} onClick={() => stop.mutate()}>
           Stop

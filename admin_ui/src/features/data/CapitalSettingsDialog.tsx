@@ -12,10 +12,10 @@ import {
   QueryState,
   Dialog,
   useDescribeError,
+  TextLink,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useCallback, useMemo, useState } from 'react'
-import { Link } from 'react-router'
 
 import { SettingsSteps } from '@/components/SettingsSteps'
 import { keyChanges } from '@/features/config/keyChanges'
@@ -263,16 +263,16 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
           path={['instruments']}
           columns={INSTRUMENT_COLUMNS}
           newRow={() => ({ epic: '', label: '' })}
-          hint={`The epic is Capital.com's name of the instrument (US100 for the Nasdaq 100; wata-capital-feed probe --search finds others), the label WATA's${config.indices.length > 0 ? ` (${config.indices.join(', ')} for an indice of the rules)` : ''}. Day files go under the label.`}
+          hint={`The epic is Capital.com's name of the instrument (US100 for the Nasdaq 100; wata-capital-feed probe --search finds others), the label WATA's${config.indices.length > 0 ? ` (${config.indices.join(', ')} for an index of the rules)` : ''}. Day files go under the label.`}
         />
       </DraftProvider>
 
       <Alert tone="neutral">
         <AlertDescription>
           The login is not set here: it is in{' '}
-          <Link className="underline underline-offset-2" to="/config/credentials">
+          <TextLink href="/config/credentials">
             Configuration, Credentials
-          </Link>
+          </TextLink>
           , sealed for the feed alone. Capital.com has no key that can only read prices.
         </AlertDescription>
       </Alert>

@@ -4,7 +4,6 @@ import {
   Badge,
   Button,
   ButtonLink,
-  cn,
   formatDateTime,
   formatDay,
   formatNumber,
@@ -14,11 +13,11 @@ import {
   QueryState,
   Dialog,
   StatusBadge,
+  TextLink,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
@@ -45,8 +44,6 @@ type Editing =
   | { provider: 'dukascopy' }
   | null
 
-const linkClass = 'text-xs text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground'
-
 function isoOf(epoch: number | null): string | null {
   return epoch === null ? null : new Date(epoch * 1000).toISOString()
 }
@@ -62,12 +59,9 @@ function providerColumns(timeZone: string, edit: (provider: DataProvider) => voi
           {/* Its mark beside the link: its name alone goes into the title of its page. */}
           <span className="inline-flex items-center gap-1.5">
             <ProviderMark id={row.id} />
-            <Link
-              to={`${PROVIDERS_PATH}/${row.id}`}
-              className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
-            >
+            <TextLink variant="hover" href={`${PROVIDERS_PATH}/${row.id}`} className="font-medium">
               {row.name}
-            </Link>
+            </TextLink>
           </span>
           <p className="line-clamp-2 max-w-[18rem] whitespace-normal text-xs text-muted-foreground" title={row.description}>
             {row.description}
@@ -96,9 +90,9 @@ function providerColumns(timeZone: string, edit: (provider: DataProvider) => voi
         row.assets === null ? (
           '—'
         ) : (
-          <Link to={assetsLink({ provider: row.id })} className="tabular-nums underline decoration-border underline-offset-2 hover:decoration-foreground">
+          <TextLink variant="hover" href={assetsLink({ provider: row.id })} className="tabular-nums" data-page-name={undefined}>
             {formatNumber(row.assets)}
-          </Link>
+          </TextLink>
         ),
     },
     {
@@ -121,15 +115,15 @@ function providerColumns(timeZone: string, edit: (provider: DataProvider) => voi
       // One under the other: side by side, they would push the table past the width of a laptop.
       cell: ({ row }) => (
         <div className="flex flex-col items-end gap-1.5 whitespace-nowrap">
-          <Link to={`${PROVIDERS_PATH}/${row.id}`} className={linkClass}>
+          <TextLink variant="quiet" href={`${PROVIDERS_PATH}/${row.id}`}>
             View details
-          </Link>
-          <button type="button" className={cn(linkClass, 'cursor-pointer')} onClick={() => edit(row)}>
+          </TextLink>
+          <Button variant="link" size="sm" className="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground" onClick={() => edit(row)}>
             Edit configuration
-          </button>
-          <Link to={assetsLink({ provider: row.id })} className={linkClass}>
+          </Button>
+          <TextLink variant="quiet" href={assetsLink({ provider: row.id })}>
             View assets
-          </Link>
+          </TextLink>
         </div>
       ),
     },

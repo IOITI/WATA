@@ -1,5 +1,4 @@
-import { Alert, AlertDescription, AlertTitle, Badge, FanChart, formatDay, formatPercent, KpiStrip, Panel, QueryState } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { Alert, AlertDescription, AlertTitle, Badge, FanChart, formatDay, formatPercent, KpiStrip, Panel, QueryState, TextLink } from 'ioiti-ui'
 
 import type { EdgeOwner, EdgeTrack } from '@/lib/types'
 
@@ -135,9 +134,9 @@ function NoRuleReference({ ruleId, liveRule, liveJudges }: { ruleId: string; liv
     return (
       <>
         No reference run: once a run made from this rule is set as its reference (
-        <a className="font-medium text-foreground underline-offset-4 hover:underline" href="#paper">
+        <TextLink href="#paper" reloadDocument>
           On paper
-        </a>
+        </TextLink>
         ), Edge Watch judges its paper trades against it.
       </>
     )
@@ -146,9 +145,9 @@ function NoRuleReference({ ruleId, liveRule, liveJudges }: { ruleId: string; liv
     <>
       No reference run: neither its real trades nor its paper trades are judged against a backtest of its own, and the
       edge guard cannot act on them.{' '}
-      <Link className="font-medium text-foreground underline-offset-4 hover:underline" to={`/backtests/new?rule=${ruleId}`}>
+      <TextLink href={`/backtests/new?rule=${ruleId}`}>
         Make a run from the rule
-      </Link>
+      </TextLink>
       , then “Set as the rule’s reference” on its page.
       {liveJudges &&
         ' Meanwhile its real trades are judged with WATA’s other real trades, against the live reference: a replay of the signals WATA received, maybe of another strategy.'}
@@ -218,13 +217,9 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
             <p className="text-sm text-muted-foreground">
               Judged against{' '}
               {owner.reference ? (
-                <Link
-                  className="font-medium text-foreground underline-offset-4 hover:underline"
-                  to={`/backtests/${owner.reference.run_id}`}
-                  data-page-name={owner.reference.name ? '' : undefined}
-                >
+                <TextLink href={`/backtests/${owner.reference.run_id}`} data-page-name={owner.reference.name ? '' : undefined}>
                   {owner.reference.name ?? 'its reference'}
-                </Link>
+                </TextLink>
               ) : (
                 'its reference'
               )}

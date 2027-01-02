@@ -54,10 +54,10 @@ export function todaySignals({ journal, received, positions, date, timeZone }: {
   ].sort((one, other) => moment(other.at) - moment(one.at))
 }
 
-/** What is said of so many signals by what became of them, in this order: "1 closed positions" reads for one and for three. */
+/** What is said of so many signals by what became of them, in this order, in words that read for one and for three. */
 const COUNTED: [label: string, said: string][] = [
   [TRADER_OUTCOMES.executed.label, 'executed'],
-  [TRADER_OUTCOMES.closed.label, 'closed positions'],
+  [TRADER_OUTCOMES.closed.label, 'closed a position'],
   [TRADER_OUTCOMES.refused.label, 'refused'],
   [TRADER_OUTCOMES.failed.label, 'failed'],
   [TRADER_OUTCOMES.ignored.label, 'with nothing to do'],

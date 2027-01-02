@@ -4,12 +4,23 @@
 // button that lets the agent go on with it).
 
 import {
-  Alert, AlertDescription, Badge, Button, Field, formatDateTime, Hint, Meter, Panel, Textarea, useDescribeError, useNow,
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Field,
+  formatDateTime,
+  Hint,
+  Meter,
+  Panel,
+  Textarea,
+  TextLink,
+  useDescribeError,
+  useNow,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { MessageCircleQuestion, Play, Square } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { RunPeekLink } from '@/features/backtests/RunPeek'
@@ -153,10 +164,10 @@ export function TaskPanel({ conversation, task }: { conversation: AgentConversat
         {(task.follows || task.followed_by) && (
           <p className="text-sm text-text-secondary">
             {task.follows && (
-              <>It goes on from <Link className="underline underline-offset-2" to={`/agent/${encodeURIComponent(task.follows)}`}>an earlier task</Link>. </>
+              <>It goes on from <TextLink href={`/agent/${encodeURIComponent(task.follows)}`}>an earlier task</TextLink>. </>
             )}
             {task.followed_by && (
-              <><Link className="underline underline-offset-2" to={`/agent/${encodeURIComponent(task.followed_by)}`}>Another task</Link> goes on from it.</>
+              <><TextLink href={`/agent/${encodeURIComponent(task.followed_by)}`}>Another task</TextLink> goes on from it.</>
             )}
           </p>
         )}
@@ -171,14 +182,14 @@ export function TaskPanel({ conversation, task }: { conversation: AgentConversat
             {conclusion.runs_kept.length > 0 && (
               <p className="flex flex-wrap gap-x-2 gap-y-1">
                 <span className="text-muted-foreground">Runs kept:</span>
-                {conclusion.runs_kept.map((run) => <RunPeekLink key={run} id={run} className="underline">{run}</RunPeekLink>)}
+                {conclusion.runs_kept.map((run) => <RunPeekLink key={run} id={run}>{run}</RunPeekLink>)}
               </p>
             )}
             {conclusion.next_steps && <p className="text-text-secondary"><span className="text-muted-foreground">Next: </span>{conclusion.next_steps}</p>}
             {(conclusion.next_hypotheses?.length ?? 0) > 0 && (
               <p className="text-text-secondary">
                 <span className="text-muted-foreground">Left for the </span>
-                <Link className="underline underline-offset-2" to="/agent/queue">research queue</Link>
+                <TextLink href="/agent/queue">research queue</TextLink>
                 <span className="text-muted-foreground">: </span>
                 {conclusion.next_hypotheses!.map((each) => each.title).join('; ')}
               </p>

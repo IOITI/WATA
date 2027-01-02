@@ -1,8 +1,7 @@
-import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, Fold, Hint, Views } from 'ioiti-ui'
+import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, Fold, Hint, TextLink, Views } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RotateCw } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { api } from '@/lib/api'
@@ -246,7 +245,7 @@ export function RestartAction({ ids, label }: { ids: string[]; label?: string })
   if (!state.available) {
     return (
       <p className="text-sm text-muted-foreground">
-        {state.error}. <Link className="underline underline-offset-2" to="/system">System</Link> lists the containers.
+        {state.error}. <TextLink href="/system">System</TextLink> lists the containers.
       </p>
     )
   }

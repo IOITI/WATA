@@ -63,7 +63,7 @@ function AddInstrument({ offered, onAdded }: { offered: HistoryOffer[]; onAdded:
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        The label names its folder of prices, and the indice its bars are written for. Only the indices whose prices
+        The label names its folder of prices, and the index its bars are written for. Only the indices whose prices
         Dukascopy publishes in thousandths, as the downloader reads them, are offered.
       </p>
       {add.error && (

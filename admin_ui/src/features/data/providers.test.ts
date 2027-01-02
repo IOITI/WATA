@@ -131,11 +131,11 @@ describe('what a save says before it is confirmed', () => {
     expect(recorderWarnings({ ...before, retention_months: 6 }, { ...before, retention_months: 12 }, [])).toEqual([])
   })
 
-  it('says that an instrument labelled like an indice replaces its index', () => {
+  it('says that an instrument labelled like an index WATA trades replaces it', () => {
     const after = { ...before, instruments: [{ label: 'us100', uic: 4913, asset_type: 'CfdOnIndex' }] }
 
     expect(recorderWarnings(before, after, ['us100'])).toEqual([
-      '"us100" is the name of an indice: this instrument is recorded as its index, in place of the one the recorder finds itself.',
+      '"us100" is the name of an index WATA trades: this instrument is recorded as that index, in place of the one the recorder finds itself.',
     ])
     // Already so before: nothing new is said.
     expect(recorderWarnings(after, after, ['us100'])).toEqual([])

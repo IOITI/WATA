@@ -21,13 +21,14 @@ import {
   PageHeader,
   QueryState,
   useDescribeError,
+  TextLink,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Download, History, Lock, LockOpen, Pause, Pencil, Play, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
@@ -84,9 +85,9 @@ function lowerFirst(text: string): string {
 function conversationLink(id: string | null | undefined, title?: string | null) {
   if (!id) return null
   return (
-    <Link className="text-muted-foreground underline-offset-2 hover:underline" to={`/agent/${encodeURIComponent(id)}`}>
+    <TextLink variant="hover" className="text-muted-foreground" href={`/agent/${encodeURIComponent(id)}`} data-page-name={title ? '' : undefined}>
       {title ?? 'its conversation'}
-    </Link>
+    </TextLink>
   )
 }
 
@@ -315,15 +316,15 @@ function Notices({ data, timezone }: { data: AgentMemoryState; timezone: string 
           <AlertDescription>
             The AI agent is off: its memory is kept, and Claude still reads and keeps entries through the MCP endpoint.
             Switch the agent on in{' '}
-            <Link className="underline underline-offset-2" to="/config/agent">Configuration › AI agent</Link>.
+            <TextLink href="/config/agent">Configuration › AI agent</TextLink>.
           </AlertDescription>
         </Alert>
       )}
       {data.agent && !data.used && (
         <Alert tone="neutral">
           <AlertDescription>
-            The agent does not use its memory (<Link className="underline underline-offset-2" to="/config/agent">Configuration ›
-            AI agent › Memory</Link>): its entries are kept, and Claude still reads and keeps them through the MCP endpoint.
+            The agent does not use its memory (<TextLink href="/config/agent">Configuration ›
+            AI agent › Memory</TextLink>): its entries are kept, and Claude still reads and keeps them through the MCP endpoint.
           </AlertDescription>
         </Alert>
       )}

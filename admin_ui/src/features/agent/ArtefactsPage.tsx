@@ -3,10 +3,9 @@
 // task from outside WATA, said so. Each leads to its page and to its conversation.
 
 import { useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Badge, formatDateTime, PageHeader, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, formatDateTime, PageHeader, QueryState, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { rulePath } from '@/features/ta/signals/ruleModel'
@@ -75,7 +74,7 @@ export function ArtefactsPage() {
         const claude = claudeBy(row.by)
         return (
           <>
-            {item.to ? <Link className="underline-offset-2 hover:underline" to={item.to}>{item.text}</Link> : item.text}
+            {item.to ? <TextLink variant="hover" href={item.to} data-page-name={undefined}>{item.text}</TextLink> : item.text}
             {claude && <span className="text-xs text-muted-foreground"> by {claude}</span>}
           </>
         )
@@ -84,9 +83,9 @@ export function ArtefactsPage() {
     {
       id: 'conversation', header: 'Conversation', accessorFn: (row) => row.title_of ?? row.conversation,
       cell: ({ row }) => (
-        <Link className="text-muted-foreground underline-offset-2 hover:underline" to={`/agent/${encodeURIComponent(row.conversation)}`}>
+        <TextLink variant="hover" className="text-muted-foreground" href={`/agent/${encodeURIComponent(row.conversation)}`} data-page-name={row.title_of ? '' : undefined}>
           {row.title_of ?? row.conversation}
-        </Link>
+        </TextLink>
       ),
     },
   ], [timezone])

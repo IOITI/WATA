@@ -122,7 +122,6 @@
 {"part": "params", "at": 35, "name": "trade.config.position_management.protective_stop.percent", "digest": "8f1c2312cdd62063"}
 {"part": "params", "at": 36, "name": "trade.config.position_management.protective_stop.order_type", "digest": "c420f04a10fe121a"}
 {"part": "params", "at": 37, "name": "trade.config.position_management.wait_for_fresh_quote", "digest": "6ad49a99616f45d9"}
-{"part": "params", "at": 38, "name": "trade.config.position_management.index_between_quotes", "digest": "7c719eb17650a7f5"}
 {"part": "params", "at": 39, "name": "trade.config.position_management.close_on_refused_entry", "digest": "fe91af8e3c3f64f2"}
 {"part": "params", "at": 40, "name": "trade.config.buying_power.max_account_funds_to_use_percentage", "digest": "1cf70c613d83969c"}
 {"part": "params", "at": 41, "name": "trade.config.buying_power.reserve_cash_percent", "digest": "7aa23176cb9dfeb6"}
@@ -141,7 +140,6 @@
 {"part": "params", "at": 56, "name": "trade.config.turbo_cache.enabled", "digest": "28649e232c01dafc"}
 {"part": "params", "at": 57, "name": "trade.config.turbo_cache.ttl_seconds", "digest": "12e3becc9440c46e"}
 {"part": "params", "at": 58, "name": "trade.rules[allowed_indices]", "digest": "5f0ec89d2f344dd8"}
-{"part": "params", "at": 59, "name": "trade.rules[allowed_indices].rule_config.indice_ids", "digest": "85931539bee0315f"}
 {"part": "params", "at": 61, "name": "trade.rules[signal_validation]", "digest": "6daec65f742b22c4"}
 {"part": "params", "at": 62, "name": "trade.rules[signal_validation].rule_config.max_signal_age_seconds", "digest": "508dc0b6afb43e86"}
 {"part": "params", "at": 64, "name": "trade.config.trading_mode", "digest": "de22b27e75994f3e"}
@@ -177,15 +175,12 @@
 {"part": "params", "at": 94, "name": "trade.config.general.position_check.check_interval_seconds", "digest": "db802336f93479ea"}
 {"part": "params", "at": 95, "name": "trade.config.general.position_check.timeout_seconds", "digest": "1888a8e008b1eed8"}
 {"part": "params", "at": 96, "name": "trade.config.general.websocket.refresh_rate_ms", "digest": "fa03e1d0d2063792"}
-{"part": "params", "at": 97, "name": "trade.config.price_recorder.enabled", "digest": "fe69d3314a747647"}
 {"part": "params", "at": 98, "name": "trade.config.price_recorder.refresh_interval_seconds", "digest": "1e6782bdad505d10"}
 {"part": "params", "at": 100, "name": "trade.config.price_recorder.refresh_rate_ms", "digest": "c5db125c2d422087"}
-{"part": "params", "at": 101, "name": "trade.config.price_recorder.instruments", "digest": "77be4703e59bfa70"}
 {"part": "params", "at": 102, "name": "trade.config.price_recorder.retention_months", "digest": "394e0131f7fb0a8b"}
 {"part": "params", "at": 103, "name": "trade.config.price_recorder.alert_after_seconds", "digest": "6b00997a4cd1f626"}
 {"part": "params", "at": 104, "name": "trade.config.price_recorder.record_volume", "digest": "f269717e59d19682"}
 {"part": "params", "at": 106, "name": "trade.config.capital_feed.environment", "digest": "39df4ffcb108c2de"}
-{"part": "params", "at": 107, "name": "trade.config.capital_feed.instruments", "digest": "20809b12c5b0707b"}
 {"part": "params", "at": 108, "name": "trade.config.capital_feed.minute_volume", "digest": "5b9407e54ec926ee"}
 {"part": "params", "at": 109, "name": "trade.config.capital_feed.day_files", "digest": "f3c781a440609783"}
 {"part": "params", "at": 110, "name": "trade.config.capital_feed.retention_months", "digest": "fafb7a6d811cbe2c"}

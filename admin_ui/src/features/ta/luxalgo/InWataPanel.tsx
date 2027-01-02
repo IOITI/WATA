@@ -2,9 +2,8 @@
 // their backtests and the verdicts on them, the signal rules running them and their days on paper, and what WATA's
 // check found, with "Check it". The agent's verdict on the indicator itself is the page's (AgentVerdict).
 
-import { Badge, Button, formatDateTime, formatPercent, Hint, Panel, Section } from 'ioiti-ui'
+import { Badge, Button, formatDateTime, formatPercent, Hint, Panel, Section, TextLink } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
-import { Link } from 'react-router'
 
 import { ClaudeBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
@@ -64,9 +63,9 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
             <ul className="flex flex-col gap-1">
               {known.scripts.map((script) => (
                 <li key={script.id}>
-                  <Link to={`/ta/indicators/${script.id}`} data-page-name="" className="underline-offset-4 hover:underline">
+                  <TextLink variant="hover" href={`/ta/indicators/${script.id}`}>
                     {script.name}
-                  </Link>
+                  </TextLink>
                   {script.made_by === 'claude' && <ClaudeBadge className="ml-2" />}
                 </li>
               ))}
@@ -78,9 +77,9 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
             <ul className="flex flex-col gap-1">
               {known.runs.map((run) => (
                 <li key={run.id} className="flex flex-wrap items-center gap-2">
-                  <Link to={`/backtests/${run.id}`} className="underline-offset-4 hover:underline">
+                  <TextLink variant="hover" href={`/backtests/${run.id}`} data-page-name={run.name ? '' : undefined}>
                     {run.name ?? run.id}
-                  </Link>
+                  </TextLink>
                   {typeof run.headline?.total_percent === 'number' && (
                     <span className="tabular-nums text-text-secondary">{formatPercent(run.headline.total_percent, true)}</span>
                   )}
@@ -96,9 +95,9 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
             <ul className="flex flex-col gap-1">
               {known.rules.map((rule) => (
                 <li key={rule.id} className="flex flex-wrap items-center gap-2">
-                  <Link to={rulePath(rule.id)} data-page-name="" className="underline-offset-4 hover:underline">
+                  <TextLink variant="hover" href={rulePath(rule.id)}>
                     {rule.name}
-                  </Link>
+                  </TextLink>
                   <Badge variant="outline">{MODE_LABEL[rule.mode]}</Badge>
                   {rule.paper.days > 0 && (
                     <span className="text-text-secondary">

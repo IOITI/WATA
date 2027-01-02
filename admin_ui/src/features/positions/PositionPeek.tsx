@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { formatDateTime, formatMoney, formatNumber, PeekLink, SignedValue, Skeleton } from 'ioiti-ui'
+import { formatDateTime, formatMoney, formatNumber, PeekCard, SignedValue, Skeleton, TextLink } from 'ioiti-ui'
+import type { TextLinkProps } from 'ioiti-ui'
 import type { ReactNode } from 'react'
 
 import { ActionBadge } from '@/components/status'
@@ -55,20 +56,10 @@ export function PositionPeek({ id }: { id: string }) {
 }
 
 /** A link to a position, what it was and made shown on hover, keyboard focus or a first tap. */
-export function PositionPeekLink({
-  id,
-  className,
-  children,
-  'aria-label': label,
-}: {
-  id: string
-  className?: string
-  children: ReactNode
-  'aria-label'?: string
-}) {
+export function PositionPeekLink({ id, ...link }: Omit<TextLinkProps, 'href'> & { id: string }) {
   return (
-    <PeekLink href={positionLink(id)} content={() => <PositionPeek id={id} />} className={className} aria-label={label}>
-      {children}
-    </PeekLink>
+    <PeekCard renderContent={() => <PositionPeek id={id} />} href={positionLink(id)}>
+      <TextLink data-page-name={undefined} {...link} href={positionLink(id)} />
+    </PeekCard>
   )
 }

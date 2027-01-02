@@ -410,6 +410,9 @@ describe("a signal rule's page", () => {
     expect(funds).toHaveAttribute('href', '/config/sizing#p-trade-config-buying-power-safety-margins-bid-calculation')
     expect(funds).toHaveAttribute('target', '_blank')
     expect(within(confirmation).getByText(/2 to see to, 1 off or not known, 1 on: none of them holds the switch back/)).toBeInTheDocument()
+    // The web server takes the index's signals from the engine already: what is done is not asked for.
+    expect(within(confirmation).getByText('Its signals are traded with the account’s money.')).toBeInTheDocument()
+    expect(within(confirmation).queryByText(/has to take the engine’s signals first/)).toBeNull()
     expect(sent.some((request) => request.path.endsWith('/mode'))).toBe(false)
     await user.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
 

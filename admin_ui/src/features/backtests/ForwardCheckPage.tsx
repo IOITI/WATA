@@ -19,7 +19,7 @@ import {
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
@@ -51,7 +51,7 @@ function historyColumns(timezone: string, ofPortfolio: boolean): ColumnDef<Forwa
       id: 'run',
       header: 'Run',
       accessorKey: 'run',
-      cell: ({ row }) => row.run && <CandidateLink id={row.run} className="text-xs underline-offset-2 hover:underline" />,
+      cell: ({ row }) => row.run && <CandidateLink variant="hover" id={row.run} className="text-xs" />,
     } satisfies ColumnDef<ForwardCheckLine>]),
   ]
 }
@@ -163,9 +163,9 @@ export function ForwardCheckPage() {
                 <div>
                   <dt className="text-xs text-muted-foreground">Experiment</dt>
                   <dd>
-                    <Link to="/backtests/experiments" className="underline-offset-2 hover:underline">
+                    <TextLink href="/backtests/experiments">
                       {check.title ?? check.experiment}
-                    </Link>
+                    </TextLink>
                   </dd>
                 </div>
                 <div>

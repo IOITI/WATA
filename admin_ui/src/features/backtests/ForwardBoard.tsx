@@ -12,12 +12,12 @@ import {
   Panel,
   QueryState,
   Select,
+  TextLink,
   useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 
 import { api } from '@/lib/api'
 import type { Experiment, ForwardCheck } from '@/lib/types'
@@ -33,9 +33,9 @@ const COLUMNS: ColumnDef<ForwardCheck>[] = [
     sortable: true,
     cell: ({ row }) => (
       <div className="min-w-0 max-w-[26rem] whitespace-normal">
-        <Link to={forwardCheckPath(row.id)} className="font-medium underline-offset-2 hover:underline">
+        <TextLink variant="hover" href={forwardCheckPath(row.id)} className="font-medium" data-page-name={undefined}>
           {row.title ?? row.experiment}
-        </Link>
+        </TextLink>
         <p className="text-xs text-muted-foreground">
           {row.family} · candidate{' '}
           <CandidateLink id={row.candidate} />

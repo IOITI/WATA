@@ -2,10 +2,9 @@
 // runs, the script's own inputs (read by PineTS in the page's worker), what
 // each alert becomes, the price side and the bars.
 
-import { Alert, AlertDescription, Badge, Checkbox, cn, Fold, Input, Section, Select, Views } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Checkbox, cn, Fold, Input, Section, Select, TextLink, Views } from 'ioiti-ui'
 import type { IPineInput } from 'pinets'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
 
 import type { TaAlertAction, TaScriptSummary } from '@/lib/types'
 
@@ -102,9 +101,9 @@ function AsARule({ scriptId, version, newest }: { scriptId: string; version: num
       ) : (
         <span>Whether this version can become a signal rule as it is:</span>
       )}
-      <Link to={`/ta/indicators/${scriptId}${scriptTabHref('rule', version)}`} className="underline underline-offset-4">
+      <TextLink href={`/ta/indicators/${scriptId}${scriptTabHref('rule', version)}`}>
         its rule check
-      </Link>
+      </TextLink>
     </p>
   )
 }
@@ -378,8 +377,9 @@ export function ScriptSettings({
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            A message is read as WATA’s webhook JSON, as TradingView sends it: its action (long, short or close-position), its
-            indice (which must be the rule’s) and its confidence. WATA stamps each signal with the close of its bar.
+            A message is read as WATA’s webhook JSON, as TradingView sends it: its <code>action</code> (long, short or
+            close-position), its <code>indice</code> (which must be the rule’s index) and its <code>confidence</code>. WATA
+            stamps each signal with the close of its bar.
           </p>
           <p className="text-sm text-muted-foreground">
             One bar, one trade: when a bar raises an entry and a close of positions, only the entry is sent. It sells the other

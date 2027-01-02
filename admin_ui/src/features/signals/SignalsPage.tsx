@@ -133,12 +133,12 @@ function SendSignal() {
           {indices.length === 0 ? (
             <Alert tone="warning">
               <AlertDescription>
-                No indice is allowed in the configuration (rule <code>allowed_indices</code>), so nothing can be opened.
+                No index is allowed in the configuration (rule <code>allowed_indices</code>), so nothing can be opened.
               </AlertDescription>
             </Alert>
           ) : (
             <SelectMenu
-              label="Indice"
+              label="Index"
               options={indices.map((name) => ({ value: name, label: name }))}
               value={selectedIndice}
               onChange={setIndice}
@@ -189,7 +189,7 @@ function SendSignal() {
               The trader will try to open a <strong>{action}</strong> position on <strong>{selectedIndice}</strong>
               {confidenceValue !== undefined && <> with confidence {confidenceValue}</>}, exactly as for a
               strategy’s signal. <strong>It also closes every position it already has open</strong>, whatever the
-              indice. Depending on the sizing mode that happens before the new order is placed, so they can be closed
+              index. Depending on the sizing mode that happens before the new order is placed, so they can be closed
               even if that order then fails. Its rules apply first (market hours, daily limits, cooldown).{' '}
               {sellsWhenRefused(configQuery.data?.config) ? (
                 <>
@@ -208,7 +208,7 @@ function SendSignal() {
               <strong>
                 {action === 'close-position' ? 'every open position' : `every open ${action.replace('close-', '')} position`}
               </strong>{' '}
-              it manages, whatever the indice.
+              it manages, whatever the index.
             </>
           )
         }
@@ -250,9 +250,9 @@ export function SignalsPage() {
         actions={<Freshness query={signalsQuery} every={EVERY_MS} />}
       />
 
-      <Panel bar title="Latest signal per indice" description={`The one the trader acts on, once. Times are in ${timezone}.`} bodyClassName="pt-2">
+      <Panel bar title="Latest signal per index" description={`The one the trader acts on, once. Times are in ${timezone}.`} bodyClassName="pt-2">
         {notes.map((note) => (
-          <Alert key={note.indice} tone="neutral" className="mb-3">
+          <Alert key={note.indice} tone="neutral" className="mt-2 mb-3">
             <AlertDescription>{note.text}</AlertDescription>
           </Alert>
         ))}
@@ -263,7 +263,7 @@ export function SignalsPage() {
           empty={<p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>}
         >
           {({ items: signals }) => (
-            <Table aria-label="Latest signal per indice" density="compact" className="min-w-[36rem]">
+            <Table aria-label="Latest signal per index" density="compact" className="min-w-[36rem]">
               <TableHead>
                 <TableRow>
                   <TableHeaderCell>Received</TableHeaderCell>

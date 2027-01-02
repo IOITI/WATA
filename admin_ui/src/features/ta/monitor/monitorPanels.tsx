@@ -1,11 +1,10 @@
 // The parts of the Engine monitor that read a period: the rules' runs, the charts over time, the
 // delivery of the live signals and their results.
 
-import { AdvancedDataTable, Badge, ChartGroup, Columns, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, ChartGroup, Columns, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { CountBarsChart, SeriesLegend, TimeSeriesChart } from '@/components/charts/PerformanceCharts'
 import type { SeriesLine } from '@/components/charts/PerformanceCharts'
@@ -87,9 +86,9 @@ export function RulesPanel({ period, timeZone }: { period: TaMonitor; timeZone: 
         sortable: true,
         cell: ({ row }) => (
           <div className="min-w-0 max-w-72 whitespace-normal">
-            <Link className="font-medium underline-offset-2 hover:underline" to={monitorHref({ hours: period.hours, rule: row.rule_id })}>
+            <TextLink variant="hover" className="font-medium" href={monitorHref({ hours: period.hours, rule: row.rule_id })} data-page-name={undefined}>
               {ruleName(row)}
-            </Link>
+            </TextLink>
             {madeByClaude(row) && <ClaudeBadge className="ml-2" />}
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               {row.mode && <Badge tone={MODE_TONE[row.mode]}>{MODE_LABEL[row.mode]}</Badge>}
@@ -454,9 +453,9 @@ function SlowestSignals({ signals, timeZone, oneRule }: { signals: TaMonitorSlow
           <li key={signal.ref ?? `${signal.rule_id}-${signal.bar_closed_at}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
             <span className="min-w-0">
               {signal.ref ? (
-                <Link to={signalLink(signal.ref)} className="underline decoration-border underline-offset-2 hover:decoration-foreground">
+                <TextLink variant="hover" href={signalLink(signal.ref)} data-page-name={undefined}>
                   {signal.bar_closed_at ? formatDateTime(signal.bar_closed_at, timeZone) : 'Its page'}
-                </Link>
+                </TextLink>
               ) : (
                 formatDateTime(signal.bar_closed_at, timeZone)
               )}
@@ -589,14 +588,14 @@ export function ResultsPanel({ rows, backtestsEnabled }: { rows: ResultRow[]; ba
                   {row.paper ? (
                     <>
                       {/* Every day on paper, and the report since it began, on the Paper trading page. */}
-                      <Link className="underline-offset-2 hover:underline" to={paperTradingHref(row.rule_id)}>
+                      <TextLink variant="hover" href={paperTradingHref(row.rule_id)} data-page-name={undefined}>
                         {formatNumber(row.paper.days)} day{row.paper.days === 1 ? '' : 's'}, {formatPercent(row.paper.total, true)}
-                      </Link>
+                      </TextLink>
                       {row.paper.last?.run_id && (
                         <p>
-                          <Link className="text-muted-foreground underline-offset-2 hover:underline" to={`/backtests/${row.paper.last.run_id}`}>
+                          <TextLink variant="hover" className="text-muted-foreground" href={`/backtests/${row.paper.last.run_id}`} data-page-name={undefined}>
                             Last, {formatDay(row.paper.last.day, false)}: {formatPercent(row.paper.last.percent, true)}
-                          </Link>
+                          </TextLink>
                         </p>
                       )}
                     </>

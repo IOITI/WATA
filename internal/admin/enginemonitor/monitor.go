@@ -77,8 +77,8 @@ func startOf(template string) string {
 
 // refusals are why a live signal was not sent, by the start of what its journal says.
 var refusals = []struct{ key, label, start string }{
-	{"not_alone", "Another rule is live on its indice", startOf(pine.NotAlone)},
-	{"not_source", "Its indice takes TradingView's signals", startOf(pine.NotSource)},
+	{"not_alone", "Another rule is live on its index", startOf(pine.NotAlone)},
+	{"not_source", "Its index takes TradingView's signals", startOf(pine.NotSource)},
 	{"too_old", "Its bar closed too long before", startOf(pine.TooOld)},
 	{"stale_feed", "The Capital.com feed was stale", pine.StaleFeed},
 	{"no_sender", "No way to send signals", pine.NoSender},

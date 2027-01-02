@@ -1220,7 +1220,7 @@
     "Measured on 26-30 October 2026: the estimate was 0.12 % from Saxo's next quote at the median and 0.59 % at the 95th percentile, Saxo's last quote 0.25 % and 1.37 %.",
     "Without a quote of the index in the last 2 s, or Saxo's in the last 90 s, the exits wait for Saxo's next quote, as when it is off."
    ],
-   "also_needs": ["The Capital.com feed on, recording the index of the one indice the trader takes (trade.config.capital_feed.instruments)."],
+   "also_needs": ["The Capital.com feed on, recording the one index the trader takes (trade.config.capital_feed.instruments)."],
    "optional": true,
    "default": false
   },
@@ -1533,15 +1533,15 @@
    "group": "signals",
    "label": "Indices traded",
    "kind": "map",
-   "help": "Each indice a signal may name, with Saxo's Uic of its underlying.",
+   "help": "Each index a signal may name, with Saxo's Uic of its underlying.",
    "readers": ["trader", "watchlist_manager", "price_recorder", "admin"],
    "consumers": ["backtests"],
    "risk": "trading",
    "effects": [
-    "The trader refuses a signal for any other indice.",
-    "The watchlist manager keeps a turbo ready for each indice and direction.",
+    "The trader refuses a signal for any other index.",
+    "The watchlist manager keeps a turbo ready for each index and direction.",
     "The price recorder records the turbos of each underlying.",
-    "A recorded or Capital.com instrument whose label is an indice's name is recorded as that index."
+    "A recorded or Capital.com instrument whose label is the name of one of them is recorded as that index."
    ],
    "caveats": ["The Uic is a number, kept as text."],
    "key_label": "Name in the signal",
@@ -1552,17 +1552,17 @@
    "group": "signals",
    "label": "Where each index's signals come from",
    "kind": "map",
-   "help": "tradingview: TradingView's alerts, through the webhook (an indice absent takes them too). engine: the TA engine's live signal rule, alone.",
+   "help": "tradingview: TradingView's alerts, through the webhook (an index absent takes them too). engine: the TA engine's live signal rule, alone.",
    "readers": ["web_server", "ta_engine"],
    "risk": "trading",
    "effects": [
-    "The web server answers a webhook for an indice set to the engine without storing it, and counts it on the page Signals received.",
-    "The TA engine sends a live rule's signals only for an indice set to the engine.",
-    "A signal rule goes live only on an indice the web server runs with set to the engine."
+    "The web server answers a webhook for an index set to the engine without storing it, and counts it on the page Signals received.",
+    "The TA engine sends a live rule's signals only for an index set to the engine.",
+    "A signal rule goes live only on an index the web server runs with set to the engine."
    ],
    "related": ["trade.rules[allowed_indices].rule_config.indice_ids"],
    "caveats": [
-    "Both feed one store, which keeps the newest signal of each indice: TradingView's alerts and a live rule on the same indice would close each other's positions.",
+    "Both feed one store, which keeps the newest signal of each index: TradingView's alerts and a live rule on the same index would close each other's positions.",
     "Applies once the web server and the TA engine start again; set it while no rule is live and the market is closed.",
     "The scheduler's close of the day and the signals sent from the admin are taken whatever the source."
    ],
@@ -2009,7 +2009,7 @@
    "group": "recorder",
    "label": "Record Saxo's prices",
    "kind": "bool",
-   "help": "Ten-second bars of the turbos of each indice traded and of their index, kept for backtests.",
+   "help": "Ten-second bars of the turbos of each index traded and of the index itself, kept for backtests.",
    "readers": ["price_recorder", "telegram", "admin"],
    "effects": ["The recorder subscribes to Saxo's prices with the services' login: it adds to what Saxo serves the account."],
    "caveats": [
@@ -2065,7 +2065,7 @@
    "optional": true,
    "default": [],
    "columns": [
-    {"key": "label", "label": "Name", "kind": "text", "help": "Its name in WATA; an indice's name records it as that index."},
+    {"key": "label", "label": "Name", "kind": "text", "help": "Its name in WATA; the name of an index traded records it as that index."},
     {"key": "uic", "label": "Uic", "kind": "int", "help": "Saxo's number of the instrument.", "minimum": 0},
     {"key": "asset_type", "label": "Asset type", "kind": "text", "help": "Saxo's asset type, e.g. CfdOnIndex."}
    ]
@@ -2155,7 +2155,7 @@
      "key": "label",
      "label": "Name in WATA",
      "kind": "text",
-     "help": "Lower-case letters, digits, '-' or '_': an indice's name records it as that index, and names the folder of its files."
+     "help": "Lower-case letters, digits, '-' or '_': the name of an index traded records it as that index. It names the folder of its files too."
     }
    ]
   },

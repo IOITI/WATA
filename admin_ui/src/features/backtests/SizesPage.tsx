@@ -59,7 +59,7 @@ function SizeCell({ size }: { size: SizeRow }) {
   return (
     <TableCell>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <RunPeekLink id={size.run.id} className="font-medium underline-offset-2 hover:underline">{sizeName(size.bars)}</RunPeekLink>
+        <RunPeekLink variant="hover" id={size.run.id} className="font-medium">{sizeName(size.bars)}</RunPeekLink>
         {size.base && <Badge tone="neutral" variant="outline">The run’s own</Badge>}
         {size.run.status.state !== 'done' && <StateBadge status={size.run.status} />}
         {size.assumed.map((model) => (

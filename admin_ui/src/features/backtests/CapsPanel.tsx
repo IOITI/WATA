@@ -35,7 +35,7 @@ export function CapsPanel({ runId }: { runId: string }) {
           const making = answer.making && (
             <p className="text-sm">
               Its twin is being made:{' '}
-              <RunPeekLink id={answer.making} className="font-mono underline-offset-2 hover:underline">
+              <RunPeekLink id={answer.making} className="font-mono">
                 {answer.making}
               </RunPeekLink>
               .
@@ -79,7 +79,7 @@ export function CapsPanel({ runId }: { runId: string }) {
                   </ul>
                   <p className="text-sm text-muted-foreground">
                     Its twin:{' '}
-                    <RunPeekLink id={found.twin} className="font-mono underline-offset-2 hover:underline">
+                    <RunPeekLink id={found.twin} className="font-mono">
                       {found.twin}
                     </RunPeekLink>
                     . Below, its {found.tail.days_drawn_from} days drawn whole {found.tail.draws.toLocaleString('en')} times and replayed under this run&apos;s caps: with each trade&apos;s best point first, and on its results alone.

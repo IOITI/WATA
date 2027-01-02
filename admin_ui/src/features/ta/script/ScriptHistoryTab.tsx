@@ -3,9 +3,8 @@
 // editor, unsaved (saving it then makes a new version: nothing is lost).
 
 import { useQuery } from '@tanstack/react-query'
-import { Button, ErrorText, Fold, formatBytes, formatDateTime, Panel, Views } from 'ioiti-ui'
+import { Button, ErrorText, Fold, formatBytes, formatDateTime, Panel, TextLink, Views } from 'ioiti-ui'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
 
 import { ClaudeBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
@@ -102,9 +101,9 @@ function VersionEntry({
             {backtests && (
               <span>
                 {runs > 0 ? (
-                  <Link to={scriptTabHref('backtests', number)} className="underline-offset-2 hover:underline">
+                  <TextLink variant="hover" href={scriptTabHref('backtests', number)} data-page-name={undefined}>
                     {runs} run{runs === 1 ? '' : 's'}
-                  </Link>
+                  </TextLink>
                 ) : (
                   'No run'
                 )}
@@ -119,9 +118,9 @@ function VersionEntry({
                   {rules.map((rule, index) => (
                     <span key={rule.id}>
                       {index > 0 && ', '}
-                      <Link to={rulePath(rule.id)} data-page-name="" className="underline-offset-2 hover:underline">
+                      <TextLink variant="hover" href={rulePath(rule.id)}>
                         {rule.name}
-                      </Link>
+                      </TextLink>
                     </span>
                   ))}
                 </>

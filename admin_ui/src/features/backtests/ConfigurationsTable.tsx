@@ -3,7 +3,7 @@
 // whether it is made again each evening; opened, its newest runs. A basket compares their latest results or removes
 // their runs.
 
-import { AdvancedDataTable, Badge, ButtonLink, FilterBar, formatDateTime, formatDay, formatPercent, formatSpan, Hint, SignedValue } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, ButtonLink, FilterBar, formatDateTime, formatDay, formatPercent, formatSpan, Hint, SignedValue, TextLink } from 'ioiti-ui'
 import type { ColumnDef, RemovalState } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Columns3, Moon, Trash2 } from 'lucide-react'
@@ -62,9 +62,9 @@ function columnsOf(
       sortable: true,
       cell: ({ row }) => (
         <div className="max-w-96 whitespace-normal [td_&]:min-w-56">
-          <Link to={configurationHref(row.id)} data-page-name="" className="font-medium underline-offset-4 hover:underline">
+          <TextLink variant="hover" href={configurationHref(row.id)} className="font-medium">
             {row.name}
-          </Link>
+          </TextLink>
           <ConfigurationBadges item={row} />
           <p className="text-xs text-muted-foreground">
             {sourceLabel(row)}
@@ -170,9 +170,9 @@ export function ConfigurationRunLine({ run, timezone }: { run: BacktestConfigura
   const kept = keptSentence(run)
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md text-sm">
-      <Link to={`/backtests/${run.id}`} className="font-medium underline-offset-2 hover:underline">
+      <TextLink variant="hover" href={`/backtests/${run.id}`} className="font-medium" data-page-name={undefined}>
         {formatDateTime(run.created_at, timezone, false)}
-      </Link>
+      </TextLink>
       <span className="text-muted-foreground">
         {formatDay(run.from, false)} to {formatDay(run.to, false)} · {daysBetween(run.from, run.to)} days
       </span>

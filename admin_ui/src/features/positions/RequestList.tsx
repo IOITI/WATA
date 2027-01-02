@@ -1,5 +1,5 @@
-import { Badge, cn, Disclosure, formatClock, formatNumber, formatWait } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { Badge, cn, Disclosure, formatClock, formatNumber, formatWait, ShowMore, TextLink } from 'ioiti-ui'
+import { useId, useState } from 'react'
 
 import type { OrderRequest } from '@/lib/types'
 
@@ -36,9 +36,9 @@ function Sent({ request }: { request: OrderRequest }) {
             <dt>Signal</dt>
             <dd className="font-mono text-foreground/80">
               {isSignalUuid(request.signal_uuid) ? (
-                <Link to={signalLink(request.signal_uuid)} className="underline decoration-border underline-offset-2 hover:decoration-foreground">
+                <TextLink href={signalLink(request.signal_uuid)}>
                   {request.signal_uuid}
-                </Link>
+                </TextLink>
               ) : (
                 request.signal_uuid
               )}
@@ -79,9 +79,15 @@ interface RequestListProps {
   hidden?: number
 }
 
+/** How many are listed before the others are asked for: a sale refused again and again sends dozens of them. */
+const FIRST_SHOWN = 10
+
 /** Requests sent to Saxo's order endpoint, a line each: when, what, by which service, Saxo's answer. */
 export function RequestList({ requests, timeZone, label, hidden = 0 }: RequestListProps) {
+  const [all, setAll] = useState(false)
+  const id = useId()
   if (requests.length === 0) return null
+  const shown = all ? requests : requests.slice(0, FIRST_SHOWN)
   return (
     <div className="max-w-[60rem]">
       <div
@@ -93,8 +99,8 @@ export function RequestList({ requests, timeZone, label, hidden = 0 }: RequestLi
         <span>Result</span>
         <span>Saxo’s answer</span>
       </div>
-      <ol aria-label={label} className="divide-y divide-border/40">
-        {requests.map((request) => {
+      <ol id={id} aria-label={label} className="divide-y divide-border/40">
+        {shown.map((request) => {
           const result = REQUEST_RESULTS[request.outcome ?? 'error']
           const took = requestTookMs(request)
           return (
@@ -123,6 +129,16 @@ export function RequestList({ requests, timeZone, label, hidden = 0 }: RequestLi
           )
         })}
       </ol>
+      {requests.length > FIRST_SHOWN && (
+        <ShowMore
+          className="pt-2"
+          shown={shown.length}
+          total={requests.length}
+          controls={id}
+          onShowAll={() => setAll(true)}
+          onShowFewer={() => setAll(false)}
+        />
+      )}
       {hidden > 0 && (
         <p className="mt-1 text-muted-foreground">
           {hidden === 1 ? 'One earlier request is' : `${formatNumber(hidden)} earlier requests are`} not shown.

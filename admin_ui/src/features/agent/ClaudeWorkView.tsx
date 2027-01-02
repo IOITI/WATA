@@ -45,7 +45,7 @@ export function ClaudeWorkView({ lines, task }: { lines: AgentClaudeWork[]; task
       {did.runs.length > 0 && (
         <p className="flex flex-wrap gap-x-2 gap-y-1">
           <span className="text-muted-foreground">Backtests:</span>
-          {did.runs.map((run) => <RunPeekLink key={run} id={run} className="underline">{run}</RunPeekLink>)}
+          {did.runs.map((run) => <RunPeekLink key={run} id={run}>{run}</RunPeekLink>)}
         </p>
       )}
       {did.notes.length > 0

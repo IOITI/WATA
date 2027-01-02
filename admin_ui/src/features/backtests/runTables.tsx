@@ -9,10 +9,10 @@ import {
   formatTime,
   isPlainClick,
   SignedValue,
+  TextLink,
 } from 'ioiti-ui'
 import type { ColumnDef, CsvColumn } from 'ioiti-ui'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
 import type { BacktestDay, BacktestSignal, BacktestTrade, BacktestTurbos } from '@/lib/types'
@@ -43,9 +43,9 @@ export function DaysTable({ runId, days, turbos = 'recorded' }: { runId: string;
           row.status === 'closed' ? (
             formatDay(row.day)
           ) : (
-            <Link to={`/backtests/${runId}/days/${row.day}`} className="font-medium underline-offset-4 hover:underline">
+            <TextLink variant="hover" href={`/backtests/${runId}/days/${row.day}`} className="font-medium" data-page-name={undefined}>
               {formatDay(row.day)}
-            </Link>
+            </TextLink>
           ),
       },
       {
@@ -230,17 +230,19 @@ export function TradesTable({
         accessorFn: (row) => row.id,
         sortable: true,
         cell: ({ row }) => (
-          <Link
-            to={tradePath(runId, row.day, row.id)}
-            className="font-medium underline-offset-4 hover:underline"
+          <TextLink
+            variant="hover"
+            href={tradePath(runId, row.day, row.id)}
+            className="font-medium"
             onClick={(event) => {
               if (!onShow || !isPlainClick(event)) return
               event.preventDefault()
               onShow(row)
             }}
+            data-page-name={undefined}
           >
             #{row.id}
-          </Link>
+          </TextLink>
         ),
       },
       ...(withDay
@@ -468,9 +470,8 @@ export function SignalsTable({
           return (
             <span className="flex flex-wrap gap-1 text-xs">
               {row.trade_id !== null && (
-                <Link
-                  className="underline underline-offset-2"
-                  to={tradePath(runId, row.day, row.trade_id)}
+                <TextLink
+                  href={tradePath(runId, row.day, row.trade_id)}
                   onClick={(event) => {
                     if (!onTrade || !isPlainClick(event)) return
                     event.preventDefault()
@@ -478,7 +479,7 @@ export function SignalsTable({
                   }}
                 >
                   bought #{row.trade_id}
-                </Link>
+                </TextLink>
               )}
               {row.closed_trade_ids.length > 0 && <span>sold {row.closed_trade_ids.map((id) => `#${id}`).join(', ')}</span>}
             </span>

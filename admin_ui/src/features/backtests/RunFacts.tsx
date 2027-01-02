@@ -1,8 +1,7 @@
 // What a run was asked, as its page and its configuration's page say it: its signals, its asset, its days, what it
 // was made with, and what it changed of WATA's settings.
 
-import { formatDateTime, formatDay, formatNumber, Panel, Section } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { formatDateTime, formatDay, formatNumber, Panel, Section, TextLink } from 'ioiti-ui'
 
 import { barsLabel } from '@/features/ta/signals/ruleModel'
 import { RulePeekName } from '@/features/ta/signals/RulePeek'
@@ -29,9 +28,9 @@ export function RunFacts({ run, labels }: { run: BacktestRun; labels: Parameters
           <Measure label="Signals">
             {source.kind === 'pine' ? (
               <>
-                <Link to={`/ta/indicators/${source.rule.script.id}`} className="underline-offset-4 hover:underline">
+                <TextLink href={`/ta/indicators/${source.rule.script.id}`} data-page-name="">
                   {source.rule.name}
-                </Link>{' '}
+                </TextLink>{' '}
                 v{source.rule.script.version}
                 {source.from_rule && (
                   <>

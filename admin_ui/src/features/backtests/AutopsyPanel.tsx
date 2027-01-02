@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Alert, AlertDescription, Badge, Button, formatNumber, Hint, Panel, QueryState, useDescribeError } from 'ioiti-ui'
+import { AdvancedDataTable, Alert, AlertDescription, Badge, Button, formatNumber, Hint, Panel, QueryState, TextLink, useDescribeError } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Check, ListPlus } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { hypothesisFromAutopsy } from '@/features/agent/queueModel'
 import { api } from '@/lib/api'
@@ -67,9 +66,9 @@ function FileHypothesis({ held, autopsy, run }: {
   })
   if (filed) {
     return (
-      <Link to="/agent/queue" className="inline-flex items-center gap-1 text-xs underline underline-offset-2">
+      <TextLink href="/agent/queue" className="inline-flex items-center gap-1 text-xs">
         <Check aria-hidden className="size-3.5" /> In the research queue
-      </Link>
+      </TextLink>
     )
   }
   return (

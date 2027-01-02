@@ -180,7 +180,7 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
           <SwitchField
             label="Record Saxo's prices"
             path={['enabled']}
-            hint="Every ten seconds, the turbos the trader could buy and the index of each indice."
+            hint="Every ten seconds, the turbos the trader could buy and the index they follow."
           />
           <SwitchField
             label="Record Saxo's volume"
@@ -205,7 +205,7 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
           path={['instruments']}
           columns={INSTRUMENT_COLUMNS}
           newRow={() => ({ label: '', uic: null, asset_type: config.asset_types[0] ?? '' })}
-          hint={`An index Saxo quotes for your account, for example; asset types: ${config.asset_types.join(', ')}. On the server, wataprices probe --uic <n> prints the entry to copy here. One labelled like an indice is recorded as its index.`}
+          hint={`An index Saxo quotes for your account, for example; asset types: ${config.asset_types.join(', ')}. On the server, wataprices probe --uic <n> prints the entry to copy here. One labelled like an index WATA trades is recorded as that index.`}
         />
       </DraftProvider>
 

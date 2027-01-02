@@ -38,6 +38,16 @@ topic are in the topic's note.
 - **Admin dialogs** render in `document.body` (ioiti-ui's `Dialog`) with focus moved in and trapped; a component test that opens one needs a data router only if it uses ioiti-ui's `RouterLeaveGuard` (`useBlocker`). One dialog at a time: two `Dialog`s each take Escape and keep focus to themselves, so a review step goes inside the dialog it reviews (`RecorderSettingsDialog`), not in a `ConfirmLiveAction` over it (`components/ConfirmLiveAction.tsx`: ioiti-ui's `ConfirmAction`, saying first that the account is live).
 - **A hint is a `Hint`**, never a `title` (ioiti-ui's guide, `ioiti-ui.md`; its `components/Hint.md` says the rest, `wrap` for a disabled control too). The `title`s written before are counted in `admin_ui/ioiti-doctor.json`, which only shrinks: a new one fails `npm run doctor`.
 
+## What a page says, and how it is set
+
+`src/components/words.test.ts` reads the pages' sources: what is marked (tested) fails there.
+
+- **What is read is at 14 px** (`text-sm`). 12 px is for captions and labels alone: a unit, a time under a name, the second line of a table's cell, a field's label, a compact table, a path. Nothing is smaller.
+- **A description is one sentence, 130 characters at most** (tested; what a confirmation says is not held to it): what the title does not say. The rest is the guide's, one press away.
+- **A part has a plain name**: "Timeline", "Exits", "Last run", never "Its way, moment by moment" nor "What became of them".
+- **A count is written with its noun, a percentage without a space** (tested): "1 trade", "3 trades" by `plural` (`src/lib/plural.ts`); "95%" by `formatPercent` for what was computed, `typedPercent` for what was typed or is a whole number, without decimals that nobody gave it, and `withUnit` for a value beside its unit (`src/lib/percent.ts`). The guide's prose and the sentences that the server makes write "95 %".
+- **A link is a `TextLink`** (tested: none is underlined by hand): as it is in a sentence, `variant="hover"` for a name in a list or a table, `variant="quiet"` for what leads further ("View all"). The second takes its words for the title of the page it opens: `data-page-name={undefined}` when they are not (a count, a date, a badge). A link that shows what it leads to (`RunPeekLink`, `PositionPeekLink`, `CandidateLink`) takes the same `variant`, and `data-page-name=""` when it says the page's name.
+
 ## Commands
 
 ```bash

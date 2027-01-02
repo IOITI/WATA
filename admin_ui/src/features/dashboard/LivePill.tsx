@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { cn, StatusIsland, SignedValue, toneOf, useFreshness, useNow } from 'ioiti-ui'
+import { cn, StatusIsland, SignedValue, toneOf, useFreshness, useNow, TextLink } from 'ioiti-ui'
 import type { StatusIslandState } from 'ioiti-ui'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
@@ -147,9 +146,9 @@ export function LivePill({ silent = false, onClose }: { silent?: boolean; onClos
             </ul>
           )}
         </div>
-        <Link to="/" onClick={() => setState('collapsed')} className="inline-block font-medium underline-offset-4 hover:underline">
+        <TextLink href="/" onClick={() => setState('collapsed')} className="inline-block">
           {paused ? 'Resume entries on the dashboard' : 'The dashboard'}
-        </Link>
+        </TextLink>
       </div>
     </StatusIsland>
   )

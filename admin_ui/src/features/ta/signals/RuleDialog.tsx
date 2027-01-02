@@ -4,7 +4,7 @@
 // reviewed before it is made.
 
 import { useMutation } from '@tanstack/react-query'
-import { Alert, AlertDescription, AlertTitle, Button, DragToConfirm, ErrorText, Input, Select, Dialog, StepPanels, Stepper, useDescribeError } from 'ioiti-ui'
+import { Alert, AlertDescription, AlertTitle, Button, DragToConfirm, ErrorText, Input, Select, Dialog, StepPanels, Stepper, useDescribeError, TextLink } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useMemo, useState } from 'react'
 
@@ -25,7 +25,7 @@ export type RuleDialogStart = 'edit' | 'update-script' | 'update-libraries'
 
 const STEPS = [
   { title: 'Script', description: 'what it runs' },
-  { title: 'Market', description: 'its bars, its indice' },
+  { title: 'Market', description: 'its bars, its index' },
   { title: 'Inputs and alerts', description: 'what makes a signal' },
   { title: 'Review' },
 ]
@@ -208,7 +208,7 @@ function RuleForm({
             </label>
             <BarsFields draft={draft} update={update} />
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-text-secondary">Indice its signals are for</span>
+              <span className="text-xs text-text-secondary">Index its signals are for</span>
               <Select
                 value={draft.indice}
                 onChange={(event) => update({ indice: event.target.value })}
@@ -318,9 +318,9 @@ function RuleForm({
         <p className="text-sm text-muted-foreground">
           {askAgent.data ? (
             <>The AI agent reviews it:{' '}
-              <a className="underline" href={`/agent/${encodeURIComponent(askAgent.data.id)}`} target="_blank" rel="noreferrer">
+              <TextLink href={`/agent/${encodeURIComponent(askAgent.data.id)}`} target="_blank" rel="noreferrer" reloadDocument>
                 its conversation, in a new tab
-              </a>; this dialog keeps your change.</>
+              </TextLink>; this dialog keeps your change.</>
           ) : (
             <>
               <Button variant="outline" size="sm" pending={askAgent.isPending} onClick={() => askAgent.mutate()}>

@@ -1,9 +1,9 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { Tabs, Button, DateRangePicker, formatDay, PageHeader, Panel, QueryState, TabPanel, toIsoDay } from 'ioiti-ui'
+import { Tabs, Button, DateRangePicker, formatDay, PageHeader, Panel, QueryState, TabPanel, toIsoDay, TextLink } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
@@ -225,12 +225,9 @@ function AssetView({ details }: { details: AssetDetails }) {
         {chartTicker && (
           <>
             {' '}
-            <Link
-              to={chartsPath({ symbol: tickerText(chartTicker) })}
-              className="text-foreground underline underline-offset-2"
-            >
+            <TextLink href={chartsPath({ symbol: tickerText(chartTicker) })}>
               Open in Charts
-            </Link>{' '}
+            </TextLink>{' '}
             to run Pine scripts on it.
           </>
         )}

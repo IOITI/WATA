@@ -68,11 +68,11 @@ describe('requests', () => {
   })
 
   it('raises the server message with its status', async () => {
-    mockFetch(respond(422, { detail: "Indice 'de40' is not in the allowed indices" }))
+    mockFetch(respond(422, { detail: "Index 'de40' is not in the allowed indices" }))
 
     await expect(api.sendSignal({ action: 'long', indice: 'de40' })).rejects.toMatchObject({
       status: 422,
-      message: "Indice 'de40' is not in the allowed indices",
+      message: "Index 'de40' is not in the allowed indices",
     })
   })
 

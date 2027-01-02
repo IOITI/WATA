@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Badge, formatDateTime, Hint, LiveList, LiveListItem, Panel, QueryState, ShowMore, SignedValue, Skeleton } from 'ioiti-ui'
+import { Badge, formatDateTime, Hint, LiveList, LiveListItem, Panel, QueryState, ShowMore, SignedValue, Skeleton, TextLink } from 'ioiti-ui'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
 import { dayHref, dayOffLine, nextDayOff } from '@/features/market/marketCalendarModel'
@@ -23,8 +22,6 @@ const EVERY_MS = 5_000
 /** How many are listed before the others are asked for. */
 const LISTED = 8
 
-const LINK = 'underline decoration-border underline-offset-2 hover:decoration-foreground'
-
 /** The next day the US market closes, or closes early, leading to its line of the Market calendar. */
 function NextDayOff() {
   const calendar = useQuery(MARKET_CALENDAR_QUERY).data
@@ -33,9 +30,9 @@ function NextDayOff() {
   return (
     <p>
       Next day off:{' '}
-      <Link className={LINK} to={next ? dayHref(next.day) : '/market-calendar'}>
+      <TextLink href={next ? dayHref(next.day) : '/market-calendar'}>
         {next ? dayOffLine(next, calendar.today) : 'none known ahead'}
-      </Link>
+      </TextLink>
     </p>
   )
 }
@@ -50,9 +47,9 @@ function TodaySession() {
   const line = today ? todayLine(today) : null
   if (!line) return null
   const link = (
-    <Link className={LINK} to={line.href}>
+    <TextLink href={line.href}>
       {line.text}
-    </Link>
+    </TextLink>
   )
   return (
     <p>
@@ -80,7 +77,7 @@ function Trade({ signal }: { signal: TodaySignal }) {
     )
   }
   return (
-    <PositionPeekLink id={tradeId} className={LINK} aria-label={`Position ${tradeId}`}>
+    <PositionPeekLink id={tradeId} aria-label={`Position ${tradeId}`}>
       {said}
     </PositionPeekLink>
   )
@@ -93,9 +90,9 @@ function When({ signal, timeZone }: { signal: TodaySignal; timeZone: string }) {
   const time = timeOfDay(at, timeZone, at)
   if (!isSignalUuid(signal.id)) return time
   return (
-    <Link to={signalLink(signal.id)} className={LINK} aria-label={`The signal of ${formatDateTime(signal.at, timeZone)}`}>
+    <TextLink href={signalLink(signal.id)} aria-label={`The signal of ${formatDateTime(signal.at, timeZone)}`}>
       {time}
-    </Link>
+    </TextLink>
   )
 }
 
@@ -161,9 +158,9 @@ export function TodayPanel({ overview, className }: { overview: Overview; classN
       title="Today"
       description={journalQuery.data && signals.length > 0 ? countedSignals(signals) : undefined}
       action={
-        <Link to="/signals" className="text-xs text-muted-foreground hover:text-foreground">
+        <TextLink variant="quiet" href="/signals">
           All signals
-        </Link>
+        </TextLink>
       }
       className={className}
     >

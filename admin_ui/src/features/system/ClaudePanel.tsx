@@ -23,12 +23,12 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
   useDescribeError,
   Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { BrandMark } from '@/components/BrandMark'
 import { useSession } from '@/features/auth/auth-context'
@@ -180,13 +180,9 @@ function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void 
           <div className="space-y-3 text-sm">
             <p className="text-text-secondary">
               Shown this once. Valid until {made.entry.expires_at}. On a Mac, keep it in the Keychain: the documentation{' '}
-              <Link
-                className="underline underline-offset-2"
-                to="/docs/ai/claude-mcp#on-a-mac-keep-the-token-in-the-keychain"
-                target="_blank"
-              >
+              <TextLink href="/docs/ai/claude-mcp#on-a-mac-keep-the-token-in-the-keychain" target="_blank">
                 says how
-              </Link>
+              </TextLink>
               , in another tab.
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -294,9 +290,9 @@ export function ClaudePanel() {
             <Share state={state} />
             <p className="text-sm text-muted-foreground">
               Its runs wait behind yours and the paper runs. Its experiments and the lock box are on the{' '}
-              <Link to="/backtests/experiments" className="underline underline-offset-2">
+              <TextLink href="/backtests/experiments">
                 Experiments
-              </Link>{' '}
+              </TextLink>{' '}
               page.{' '}
               {state.limits.shadow_rules
                 ? 'It may keep shadow rules of its own; going live stays yours.'

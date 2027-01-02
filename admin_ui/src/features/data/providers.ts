@@ -168,7 +168,7 @@ export function recorderWarnings(before: JsonObject, after: JsonObject, indices:
   const beforeLabels = labelsOf(before.instruments)
   for (const [label, entry] of labelsOf(after.instruments)) {
     if (indices.includes(label) && beforeLabels.get(label) !== entry) {
-      warnings.push(`"${label}" is the name of an indice: this instrument is recorded as its index, in place of the one the recorder finds itself.`)
+      warnings.push(`"${label}" is the name of an index WATA trades: this instrument is recorded as that index, in place of the one the recorder finds itself.`)
     }
   }
   return warnings

@@ -4,11 +4,11 @@
 // the page's (`draft`): another tab keeps it, and leaving the page asks first.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Button, ButtonLink, Columns, ErrorText, Fold, formatDateTime, Hint, Panel, QueryState, Textarea, Views } from 'ioiti-ui'
+import { Alert, AlertTitle, Button, ButtonLink, Columns, ErrorText, Fold, formatDateTime, Hint, Panel, QueryState, Textarea, TextLink, Views } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { BookOpen, History, Pencil, RotateCcw, Save, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { NEW, withAgent } from '@/features/agent/model'
 import { useAgentState } from '@/features/agent/useConversation'
@@ -38,9 +38,9 @@ const historyKey = (id: string) => ['ta-script-how-history', id]
 function Byline({ meta, timeZone, revision = true }: { meta: TaScriptHowMeta; timeZone: string; revision?: boolean }) {
   const by = howBy(meta)
   const who = !by.href ? by.said : by.href.startsWith('http') ? (
-    <a href={by.href} target="_blank" rel="noreferrer" className="underline underline-offset-4">{by.said}</a>
+    <TextLink href={by.href} target="_blank" rel="noreferrer" reloadDocument>{by.said}</TextLink>
   ) : (
-    <Link to={by.href} className="underline underline-offset-4">{by.said}</Link>
+    <TextLink href={by.href}>{by.said}</TextLink>
   )
   const taken = meta.from?.provider === 'luxalgo' && meta.by === 'operator' ? ', taken by you' : ''
   return (

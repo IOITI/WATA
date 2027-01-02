@@ -21,6 +21,7 @@ import {
   Select,
   TabPanel,
   Tabs,
+  TextLink,
   Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -111,9 +112,9 @@ function Catalog({ families, family, concept, page, onPage, known }: {
       action={
         <div className="flex flex-wrap items-center gap-3">
           {concept && (
-            <Link to={conceptPath(concept)} className="text-sm underline underline-offset-4">
+            <TextLink href={conceptPath(concept)} className="text-sm">
               The concept
-            </Link>
+            </TextLink>
           )}
           <CheckPage slugs={(listed.data?.indicators ?? []).map((indicator) => indicator.slug)} />
         </div>
@@ -235,9 +236,9 @@ function Checked() {
               </div>
               <div className="min-w-0 flex-1 text-sm">
                 {item.slug && (
-                  <Link to={indicatorPath(item.slug)} data-page-name={item.name ? '' : undefined} className="font-medium underline-offset-4 hover:underline">
+                  <TextLink variant="hover" href={indicatorPath(item.slug)} className="font-medium" data-page-name={item.name ? '' : undefined}>
                     {item.name ?? item.slug}
-                  </Link>
+                  </TextLink>
                 )}
                 <p className="text-text-secondary">{compatSaid(item)}</p>
                 <p className="text-xs text-muted-foreground">Checked {formatDateTime(item.checked_at, timezone)}</p>

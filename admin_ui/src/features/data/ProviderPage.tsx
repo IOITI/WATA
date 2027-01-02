@@ -14,11 +14,12 @@ import {
   Panel,
   QueryState,
   StatusBadge,
+  TextLink,
 } from 'ioiti-ui'
 import { Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
@@ -59,9 +60,9 @@ function Overview({ provider, timeZone }: { provider: DataProvider; timeZone: st
         label="Assets"
         value={provider.assets === null ? '—' : formatNumber(provider.assets)}
         hint={
-          <Link to={assetsLink({ provider: provider.id })} className="underline decoration-border underline-offset-2 hover:text-foreground">
+          <TextLink href={assetsLink({ provider: provider.id })}>
             View them on the Assets View
-          </Link>
+          </TextLink>
         }
       />
       <KpiTile
@@ -110,7 +111,7 @@ function SaxoProvider({ provider, onEdit }: { provider: SaxoProviderDetails; onE
           <AlertDescription>
             Switched on in the configuration, and not recording. On the server, <code>recorder</code> must be in{' '}
             <code>COMPOSE_PROFILES</code> (then <code>watastart</code>), or the recorder restarted,
-            from the <Link className="underline underline-offset-2" to="/system">System</Link> page&apos;s containers.
+            from the <TextLink href="/system">System</TextLink> page&apos;s containers.
           </AlertDescription>
         </Alert>
       )}
@@ -152,7 +153,7 @@ function SaxoProvider({ provider, onEdit }: { provider: SaxoProviderDetails; onE
         >
           {settings.instruments.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              None: the recorder records the turbos the trader could buy, and finds the index of each indice itself.
+              None: the recorder records the turbos the trader could buy, and finds the index they follow itself.
             </p>
           ) : (
             <ul className="divide-y divide-border/60 text-sm">
@@ -247,12 +248,9 @@ function DukascopyProvider({ provider, onEdit }: { provider: DukascopyProviderDe
               <div className="flex items-center gap-3">
                 {instrument.built_in && <Badge>Kept up to date</Badge>}
                 {instrument.days > 0 && (
-                  <Link
-                    to={assetHref({ ref: `dukascopy/${instrument.label}` })}
-                    className="text-xs text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
-                  >
+                  <TextLink variant="quiet" href={assetHref({ ref: `dukascopy/${instrument.label}` })}>
                     View asset
-                  </Link>
+                  </TextLink>
                 )}
               </div>
             </li>
@@ -318,9 +316,9 @@ function SettingUp() {
         </li>
         <li>
           In{' '}
-          <Link className="underline underline-offset-2" to="/config/credentials">
+          <TextLink href="/config/credentials">
             Configuration, Credentials
-          </Link>
+          </TextLink>
           , Capital.com login: the key, the account&rsquo;s email and the key&rsquo;s password.
         </li>
         <li>
@@ -369,20 +367,20 @@ function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetail
             {needsLogin ? (
               <>
                 {provider.detail}. Set it in{' '}
-                <Link className="underline underline-offset-2" to="/config/credentials">
+                <TextLink href="/config/credentials">
                   Configuration, Credentials
-                </Link>
+                </TextLink>
                 , then restart the feed from the{' '}
-                <Link className="underline underline-offset-2" to="/system">
+                <TextLink href="/system">
                   System
-                </Link>{' '}
+                </TextLink>{' '}
                 page&apos;s containers.
               </>
             ) : (
               <>
                 Switched on in the configuration, and not recording. On the server, <code>capital</code> must be in{' '}
                 <code>COMPOSE_PROFILES</code> (then <code>watastart</code>), or the feed
-                restarted, from the <Link className="underline underline-offset-2" to="/system">System</Link> page&apos;s
+                restarted, from the <TextLink href="/system">System</TextLink> page&apos;s
                 containers.
               </>
             )}
@@ -446,7 +444,7 @@ function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetail
       <Columns from="xl">
         <Panel
           title="Instruments"
-          description="Capital.com's epic, and the label WATA gives it: the indice of the rules, the folder of its day files."
+          description="Capital.com's epic, and the label WATA gives it: the index of the rules, the folder of its day files."
           action={
             <Button variant="ghost" size="sm" onClick={onEdit}>
               Change
@@ -483,12 +481,9 @@ function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetail
                         : 'Not followed by the feed running now'}
                     </p>
                   </div>
-                  <Link
-                    to={assetHref({ ref: `capital/${instrument.epic}` })}
-                    className="text-xs text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
-                  >
+                  <TextLink variant="quiet" href={assetHref({ ref: `capital/${instrument.epic}` })}>
                     View asset
-                  </Link>
+                  </TextLink>
                 </li>
               )
             })}
@@ -628,9 +623,9 @@ export function ProviderPage() {
       <Panel title={`${name} is not integrated yet`}>
         <p className="text-sm text-muted-foreground">
           The providers WATA has code for are on the{' '}
-          <Link to={PROVIDERS_PATH} className="text-foreground underline underline-offset-2">
+          <TextLink href={PROVIDERS_PATH}>
             Providers
-          </Link>{' '}
+          </TextLink>{' '}
           page.
         </p>
       </Panel>

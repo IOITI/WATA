@@ -68,7 +68,7 @@ neither the console, nor your account.
 
 ## When it doesn't work
 
-Look at **Signals received** first. If the signal is there, under **Latest signal per indice**, the webhook did its work: the
+Look at **Signals received** first. If the signal is there, under **Latest signal per index**, the webhook did its work: the
 journal, below, says what the trader made of it.
 
 If it isn't, open **Logs**, choose the web server, and look at the moment of the alert:

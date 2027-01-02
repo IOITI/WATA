@@ -3,8 +3,8 @@
 // says more of one of them. GET /api/signals/{ref} (src/admin/signal_trace.py).
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, ButtonLink, formatDateTime, formatWait, KpiStrip, PageHeader, Panel, QueryState } from 'ioiti-ui'
-import { Link, useParams } from 'react-router'
+import { Badge, ButtonLink, formatDateTime, formatWait, KpiStrip, PageHeader, Panel, QueryState, TextLink } from 'ioiti-ui'
+import { useParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { ActionBadge } from '@/components/status'
@@ -24,8 +24,6 @@ import { api, isNotFound } from '@/lib/api'
 import type { Order, SignalTrace } from '@/lib/types'
 
 import { fateBadge, sourceSaid, stillUnderWay, traceFigures, traceName, traceTimeline } from './signalTrace'
-
-const LINK = 'font-mono text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground'
 
 const SIGNAL_NOT_FOUND = {
   title: 'No such signal',
@@ -47,7 +45,7 @@ function OrderSaid({ order, heading, timeZone }: { order: Order; heading: string
         order.position_id && (
           <p className="text-muted-foreground">
             Position{' '}
-            <PositionPeekLink id={order.position_id} className={LINK}>
+            <PositionPeekLink id={order.position_id} className="font-mono">
               {order.position_id}
             </PositionPeekLink>
           </p>
@@ -90,9 +88,9 @@ function Identity({ trace, timeZone }: { trace: SignalTrace; timeZone: string })
           <div>
             <dt>Script</dt>
             <dd>
-              <Link to={`/ta/indicators/${encodeURIComponent(engine.script_id)}`} className={LINK}>
+              <TextLink href={`/ta/indicators/${encodeURIComponent(engine.script_id)}`} className="font-mono">
                 v{engine.script_version}
-              </Link>
+              </TextLink>
               <span className="text-foreground/80">
                 {' '}· {engine.asset} · {engine.side} · {engine.bars}
               </span>
@@ -230,7 +228,7 @@ export function SignalPage() {
                           <p className="text-muted-foreground">
                             Position{' '}
                             {sale.position_id ? (
-                              <PositionPeekLink id={sale.position_id} className={LINK}>
+                              <PositionPeekLink id={sale.position_id} className="font-mono">
                                 {sale.position_id}
                               </PositionPeekLink>
                             ) : (
@@ -238,9 +236,9 @@ export function SignalPage() {
                             )}
                             : no sale recorded as taken.{' '}
                             {sale.position_id && (
-                              <Link to={orderLink(sale.position_id)} className="underline decoration-current/40 underline-offset-2">
+                              <TextLink href={orderLink(sale.position_id)}>
                                 Its orders
-                              </Link>
+                              </TextLink>
                             )}
                           </p>
                           <RequestList requests={sale.requests} timeZone={timezone} label={`The sales of position ${sale.position_id ?? ''}`} />

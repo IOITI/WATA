@@ -61,7 +61,7 @@ describe('the signals of the day so far', () => {
       received: [received('new', '2026-10-23T14:00:00Z')],
     })
     expect(countedSignals(signals)).toBe(
-      '8 signals: 1 executed, 1 closed positions, 2 refused, 1 failed, 1 with nothing to do, 1 not decided yet, 1 put_off',
+      '8 signals: 1 executed, 1 closed a position, 2 refused, 1 failed, 1 with nothing to do, 1 not decided yet, 1 put_off',
     )
     expect(countedSignals(signals.slice(0, 1))).toBe('1 signal: 1 not decided yet')
   })

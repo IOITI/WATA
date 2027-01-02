@@ -87,7 +87,7 @@ export function NoteItem({ note, about, answered = false, onAnswer }: {
           </span>
         )}
         {note.runs.map((run) => (
-          <RunPeekLink key={run} id={run} className="font-mono underline underline-offset-2">{run}</RunPeekLink>
+          <RunPeekLink key={run} id={run} className="font-mono">{run}</RunPeekLink>
         ))}
         {note.experiment && <TextLink href={`/backtests?experiment=${encodeURIComponent(note.experiment)}`}>Its experiment</TextLink>}
         {note.task && <TextLink href={`/agent/${encodeURIComponent(note.task)}`}>Its research task</TextLink>}

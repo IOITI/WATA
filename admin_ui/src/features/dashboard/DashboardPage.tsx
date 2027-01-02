@@ -25,7 +25,6 @@ import {
   WorldClock,
 } from 'ioiti-ui'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { PositionCard } from '@/features/positions/PositionCard'
@@ -309,9 +308,9 @@ export function DashboardPage() {
               title="Open positions"
               description={overview.open_positions.length > 0 ? 'What each makes at the last bid the position monitor saw, and where WATA sells it.' : undefined}
               action={
-                <Link to="/positions" className="text-xs text-muted-foreground hover:text-foreground">
+                <TextLink variant="quiet" href="/positions">
                   All positions
-                </Link>
+                </TextLink>
               }
               bodyClassName="pt-2"
             >

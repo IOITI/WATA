@@ -1,4 +1,4 @@
-import { Badge } from 'ioiti-ui'
+import { Badge, TextLink } from 'ioiti-ui'
 import { Link } from 'react-router'
 
 import type { LuxAlgoFamily, LuxAlgoIndicatorLine } from '@/lib/types'
@@ -23,9 +23,9 @@ export function IndicatorCard({ indicator, families, badges = [] }: {
         <LuxAlgoPicture url={indicator.image_url} name={indicator.name} family={indicator.family} />
       </Link>
       <div className="flex flex-col gap-1.5 p-4">
-        <Link to={indicatorPath(indicator.slug)} data-page-name="" className="font-medium underline-offset-4 hover:underline">
+        <TextLink variant="hover" href={indicatorPath(indicator.slug)} className="font-medium">
           {indicator.name}
-        </Link>
+        </TextLink>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {indicator.family && <Badge variant="outline">{familyName(families, indicator.family)}</Badge>}
           {indicator.date_displayed && <span>{indicator.date_displayed}</span>}

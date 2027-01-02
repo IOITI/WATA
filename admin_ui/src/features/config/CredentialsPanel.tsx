@@ -18,11 +18,11 @@ import {
   Dialog,
   Textarea,
   useDescribeError,
+  TextLink,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { KeyRound, PlugZap, RotateCw, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { BrandMark } from '@/components/BrandMark'
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
@@ -195,9 +195,9 @@ function SaxoAppInUse({ environment }: { environment: SaxoEnvironment }) {
         ? `In use: the services trade on the ${environment} account. `
         : `Not in use: the services trade on the ${inUse} account (saxo_auth.env, set on the server). `}
       Its login:{' '}
-      <Link className="underline underline-offset-2" to="/system#saxo">
+      <TextLink href="/system#saxo">
         System page, Saxo connection
-      </Link>
+      </TextLink>
       .
     </p>
   )

@@ -32,9 +32,9 @@ import {
   TabPanel,
   Columns,
   formatPercent,
+  TextLink,
 } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
@@ -175,9 +175,9 @@ function KindsPanel({ overview }: { overview: DiskOverview }) {
                 <TableCell numeric>{changeText(kind.week)}</TableCell>
                 <TableCell>
                   {kind.knob ? (
-                    <Link className="underline-offset-2 hover:underline" to={FIELD_OF[kind.knob].href}>
+                    <TextLink variant="hover" href={FIELD_OF[kind.knob].href} data-page-name={undefined}>
                       {retentionText(kind.knob, kind.retention)}
-                    </Link>
+                    </TextLink>
                   ) : kind.model === 'cap' ? (
                     'Rotated'
                   ) : kind.model === 'backups' ? (
@@ -286,9 +286,9 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
               <>
                 Set: {retentionText(field.key, current[field.key])}
                 {field.zero && current[field.key] !== 0 ? ` (0 keeps ${field.zero})` : ''} ·{' '}
-                <Link className="underline underline-offset-2" to={field.href}>
+                <TextLink href={field.href}>
                   {field.where}
-                </Link>
+                </TextLink>
               </>
             }
           >
@@ -555,9 +555,9 @@ export function DiskPage() {
             {overview.sample && <DetailsPanel overview={overview} />}
             <p className="text-sm text-muted-foreground">
               The levels are set in{' '}
-              <Link className="underline underline-offset-2" to="/config">
+              <TextLink href="/config">
                 Configuration
-              </Link>{' '}
+              </TextLink>{' '}
               (<code>reporting.disk_*</code>): below them the health says so, Telegram once, and the scheduler each morning.
             </p>
           </>

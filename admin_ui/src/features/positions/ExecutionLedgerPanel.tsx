@@ -27,7 +27,6 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
     <Panel
       title="Execution costs"
       description={`${query.data ? `${coveredText(query.data, params)}: what each` : 'What each closed trade'} lost between its signal and its fills, in points of its result.`}
-      bodyClassName="pt-2"
     >
       <QueryState
         query={query}

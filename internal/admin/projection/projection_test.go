@@ -129,3 +129,14 @@ func TestProjectionsArePythons(t *testing.T) {
 		return nil
 	})
 }
+
+func TestDaysRecordedInPartAreCountedInWords(t *testing.T) {
+	for days, said := range map[int]string{
+		1: "1 of its days was recorded for less than its whole hours",
+		3: "3 of its days were recorded for less than their whole hours",
+	} {
+		if found := partialSaid(days); found != said {
+			t.Errorf("%d: %q, not %q", days, found, said)
+		}
+	}
+}

@@ -27,7 +27,7 @@ export function AskedRun({
     <div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StateBadge status={run.status} />
-        <RunPeekLink id={run.id} className="font-medium underline-offset-4 hover:underline">
+        <RunPeekLink id={run.id} data-page-name="">
           {run.name}
         </RunPeekLink>
       </div>

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { formatDay, formatNumber, formatPercent, PeekLink, SignedValue, Skeleton } from 'ioiti-ui'
+import { formatDay, formatNumber, formatPercent, PeekCard, SignedValue, Skeleton, TextLink } from 'ioiti-ui'
+import type { TextLinkProps } from 'ioiti-ui'
 import type { ReactNode } from 'react'
 
 import { api } from '@/lib/api'
@@ -48,11 +49,15 @@ export function RunPeek({ id }: { id: string }) {
   )
 }
 
-/** A link to a run, its figures shown on hover, keyboard focus or a first tap. */
-export function RunPeekLink({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+/**
+ * A link to a run, its figures shown on hover, keyboard focus or a first tap. Its words are seldom the run's name, which alone
+ * goes into the title of its page: the link that says it gives `data-page-name=""`.
+ */
+export function RunPeekLink({ id, ...link }: Omit<TextLinkProps, 'href'> & { id: string }) {
+  const href = `/backtests/${id}`
   return (
-    <PeekLink href={`/backtests/${id}`} content={() => <RunPeek id={id} />} className={className}>
-      {children}
-    </PeekLink>
+    <PeekCard renderContent={() => <RunPeek id={id} />} href={href}>
+      <TextLink data-page-name={undefined} {...link} href={href} />
+    </PeekCard>
   )
 }

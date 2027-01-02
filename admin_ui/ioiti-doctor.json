@@ -19,8 +19,6 @@
       "src/features/data/HistoryPanel.tsx": 1,
       "src/features/data/ProvidersPage.tsx": 1,
       "src/features/live/NotificationToggle.tsx": 1,
-      "src/features/positions/OrdersPage.tsx": 1,
-      "src/features/positions/columns.tsx": 1,
       "src/features/prices/RangeControl.tsx": 1,
       "src/features/ta/IndicatorsPage.tsx": 3,
       "src/features/ta/chart/TaChart.tsx": 2,

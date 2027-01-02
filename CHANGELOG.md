@@ -30,7 +30,7 @@
 - **Its page begins with the verdict**, then the figures, the account's own result first. Its parts, up to sixteen, are in four groups: the result, the evidence, why, the detail. On a wide screen their list stays at the side.
 - **A new backtest starts with all the days recorded**, and says how many can be traded beside the twenty a result needs. It started with the last seven, which no verdict accepts.
 - **Its settings have a search**, and can be narrowed to those you changed.
-- **"Run again with changes" opens on the settings**, and names the new run by what you changed: "Kernel VWAP: stop-loss -10 %" in place of "Kernel VWAP (again)". A name typed stays.
+- **"Run again with changes" opens on the settings**, and names the new run by what you changed: "Kernel VWAP: stop-loss -10%" in place of "Kernel VWAP (again)". A name typed stays.
 - **"Clear the form" says what it does**, and goes back to the run you are repeating. It was "Start again", beside "Start the backtest".
 - **Paper trading says whether a rule holds**: Edge Watch's word on its paper trades comes first. It shows ten days, then the others on demand.
 
@@ -66,6 +66,16 @@
 
 - **"Analysis" is now "Results"** (Performance, Report, Exits, Execution timing) **and "Research"** (Backtests, Paper trading, Portfolios, Experiments, Market days, Recurring failures). It held ten pages of two kinds.
 - **"Signals" is now "Signals received"**: it was easy to take for "Signal rules". No address changes.
+
+**The console reads more easily, and says one thing one way.**
+
+- **What you read is larger.** About 250 paragraphs were set at the size of a caption.
+- **Each part says what it is in one short sentence.** Seventy ran to three lines and more; the rest is in the guide, behind "Documentation".
+- **Plain names**: "Timeline", "Last run", "Exits", in place of "Its way, moment by moment" and some ninety like it.
+- **"3 trades" and "1 trade"**, never "3 trade(s)", and "95%" written the same on every page.
+- **A link looks like a link**, the same on every page. They were drawn in some twenty ways.
+- **An index is called an index.** Some pages and some settings said "indice".
+- **On the Market calendar, a closed day, an early close and a release each have their shape**, not a colour alone.
 
 ## v1.10.1 - Four corrections
 

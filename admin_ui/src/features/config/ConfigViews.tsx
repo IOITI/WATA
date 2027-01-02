@@ -14,6 +14,7 @@ import {
   ShowMore,
   Switch,
   Tabs,
+  TextLink,
   Views,
 } from 'ioiti-ui'
 import { RouterLink, useAddressParam } from 'ioiti-ui/react-router'
@@ -263,9 +264,9 @@ export function ConfigOverview() {
                           <span className="text-muted-foreground">
                             {' '}
                             — perhaps{' '}
-                            <Link to={hrefOf(nearest)} className="text-foreground underline underline-offset-2">
+                            <TextLink href={hrefOf(nearest)}>
                               {nearest.label}
-                            </Link>
+                            </TextLink>
                             ?
                           </span>
                         )}
@@ -280,9 +281,9 @@ export function ConfigOverview() {
                 {ELSEWHERE.map((entry) => (
                   <li key={entry.label} className="text-sm">
                     {entry.href ? (
-                      <Link to={entry.href} className="font-medium text-foreground underline-offset-2 hover:underline">
+                      <TextLink variant="hover" href={entry.href} className="font-medium" data-page-name={undefined}>
                         {entry.label}
-                      </Link>
+                      </TextLink>
                     ) : (
                       <span className="font-medium text-foreground">{entry.label}</span>
                     )}{' '}
@@ -470,9 +471,9 @@ export function ConfigVersionsView() {
                     return (
                       <li key={change.path} className="break-all text-text-secondary">
                         {param ? (
-                          <Link to={hrefOf(param)} className="text-foreground underline-offset-2 hover:underline">
+                          <TextLink variant="hover" href={hrefOf(param)} className="text-foreground" data-page-name={undefined}>
                             {param.label}
-                          </Link>
+                          </TextLink>
                         ) : (
                           <code>{change.path}</code>
                         )}

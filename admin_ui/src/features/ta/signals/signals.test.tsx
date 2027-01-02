@@ -594,7 +594,7 @@ describe('the Signal rules page', () => {
     // Four steps: the script first, then its market, its inputs and alerts, and the review.
     const steps = within(within(dialog).getByRole('list', { name: 'Progress' })).getAllByRole('listitem')
     expect(steps.map((entry) => entry.textContent)).toEqual([
-      '1Scriptwhat it runs', '2Marketits bars, its indice', '3Inputs and alertswhat makes a signal', '4Review',
+      '1Scriptwhat it runs', '2Marketits bars, its index', '3Inputs and alertswhat makes a signal', '4Review',
     ])
     expect(within(dialog).getByRole('combobox', { name: 'Script' })).toHaveValue(CROSS.id)
     // Whether the version chosen can become a signal rule as it is, and where its rule check says more.

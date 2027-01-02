@@ -1,7 +1,7 @@
 // A concept of LuxAlgo's Library: its write-up, and the way to the Library's indicators of it.
 
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, ButtonLink, PageHeader, Panel, QueryState } from 'ioiti-ui'
+import { Alert, AlertDescription, ButtonLink, PageHeader, Panel, QueryState, TextLink } from 'ioiti-ui'
 import { ExternalLink } from 'lucide-react'
 import { useParams } from 'react-router'
 
@@ -57,9 +57,9 @@ export function LuxAlgoConceptPage() {
         {found && (
           <div className="space-y-6">
             {found.url && (
-              <a href={found.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm underline underline-offset-4">
+              <TextLink href={found.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm" reloadDocument>
                 On LuxAlgo&apos;s site <ExternalLink className="size-3.5" aria-hidden />
-              </a>
+              </TextLink>
             )}
             {found.content_markdown && (
               <Panel bar title="What it is">

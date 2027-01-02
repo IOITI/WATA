@@ -1,5 +1,4 @@
-import { Hint } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { Hint, TextLink } from 'ioiti-ui'
 
 import type { SellRefusals } from '@/lib/types'
 
@@ -20,12 +19,9 @@ export function SellRefused({
   // Named by the marker, described by the whole sentence: on hover, focus and a tap.
   return (
     <Hint content={sentence} className="mt-0.5 flex w-fit">
-      <Link
-        to={orderLink(positionId)}
-        className="block w-fit text-xs font-medium text-negative underline decoration-negative/40 underline-offset-2 hover:decoration-negative"
-      >
+      <TextLink href={orderLink(positionId)} className="block w-fit text-xs font-medium text-negative accent:text-negative">
         {sellRefusalMarker(refusals, timeZone)}
-      </Link>
+      </TextLink>
     </Hint>
   )
 }

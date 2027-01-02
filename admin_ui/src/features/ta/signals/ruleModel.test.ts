@@ -108,7 +108,7 @@ describe('a signal rule', () => {
       { step: 'script', text: 'The rule needs a name.' },
       { step: 'script', text: 'Choose the script it runs.' },
       { step: 'market', text: 'Choose the asset it runs on.' },
-      { step: 'market', text: 'Choose the indice its signals are for.' },
+      { step: 'market', text: 'Choose the index its signals are for.' },
     ])
     const taken = { ...draftOfRule(rule()), name: 'cross ON us100', barsType: 'range' as const, ticks: '0' }
     expect(draftProblems(taken, ['Cross on US100'])).toEqual([
@@ -144,7 +144,7 @@ describe('a signal rule', () => {
       { label: 'Signals', before: '“Enter Long” → long; “Exit” → close positions', after: '“Enter Long” → long' },
     ])
     expect(ruleChanges(null, ruleFields(draft, null), () => 'Cross').map((change) => change.label)).toEqual([
-      'Name', 'Script', 'Asset', 'Bars', 'Indice', 'Inputs', 'Signals', 'Confidence', 'History',
+      'Name', 'Script', 'Asset', 'Bars', 'Index', 'Inputs', 'Signals', 'Confidence', 'History',
     ])
   })
 

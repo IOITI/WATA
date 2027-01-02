@@ -1,7 +1,7 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Alert, AlertDescription, Button, PageHeader, Panel, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, Alert, AlertDescription, Button, PageHeader, Panel, QueryState, TextLink } from 'ioiti-ui'
 import { useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { availabilityOf, flagText, isFlagged } from '@/features/prices/availability'
@@ -47,9 +47,9 @@ function NothingStored({ seen }: { seen: AssetSeen }) {
         </p>
         <p>
           The{' '}
-          <Link to={PROVIDERS_PATH} className="text-foreground underline underline-offset-2">
+          <TextLink href={PROVIDERS_PATH}>
             Providers
-          </Link>{' '}
+          </TextLink>{' '}
           page says what each is doing, and how to switch it on.
         </p>
       </div>

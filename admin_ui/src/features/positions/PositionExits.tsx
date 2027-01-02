@@ -1,5 +1,4 @@
-import { DescriptionList, Disclosure, formatMoney, SignedValue } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { DescriptionList, Disclosure, formatMoney, SignedValue, TextLink } from 'ioiti-ui'
 
 import { useSession } from '@/features/auth/auth-context'
 import type { ExitLevel, Position } from '@/lib/types'
@@ -52,9 +51,9 @@ export function PositionExits({ position, timeZone, now }: { position: Position;
       {waiting?.some((service) => service.id === 'position_monitor') && (
         <p className="text-sm text-warning">
           These are the exits saved since. The position monitor sells by those it started with until it is restarted, on{' '}
-          <Link to="/system" className="underline underline-offset-2">
+          <TextLink href="/system">
             System
-          </Link>
+          </TextLink>
           .
         </p>
       )}

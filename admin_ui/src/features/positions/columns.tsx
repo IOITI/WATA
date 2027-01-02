@@ -1,4 +1,4 @@
-import { Badge, formatDateTime, formatMoney, formatNumber, formatWait, SignedValue } from 'ioiti-ui'
+import { Badge, formatDateTime, formatMoney, formatNumber, formatWait, Hint, SignedValue } from 'ioiti-ui'
 import type { ColumnDef, CsvColumn } from 'ioiti-ui'
 import type { ReactNode } from 'react'
 
@@ -13,6 +13,9 @@ import { REQUEST_RESULTS, rowTime, runLabel, runTookMs } from './orderRequests'
 import type { OrderRow } from './orderRequests'
 import { PositionPeekLink } from './PositionPeek'
 import { SellRefused } from './SellRefused'
+
+// What two lines of a reason's column hold at its narrowest, 10rem.
+const TWO_LINES = 44
 
 export const POSITION_CSV: CsvColumn<Position>[] = [
   { header: 'position_id', value: (row) => row.position_id },
@@ -262,16 +265,20 @@ export function positionColumns(timeZone: string, view: PositionView, { canClose
     accessorKey: 'position_close_reason',
     sortable: true,
     // The reasons are sentences written by the services ("Performance (Trailing
-    // Stop: peak 9.1%, now 0.8% ...)"): on two lines at most, whole in the tooltip,
-    // so that the column does not push the table off the page.
-    cell: ({ row }) => (
-      <span
-        className="line-clamp-2 block min-w-[10rem] max-w-[22rem] whitespace-normal"
-        title={row.position_close_reason ?? undefined}
-      >
-        {row.position_close_reason ?? '—'}
-      </span>
-    ),
+    // Stop: peak 9.1%, now 0.8% ...)"): on two lines at most, so that the column
+    // does not push the table off the page. One that may be cut is whole in a hint.
+    cell: ({ row }) => {
+      const reason = row.position_close_reason
+      if (!reason) return '—'
+      const text = <span className="line-clamp-2 min-w-[10rem] max-w-[22rem] whitespace-normal">{reason}</span>
+      return reason.length > TWO_LINES ? (
+        <Hint content={reason} wrap>
+          {text}
+        </Hint>
+      ) : (
+        text
+      )
+    },
   }
   // What a row is scanned for comes first and fits the page: when it closed,
   // what it made, why. The prices and the quantity are one click away, in the
@@ -320,8 +327,9 @@ function resultCell(row: OrderRow) {
         <Badge tone={RUN_RESULTS[rowResult(row) as keyof typeof RUN_RESULTS].tone}>{runLabel(row)}</Badge>
         {row.position_id && (
           <PositionPeekLink
+            variant="hover"
             id={row.position_id}
-            className="font-mono text-xs text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
+            className="font-mono text-xs text-muted-foreground"
             aria-label={`Position ${row.position_id}`}
           >
             {row.position_id}
@@ -346,8 +354,9 @@ function orderResultCell(order: Order) {
       <Badge tone={RESULTS[result].tone}>{RESULTS[result].label}</Badge>
       {order.position_id && (
         <PositionPeekLink
+          variant="hover"
           id={order.position_id}
-          className="font-mono text-xs text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
+          className="font-mono text-xs text-muted-foreground"
           aria-label={`Position ${order.position_id}`}
         >
           {order.position_id}

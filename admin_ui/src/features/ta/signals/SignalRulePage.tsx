@@ -36,7 +36,7 @@ import {
 } from 'ioiti-ui'
 import { ChartSpline, ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { ClaudeBadge } from '@/components/status'
@@ -186,9 +186,9 @@ function TestAsItRuns({ rule }: { rule: TaRule }) {
       </Button>
       <span>
         {report?.as_rule && report.tested ? `Tested ${formatDateTime(report.tested.at, timezone)} as it runs.` : 'Not tested as it runs yet.'}{' '}
-        <Link to={`/ta/indicators/${rule.script.id}${scriptTabHref('rule', rule.script.version)}`} className="underline underline-offset-4">
+        <TextLink href={`/ta/indicators/${rule.script.id}${scriptTabHref('rule', rule.script.version)}`}>
           Its script as a rule
-        </Link>
+        </TextLink>
       </span>
     </FilterBar>
   )
@@ -338,9 +338,9 @@ export function SignalRulePage() {
                     term: 'Its script',
                     details: (
                       <span>
-                        <Link className="underline-offset-2 hover:underline" data-page-name={rule.script_name ? '' : undefined} to={`/ta/indicators/${rule.script.id}`}>
+                        <TextLink href={`/ta/indicators/${rule.script.id}`} data-page-name={rule.script_name ? '' : undefined}>
                           {rule.script_name ?? 'a deleted script'}
-                        </Link>{' '}
+                        </TextLink>{' '}
                         v{rule.script.version}
                         {updates?.script !== null && updates?.script !== undefined && (
                           <span className="text-muted-foreground"> (v{updates.script} is saved)</span>
@@ -409,12 +409,12 @@ export function SignalRulePage() {
               title="Day replay"
               description="Its script on the bars the engine ran it on that day, with the signals it raised. Nothing is run live."
               action={ticker && (
-                <Link
-                  to={chartsPath({ symbol: ticker, tf: rule.bars.type === 'time' ? rule.bars.timeframe : '1', script: rule.script.id })}
-                  className="inline-flex items-center gap-1.5 text-sm text-text-secondary underline-offset-4 hover:underline"
+                <TextLink
+                  href={chartsPath({ symbol: ticker, tf: rule.bars.type === 'time' ? rule.bars.timeframe : '1', script: rule.script.id })}
+                  className="inline-flex items-center gap-1.5 text-sm"
                 >
                   <ChartSpline className="size-4" /> On the Charts page
-                </Link>
+                </TextLink>
               )}
             >
               {day === null || first === null || opening === null ? (

@@ -1,4 +1,4 @@
-import { Button, Checkbox, CheckIcon, CheckList, Hint, Panel, Section } from 'ioiti-ui'
+import { Button, Checkbox, CheckIcon, CheckList, Hint, Panel, Section, TextLink } from 'ioiti-ui'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -84,9 +84,9 @@ export function RuleCheckPanel({
                 return (
                   <li key={finding.id}>
                     {place && href ? (
-                      <a href={href} className="font-medium text-foreground underline-offset-4 hover:underline">
+                      <TextLink href={href} reloadDocument>
                         {place}
-                      </a>
+                      </TextLink>
                     ) : (
                       place && <span className="font-medium text-foreground">{place}</span>
                     )}

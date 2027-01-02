@@ -1,7 +1,6 @@
-import { Badge, ChangeList, Code } from 'ioiti-ui'
+import { Badge, ChangeList, Code, TextLink } from 'ioiti-ui'
 import type { Change, ChangeGroup } from 'ioiti-ui'
 import { AlertTriangle } from 'lucide-react'
-import { Link } from 'react-router'
 
 import type { CatalogChange, ConfigCatalog, ConfigImpact, ConfigPreview } from '@/lib/types'
 
@@ -14,9 +13,9 @@ function changeOf(catalog: ConfigCatalog, change: CatalogChange): Change {
   return {
     label: param ? (
       <span className="inline-flex flex-wrap items-center gap-1.5">
-        <Link to={hrefOf(param)} className="text-foreground underline-offset-2 hover:underline">
+        <TextLink variant="hover" href={hrefOf(param)} className="text-foreground" data-page-name={undefined}>
           {param.label}
-        </Link>
+        </TextLink>
         {param.risk === 'trading' && (
           <Badge variant="outline" tone="warning">
             Trading

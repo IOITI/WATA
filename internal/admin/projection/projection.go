@@ -442,7 +442,7 @@ func Project(in Input) (*pyjson.Object, error) {
 
 	said := notes(in.Run)
 	if p.partial > 0 {
-		said = append(said, strconv.Itoa(p.partial)+" of its days were recorded for less than their whole hours")
+		said = append(said, partialSaid(p.partial))
 	}
 	if p.guardDay != "" {
 		said = append(said, "The account guard paused its entries on "+p.guardDay+
@@ -470,4 +470,12 @@ func Project(in Input) (*pyjson.Object, error) {
 			"config_unreadable", unreadable),
 		"days", days, "skipped", skipped, "pace", p.object, "notes", said,
 	), nil
+}
+
+// partialSaid says how many of the days a pace rests on were recorded in part.
+func partialSaid(days int) string {
+	if days == 1 {
+		return "1 of its days was recorded for less than its whole hours"
+	}
+	return strconv.Itoa(days) + " of its days were recorded for less than their whole hours"
 }

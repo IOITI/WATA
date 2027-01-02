@@ -111,4 +111,26 @@ describe('what the pages say', () => {
     expect(spaced, 'formatPercent of ioiti-ui, or typedPercent and withUnit of lib/percent').toEqual([])
     expect(between, 'plural of lib/plural').toEqual([])
   })
+
+  it('draws every link of a text or a list as ioiti-ui does: none is underlined by hand', () => {
+    // A day of a calendar is a cell first: its figure is underlined under the pointer, to say that it leads somewhere.
+    const CELLS = ['features/failures/CausePage.tsx', 'features/market/MarketCalendarPage.tsx', 'features/marketDays/MarketDaysPage.tsx']
+    const byHand: string[] = []
+    let read = 0
+    every((node, source) => {
+      if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return
+      const tag = node.tagName.getText(source)
+      // A ButtonLink has the looks of a button.
+      if ((tag !== 'a' && !/Link$/.test(tag)) || tag === 'ButtonLink') return
+      read += 1
+      const look = node.attributes.properties.find((one) => ts.isJsxAttribute(one) && one.name.getText(source) === 'className')
+      if (!look || CELLS.includes(source.fileName)) return
+      // Its classes as they are written there, and those it takes from a name of the file.
+      const named = namedTexts(source)
+      const classes = look.getText(source).replace(/\b[A-Za-z_]+\b/g, (word) => named.get(word) ?? word)
+      if (/(^|[\s'"`:])underline\b/.test(classes)) byHand.push(`${placeOf(node, source)}: ${tag}`)
+    })
+    expect(read).toBeGreaterThan(200)
+    expect(byHand, 'TextLink of ioiti-ui: in a sentence as it is, in a list with variant="hover", "View all" with variant="quiet"').toEqual([])
+  })
 })

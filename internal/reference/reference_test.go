@@ -45,6 +45,7 @@ func TestACountIsGivenBackInPythonsWords(t *testing.T) {
 		"1 trade judged of the 10 it takes":                                              "1 trade(s) judged of the 10 it takes",
 		"Broken after 42 trades, -71.77 %.":                                              "Broken after 42 trade(s), -71.77 %.",
 		"stopped 3 processes during":                                                     "stopped 3 process(es) during",
+		"1 of its days was recorded for less than its whole hours":                       "1 of its days were recorded for less than their whole hours",
 		"+3.2 % in 12 trades over 3 days":                                                "+3.2 % in 12 trades over 3 days",
 	} {
 		if said := Uncounted(now); said != was {

@@ -28,7 +28,6 @@ import {
 import { useAction } from 'ioiti-ui/react-query'
 import { FileText, RotateCcw } from 'lucide-react'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { anotherRule, paperVerdict } from '@/features/edgeWatch/edgeWatch'
@@ -139,7 +138,7 @@ export function Reference({ reference, ruleId }: { reference: BacktestPaperRefer
   if (!reference || !text) {
     return (
       <p className="text-sm text-muted-foreground">
-        No reference run: <Link className="font-medium text-foreground underline-offset-4 hover:underline" to={`/backtests/new?rule=${ruleId}`}>start a run from this rule</Link>,
+        No reference run: <TextLink href={`/backtests/new?rule=${ruleId}`}>start a run from this rule</TextLink>,
         then set it as the rule’s reference on its page.
       </p>
     )
@@ -147,13 +146,9 @@ export function Reference({ reference, ruleId }: { reference: BacktestPaperRefer
   return (
     <p className="text-sm text-muted-foreground">
       Its reference,{' '}
-      <Link
-        className="font-medium text-foreground underline-offset-4 hover:underline"
-        to={`/backtests/${reference.run_id}`}
-        data-page-name={reference.name ? '' : undefined}
-      >
+      <TextLink href={`/backtests/${reference.run_id}`} data-page-name={reference.name ? '' : undefined}>
         {reference.name ?? 'a run made from it'}
-      </Link>
+      </TextLink>
       , {text}
     </p>
   )
@@ -222,9 +217,9 @@ export function PaperDays({ days, madeAgain }: { days: BacktestPaperDay[]; madeA
               <TableCell className="font-medium">
                 <span className="inline-flex items-center gap-2">
                   {day.run_id ? (
-                    <Link className="underline-offset-2 hover:underline" to={`/backtests/${day.run_id}`}>
+                    <TextLink variant="hover" href={`/backtests/${day.run_id}`} data-page-name={undefined}>
                       {formatDay(day.day)}
-                    </Link>
+                    </TextLink>
                   ) : (
                     formatDay(day.day)
                   )}

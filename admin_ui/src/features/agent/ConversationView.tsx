@@ -16,12 +16,12 @@ import {
   Button,
   formatDateTime,
   formatTime,
+  TextLink,
   useDescribeError,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RotateCw } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
@@ -105,7 +105,7 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
           ) : request.shared && (
             // From an admin of before, which said the conversation's subject alone.
             <p className="text-xs text-muted-foreground">
-              Shared: <Link className="underline" to={subjectLink(request.shared)}>{subjectSaid(request.shared)}</Link>
+              Shared: <TextLink href={subjectLink(request.shared)}>{subjectSaid(request.shared)}</TextLink>
             </p>
           )}
           <p className="whitespace-pre-wrap text-sm text-foreground">{request.prompt}</p>
@@ -150,7 +150,7 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
           {request.verdicts!.map((verdict) => (
             <li key={verdict.about}>
               Its verdict on{' '}
-              <Link className="underline underline-offset-2" to={verdictLink(verdict.about)}>{verdictSubject(verdict.about)}</Link>
+              <TextLink href={verdictLink(verdict.about)}>{verdictSubject(verdict.about)}</TextLink>
               : {VERDICT_SAID[verdict.tone].toLowerCase()}, “{verdict.line}”
             </li>
           ))}
@@ -169,7 +169,7 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
             <span key={`${change.name}-${index}`}>
               {index > 0 && ', '}
               {MEMORY_DONE[change.action] ?? change.action}{' '}
-              <Link className="underline underline-offset-2" to={memoryLink(change.name)}>{change.name}</Link>
+              <TextLink href={memoryLink(change.name)}>{change.name}</TextLink>
             </span>
           ))}
         </p>

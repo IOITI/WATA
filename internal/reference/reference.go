@@ -161,7 +161,8 @@ func File(t *testing.T, path string) string {
 	return string(content)
 }
 
-// counts are those the Python wrote as "3 trade(s)", told from the others by the words around them.
+// counts are those the Python wrote as "3 trade(s)", or as it does for many ("1 of its days were"), told from the others by the
+// words around them.
 var counts = []struct {
 	now *regexp.Regexp
 	was string
@@ -170,6 +171,7 @@ var counts = []struct {
 	{regexp.MustCompile(`(\d+|None) ((?:real |paper )?trade|weekday|day|other rule)s?( judged of the | since the test | since its reference |` +
 		`, [+-]| in shadow of | to fetch when | lost more than | of history before | not sent: | to draw from: )`), "$1 $2(s)$3"},
 	{regexp.MustCompile(`stopped (\d+) process(?:es)? during`), "stopped $1 process(es) during"},
+	{regexp.MustCompile(`\b1 of its days was recorded for less than its whole hours`), "1 of its days were recorded for less than their whole hours"},
 }
 
 // Uncounted gives a text of the Go back in the words of the Python's answers: the console says "3 trades" and "1 trade" since

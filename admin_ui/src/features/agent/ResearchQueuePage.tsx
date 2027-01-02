@@ -19,6 +19,7 @@ import {
   Panel,
   QueryState,
   SortableList,
+  TextLink,
   useDescribeError,
   Views,
 } from 'ioiti-ui'
@@ -27,7 +28,6 @@ import { useAction } from 'ioiti-ui/react-query'
 import { Plus, RotateCcw, Trash2, UserCheck } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
@@ -80,12 +80,12 @@ function ItemFacts({ item, timezone }: { item: QueueItem; timezone: string }) {
       {task ? (
         <>
           Left by {claude && `${claude} in `}
-          <Link className="underline underline-offset-2" to={`/agent/${encodeURIComponent(task)}`}>a research task</Link>
+          <TextLink href={`/agent/${encodeURIComponent(task)}`}>a research task</TextLink>
         </>
       ) : filedBy(item)}
       {run && (
         <>
-          {' '}(<RunPeekLink id={run} className="font-mono underline underline-offset-2">{run}</RunPeekLink>)
+          {' '}(<RunPeekLink id={run} className="font-mono">{run}</RunPeekLink>)
         </>
       )}
       , {formatDateTime(item.created_at, timezone, false)}
@@ -190,11 +190,11 @@ export function ResearchQueuePage() {
       cell: ({ row }) => (
         <div className="min-w-0 max-w-[26rem] whitespace-normal text-xs">
           {row.conversation && (
-            <Link className="underline underline-offset-2" to={`/agent/${encodeURIComponent(row.conversation)}`}>
+            <TextLink href={`/agent/${encodeURIComponent(row.conversation)}`}>
               Its task
-            </Link>
+            </TextLink>
           )}
-          {row.experiment && <> · experiment <Link className="font-mono underline underline-offset-2" to="/backtests/experiments">{row.experiment}</Link></>}
+          {row.experiment && <> · experiment <TextLink className="font-mono" href="/backtests/experiments">{row.experiment}</TextLink></>}
           {row.conclusion && <p className="mt-0.5 text-muted-foreground">{row.conclusion}</p>}
         </div>
       ),

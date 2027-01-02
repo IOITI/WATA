@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Badge, formatDay, formatNumber, formatPercent, Panel, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, formatDay, formatNumber, formatPercent, Panel, QueryState, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
-import { Link } from 'react-router'
 
 import { api } from '@/lib/api'
 import type { ChallengerLine } from '@/lib/types'
@@ -18,9 +17,9 @@ const COLUMNS: ColumnDef<ChallengerLine>[] = [
     sortable: true,
     cell: ({ row }) => (
       <div className="min-w-0 max-w-[24rem] whitespace-normal">
-        <Link to={forwardCheckPath(row.check)} className="font-medium underline-offset-2 hover:underline">
+        <TextLink variant="hover" href={forwardCheckPath(row.check)} className="font-medium" data-page-name={undefined}>
           {row.title ?? row.experiment ?? row.check}
-        </Link>
+        </TextLink>
         <p className="text-xs text-muted-foreground">
           {row.family}
           {row.state === 'ended' && ' · its check ended'}

@@ -3,7 +3,7 @@
 // attempts folded under it, its star among the favourites, a basket to compare, put among the favourites
 // or remove what is chosen.
 
-import { AdvancedDataTable, Badge, Button, cn, Disclosure, formatDateTime, formatDay, formatNumber, formatPercent, Hint, SignedValue } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, Button, cn, Disclosure, formatDateTime, formatDay, formatNumber, formatPercent, Hint, SignedValue, TextLink } from 'ioiti-ui'
 import type { BadgeTone, CheckState, ColumnDef } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Columns3, Star, Trash2 } from 'lucide-react'
@@ -44,9 +44,9 @@ export function VerdictCell({ run, judged, judges }: { run: BacktestRunListed; j
     return (
       <span className="text-xs whitespace-normal text-muted-foreground">
         {run.stress_of ? 'Stresses' : run.noise_of ? 'Moves the fills of' : 'Checks'}{' '}
-        <Link to={`/backtests/${judgedId}`} data-page-name={judges ? '' : undefined} className="underline-offset-2 hover:underline">
+        <TextLink variant="hover" href={`/backtests/${judgedId}`} data-page-name={judges ? '' : undefined}>
           {judges?.name ?? 'its run'}
-        </Link>
+        </TextLink>
       </span>
     )
   }
@@ -91,9 +91,9 @@ function runColumns(
         // Its floor in the table only: a card on a phone is narrower.
         <div className="max-w-96 whitespace-normal [td_&]:min-w-56">
           <FavouriteStar on={Boolean(row.favourite)} name={row.name} onToggle={() => toggleFavourite(row)} className="-ml-1 mr-1 align-[-0.4em]" />
-          <Link to={`/backtests/${row.id}`} data-page-name="" className="font-medium underline-offset-4 hover:underline">
+          <TextLink variant="hover" href={`/backtests/${row.id}`} className="font-medium">
             {row.name}
-          </Link>
+          </TextLink>
           {row.kind === 'sweep' && (
             <Badge tone="neutral" className="ml-2">
               Sweep
@@ -121,9 +121,9 @@ function runColumns(
           {remaking.has(row.id) && (
             <p className="text-xs text-muted-foreground">
               Being made again on today’s code:{' '}
-              <Link to={`/backtests/${remaking.get(row.id)!.id}`} className="underline-offset-2 hover:underline">
+              <TextLink variant="hover" href={`/backtests/${remaking.get(row.id)!.id}`} data-page-name={undefined}>
                 {STATE_LABEL[remaking.get(row.id)!.status.state].toLowerCase()}
-              </Link>
+              </TextLink>
             </p>
           )}
           <Before runs={before.get(row.id) ?? []} timezone={timezone} onRemove={removeAttempts} />
@@ -244,9 +244,9 @@ function Before({
       <ul className="flex flex-col gap-1">
         {runs.map((run) => (
           <li key={run.id} className="flex flex-wrap items-baseline gap-x-2">
-            <Link to={`/backtests/${run.id}`} className="underline-offset-2 hover:underline">
+            <TextLink variant="hover" href={`/backtests/${run.id}`} data-page-name={undefined}>
               {formatDateTime(run.status.created_at, timezone, false)}
-            </Link>
+            </TextLink>
             <span className="text-muted-foreground">
               {run.headline?.total_percent !== null && run.headline?.total_percent !== undefined
                 ? `${formatPercent(run.headline.total_percent, true)} in ${formatNumber(run.headline.trades ?? 0)} trades`
@@ -278,9 +278,9 @@ function Attempts({
       <ul className="flex flex-col gap-1">
         {attempts.map((attempt) => (
           <li key={attempt.id}>
-            <Link to={`/backtests/${attempt.id}`} className="underline-offset-2 hover:underline">
+            <TextLink variant="hover" href={`/backtests/${attempt.id}`} data-page-name={undefined}>
               {formatDateTime(attempt.status.created_at, timezone, false)}
-            </Link>
+            </TextLink>
             <span className="line-clamp-2 text-muted-foreground" title={failureLine(attempt)}>
               {failureLine(attempt)}
             </span>

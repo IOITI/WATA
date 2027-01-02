@@ -28,7 +28,6 @@ import {
 import { useAction } from 'ioiti-ui/react-query'
 import { Check, Eye, FileCode2, FilePlus2, Layers2, ListChecks, ListPlus, SlidersHorizontal, X, Zap } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { useSession } from '@/features/auth/auth-context'
@@ -145,7 +144,7 @@ function RestsOn({ proposal }: { proposal: AgentProposal }) {
       <ul className="space-y-1">
         {runs.map((run) => (
           <li key={run.id} className="flex flex-wrap items-baseline gap-x-2">
-            <RunPeekLink id={run.id} className="underline">{run.name ?? run.id}</RunPeekLink>
+            <RunPeekLink id={run.id}>{run.name ?? run.id}</RunPeekLink>
             {run.headline && <span className="text-xs tabular-nums text-text-secondary">{headlineSaid(run.headline)}</span>}
           </li>
         ))}
@@ -164,7 +163,7 @@ function NewRule({ proposal, proposals }: { proposal: AgentProposal; proposals: 
       <ul className="space-y-1 text-text-secondary">
         <li>
           Runs {script.after_proposal ? <>the new script proposed above, <strong>{script.name}</strong>{first?.status !== 'applied' && ' (once created)'},</>
-            : <><Link className="underline" to={`/ta/indicators/${encodeURIComponent(script.id ?? '')}`}>{script.name}</Link> v{script.version}</>}
+            : <><TextLink href={`/ta/indicators/${encodeURIComponent(script.id ?? '')}`} data-page-name="">{script.name}</TextLink> v{script.version}</>}
           {' '}on {fields.asset.key}, {barsLabel(fields.bars)} bars of its {fields.side}, for {fields.indice}.
         </li>
         {fields.inputs.length > 0 && (
@@ -222,7 +221,7 @@ function SettingsSaved({ proposal }: { proposal: AgentProposal }) {
     <>
       Saved to config.json{result.backup && <>, the version before kept as {result.backup}</>}.{' '}
       {services.length > 0
-        ? <>Applies at the next start of {services.join(', ')}: <Link className="underline" to="/system">restart them from System</Link>.</>
+        ? <>Applies at the next start of {services.join(', ')}: <TextLink href="/system">restart them from System</TextLink>.</>
         : 'No service reads what changed.'}
     </>
   )
@@ -268,16 +267,16 @@ function Became({ proposal, result }: { proposal: AgentProposal; result: NonNull
       {kind === 'script' && (result.into_editor ? (
         <>Put in the editor, unsaved: save it there as a new version, or not.</>
       ) : (
-        <>Saved as <Link className="underline" to={`/ta/indicators/${encodeURIComponent(result.script_id ?? '')}`}>version {result.version}</Link>, written by Claude.</>
+        <>Saved as <TextLink href={`/ta/indicators/${encodeURIComponent(result.script_id ?? '')}`}>version {result.version}</TextLink>, written by Claude.</>
       ))}
       {kind === 'rule' && <>The rule runs version {result.script_version} now.</>}
       {kind === 'new_script' && (
-        <>Created as <Link className="underline" data-page-name="" to={`/ta/indicators/${encodeURIComponent(result.script_id ?? '')}`}>{result.name}</Link>, yours, its first version written by Claude.</>
+        <>Created as <TextLink href={`/ta/indicators/${encodeURIComponent(result.script_id ?? '')}`} data-page-name="">{result.name}</TextLink>, yours, its first version written by Claude.</>
       )}
       {kind === 'settings' && <SettingsSaved proposal={proposal} />}
       {kind === 'action' && <>Done, through the page&apos;s own route, as its audit entry says.</>}
       {kind === 'new_rule' && (
-        <>Created as <Link className="underline" data-page-name={result.rule_id ? '' : undefined} to={result.rule_id ? rulePath(result.rule_id) : '/ta/signals'}>{result.name}</Link>, {result.mode === 'shadow' ? 'in shadow' : 'off'}.</>
+        <>Created as <TextLink href={result.rule_id ? rulePath(result.rule_id) : '/ta/signals'} data-page-name={result.rule_id ? '' : undefined}>{result.name}</TextLink>, {result.mode === 'shadow' ? 'in shadow' : 'off'}.</>
       )}
       {kind === 'portfolio' && (
         <>Kept as {result.portfolio_id ? <TextLink href={portfolioPath(result.portfolio_id)}>{result.name}</TextLink> : result.name}, among your portfolios. It trades nothing.</>
@@ -355,17 +354,17 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <Icon aria-hidden className="size-3.5" />
             {kind === 'script' && (
-              <>A new version of <Link className="underline" to={`/ta/indicators/${encodeURIComponent(proposal.script!.id)}`}>{proposal.script!.name}</Link></>
+              <>A new version of <TextLink href={`/ta/indicators/${encodeURIComponent(proposal.script!.id)}`} data-page-name="">{proposal.script!.name}</TextLink></>
             )}
             {kind === 'rule' && (
-              <>A change to the rule <Link className="underline" data-page-name="" to={rulePath(proposal.rule!.id)}>{proposal.rule!.name}</Link> ({proposal.rule!.mode})</>
+              <>A change to the rule <TextLink href={rulePath(proposal.rule!.id)} data-page-name="">{proposal.rule!.name}</TextLink> ({proposal.rule!.mode})</>
             )}
             {kind === 'settings' && <>A change of settings in config.json</>}
             {kind === 'action' && <>An action on live trading: {actionSaid(proposal.action!)}</>}
             {kind === 'new_rule' && <>A new signal rule of yours, {proposal.new_rule!.fields.name}</>}
             {kind === 'portfolio' && <>A portfolio of yours, {proposal.portfolio!.name}</>}
             {kind === 'new_script' && (
-              <>A new script, from <Link className="underline" to={`/ta/indicators/${encodeURIComponent(proposal.draft!.id)}`}>{proposal.draft!.name}</Link> v{proposal.draft!.version}</>
+              <>A new script, from <TextLink href={`/ta/indicators/${encodeURIComponent(proposal.draft!.id)}`} data-page-name="">{proposal.draft!.name}</TextLink> v{proposal.draft!.version}</>
             )}
             {isScript && proposal.lines && <span>· +{proposal.lines.added} −{proposal.lines.removed} lines</span>}
             {kind === 'new_script' && proposal.lines && <span>· {proposal.lines.added} lines</span>}

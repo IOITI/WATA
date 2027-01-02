@@ -4,9 +4,9 @@
 // rule's bars. GET /api/ta/rules/{id}/live-check/days/{day}, and the rule's day (GET /api/ta/rules/{id}/days/{day}/indicator).
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, ButtonLink, formatDay, formatTime, KpiStrip, PageHeader, Panel, QueryState, Skeleton, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { Badge, ButtonLink, formatDay, formatTime, KpiStrip, PageHeader, Panel, QueryState, Skeleton, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink } from 'ioiti-ui'
 import { lazy, Suspense, useMemo } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
@@ -49,9 +49,9 @@ function RunsOfTheDay({ found }: { found: LiveCheckDay }) {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {runs.map((track) => (
-        <Link key={track} className="underline-offset-2 hover:underline" to={`/backtests/${found.runs[track]}/days/${found.day}`}>
+        <TextLink key={track} href={`/backtests/${found.runs[track]}/days/${found.day}`}>
           {TRACK_LABEL[track]}: its run’s day
-        </Link>
+        </TextLink>
       ))}
     </p>
   )
@@ -91,13 +91,13 @@ function Signals({ found, timeZone }: { found: LiveCheckDay; timeZone: string })
                   {times && <div className="text-muted-foreground">{times}</div>}
                   {track === 'live' && side?.ref && (
                     <div className="flex flex-wrap gap-x-3 text-muted-foreground">
-                      <Link to={signalLink(side.ref)} className="underline underline-offset-2 hover:text-foreground">
+                      <TextLink href={signalLink(side.ref)}>
                         Timeline
-                      </Link>
+                      </TextLink>
                       {side.position_id && (
                         <span>
                           Position{' '}
-                          <PositionPeekLink id={side.position_id} className="font-mono underline underline-offset-2">
+                          <PositionPeekLink id={side.position_id} className="font-mono">
                             {side.position_id}
                           </PositionPeekLink>
                         </span>
@@ -154,9 +154,9 @@ function Trades({ found, timeZone }: { found: LiveCheckDay; timeZone: string }) 
                       )}
                       {apart && <div className="text-muted-foreground">{apart}</div>}
                       {track === 'live' && trade.id != null && (
-                        <Link className="underline-offset-2 hover:underline" to={positionLink(String(trade.id))}>
+                        <TextLink href={positionLink(String(trade.id))}>
                           The position
-                        </Link>
+                        </TextLink>
                       )}
                     </>
                   ) : (

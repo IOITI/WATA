@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -132,7 +133,9 @@ func TestWhatWorksAgainstWhat(t *testing.T) {
 		for _, one := range Warnings(parsed(t, c.Config).(*pyjson.Object), c.Live) {
 			found = append(found, one.Object())
 		}
-		return differs(c.Config, c.Warnings, said(found))
+		// The console says "index" where the Python said "indice": what is kept of an answer is a digest, so the Go's goes back to it.
+		inPython := strings.ReplaceAll(said(found), "the one index the trader takes", "the index of the one indice the trader takes")
+		return differs(c.Config, c.Warnings, inPython)
 	})
 }
 

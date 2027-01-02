@@ -229,7 +229,7 @@ func TestTheConfigurationIsEditedAsPythonEditsIt(t *testing.T) {
 			return different("written", got, c.Written)
 		}
 		return errors.Join(os.Remove(filepath.Join(folder, saved.Backup)), nothingLeft(folder))
-	})
+	}, reference.Renamed{Was: "the index of the one indice the trader takes", Is: "the one index the trader takes"})
 }
 
 // nothingLeft fails when a candidate stayed beside the configuration.

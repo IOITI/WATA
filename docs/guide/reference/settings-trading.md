@@ -16,7 +16,7 @@ Which signals are taken, and how the trader gets them. [From a signal to an orde
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Indices traded** `trade.rules[allowed_indices].rule_config.indice_ids` | Each indice a signal may name, with Saxo's Uic of its underlying. | us100: `1909050` |
+| **Indices traded** `trade.rules[allowed_indices].rule_config.indice_ids` | Each index a signal may name, with Saxo's Uic of its underlying. | us100: `1909050` |
 | **Trading mode** `trade.config.trading_mode` | Only makes the validator require the day trading rule, which the trader and the scheduler read anyway. | `day_trading` |
 
 ### Which signals are taken
@@ -25,7 +25,7 @@ Where each index's signals come from, how old one may be, and when silence is sa
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Where each index's signals come from** `trade.config.signal_sources` | tradingview: TradingView's alerts, through the webhook (an indice absent takes them too). engine: the TA engine's live signal rule, alone. | us100: `tradingview` |
+| **Where each index's signals come from** `trade.config.signal_sources` | tradingview: TradingView's alerts, through the webhook (an index absent takes them too). engine: the TA engine's live signal rule, alone. | us100: `tradingview` |
 | **Oldest signal taken** `trade.rules[signal_validation].rule_config.max_signal_age_seconds` | The trader refuses a signal older than this. | 3,600 s |
 | **Say when no signal came for** `reporting.signal_silence_minutes` | Said on Telegram, in trading hours, once no signal came for this long: the nights and the weekends count. Empty: never. | Not set |
 

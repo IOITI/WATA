@@ -4,11 +4,10 @@
 // either of them, the day played again if asked.
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, ChartGroup, FilterBar, formatDateTime, Input, Panel, Playback, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Views } from 'ioiti-ui'
+import { Badge, Button, ChartGroup, FilterBar, formatDateTime, Input, Panel, Playback, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, Views } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
 import { ChartSpline, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
 import { priceDecimals, toCandles } from '@/features/prices/chartData'
@@ -69,15 +68,15 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
     <Panel
       expandable
       title="Beside TradingView"
-      description="A rule’s signals of a day, paired with what the trader received for its indice from anywhere but the engine: TradingView’s alerts."
+      description="A rule’s signals of a day, paired with what the trader received for its index from anywhere but the engine: TradingView’s alerts."
       action={
         rule && ticker ? (
-          <Link
-            to={chartsPath({ symbol: ticker, tf: rule.bars.type === 'time' ? rule.bars.timeframe : '1', script: rule.script.id })}
-            className="inline-flex items-center gap-1.5 text-sm text-text-secondary underline-offset-4 hover:underline"
+          <TextLink
+            href={chartsPath({ symbol: ticker, tf: rule.bars.type === 'time' ? rule.bars.timeframe : '1', script: rule.script.id })}
+            className="inline-flex items-center gap-1.5 text-sm"
           >
             <ChartSpline className="size-4" /> Its script on the chart
-          </Link>
+          </TextLink>
         ) : null
       }
     >

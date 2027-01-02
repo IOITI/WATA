@@ -3,10 +3,9 @@
 // trader made of them.
 
 import { useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Badge, DateRangeFilter, FilterBar, formatDateTime, formatNumber, lastDays, Panel, QueryState, rangeParams, Select } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, DateRangeFilter, FilterBar, formatDateTime, formatNumber, lastDays, Panel, QueryState, rangeParams, Select, TextLink } from 'ioiti-ui'
 import type { BadgeTone, ColumnDef, DateRange } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
 import { signalLink, signalRef } from '@/features/positions/orderLife'
@@ -52,9 +51,9 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
         sortable: true,
         cell: ({ row }) => (
           <div className="whitespace-nowrap">
-            <Link to={signalLink(signalRef(row.signal_uuid, row.id) ?? '')} className="underline decoration-border underline-offset-2 hover:decoration-foreground">
+            <TextLink variant="hover" href={signalLink(signalRef(row.signal_uuid, row.id) ?? '')} data-page-name={undefined}>
               {formatDateTime(row.bar_time, timeZone)}
-            </Link>
+            </TextLink>
             <p className="text-xs text-muted-foreground">closed {formatDateTime(row.bar_closed_at, timeZone, false)}</p>
           </div>
         ),
@@ -127,7 +126,7 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
               {row.trader.position_id && (
                 <p className="text-xs text-muted-foreground">
                   Position{' '}
-                  <PositionPeekLink id={row.trader.position_id} className="font-mono underline decoration-border underline-offset-2">
+                  <PositionPeekLink variant="hover" id={row.trader.position_id} className="font-mono">
                     {row.trader.position_id}
                   </PositionPeekLink>
                 </p>

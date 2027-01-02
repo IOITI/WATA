@@ -185,7 +185,8 @@ func TestTheTraderIsJudgedByWhatItSays(t *testing.T) {
 }
 
 func TestThePositionMonitorIsJudgedByWhatItSays(t *testing.T) {
-	reference.Each(t, "position_monitor", func(c beaten) error { return c.judged(t, "position_monitor") })
+	reference.Each(t, "position_monitor", func(c beaten) error { return c.judged(t, "position_monitor") }, reference.Renamed{
+		Was: "the Capital.com feed records none for the one indice the trader takes", Is: "the Capital.com feed does not record the one the trader takes"})
 }
 
 func TestAMonitorNobodyCanAskAnythingStaysDown(t *testing.T) {

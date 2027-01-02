@@ -111,7 +111,7 @@ func (b Beat) positionMonitor(now time.Time, zone *time.Location) (Status, strin
 func indexWarning(index *pyjson.Object, beat time.Time) string {
 	epic := index.Get("epic")
 	if !pyjson.Truthy(epic) {
-		return "Exits between Saxo's quotes are on, but no index is followed: the Capital.com feed records none for the one indice the trader takes"
+		return "Exits between Saxo's quotes are on, but no index is followed: the Capital.com feed does not record the one the trader takes"
 	}
 	if !pyjson.Truthy(index.Get("in_trading_hours")) {
 		return ""

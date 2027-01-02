@@ -6,12 +6,12 @@
 // in the header, as the Indicators list shows them.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Tabs, Button, ErrorText, Fold, formatDateTime, Hint, Input, PageHeader, QueryState, TabPanel, WorkState } from 'ioiti-ui'
+import { Alert, AlertTitle, Tabs, Button, ErrorText, Fold, formatDateTime, Hint, Input, PageHeader, QueryState, TabPanel, WorkState, TextLink } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLeaveGuard, RouterLink } from 'ioiti-ui/react-router'
 import { Save } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { FavouriteStar } from '@/components/FavouriteStar'
 import { NotFoundState } from '@/components/NotFoundState'
@@ -255,9 +255,9 @@ function ScriptEditor({ id }: { id: string | undefined }) {
                 <span className="mt-1 flex flex-wrap items-center gap-x-2">
                   <LuxAlgoBadge origin={script.origin} />
                   {script.origin.slug ? (
-                    <Link to={indicatorPath(script.origin.slug)} className="underline-offset-4 hover:underline">
+                    <TextLink href={indicatorPath(script.origin.slug)}>
                       {originSaid(script.origin)}
-                    </Link>
+                    </TextLink>
                   ) : (
                     originSaid(script.origin)
                   )}

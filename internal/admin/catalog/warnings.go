@@ -127,7 +127,7 @@ func Warnings(config *pyjson.Object, live []string) []Warning {
 	const held = "trade.config.position_management."
 	if values.Get(held+"index_between_quotes") == true && turbo.FollowedEpic(feedOf(config), indicesOf(config)) == "" {
 		warn(held+"index_between_quotes", "No index to judge the positions on between Saxo's quotes: it needs the Capital.com feed on, recording "+
-			"the index of the one indice the trader takes. Until then, the exits wait for Saxo's quotes.")
+			"the one index the trader takes. Until then, the exits wait for Saxo's quotes.")
 	}
 	if values.Get(held+"wait_for_fresh_quote") == false {
 		warn(held+"wait_for_fresh_quote", "A position just bought will be judged on a quote older than its purchase: on 19 October 2026 that sold "+

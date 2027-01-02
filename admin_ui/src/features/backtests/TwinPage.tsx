@@ -62,7 +62,7 @@ function Sides({ beside }: { beside: TwinsBeside }) {
         {sideLines(beside).map(({ label, side }) => (
           <TableRow key={side.run.id}>
             <TableCell>
-              <RunPeekLink id={side.run.id} className="font-medium underline-offset-2 hover:underline">{label}</RunPeekLink>
+              <RunPeekLink variant="hover" id={side.run.id} className="font-medium">{label}</RunPeekLink>
               <span className="block max-w-72 truncate text-xs text-muted-foreground">{side.run.name}</span>
             </TableCell>
             <TableCell numeric><SignedValue value={side.total_percent} kind="percent" /></TableCell>

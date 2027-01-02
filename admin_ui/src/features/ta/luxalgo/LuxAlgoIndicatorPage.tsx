@@ -29,6 +29,7 @@ import {
   FilterBar,
   Columns,
   TabPanel,
+  TextLink,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
@@ -73,7 +74,6 @@ const IndicatorPreviewChart = lazy(() =>
 )
 const PineEditor = lazy(() => import('@/features/ta/editor/PineEditor').then((module) => ({ default: module.PineEditor })))
 
-const OUT = 'inline-flex items-center gap-1 text-sm text-foreground underline underline-offset-4'
 const TABS = [
   { id: 'about', label: 'How it works' },
   { id: 'source', label: 'Pine source' },
@@ -205,7 +205,7 @@ function OnAChart({ indicator, source, signedIn }: {
                     : (
                       <>
                         Sign in to LuxAlgo to run it on WATA&apos;s bars:{' '}
-                        <Link to={LUXALGO_PATH} className="underline underline-offset-4">on the LuxAlgo Library page</Link>.
+                        <TextLink href={LUXALGO_PATH}>on the LuxAlgo Library page</TextLink>.
                       </>
                     )}
             </p>
@@ -240,9 +240,9 @@ function SourceTab({ indicator, source, signedIn, check, line }: {
           <AlertDescription>
             {cut}{' '}
             {source?.available && !signedIn && (
-              <Link to={LUXALGO_PATH} className="underline underline-offset-4">
+              <TextLink href={LUXALGO_PATH}>
                 Sign in on the LuxAlgo Library page
-              </Link>
+              </TextLink>
             )}
           </AlertDescription>
         </Alert>
@@ -348,14 +348,14 @@ function AtAGlance({ indicator, source, compat, asRule, families, picture }: {
         )}
         <div className="flex flex-col gap-2">
           {source?.chart_url && (
-            <a href={source.chart_url} target="_blank" rel="noopener noreferrer" className={OUT}>
+            <TextLink href={source.chart_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm" reloadDocument>
               Open on Vela <ExternalLink className="size-3.5" aria-hidden />
-            </a>
+            </TextLink>
           )}
           {indicator.url && (
-            <a href={indicator.url} target="_blank" rel="noopener noreferrer" className={OUT}>
+            <TextLink href={indicator.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm" reloadDocument>
               On LuxAlgo&apos;s site <ExternalLink className="size-3.5" aria-hidden />
-            </a>
+            </TextLink>
           )}
         </div>
       </div>

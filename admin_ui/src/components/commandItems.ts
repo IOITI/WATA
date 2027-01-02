@@ -149,7 +149,7 @@ export interface PaletteLists {
 const LISTS: { key: keyof PaletteLists; title: string; one: string; many: string; placeholder: string }[] = [
   { key: 'configurations', title: 'Backtest configurations', one: 'configuration', many: 'configurations', placeholder: 'A configuration’s name or tag…' },
   { key: 'runs', title: 'Backtest runs', one: 'run', many: 'runs', placeholder: 'A run’s name, id or tag…' },
-  { key: 'rules', title: 'Signal rules', one: 'rule', many: 'rules', placeholder: 'A rule’s name, its script or indice…' },
+  { key: 'rules', title: 'Signal rules', one: 'rule', many: 'rules', placeholder: 'A rule’s name, its script or its index…' },
   { key: 'scripts', title: 'Scripts', one: 'script', many: 'scripts', placeholder: 'A script’s name…' },
   { key: 'assets', title: 'Assets', one: 'asset', many: 'assets', placeholder: 'An asset, a turbo’s knock-out level…' },
   { key: 'conversations', title: 'AI agent conversations', one: 'conversation', many: 'conversations', placeholder: 'A conversation’s title or subject…' },

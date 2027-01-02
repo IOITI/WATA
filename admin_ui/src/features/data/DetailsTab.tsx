@@ -1,5 +1,4 @@
-import { Columns, formatBytes, formatDateTime, formatDay, formatNumber, Panel } from 'ioiti-ui'
-import { Link } from 'react-router'
+import { Columns, formatBytes, formatDateTime, formatDay, formatNumber, Panel, TextLink } from 'ioiti-ui'
 import type { ReactNode } from 'react'
 
 import { instrumentLabel } from '@/features/prices/chartData'
@@ -40,7 +39,7 @@ export function DetailsTab({ details, timeZone }: { details: AssetDetails; timeZ
           {recorded && <Row label="Saxo UIC">{asset.uic}</Row>}
           <Row label="Asset type">{asset.asset_type}</Row>
           <Row label="Currency">{asset.currency}</Row>
-          <Row label="Indice">{asset.indice}</Row>
+          <Row label="Index">{asset.indice}</Row>
           {asset.role === 'turbo' && (
             <>
               <Row label="Direction">{actionLabel(asset.direction)}</Row>
@@ -50,9 +49,9 @@ export function DetailsTab({ details, timeZone }: { details: AssetDetails; timeZ
               <Row label="Issuer">{asset.issuer}</Row>
               <Row label="Underlying">
                 {details.index ? (
-                  <Link to={assetHref(details.index)} data-page-name="" className="underline decoration-border underline-offset-2 hover:text-foreground">
+                  <TextLink href={assetHref(details.index)} data-page-name="">
                     {instrumentLabel(details.index)}
-                  </Link>
+                  </TextLink>
                 ) : asset.underlying_uic ? (
                   `UIC ${asset.underlying_uic}, not recorded on this day`
                 ) : null}

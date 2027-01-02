@@ -27,11 +27,12 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
   useDescribeError,
 } from 'ioiti-ui'
 import { CalendarClock, Layers2, Moon, RotateCcw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
@@ -287,9 +288,9 @@ export function ConfigurationPage() {
               {stress && (
                 <p className="text-sm text-muted-foreground">
                   Its latest run is not stressed yet; an earlier one was, to {formatDay(stress.to, false)}:{' '}
-                  <Link to={`/backtests/${stress.id}`} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  <TextLink href={`/backtests/${stress.id}`}>
                     see that stress
-                  </Link>
+                  </TextLink>
                   .
                 </p>
               )}
@@ -304,9 +305,9 @@ export function ConfigurationPage() {
                     <p className="text-sm text-muted-foreground">
                       {differencesSaid(toLiveQuery.data.differences)}{' '}
                       {toLiveQuery.data.differences.length > 0 && (
-                        <Link to={`/backtests/${latestRun.id}`} className="font-medium text-foreground underline-offset-4 hover:underline">
+                        <TextLink href={`/backtests/${latestRun.id}`}>
                           Apply them from its latest run
-                        </Link>
+                        </TextLink>
                       )}
                     </p>
                   )}
@@ -341,9 +342,9 @@ export function ConfigurationPage() {
                   <ul className="flex flex-col gap-2 text-sm">
                     {page.related.map((other) => (
                       <li key={other.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <Link to={configurationHref(other.id)} className="font-medium underline-offset-4 hover:underline" data-page-name="">
+                        <TextLink variant="hover" href={configurationHref(other.id)} className="font-medium">
                           {other.name}
-                        </Link>
+                        </TextLink>
                         <span className="text-muted-foreground">
                           {other.count} run{other.count === 1 ? '' : 's'}
                           {other.latest?.headline?.total_percent !== null && other.latest?.headline?.total_percent !== undefined && (

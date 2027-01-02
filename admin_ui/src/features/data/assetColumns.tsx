@@ -1,7 +1,6 @@
-import { Badge, formatDateTime, formatNumber, Hint } from 'ioiti-ui'
+import { Badge, formatDateTime, formatNumber, Hint, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { AlertTriangle } from 'lucide-react'
-import { Link } from 'react-router'
 
 import { valueDecimals } from '@/features/prices/chartData'
 import type { AssetStatus } from '@/lib/types'
@@ -45,14 +44,9 @@ export function assetColumns(timeZone: string, flags: ReadonlyMap<string, string
         const flag = flags.get(row.ref)
         return (
           <div className="flex min-w-0 items-center gap-1.5">
-            <Link
-              to={assetHref(row)}
-              // Its page is called so: the name stands in its title while it is read.
-              data-page-name=""
-              className="truncate font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
-            >
+            <TextLink variant="hover" href={assetHref(row)} className="truncate font-medium">
               {row.name}
-            </Link>
+            </TextLink>
             {flag && (
               <Hint content={flag} wrap className="shrink-0">
                 <span className="text-warning">
@@ -83,7 +77,7 @@ export function assetColumns(timeZone: string, flags: ReadonlyMap<string, string
       filterOptions: options(PROVIDER_LABELS),
       cell: ({ row }) => PROVIDER_LABELS[row.provider],
     },
-    { id: 'indice', header: 'Indice', accessorKey: 'indice', sortable: true, cell: ({ row }) => row.indice ?? '—' },
+    { id: 'indice', header: 'Index', accessorKey: 'indice', sortable: true, cell: ({ row }) => row.indice ?? '—' },
     {
       id: 'barrier',
       header: 'Knock-out',

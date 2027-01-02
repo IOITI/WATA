@@ -1,6 +1,5 @@
-import { Badge, formatDateTime, formatMoney, formatNumber, InteractiveTimeline, SignedValue } from 'ioiti-ui'
+import { Badge, formatDateTime, formatMoney, formatNumber, InteractiveTimeline, SignedValue, TextLink } from 'ioiti-ui'
 import type { TimelineItem } from 'ioiti-ui'
-import { Link } from 'react-router'
 
 import type { Order, OrderPosition, Refusal } from '@/lib/types'
 
@@ -10,14 +9,12 @@ import { PositionPeekLink } from './PositionPeek'
 import { RequestList } from './RequestList'
 import { SignalLine } from './SignalLine'
 
-const LINK = 'font-mono text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground'
-
 export function LinkedPosition({ position, currency, timeZone }: { position: OrderPosition; currency: string | null; timeZone: string }) {
   const closed = position.position_status === 'Closed'
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
       <span>Position</span>
-      <PositionPeekLink id={position.position_id} className={LINK}>
+      <PositionPeekLink id={position.position_id} className="font-mono">
         {position.position_id}
       </PositionPeekLink>
       <Badge tone={closed ? 'neutral' : 'success'} dot={!closed}>
@@ -55,9 +52,9 @@ export function OrderHeading({ order, life, timeZone, heading }: { order: Order;
         {heading && (
           <>
             <span className="font-medium text-foreground">{heading}</span>
-            <Link to={orderLink(order.order_id)} className={LINK}>
+            <TextLink href={orderLink(order.order_id)} className="font-mono">
               {order.order_id}
-            </Link>
+            </TextLink>
             <span className="text-muted-foreground">{formatDateTime(order.sent_at ?? order.order_time, timeZone)}</span>
           </>
         )}
@@ -141,7 +138,7 @@ export function OrderTimeline({
           order.position_id && (
             <p className="text-muted-foreground">
               Position{' '}
-              <PositionPeekLink id={order.position_id} className={LINK}>
+              <PositionPeekLink id={order.position_id} className="font-mono">
                 {order.position_id}
               </PositionPeekLink>
             </p>

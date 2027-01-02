@@ -206,7 +206,7 @@ export function StrategyStep({
       </Part>
 
       <label className="flex max-w-xs flex-col gap-1">
-        <span className="text-xs text-text-secondary">Indice traded (the turbos of)</span>
+        <span className="text-xs text-text-secondary">Turbos of</span>
         <Select
           value={draft.indice}
           onChange={(event) => update({ indice: event.target.value })}
