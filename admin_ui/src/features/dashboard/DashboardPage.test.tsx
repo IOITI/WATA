@@ -12,6 +12,7 @@ import { exits } from '@/test/exits'
 import { marketCalendar } from '@/test/marketCalendar'
 import { early, marketDayToday } from '@/test/marketDays'
 import { openPosition, overview } from '@/test/overview'
+import { service, servicesState } from '@/test/services'
 import { WithTrail } from '@/test/WithTrail'
 
 import { DashboardPage } from './DashboardPage'
@@ -85,7 +86,9 @@ function serve(answer: Overview, calendar: MarketCalendar = marketCalendar(), to
                       ? calendar
                       : path === '/api/market-days/today'
                         ? today
-                        : null
+                        : path === '/api/system/services'
+                          ? servicesState({ services: [service('watchlist_manager', 'Watchlist manager')] })
+                          : null
       if (body === null) throw new Error(`Unexpected request: ${path}`)
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }),
@@ -331,6 +334,10 @@ describe('the dashboard', () => {
     const list = await screen.findByRole('list', { name: 'Services that need a look' })
     expect(within(list).getAllByRole('listitem')).toHaveLength(1)
     expect(list).toHaveTextContent('Watchlist manager1 of 2 turbos is old')
+    // Its log and its restart are there, where the trouble is said.
+    expect(within(list).getByRole('link', { name: 'Log of Watchlist manager' })).toHaveAttribute('href', '/logs?service=wata-watchlist-manager&level=WARNING')
+    await userEvent.click(await within(list).findByRole('button', { name: 'Restart Watchlist manager' }))
+    expect(await screen.findByRole('dialog', { name: 'Restart the watchlist manager' })).toBeInTheDocument()
   })
 
   it('marks a position that opens', async () => {

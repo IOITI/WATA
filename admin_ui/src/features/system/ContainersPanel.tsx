@@ -1,7 +1,25 @@
-import { Alert, AlertDescription, Badge, formatNumber, Hint, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  formatNumber,
+  Hint,
+  LiveList,
+  LiveListItem,
+  Panel,
+  QueryState,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from 'ioiti-ui'
 import { useState } from 'react'
 
-import type { ReleaseContainer, ServicesState } from '@/lib/types'
+import { useNarrow } from '@/components/useNarrow'
+import { plural } from '@/lib/plural'
+import type { ReleaseContainer, ServicesState, WataService } from '@/lib/types'
 
 import { RestartButton, RestartDialog, RestartProgress } from './RestartViews'
 import { reasonsSaid, versionSaid } from './release'
@@ -9,7 +27,61 @@ import { containerSaid, pendingSaid, restartUnavailable, withPendingChanges } fr
 import { useRelease } from './useRelease'
 import { useServices } from './useServices'
 
-function ContainersTable({
+interface ContainerRow {
+  service: WataService
+  /** What it runs, as watadeploy says it; none before it said anything. */
+  release: ReleaseContainer | undefined
+}
+
+function ContainerName({ service }: { service: WataService }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+      <span>{service.name}</span>
+      {service.trading_path && (
+        <Hint content="Trades, or decides when to: not restarted with a position open or the market open, unless asked anyway">
+          <Badge variant="outline">Trading</Badge>
+        </Hint>
+      )}
+    </span>
+  )
+}
+
+/** What its container does, and what went wrong with it last. */
+function ContainerState({ service, timeZone }: { service: WataService; timeZone: string }) {
+  return (
+    <>
+      {containerSaid(service, timeZone)}
+      {service.oom_killed && <span className="ml-1 text-negative">· stopped for lack of memory</span>}
+      {service.last_restart && !service.last_restart.ok && (
+        <span className="ml-1 text-negative">· its last restart failed: {service.last_restart.detail}</span>
+      )}
+    </>
+  )
+}
+
+function ContainerRelease({ release, newest }: { release: ReleaseContainer | undefined; newest: string | undefined }) {
+  const waits = release?.kind === 'change' || release?.kind === 'optional'
+  if (!waits || !release) return <span className="text-muted-foreground">{versionSaid(release, newest)}</span>
+  return (
+    <Hint content={`What ${newest} changes for it: ${reasonsSaid(release)}. The Release panel above applies it.`}>
+      <span className="text-warning">{versionSaid(release, newest)}</span>
+    </Hint>
+  )
+}
+
+/** The changes saved since it started, which it does not run with. */
+function ContainerChanges({ service }: { service: WataService }) {
+  const pending = pendingSaid(service)
+  if (!pending) return <span className="text-muted-foreground">Up to date</span>
+  return (
+    <Hint content={service.pending.paths.length ? service.pending.paths.join(', ') : undefined}>
+      <span className="text-warning">{pending}</span>
+    </Hint>
+  )
+}
+
+/** The containers, a line each; on a phone one under the other, its restart with it: a table's last column is off the screen. */
+function Containers({
   state,
   timeZone,
   onRestart,
@@ -23,6 +95,42 @@ function ContainersTable({
   releases: Record<string, ReleaseContainer>
   newest: string | undefined
 }) {
+  const narrow = useNarrow()
+  const rows: ContainerRow[] = state.services.map((service) => ({
+    service,
+    release: service.container ? releases[service.container] : undefined,
+  }))
+  const restart = (service: WataService) => (
+    <RestartButton label="Restart" unavailable={restartUnavailable(state, service)} onClick={() => onRestart([service.id])} />
+  )
+  if (narrow) {
+    return (
+      <LiveList aria-label="Containers">
+        {rows.map(({ service, release }) => (
+          <LiveListItem key={service.id} className="space-y-1.5 py-3 text-sm">
+            <span className="flex items-start justify-between gap-3">
+              <ContainerName service={service} />
+              <span className="shrink-0 tabular-nums">
+                <ContainerRelease release={release} newest={newest} />
+              </span>
+            </span>
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0 text-muted-foreground">
+                <ContainerState service={service} timeZone={timeZone} />
+                {!!service.restart_count && ` · ${plural(service.restart_count, 'restart')}`}
+                {pendingSaid(service) && (
+                  <span className="block">
+                    <ContainerChanges service={service} />
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0">{restart(service)}</span>
+            </span>
+          </LiveListItem>
+        ))}
+      </LiveList>
+    )
+  }
   return (
     // Positioned: the last column's name, for screen readers alone, stays in the frame that scrolls it.
     <Table density="compact" className="min-w-[40rem]">
@@ -39,60 +147,24 @@ function ContainersTable({
         </TableRow>
       </TableHead>
       <TableBody>
-        {state.services.map((service) => {
-          const pending = pendingSaid(service)
-          const release = service.container ? releases[service.container] : undefined
-          const waits = release?.kind === 'change' || release?.kind === 'optional'
-          return (
-            <TableRow key={service.id}>
-              <TableCell className="font-medium">
-                {service.name}
-                {service.trading_path && (
-                  <Hint content="Trades, or decides when to: not restarted with a position open or the market open, unless asked anyway">
-                    <Badge variant="outline" className="ml-2">
-                      Trading
-                    </Badge>
-                  </Hint>
-                )}
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {containerSaid(service, timeZone)}
-                {service.oom_killed && <span className="ml-1 text-negative">· stopped for lack of memory</span>}
-                {service.last_restart && !service.last_restart.ok && (
-                  <span className="ml-1 text-negative">· its last restart failed: {service.last_restart.detail}</span>
-                )}
-              </TableCell>
-              <TableCell className="tabular-nums">
-                {waits && release ? (
-                  <Hint content={`What ${newest} changes for it: ${reasonsSaid(release)}. The Release panel above applies it.`}>
-                    <span className="text-warning">{versionSaid(release, newest)}</span>
-                  </Hint>
-                ) : (
-                  <span className="text-muted-foreground">{versionSaid(release, newest)}</span>
-                )}
-              </TableCell>
-              <TableCell numeric>
-                {service.restart_count === null ? '—' : formatNumber(service.restart_count)}
-              </TableCell>
-              <TableCell>
-                {pending ? (
-                  <Hint content={service.pending.paths.length ? service.pending.paths.join(', ') : undefined}>
-                    <span className="text-warning">{pending}</span>
-                  </Hint>
-                ) : (
-                  <span className="text-muted-foreground">Up to date</span>
-                )}
-              </TableCell>
-              <TableCell className="py-1.5 text-right">
-                <RestartButton
-                  label="Restart"
-                  unavailable={restartUnavailable(state, service)}
-                  onClick={() => onRestart([service.id])}
-                />
-              </TableCell>
-            </TableRow>
-          )
-        })}
+        {rows.map(({ service, release }) => (
+          <TableRow key={service.id}>
+            <TableCell>
+              <ContainerName service={service} />
+            </TableCell>
+            <TableCell className="text-muted-foreground">
+              <ContainerState service={service} timeZone={timeZone} />
+            </TableCell>
+            <TableCell className="tabular-nums">
+              <ContainerRelease release={release} newest={newest} />
+            </TableCell>
+            <TableCell numeric>{service.restart_count === null ? '—' : formatNumber(service.restart_count)}</TableCell>
+            <TableCell>
+              <ContainerChanges service={service} />
+            </TableCell>
+            <TableCell className="py-1.5 text-right">{restart(service)}</TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   )
@@ -143,7 +215,7 @@ export function ContainersPanel({ timeZone }: { timeZone: string }) {
               </Alert>
             )}
             {state.plan && <RestartProgress plan={state.plan} services={state.services} />}
-            <ContainersTable
+            <Containers
               state={state}
               timeZone={timeZone}
               onRestart={setAsked}

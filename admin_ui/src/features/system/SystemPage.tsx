@@ -7,6 +7,8 @@ import {
   DependencyTrace,
   formatDateTime,
   formatNumber,
+  LiveList,
+  LiveListItem,
   PageHeader,
   Panel,
   QueryState,
@@ -17,32 +19,79 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { useLandOnceDrawn } from '@/components/useLandOnceDrawn'
+import { useNarrow } from '@/components/useNarrow'
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
-import type { Health } from '@/lib/types'
+import type { Health, ServiceHealth } from '@/lib/types'
 
 import { ClaudePanel } from './ClaudePanel'
 import { ContainersPanel } from './ContainersPanel'
 import { LicencesPanel } from './LicencesPanel'
 import { ReleasePanel } from './ReleasePanel'
 import { SaxoCallbackOutcome, SaxoPanel } from './SaxoPanel'
+import { ServiceActions } from './ServiceActions'
 import { MAP_HEIGHT, MAP_LINKS, MAP_WIDTH, serviceMap } from './serviceMap'
+import { inTrouble, worstFirst } from './serviceTrouble'
 import { useRelease } from './useRelease'
 import { useServices } from './useServices'
 
 // The page that says more of a service, where there is one.
 const SERVICE_PAGES: Record<string, string> = { ta_engine: '/ta/monitor', disk: '/system/disk', cluster: '/system/cluster' }
 
-function ServicesTable({ health }: { health: Health }) {
+function ServiceName({ service }: { service: ServiceHealth }) {
+  const page = SERVICE_PAGES[service.id]
+  if (!page) return service.name
+  return (
+    <TextLink variant="hover" href={page} data-page-name={undefined}>
+      {service.name}
+    </TextLink>
+  )
+}
+
+/** What can be done of a service that is not well: nothing beside one that is. */
+function ServiceHelp({ service, health }: { service: ServiceHealth; health: Health }) {
+  if (service.status === 'ok') return null
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      {inTrouble(service) && <ServiceActions service={service} />}
+      {/* The moment of the check, in UTC: the services' log lines are written so. */}
+      <AskAgentLink compact label={`Ask the AI agent what went wrong with ${service.name}`}
+        subject={{ kind: 'incident', id: service.id, at: health.checked_at.slice(0, 16).replace('T', ' ') }} />
+    </span>
+  )
+}
+
+/** Each service and what its check saw, those that need a look first. On a phone, one under the other: a table would be cut. */
+function Services({ health }: { health: Health }) {
+  const narrow = useNarrow()
+  const services = worstFirst(health.services)
+  if (narrow) {
+    return (
+      <LiveList aria-label="Services">
+        {services.map((service) => (
+          <LiveListItem key={service.id} className="space-y-1.5 py-3 text-sm">
+            <span className="flex items-start justify-between gap-3">
+              <span className="font-medium">
+                <ServiceName service={service} />
+              </span>
+              <StatusBadge status={service.status} />
+            </span>
+            <span className="block text-muted-foreground">{service.detail}</span>
+            <ServiceHelp service={service} health={health} />
+          </LiveListItem>
+        ))}
+      </LiveList>
+    )
+  }
   return (
     <Table density="compact" className="min-w-[32rem]">
       <TableHead>
@@ -52,29 +101,19 @@ function ServicesTable({ health }: { health: Health }) {
           <TableHeaderCell>What was observed</TableHeaderCell>
         </TableRow>
       </TableHead>
-      <TableBody>
-        {health.services.map((service) => (
+      <TableBody live>
+        {services.map((service) => (
           <TableRow key={service.id}>
             <TableCell className="font-medium">
-              {SERVICE_PAGES[service.id] ? (
-                <Link className="underline-offset-2 hover:underline" to={SERVICE_PAGES[service.id]}>
-                  {service.name}
-                </Link>
-              ) : (
-                service.name
-              )}
+              <ServiceName service={service} />
             </TableCell>
             <TableCell>
               <StatusBadge status={service.status} />
             </TableCell>
             <TableCell className="text-muted-foreground">
-              <span className="flex items-start justify-between gap-2">
+              <span className="flex flex-wrap items-center justify-between gap-2">
                 <span>{service.detail}</span>
-                {service.status !== 'ok' && (
-                  // The moment of the check, in UTC: the services' log lines are written so.
-                  <AskAgentLink compact label={`Ask the AI agent what went wrong with ${service.name}`}
-                    subject={{ kind: 'incident', id: service.id, at: health.checked_at.slice(0, 16).replace('T', ' ') }} />
-                )}
+                <ServiceHelp service={service} health={health} />
               </span>
             </TableCell>
           </TableRow>
@@ -220,7 +259,7 @@ export function SystemPage() {
               nodeSize={30}
               label="WATA's services, and what each one calls"
             />
-            <ServicesTable health={health} />
+            <Services health={health} />
           </Panel>
         )}
       </QueryState>

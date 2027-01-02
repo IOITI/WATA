@@ -58,7 +58,7 @@ Some services wait, because replacing them now would cost something:
 
 Nothing replaces them by itself: once the market is closed, Telegram says what still waits. Then:
 
-1. In **System**, under **Release**, read the column **Now**: it says **May go now**, or what holds the service back.
+1. In **System**, under **Release**, read the line of each container: it says **May go now**, or what holds it back.
 2. Choose **Apply** on a line, or **Apply 1.10.0 to the 4 waiting** above the list.
 3. Confirm, with **Slide to apply** for a service that trades or records.
 

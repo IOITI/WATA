@@ -2,11 +2,10 @@
 // the address (?q=) so that Back from a page read comes to the same results.
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { EmptyText, FilterBar, Input, PageHeader, Panel, param, QueryState, TextLink, Views } from 'ioiti-ui'
-import { useAddressParam } from 'ioiti-ui/react-router'
+import { EmptyText, FilterBar, Input, PageHeader, Panel, QueryState, TextLink, Views } from 'ioiti-ui'
 import { Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 
+import { useAddressSearch } from '@/components/useAddressSearch'
 import { useAgentState } from '@/features/agent/useConversation'
 import { api } from '@/lib/api'
 import type { DocFound, DocListed, Docs } from '@/lib/types'
@@ -14,32 +13,8 @@ import type { DocFound, DocListed, Docs } from '@/lib/types'
 import { docPath } from './docs'
 import { DOCS_QUERY } from './docsQuery'
 
-const TEXT = param.text()
-/** The search is asked, and written in the address, once the typing pauses. */
-const PAUSE_MS = 250
 /** The longest search the server takes. */
 const MOST_CHARS = 200
-
-/** What is typed, how it is typed, and what is asked of the server. The address may change by itself too: Back, a link. */
-function useSearch(): [typed: string, type: (words: string) => void, asked: string] {
-  const [asked, ask] = useAddressParam('q', TEXT)
-  const [typed, type] = useState(asked)
-  const written = useRef(asked)
-  useEffect(() => {
-    if (asked === written.current) return
-    written.current = asked
-    type(asked)
-  }, [asked])
-  useEffect(() => {
-    if (typed === written.current) return
-    const timer = window.setTimeout(() => {
-      written.current = typed
-      ask(typed)
-    }, PAUSE_MS)
-    return () => window.clearTimeout(timer)
-  }, [typed, ask])
-  return [typed, type, asked.trim()]
-}
 
 function Entry({ page, anchor, title, place, children }: {
   page: DocListed
@@ -94,7 +69,7 @@ function Results({ words, found }: { words: string; found: DocFound[] }) {
 
 export function DocsPage() {
   const docs = useQuery(DOCS_QUERY)
-  const [typed, type, words] = useSearch()
+  const [typed, type, words] = useAddressSearch()
   const search = useQuery({
     queryKey: ['docs', 'search', words],
     queryFn: () => api.docsSearch(words),

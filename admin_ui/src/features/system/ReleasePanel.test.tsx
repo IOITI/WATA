@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ReleaseApply, ReleaseContainer, ReleaseState } from '@/lib/types'
+import { stubPhone } from '@/test/phone'
 
 import { ReleasePanel } from './ReleasePanel'
 
@@ -114,6 +115,20 @@ describe('the release panel', () => {
     const scheduler = screen.getByText('scheduler1').closest('tr')!
     expect(scheduler).toHaveTextContent('waits with trader1, which change because of the same files')
     expect(screen.getByText('ta_engine1').closest('tr')!).toHaveTextContent('May go now')
+  })
+
+  it('puts each Apply with its container on a phone', async () => {
+    stubPhone()
+    const user = userEvent.setup()
+    renderPanel()
+
+    const list = await screen.findByRole('list', { name: 'Containers that wait' })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const engine = within(list).getByText('ta_engine1').closest('li')!
+    expect(engine).toHaveTextContent('0.59.1 → 0.61.0')
+    expect(engine).toHaveTextContent('May go now')
+    await user.click(within(engine).getByRole('button', { name: 'Apply' }))
+    expect(await screen.findByRole('dialog', { name: 'Apply 0.61.0 to ta_engine1' })).toBeInTheDocument()
   })
 
   it('applies a container that may go now, at once', async () => {

@@ -197,11 +197,14 @@ export function RestartProgress({ plan, services }: { plan: RestartPlan; service
 /** A Restart button, disabled with why when the restart cannot be asked from here. */
 export function RestartButton({
   label,
+  service,
   unavailable,
   onClick,
   variant = 'outline',
 }: {
   label: string
+  /** Whose restart it is, for who does not see what stands beside it. */
+  service?: string
   unavailable: string | null
   onClick: () => void
   variant?: 'outline' | 'primary'
@@ -214,6 +217,7 @@ export function RestartButton({
         leftIcon={<RotateCw className="size-3.5" aria-hidden />}
         disabled={unavailable !== null}
         onClick={onClick}
+        aria-label={service && `${label} ${service}`}
       >
         {label}
       </Button>

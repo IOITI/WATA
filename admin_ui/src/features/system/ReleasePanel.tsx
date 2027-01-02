@@ -8,6 +8,8 @@ import {
   Fold,
   formatDateTime,
   Hint,
+  LiveList,
+  LiveListItem,
   Panel,
   QueryState,
   Table,
@@ -23,6 +25,7 @@ import { Rocket } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
+import { useNarrow } from '@/components/useNarrow'
 import { api } from '@/lib/api'
 import type { ReleaseApply, ReleaseContainer, ReleaseState } from '@/lib/types'
 
@@ -182,7 +185,71 @@ function ApplyDialog({
   )
 }
 
-function WaitingTable({
+function WaitingName({ entry }: { entry: ReleaseContainer }) {
+  const records = RECORDING_ROLES.has(entry.role)
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+      <span>{entry.container}</span>
+      {isCareful(entry) && (
+        <Hint
+          content={
+            records
+              ? 'Records what cannot be fetched again: a deploy waits for the market to close, unless asked anyway'
+              : 'Trades, or decides when to: a deploy waits for the market to close and no position open, unless asked anyway'
+          }
+        >
+          <Badge variant="outline">{records ? 'Records' : 'Trading'}</Badge>
+        </Hint>
+      )}
+    </span>
+  )
+}
+
+/** What the newest release changes for a container, its files in a hint. */
+function WaitingChanges({ entry }: { entry: ReleaseContainer }) {
+  return (
+    <Hint content={changedFiles(entry) ?? undefined}>
+      <span>{reasonsSaid(entry)}</span>
+    </Hint>
+  )
+}
+
+function WaitingNow({ state, entry }: { state: ReleaseState; entry: ReleaseContainer }) {
+  const held = heldSaid(state, entry)
+  return held ? <span className="text-warning">{held}</span> : <span className="text-positive">May go now</span>
+}
+
+/** Applies the release to a container, and to those that change because of the same files. */
+function ApplyButton({ state, entry, onApply, unavailable }: {
+  state: ReleaseState
+  entry: ReleaseContainer
+  onApply: (ids: string[]) => void
+  unavailable: string | null
+}) {
+  const group = entry.group
+    ? waitingContainers(state)
+        .filter((other) => other.group === entry.group)
+        .map((other) => other.container)
+    : [entry.container]
+  return (
+    <Hint
+      content={
+        unavailable ??
+        (group.length > 1
+          ? `With ${group.filter((name) => name !== entry.container).join(', ')}: they change because of the same files, and move together`
+          : undefined)
+      }
+      wrap
+    >
+      <Button variant="outline" size="sm" disabled={unavailable !== null} onClick={() => onApply(group)}>
+        Apply
+      </Button>
+    </Hint>
+  )
+}
+
+/** The containers that wait for the newest release, a line each; on a phone one under the other, its button with it. */
+function Waiting({
   state,
   onApply,
   unavailable,
@@ -191,7 +258,36 @@ function WaitingTable({
   onApply: (ids: string[]) => void
   unavailable: string | null
 }) {
+  const narrow = useNarrow()
   const newest = state.status.newest
+  const waiting = waitingContainers(state)
+  if (narrow) {
+    return (
+      <LiveList aria-label="Containers that wait">
+        {waiting.map((entry) => (
+          <LiveListItem key={entry.container} className="space-y-1.5 py-3 text-sm">
+            <span className="flex items-start justify-between gap-3">
+              <WaitingName entry={entry} />
+              <span className="shrink-0 tabular-nums text-muted-foreground">
+                {entry.version ?? '—'} → {newest}
+              </span>
+            </span>
+            <span className="block text-muted-foreground">
+              <WaitingChanges entry={entry} />
+            </span>
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <WaitingNow state={state} entry={entry} />
+              </span>
+              <span className="shrink-0">
+                <ApplyButton state={state} entry={entry} onApply={onApply} unavailable={unavailable} />
+              </span>
+            </span>
+          </LiveListItem>
+        ))}
+      </LiveList>
+    )
+  }
   return (
     // Positioned: the last column's name, for screen readers alone, stays in the frame that scrolls it.
     <Table density="compact" className="min-w-[40rem]">
@@ -207,58 +303,23 @@ function WaitingTable({
         </TableRow>
       </TableHead>
       <TableBody live>
-        {waitingContainers(state).map((entry: ReleaseContainer) => {
-          const held = heldSaid(state, entry)
-          const group = entry.group
-            ? waitingContainers(state)
-                .filter((other) => other.group === entry.group)
-                .map((other) => other.container)
-            : [entry.container]
-          return (
-            <TableRow key={entry.container}>
-              <TableCell className="font-medium">
-                {entry.container}
-                {isCareful(entry) && (
-                  <Hint
-                    content={
-                      RECORDING_ROLES.has(entry.role)
-                        ? 'Records what cannot be fetched again: a deploy waits for the market to close, unless asked anyway'
-                        : 'Trades, or decides when to: a deploy waits for the market to close and no position open, unless asked anyway'
-                    }
-                  >
-                    <Badge variant="outline" className="ml-2">
-                      {RECORDING_ROLES.has(entry.role) ? 'Records' : 'Trading'}
-                    </Badge>
-                  </Hint>
-                )}
-              </TableCell>
-              <TableCell className="tabular-nums">{entry.version ?? '—'}</TableCell>
-              <TableCell className="text-muted-foreground">
-                <Hint content={changedFiles(entry) ?? undefined}>
-                  <span>{reasonsSaid(entry)}</span>
-                </Hint>
-              </TableCell>
-              <TableCell>
-                {held ? <span className="text-warning">{held}</span> : <span className="text-positive">May go now</span>}
-              </TableCell>
-              <TableCell className="py-1.5 text-right">
-                <Hint
-                  content={
-                    unavailable ??
-                    (group.length > 1
-                      ? `With ${group.filter((name) => name !== entry.container).join(', ')}: they change because of the same files, and move together`
-                      : undefined)
-                  }
-                  wrap
-                >
-                  <Button variant="outline" size="sm" disabled={unavailable !== null} onClick={() => onApply(group)}>
-                    Apply
-                  </Button>
-                </Hint>
-              </TableCell>
-            </TableRow>
-          )
-        })}
+        {waiting.map((entry) => (
+          <TableRow key={entry.container}>
+            <TableCell>
+              <WaitingName entry={entry} />
+            </TableCell>
+            <TableCell className="tabular-nums">{entry.version ?? '—'}</TableCell>
+            <TableCell className="text-muted-foreground">
+              <WaitingChanges entry={entry} />
+            </TableCell>
+            <TableCell>
+              <WaitingNow state={state} entry={entry} />
+            </TableCell>
+            <TableCell className="py-1.5 text-right">
+              <ApplyButton state={state} entry={entry} onApply={onApply} unavailable={unavailable} />
+            </TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   )
@@ -344,7 +405,7 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
             {apply && <ApplyProgress apply={apply} running={state.applying !== null} timeZone={timeZone} />}
             <Views value={waiting.length > 0 ? 'waiting' : 'none'}>
               {waiting.length > 0 ? (
-                <WaitingTable state={state} onApply={setAsked} unavailable={unavailable} />
+                <Waiting state={state} onApply={setAsked} unavailable={unavailable} />
               ) : (
                 <p className="text-xs text-muted-foreground">Every container runs the code of {state.status.newest}.</p>
               )}

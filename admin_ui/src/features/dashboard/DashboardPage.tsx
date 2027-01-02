@@ -19,6 +19,7 @@ import {
   Skeleton,
   Sparkline,
   StatusBadge,
+  TextLink,
   useNow,
   Views,
   WorldClock,
@@ -28,6 +29,8 @@ import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { PositionCard } from '@/features/positions/PositionCard'
+import { ServiceActions } from '@/features/system/ServiceActions'
+import { inTrouble, worstFirst } from '@/features/system/serviceTrouble'
 import { api } from '@/lib/api'
 import { actionLabel } from '@/lib/labels'
 import { plural } from '@/lib/plural'
@@ -195,27 +198,32 @@ function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
 function ServicesToSee({ className }: { className?: string }) {
   // Same query as the status in the top bar: one request serves both.
   const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
-  const troubled = healthQuery.data?.services.filter((service) => service.status === 'down' || service.status === 'warning') ?? []
+  const troubled = worstFirst(healthQuery.data?.services.filter(inTrouble) ?? [])
   if (troubled.length === 0) return null
   return (
     <Panel
       title="Services that need a look"
       action={
-        <Link to="/system" className="text-xs text-muted-foreground hover:text-foreground">
+        <TextLink variant="quiet" href="/system">
           System
-        </Link>
+        </TextLink>
       }
       className={className}
       bodyClassName="pt-2"
     >
       <LiveList aria-label="Services that need a look">
         {troubled.map((service) => (
-          <LiveListItem key={service.id} className="flex items-start justify-between gap-3">
-            <span className="min-w-0">
-              <span className="font-medium">{service.name}</span>
-              <span className="block text-xs text-muted-foreground">{service.detail}</span>
+          <LiveListItem key={service.id} className="space-y-2">
+            <span className="flex items-start justify-between gap-3">
+              <span className="min-w-0">
+                <span className="font-medium">{service.name}</span>
+                <span className="block text-muted-foreground">{service.detail}</span>
+              </span>
+              <StatusBadge status={service.status} />
             </span>
-            <StatusBadge status={service.status} />
+            <span className="flex flex-wrap items-center gap-2">
+              <ServiceActions service={service} />
+            </span>
           </LiveListItem>
         ))}
       </LiveList>

@@ -49,9 +49,10 @@ Saxo refuses is not tried again. If it is still there, sell it at Saxo.
 
 ## A service is down
 
-1. In **System**, read **What was observed** on its line. The table below says what the usual ones mean.
-2. In **Logs**, choose the service and read its last `ERROR` lines.
-3. Under **Containers**, choose **Restart**. The window says what that costs at this moment.
+1. Open **System**: what needs a look comes first, as it does on the dashboard. Read what was observed. The table below says
+   what the usual ones mean.
+2. Choose **Log**, on the same line: it opens on the service's last warnings and errors.
+3. Choose **Restart**, beside it. The window says what that costs at this moment.
 4. If it goes down again, the cause is still there: the log says it once more as it starts.
 
 | What **System** says | What it means | What to do |

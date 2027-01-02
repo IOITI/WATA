@@ -25,14 +25,17 @@ In the menu, a badge beside **System** says the same.
 
 ## Read the System page
 
-**Services** lists each part of WATA, its state and **What was observed**. The states are **Up**, **Degraded**, **Down**,
-**Disabled**, and **Unknown** when the console cannot tell. An optional service that you don't use has no line.
+**Services** lists each part of WATA, its state and **What was observed**, those that need a look first. The states are **Up**,
+**Degraded**, **Down**, **Disabled**, and **Unknown** when the console cannot tell. An optional service that you don't use has
+no line.
 
 - The trader and the position monitor say every fifteen seconds that they are at work. They are down after a minute and a
   half of silence.
 - The scheduler is judged by its log alone: once stopped, it may still read **Up**. **Containers**, further down, knows.
 - Some lines are no service: **Saxo connection**, **Database backups**, and the calendars, which warn 30 days before the
   dates they know run out.
+- On the line of a service that is down or degraded, **Log** opens its last warnings and errors, and **Restart** starts it
+  again. The dashboard has the same two while something needs a look.
 - Beside anything that is not up, a button asks [the AI agent](../ai/the-ai-agent.md) what went wrong, if you use it.
 
 Under it, **Release** lists what waits for the newest release. **Containers** says which release each container runs and
@@ -104,8 +107,8 @@ when.
 ## Read the logs
 
 **Logs** shows the end of a service's log, newest first, and follows it. Choose the **Service** and the **Level**, search
-for a word, and choose **Pause updates** to read in peace. The hours written in the lines are the server's own clock, in
-UTC.
+for a word, and choose **Pause updates** to read in peace. What you chose is kept in the page's address: a reload, or a
+bookmark, shows the same lines. The hours written in them are the server's own clock, in UTC.
 
 `WARNING` is something WATA dealt with. `ERROR` is something it could not do. Secrets are taken out of every line, so a line
 can be copied to someone who helps you; read it first all the same, since it can name your trades.

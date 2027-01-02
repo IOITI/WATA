@@ -53,6 +53,13 @@
 - **Exits says how your trades ended, then what they were bought on.** The two were mixed.
 - **"Win rate" is the percentage, "Won" the count**, on every page. A cost is written without a plus wherever it is said.
 
+**What needs you is said where you can act on it.**
+
+- **A service in trouble comes first, with its log and its restart beside it**, on the System page and on the dashboard. The log opens on its warnings and errors.
+- **The logs keep the service, the level and the words searched in their address**: a reload, or a link, shows the same lines.
+- **On a phone, Restart and Apply stand with their service**, and a line of the log has the whole width for what it says. Both were off the screen, and the line had room for ten characters.
+- **On Market days, a kind of day pressed lists its sessions**, each leading to its day: the calendar, where they are ringed, shows one month. Its marks are explained in one row, the rest behind "How to read this".
+
 ## v1.10.1 - Four corrections
 
 **Release date:** 2027-01-01

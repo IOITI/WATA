@@ -5,52 +5,11 @@ import { ThemeProvider, ToastProvider } from 'ioiti-ui'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { RestartPlan, ServicesState, WataService } from '@/lib/types'
+import type { RestartPlan, ServicesState } from '@/lib/types'
+import { stubPhone } from '@/test/phone'
+import { servicesState } from '@/test/services'
 
 import { ContainersPanel } from './ContainersPanel'
-
-function service(id: string, name: string, overrides: Partial<WataService> = {}): WataService {
-  return {
-    id,
-    name,
-    trading_path: false,
-    container: `${id}1`,
-    state: 'running',
-    running: true,
-    started_at: '2026-10-24T07:00:00.123456789Z',
-    finished_at: null,
-    exit_code: 0,
-    oom_killed: false,
-    restart_count: 2,
-    image: 'wata-base:latest',
-    restarting: false,
-    last_restart: null,
-    pending: { paths: [], outside: false },
-    refusal: null,
-    cost: `What a restart of the ${name.toLowerCase()} costs.`,
-    ...overrides,
-  }
-}
-
-function servicesState(overrides: Partial<ServicesState> = {}): ServicesState {
-  return {
-    available: true,
-    error: null,
-    starts_known: true,
-    actions_enabled: true,
-    services: [
-      service('telegram', 'Telegram', { pending: { paths: ['logging.level'], outside: false } }),
-      service('ta_engine', 'TA engine', { state: 'absent', running: null, started_at: null, restart_count: null }),
-      service('trader', 'Trader', {
-        trading_path: true,
-        pending: { paths: ['reporting.signal_silence_minutes', 'logging.level'], outside: false },
-        refusal: '1 position open',
-      }),
-    ],
-    plan: null,
-    ...overrides,
-  }
-}
 
 let state: ServicesState
 let sent: { method: string; path: string; body: unknown }[] = []
@@ -175,6 +134,21 @@ describe('the containers panel', () => {
 
     await waitFor(() => expect(sent.some((call) => call.path === '/api/system/services/restart')).toBe(true))
     expect(sent.find((call) => call.path === '/api/system/services/restart')!.body).toEqual({ services: ['telegram'], force: false })
+  })
+
+  it('puts each restart with its service on a phone, where a last column would be off the screen', async () => {
+    stubPhone()
+    const user = userEvent.setup()
+    renderPanel()
+
+    const list = await screen.findByRole('list', { name: 'Containers' })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const telegram = within(list).getByText('Telegram').closest('li')!
+    expect(telegram).toHaveTextContent(/Running since .* · 2 restarts/)
+    expect(telegram).toHaveTextContent('1 saved change not applied')
+    await user.click(within(telegram).getByRole('button', { name: 'Restart' }))
+    expect(await screen.findByRole('dialog', { name: 'Restart the telegram' })).toBeInTheDocument()
+    expect(within(within(list).getByText('TA engine').closest('li')!).getByRole('button', { name: 'Restart' })).toBeDisabled()
   })
 
   it('says why nothing can be restarted from here without the control service', async () => {
