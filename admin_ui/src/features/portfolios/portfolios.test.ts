@@ -55,7 +55,7 @@ describe('what an address tries', () => {
   it('says why it cannot be read, and what stays in cash', () => {
     expect(triedProblem([{ configuration: CROSS, share: 100 }])).toBe('Choose 2 configurations at least')
     expect(triedProblem([{ configuration: CROSS, share: 70 }, { configuration: FADE, share: 40 }])).toMatch(/come to 110%/)
-    expect(triedProblem([{ configuration: CROSS, share: 0 }, { configuration: FADE, share: 40 }])).toMatch(/over 0 %/)
+    expect(triedProblem([{ configuration: CROSS, share: 0 }, { configuration: FADE, share: 40 }])).toMatch(/over 0%/)
     expect(cashSaid([{ configuration: CROSS, share: 60 }, { configuration: FADE, share: 25 }])).toMatch(/^15% of the account stays in cash/)
   })
 

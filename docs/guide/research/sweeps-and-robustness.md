@@ -18,7 +18,7 @@ own account.
    **Values, separated by commas**: `-10, -15, -20, -25` for a stop-loss.
 4. **Add an axis** if a second setting goes with the first. There are two axes at most, 12 values on each, and 64
    combinations.
-5. Keep **Days held out** at **the last 30 %**. Choose a **Walk-forward** if the period is long enough.
+5. Keep **Days held out** at **the last 30%**. Choose a **Walk-forward** if the period is long enough.
 6. **Start the sweep**.
 
 > [!TIP]

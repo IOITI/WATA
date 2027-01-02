@@ -446,7 +446,7 @@ describe('what stops a draft', () => {
         { kind: 'setting', name: 'day_profit_target', values: '1, 2, 3, 4, 5, 6, 7, 8' },
       ],
     })
-    expect(backtestProblems(big, OPTIONS, META)).toEqual(['72 combinations: 64 at most.', 'The days held out are 10 to 50 % of them.'])
+    expect(backtestProblems(big, OPTIONS, META)).toEqual(['72 combinations: 64 at most.', 'The days held out are 10% to 50% of them.'])
     const journal = ready({ sweep: true, sourceKind: 'journal', axes: [{ kind: 'input', name: 'in_0', values: '8, 12' }] })
     expect(backtestProblems(journal, OPTIONS, META)).toEqual(['A replay of the journal has no script inputs to try.'])
   })

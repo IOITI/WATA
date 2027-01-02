@@ -35,6 +35,7 @@ import { useState } from 'react'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 import type { ClusterView } from '@/lib/types'
 
 import { ClusterConfirm, InviteDialog } from './ClusterDialogs'
@@ -77,8 +78,8 @@ function ServerPanel({ view, name, unavailable, onRemove }: { view: ClusterView;
             { term: 'Now', details: <StatusBadge status={partStatus(part)} label={partLabel(part)} /> },
             { term: 'Release', details: releaseOf(state, name) ?? '—' },
             { term: 'Address', details: member.address },
-            { term: 'Disk free', details: machine ? `${machine.disk_free_percent} %` : '—' },
-            { term: 'Memory free', details: machine?.memory_free_percent ? `${machine.memory_free_percent} %` : '—' },
+            { term: 'Disk free', details: machine ? typedPercent(machine.disk_free_percent) : '—' },
+            { term: 'Memory free', details: machine?.memory_free_percent ? typedPercent(machine.memory_free_percent) : '—' },
             {
               term: 'Last answer',
               details: name === state.server ? 'This server' : reached?.at ? <RelativeTime value={reached.at} timeZone={timezone} past /> : 'Never',

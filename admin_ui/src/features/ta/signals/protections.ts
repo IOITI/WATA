@@ -5,6 +5,7 @@
 import { formatDay, formatMoney } from 'ioiti-ui'
 
 import { configKeyHref } from '@/features/config/catalog'
+import { typedPercent } from '@/lib/percent'
 import type { Protection, ProtectionFunds } from '@/lib/types'
 
 /**
@@ -51,7 +52,7 @@ export function fundsFigures(funds: ProtectionFunds | null | undefined): FundsFi
     {
       label: 'Dearest turbo',
       value: formatMoney(funds.dearest_ask),
-      hint: `The dearest turbo an order buys at full scale, with ${counted(funds.safety_units, 'safety turbo')} left out of it and ${funds.share_percent} % of the account used.`,
+      hint: `The dearest turbo an order buys at full scale, with ${counted(funds.safety_units, 'safety turbo')} left out of it and ${typedPercent(funds.share_percent)} of the account used.`,
     },
   ]
   if (funds.entries > 0 && funds.affordable !== null) {
@@ -72,7 +73,7 @@ export function fundsFigures(funds: ProtectionFunds | null | undefined): FundsFi
         value: formatMoney(funds.needed_for_all),
         hint:
           funds.needed_for_most !== null && funds.needed_for_most < funds.needed_for_all
-            ? `${funds.most_percent} % of them from ${formatMoney(funds.needed_for_most)}.`
+            ? `${typedPercent(funds.most_percent)} of them from ${formatMoney(funds.needed_for_most)}.`
             : 'The account that buys every one of them.',
       })
     }

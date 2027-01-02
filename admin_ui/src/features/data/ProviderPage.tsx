@@ -403,7 +403,7 @@ function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetail
             </Row>
             <Row label="Delay">
               {delays && delays.p50 !== null
-                ? `Median ${milliseconds(delays.p50)}, 95 % under ${milliseconds(delays.p95)}, worst ${milliseconds(delays.max)}`
+                ? `Median ${milliseconds(delays.p50)}, 95% under ${milliseconds(delays.p95)}, worst ${milliseconds(delays.max)}`
                 : '—'}
             </Row>
             <Row label="Connection">

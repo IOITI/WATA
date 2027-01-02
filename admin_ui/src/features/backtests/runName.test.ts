@@ -21,8 +21,8 @@ const rule = (changes: Partial<BacktestDraft['rule']>) => changed({ rule: { ...b
 describe('what was changed of a run', () => {
   it('is its settings, in the order of the form, each with the value it goes to', () => {
     expect(changed({ changes: { max_profit_percent: '3', stoploss_percent: '-10', trailing_enabled: 'false', stop_fill: 'level' } })).toEqual([
-      { label: 'stop-loss', value: '-10 %' },
-      { label: 'take-profit', value: '3 %' },
+      { label: 'stop-loss', value: '-10%' },
+      { label: 'take-profit', value: '3%' },
       { label: 'trailing stop', value: 'off' },
       { label: 'stops fill at', value: 'level' },
     ])
@@ -30,7 +30,7 @@ describe('what was changed of a run', () => {
 
   it('is a setting put back as it is live', () => {
     const was = { ...before, changes: { stoploss_percent: '-10' } }
-    expect(namedChanges(was, { ...was, changes: {} }, OPTIONS, META, SCRIPTS)).toEqual([{ label: 'stop-loss', value: '-15 %' }])
+    expect(namedChanges(was, { ...was, changes: {} }, OPTIONS, META, SCRIPTS)).toEqual([{ label: 'stop-loss', value: '-15%' }])
   })
 
   it('is its asset, its bars, and the inputs of its script', () => {
@@ -61,23 +61,23 @@ describe('what was changed of a run', () => {
 })
 
 describe('the name of a run asked again', () => {
-  const stop = { label: 'stop-loss', value: '-10 %' }
-  const take = { label: 'take-profit', value: '3 %' }
+  const stop = { label: 'stop-loss', value: '-10%' }
+  const take = { label: 'take-profit', value: '3%' }
 
   it('is that of the run, and what was changed of it', () => {
-    expect(nameWith('Kernel VWAP', [stop, take], 80)).toBe('Kernel VWAP: stop-loss -10 %, take-profit 3 %')
+    expect(nameWith('Kernel VWAP', [stop, take], 80)).toBe('Kernel VWAP: stop-loss -10%, take-profit 3%')
   })
 
   it('takes the new value in place of the one the name said, and keeps the others', () => {
-    expect(nameWith('Kernel VWAP: stop-loss -8 %, take-profit 3 %', [stop], 80)).toBe('Kernel VWAP: take-profit 3 %, stop-loss -10 %')
-    expect(nameWith('Paper: Kernel VWAP, since 2026-10-14', [stop], 80)).toBe('Paper: Kernel VWAP, since 2026-10-14, stop-loss -10 %')
+    expect(nameWith('Kernel VWAP: stop-loss -8%, take-profit 3%', [stop], 80)).toBe('Kernel VWAP: take-profit 3%, stop-loss -10%')
+    expect(nameWith('Paper: Kernel VWAP, since 2026-10-14', [stop], 80)).toBe('Paper: Kernel VWAP, since 2026-10-14, stop-loss -10%')
     // Two labels that begin alike are two settings.
-    expect(nameWith('EMA: limit waits 30 s', [{ label: 'limit', value: '0.5 %' }], 80)).toBe('EMA: limit waits 30 s, limit 0.5 %')
+    expect(nameWith('EMA: limit waits 30 s', [{ label: 'limit', value: '0.5%' }], 80)).toBe('EMA: limit waits 30 s, limit 0.5%')
   })
 
   it('keeps to the longest name: what it said before goes first, then the last changes are counted', () => {
-    expect(nameWith('Kernel VWAP: cooldown 20 min', [stop, take], 48)).toBe('Kernel VWAP: stop-loss -10 %, take-profit 3 %')
-    expect(nameWith('Kernel VWAP', [stop, take, { label: 'cooldown', value: '20 min' }], 48)).toBe('Kernel VWAP: stop-loss -10 % and 2 more')
+    expect(nameWith('Kernel VWAP: cooldown 20 min', [stop, take], 48)).toBe('Kernel VWAP: stop-loss -10%, take-profit 3%')
+    expect(nameWith('Kernel VWAP', [stop, take, { label: 'cooldown', value: '20 min' }], 48)).toBe('Kernel VWAP: stop-loss -10% and 2 more')
     expect(nameWith('x'.repeat(60), [stop, take], 40)).toBe('x'.repeat(40))
   })
 

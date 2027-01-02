@@ -83,7 +83,7 @@ describe('a run checked against funded challenges', () => {
     const table = await screen.findByRole('table')
     const row = within(table).getByRole('row', { name: /Example Funding - 50K/ })
     expect(within(row).getByText('Meets the bar')).toBeInTheDocument()
-    expect(within(row).getByText('95 %: 60% to 64%')).toBeInTheDocument()
+    expect(within(row).getByText('95%: 60% to 64%')).toBeInTheDocument()
     expect(screen.getByText(/The bar: a pass per attempt of 50% or more\./)).toBeInTheDocument()
     expect(screen.getByText('LuxAlgo: Simulation, not prediction.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled()

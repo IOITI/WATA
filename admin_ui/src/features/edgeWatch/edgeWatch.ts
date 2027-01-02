@@ -6,6 +6,7 @@
 import { formatPercent } from 'ioiti-ui'
 import type { BadgeTone, FanPoint } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import { plural } from '@/lib/plural'
 import type { EdgeCone, EdgeOwner, EdgeTrack, EdgeVerdict, RulePart } from '@/lib/types'
 
@@ -41,14 +42,14 @@ export function mainTrack(owner: EdgeOwner): EdgeTrack | undefined {
   return owner.tracks[owner.main] ?? owner.tracks.paper ?? owner.tracks.real
 }
 
-/** The track's verdict in a line: "Broken after 40 trades, −12.30 %". */
+/** The track's verdict in a line: "Broken after 40 trades, −12.30%". */
 export function verdictLine(track: EdgeTrack): string {
   const trades = `${track.n} trade${track.n === 1 ? '' : 's'}`
   if (track.verdict === 'no_model' || track.verdict === 'no_edge_over_random') return VERDICT_LABEL[track.verdict]
   return `${VERDICT_LABEL[track.verdict]} after ${trades}, ${formatPercent(track.cumulative, true)}`
 }
 
-const share = (value: number) => `${value < 10 ? value.toFixed(1).replace(/\.0$/, '') : Math.round(value)} %`
+const share = (value: number) => typedPercent(value < 10 ? Number(value.toFixed(1)) : Math.round(value))
 
 /** How unusual the result is: the share of the reference's paths that did as badly or worse after as many trades. */
 export function rankText(track: EdgeTrack): string | null {
@@ -73,7 +74,7 @@ export function progressText(track: EdgeTrack): string {
     return 'Its reference’s edge is too thin for the test to tell it from random entries in a reasonable number of trades.'
   }
   const tested = track.tested ?? track.n
-  return `${tested} of the ${track.trades_to_tell} trades it takes to tell a dead edge, 80 % of the time.`
+  return `${tested} of the ${track.trades_to_tell} trades it takes to tell a dead edge, 80% of the time.`
 }
 
 /** The test as a share of its threshold, 0 to 1 (1: broken). */
@@ -104,7 +105,7 @@ export function anotherRule(track: EdgeTrack): string | null {
   return `the rule no longer runs what its reference was made with (${track.rule_differs.map((part) => PART[part] ?? part).join(', ')})`
 }
 
-// The cone's levels drawn: where 90 % and half of the paths went, and their middle.
+// The cone's levels drawn: where 90% and half of the paths went, and their middle.
 const DRAWN = { p5: 5, p25: 25, median: 50, p75: 75, p95: 95 } as const
 
 function levelsAt(cone: EdgeCone, n: number): Record<keyof typeof DRAWN, number> | null {
@@ -169,7 +170,7 @@ export function edgeUnmet(owner: EdgeOwner | null): string[] {
   if (another) unmet.push(`${another}: make a run from the rule and set it as its reference`)
   if (track.n < READY_TRADES) unmet.push(`${plural(track.n, 'paper trade')} since its reference of ${READY_TRADES}`)
   if (track.verdict === 'broken') unmet.push("its paper trades look like random entries', not like its reference's")
-  else if (track.rank !== null && track.rank < UNUSUAL) unmet.push(`its paper result is under ${UNUSUAL} % of its reference's paths`)
+  else if (track.rank !== null && track.rank < UNUSUAL) unmet.push(`its paper result is under ${typedPercent(UNUSUAL)} of its reference's paths`)
   return unmet
 }
 

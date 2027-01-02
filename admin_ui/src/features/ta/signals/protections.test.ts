@@ -42,14 +42,14 @@ describe('what the account buys', () => {
   it('says the account, the dearest turbo it buys, the entries it buys and what buys them all', () => {
     expect(fundsFigures(FUNDS)).toEqual([
       { label: 'Account', value: '€21.82', hint: 'Its value at the last daily report.' },
-      { label: 'Dearest turbo', value: '€10.91', hint: 'The dearest turbo an order buys at full scale, with 1 safety turbo left out of it and 100 % of the account used.' },
+      { label: 'Dearest turbo', value: '€10.91', hint: 'The dearest turbo an order buys at full scale, with 1 safety turbo left out of it and 100% of the account used.' },
       { label: 'Entries it buys', value: '2 of 5', hint: 'The entries of Kernel VWAP (again), 13 Oct 2026 to 20 Nov 2026; 5 with no safety turbo.' },
       { label: 'Buys them all from', value: '€28.60', hint: 'The account that buys every one of them.' },
     ])
   })
 
-  it('says from what 90 % of them are bought when it is less than all of them', () => {
-    expect(fundsFigures({ ...FUNDS, needed_for_most: 21.9 }).at(-1)).toEqual({ label: 'Buys them all from', value: '€28.60', hint: '90 % of them from €21.90.' })
+  it('says from what 90% of them are bought when it is less than all of them', () => {
+    expect(fundsFigures({ ...FUNDS, needed_for_most: 21.9 }).at(-1)).toEqual({ label: 'Buys them all from', value: '€28.60', hint: '90% of them from €21.90.' })
   })
 
   it('says the account alone without entries, and nothing without its value', () => {

@@ -14,7 +14,7 @@ function row(changes: Partial<RunSettingDifference> = {}): RunSettingDifference 
 
 describe("a run's settings applied to WATA", () => {
   it('says each value as the run page says a setting, the releases listed', () => {
-    expect(differenceValue(-10, row())).toBe('-10 %')
+    expect(differenceValue(-10, row())).toBe('-10%')
     expect(differenceValue(true, row({ unit: '' }))).toBe('On')
     expect(differenceValue(['FOMC', 'CPI'], row({ unit: '' }))).toBe('FOMC, CPI')
     expect(differenceValue([], row({ unit: '' }))).toBe('None')

@@ -12,9 +12,10 @@ import { ClaudeBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
 import { BacktestsDisabled } from '@/features/backtests/parts'
 import { api } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 import type { PortfolioListed } from '@/lib/types'
 
-import { headlineSaid, PORTFOLIOS_KEY, portfolioPath, sharePercent, tryPath } from './portfolios'
+import { headlineSaid, PORTFOLIOS_KEY, portfolioPath, tryPath } from './portfolios'
 
 const percent = (value: number | null | undefined) => (value === null || value === undefined ? '—' : <SignedValue value={value} kind="percent" />)
 
@@ -30,7 +31,7 @@ function columnsOf(timezone: string): ColumnDef<PortfolioListed>[] {
           <Link to={portfolioPath(row.id)} data-page-name="" className="font-medium underline-offset-4 hover:underline">{row.name}</Link>
           {row.made_by === 'claude' && <ClaudeBadge className="ml-2" />}
           <p className="text-xs text-muted-foreground">
-            {row.members.map((member, index) => `${sharePercent(member.share)} ${row.names?.[index] ?? member.configuration}`).join(', ')}
+            {row.members.map((member, index) => `${typedPercent(member.share)} ${row.names?.[index] ?? member.configuration}`).join(', ')}
           </p>
           {row.experiment && <p className="text-xs text-muted-foreground">In the experiment {row.experiment.title}{row.experiment.candidate ? ', its candidate' : ''}</p>}
         </div>

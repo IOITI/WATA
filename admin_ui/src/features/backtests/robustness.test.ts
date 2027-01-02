@@ -134,7 +134,7 @@ describe('a walk-forward', () => {
     const [chosen, hindsight] = walkForwardCurves(sweep, walk)
     expect(chosen.points.map((point) => point.value)).toEqual([-1, -1.99, 0, 1.5])
     expect(hindsight.name).toBe('The best, known afterwards')
-    // 1, 3, 2, 2 % one after the other.
+    // 1, 3, 2, 2% one after the other.
     expect(hindsight.points[3].value).toBeCloseTo(((1.01 * 1.03 * 1.02 * 1.02) - 1) * 100, 1)
     expect(walkForwardCurves({ ...sweep, cells: sweep.cells.map((entry) => ({ ...entry, curve: undefined })) }, walk)).toHaveLength(1)
   })
@@ -146,7 +146,7 @@ describe('a walk-forward', () => {
 })
 
 describe('the choice of a sweep', () => {
-  it('is doubted under 95 % for the deflated ratio and over half for overfitting', () => {
+  it('is doubted under 95% for the deflated ratio and over half for overfitting', () => {
     const found = choiceTrust({
       deflated_sharpe: { probability: 0.62, sharpe_daily: 0.2, expected_max_sharpe_daily: 0.15, trials: 40, days: 30, sentence: 'luck' },
       pbo: { probability: 0.3, splits: 8, combinations: 70, sentence: 'fine' },

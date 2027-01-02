@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, DateRangePicker, ErrorText, FilterBar, formatNumber, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, toIsoDay } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, DateRangePicker, ErrorText, FilterBar, formatNumber, formatPercent, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, toIsoDay } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Ruler } from 'lucide-react'
@@ -85,7 +85,7 @@ export function TurboModelPanel() {
                     <TableCell numeric>{measured.r2 === null ? '-' : formatNumber(measured.r2, 3)}</TableCell>
                     <TableCell numeric className="whitespace-nowrap">
                       {measured.error_eur === null ? '-' : `${formatNumber(measured.error_eur, 3)} €`}
-                      {measured.error_percent === null ? '' : ` (${formatNumber(measured.error_percent, 1)} %)`}
+                      {measured.error_percent === null ? '' : ` (${formatPercent(measured.error_percent, false, 1)})`}
                     </TableCell>
                   </TableRow>
                 )

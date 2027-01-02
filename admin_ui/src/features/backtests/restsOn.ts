@@ -1,6 +1,7 @@
 import { formatDay, formatNumber, formatPercent } from 'ioiti-ui'
 import type { CheckState } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import { plural } from '@/lib/plural'
 import type { BacktestRestsOn, BacktestTrade, BacktestTradeFlag } from '@/lib/types'
 
@@ -114,6 +115,6 @@ export function restsOnCheck(restsOn: BacktestRestsOn | null): { state: CheckSta
   const sentences = restsOnSentences(restsOn)
   return {
     state: over ? 'fail' : 'pass',
-    detail: sentences.join(' ') + (over ? ` Over ${MAX_PRICED_OFF_QUOTES} % of its trades rest on what was not recorded.` : ''),
+    detail: sentences.join(' ') + (over ? ` Over ${typedPercent(MAX_PRICED_OFF_QUOTES)} of its trades rest on what was not recorded.` : ''),
   }
 }

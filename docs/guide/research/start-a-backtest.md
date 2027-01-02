@@ -98,7 +98,7 @@ To try several values of a setting in one go, tick **Try several values (a sweep
 
 - **Run again with changes**, on a run's page, opens the form on its settings, filled in with what that run was asked.
   Change one thing at a time: two changes together do not say which one worked. The new run is named by what you changed,
-  such as “Kernel VWAP: stop-loss -10 %”, until you type a name of your own. **Clear the changes** goes back to what the
+  such as “Kernel VWAP: stop-loss -10%”, until you type a name of your own. **Clear the changes** goes back to what the
   run was asked. The settings that run left as live are read from WATA again: if you changed WATA since, the two runs
   differ by that too.
 - **Make it again** asks for the very same run. WATA offers it when a release has changed how backtests trade, because what

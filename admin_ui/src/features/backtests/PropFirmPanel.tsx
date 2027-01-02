@@ -52,7 +52,7 @@ function Screened({ kept }: { kept: PropFirmKept }) {
                       <td className="p-2 text-right">{row.size}</td>
                       <td className="p-2 text-right">
                         {row.pass}
-                        {row.range && <span className="block text-xs text-muted-foreground">95 %: {row.range}</span>}
+                        {row.range && <span className="block text-xs text-muted-foreground">95%: {row.range}</span>}
                       </td>
                       <td className="p-2 text-right">{row.funded}</td>
                       <td className="p-2 text-right">{row.attempts}</td>

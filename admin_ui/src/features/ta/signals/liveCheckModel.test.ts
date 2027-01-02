@@ -89,7 +89,7 @@ describe('the live check of a rule', () => {
 
   it('says how far the backtest raised the engine’s signals', () => {
     expect(agreementSaid({ same_bar: 37, other_bar: 1, not_replayed: 0, not_raised: 2, raised: 38, same_bar_percent: 97.4 })).toBe(
-      'The backtest raised 37 of the engine’s 38 entry signals at the same bar (97.4 %), 1 at another bar, and 2 the engine never raised.',
+      'The backtest raised 37 of the engine’s 38 entry signals at the same bar (97.4%), 1 at another bar, and 2 the engine never raised.',
     )
     expect(agreementSaid({ same_bar: 0, other_bar: 0, not_replayed: 0, not_raised: 0 })).toBe('No entry signal on either side.')
     expect(agreementSaid(null)).toBeNull()
@@ -107,7 +107,7 @@ describe('the live check of a rule', () => {
       live: { trades: 3, sum: 4 } }
 
     expect(calibratedSaid(calibrated)).toBe(
-      'Over 3 live days: backtest +12.00 pt, calibrated +7.00 pt, live +4.00 pt. The calibrated run closes 63 % of the gap between the backtest and live.',
+      'Over 3 live days: backtest +12.00 pt, calibrated +7.00 pt, live +4.00 pt. The calibrated run closes 63% of the gap between the backtest and live.',
     )
     expect(calibratedSaid({ ...calibrated, closed_percent: null })).toContain('No gap')
     expect(calibratedSaid(null)).toBeNull()
@@ -119,7 +119,7 @@ describe('the live check of a rule', () => {
     expect(rows.map((row) => [row.name, row.backtest, row.applied])).toEqual([
       ['signal_delay_seconds', '3.0 s', false], ['execution', 'Fixed', true], ['capital', '100.00 €', true],
     ])
-    expect(rows[0].measured).toBe('4.6 s (median of 4, 90 % under 9.0 s)')
+    expect(rows[0].measured).toBe('4.6 s (median of 4, 90% under 9.0 s)')
     expect(rows[1].measured).toBe('58 orders measured at least of each kind')
     expect(rows[2].measured).toBe('21.82 €')
     expect(slippageSaid(NOW)).toBe('Slippage, in points of the result: entries cost 0.71 pt (median of 4), exits cost 0.28 pt (median of 4).')
@@ -142,10 +142,10 @@ describe('the live check of a rule', () => {
     expect(fateSaid(null)).toBe('—')
     expect(liveTimesSaid({ fate: 'executed', engine: { outcome: 'sent', raised_seconds: 1, sent_seconds: 1.4 },
       trader: { outcome: 'executed', reason: null, decided_seconds: 9.8 } })).toBe('raised 1.0 s, sent 1.4 s, decided 9.8 s after the bar’s close')
-    expect(tradeSaid(trade())).toBe('5 → 5.15 → +3.00 %')
+    expect(tradeSaid(trade())).toBe('5 → 5.15 → +3.00%')
     expect(tradeSaid(null)).toBe('—')
     expect(apartSaid(trade({ filled_at: '2026-11-24T09:00:16Z', entry_price: 5.05, exit_group: 'Stop-loss' }), trade()))
-      .toBe('bought 2.0 s after paper, at +1.00 % of its price, exit: Stop-loss')
+      .toBe('bought 2.0 s after paper, at +1.00% of its price, exit: Stop-loss')
     expect(apartSaid(trade(), null)).toBeNull()
   })
 })

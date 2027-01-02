@@ -450,9 +450,9 @@ describe('the AI agent', () => {
 
     const proposal = await screen.findByRole('region', { name: 'Proposal: A tighter stop' })
     const listed = within(proposal).getByRole('list', { name: 'In config.json' })
-    expect(within(listed).getByRole('listitem')).toHaveTextContent(/^Stop-loss.*-7 %.*-5 %$/)
+    expect(within(listed).getByRole('listitem')).toHaveTextContent(/^Stop-loss.*-7%.*-5%$/)
     expect(within(proposal).getByRole('link', { name: 'Stop at -5' })).toHaveAttribute('href', `/backtests/${RUN}`)
-    expect(proposal).toHaveTextContent('+12.50 % · 41 trades · 22 days · beat 97 % of random runs')
+    expect(proposal).toHaveTextContent('+12.50% · 41 trades · 22 days · beat 97% of random runs')
     expect(proposal).toHaveTextContent('Left out, already at the value proposed: trading_start_hour.')
 
     await user.click(within(proposal).getByRole('button', { name: 'Preview and save' }))

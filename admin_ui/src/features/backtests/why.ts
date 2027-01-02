@@ -4,14 +4,15 @@
  * without them, with the tail they hide (src/admin/day_tail.py). Pure.
  */
 
-import { formatNumber, formatPercent } from 'ioiti-ui'
+import { formatPercent } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import type { BacktestAutopsy, BacktestDecomposition, BacktestSweepAxis, BacktestSweepPlateau, BacktestTailFigures } from '@/lib/types'
 
 import { cellName } from './sweep'
 
 const percent = (value: number | null | undefined) => (value === null || value === undefined ? '—' : formatPercent(value, true))
-const share = (value: number | null | undefined) => (value === null || value === undefined ? '—' : `${formatNumber(value, 1)} %`)
+const share = (value: number | null | undefined) => formatPercent(value, false, 1)
 
 /** What a sweep's plateau says: its best on a plateau or a knife edge, the robust pick, and the walk-forward on plateaus. */
 export function plateauSentences(plateau: BacktestSweepPlateau, axes: BacktestSweepAxis[], labels: Record<string, string> = {}): string[] {
@@ -50,12 +51,12 @@ export function exitSentences(exits: BacktestAutopsy['exits']): string[] {
   const sentences: string[] = []
   if (exits.losers > 0) {
     sentences.push(
-      `Of its ${exits.losers} losing trade${exits.losers === 1 ? '' : 's'}, ${share(exits.losers_up_first['1'])} had first been up 1 %, ${share(exits.losers_up_first['2'])} 2 %, ${share(exits.losers_up_first['3'])} 3 %.`,
+      `Of its ${exits.losers} losing trade${exits.losers === 1 ? '' : 's'}, ${share(exits.losers_up_first['1'])} had first been up 1%, ${share(exits.losers_up_first['2'])} up 2%, ${share(exits.losers_up_first['3'])} up 3%.`,
     )
   }
   if (exits.winners > 0) {
     sentences.push(
-      `Of its ${exits.winners} winning trade${exits.winners === 1 ? '' : 's'}, ${share(exits.winners_down_first['3'])} had first been down 3 %, ${share(exits.winners_down_first['5'])} 5 %.`,
+      `Of its ${exits.winners} winning trade${exits.winners === 1 ? '' : 's'}, ${share(exits.winners_down_first['3'])} had first been down 3%, ${share(exits.winners_down_first['5'])} down 5%.`,
     )
   }
   return sentences
@@ -94,10 +95,10 @@ export function tailRows(tail: BacktestDecomposition['tail']): TailRow[] {
   return [
     { label: 'Days that lost', ...columns((figures) => share(figures.losing_share)) },
     ...tail.levels.map((level) => ({
-      label: `Days at ${formatNumber(level)} % or worse`,
+      label: `Days at ${typedPercent(level)} or worse`,
       ...columns((figures) => share(figures.at_or_under[String(level)])),
     })),
-    { label: 'The worst 1 % of days at', ...columns((figures) => percent(figures.p1)) },
+    { label: 'The worst 1% of days at', ...columns((figures) => percent(figures.p1)) },
     { label: 'Days at their target', ...columns((figures) => share(figures.at_target_share)) },
   ]
 }

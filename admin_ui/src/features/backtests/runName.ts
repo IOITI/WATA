@@ -1,5 +1,5 @@
 // What a run asked again with changes is called: the name of the run it repeats, then what was changed of it, so that two
-// runs of one strategy are told apart in every list ("Kernel VWAP: stop-loss -10 %, take-profit 3 %"). Pure.
+// runs of one strategy are told apart in every list ("Kernel VWAP: stop-loss -10%, take-profit 3%"). Pure.
 
 import type { IPineInput } from 'pinets'
 
@@ -30,7 +30,7 @@ const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stri
 /** What a change is called in a name, but an input of the script, which has its own title. */
 const KNOWN = ['on', 'bars', 'side', 'signals', 'script', 'alerts', 'turbos of', 'turbos', 'sweep', ...Object.values(SHORT)]
 
-/** Whether a part of a name ("limit 0.5 %") says one of these changes: by the longest label it begins with ("limit waits"). */
+/** Whether a part of a name ("limit 0.5%") says one of these changes: by the longest label it begins with ("limit waits"). */
 function saysOne(item: string, changes: readonly NamedChange[]): boolean {
   const labels = [...KNOWN, ...changes.map(({ label }) => label)].filter((label) => item.startsWith(`${label} `))
   const longest = labels.sort((one, other) => other.length - one.length)[0]

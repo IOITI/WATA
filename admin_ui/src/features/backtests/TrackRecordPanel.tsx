@@ -1,6 +1,7 @@
 import { AdvancedDataTable, KpiStrip, Panel } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import type { TrackRecord, TrackRecordGroup } from '@/lib/types'
 
 import { recordSentence } from './experiments'
@@ -29,7 +30,7 @@ function columns(first: string): ColumnDef<Row>[] {
       sortable: true,
       cell: ({ row }) => (
         <div className="min-w-0 max-w-[28rem] whitespace-normal text-xs">
-          {row.held_share !== null && <span className="text-sm font-medium tabular-nums">{row.held_share} % · </span>}
+          {row.held_share !== null && <span className="text-sm font-medium tabular-nums">{typedPercent(row.held_share)} · </span>}
           {recordSentence(row)}
         </div>
       ),
@@ -58,7 +59,7 @@ export function TrackRecordPanel({ record }: { record: TrackRecord }) {
             { label: 'Judged on later days', value: judged, hint: `${total.forward.active} running, ${total.forward.too_early} too early` },
             {
               label: 'Held',
-              value: total.held_share === null ? '—' : `${total.held_share} %`,
+              value: total.held_share === null ? '—' : typedPercent(total.held_share),
               hint: `${total.forward.held} held, ${total.forward.watch} on watch, ${total.forward.broken} broken`,
             },
           ]}

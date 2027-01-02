@@ -1,6 +1,7 @@
 import { formatNumber, formatPercent } from 'ioiti-ui'
 import type { Check, CheckState } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import { plural } from '@/lib/plural'
 import type {
   BacktestModelCheck,
@@ -235,7 +236,7 @@ function singleChecks(evidence: Evidence, derived: Derived): RunCheck[] {
     detail: !random
       ? 'No random entries were set against it: nothing tells its entries from the exit rules.'
       : `Better than ${formatPercent(random.beaten, false, 0)} of ${random.repetitions ?? 'its'} runs at random entries` +
-        (random.beaten >= MIN_BEATEN ? '.' : `: ${MIN_BEATEN} % is the bar.`),
+        (random.beaten >= MIN_BEATEN ? '.' : `: ${typedPercent(MIN_BEATEN)} is the bar.`),
     section: 'trust',
   })
 
@@ -249,7 +250,7 @@ function singleChecks(evidence: Evidence, derived: Derived): RunCheck[] {
       : edge.tone === 'unknown'
         ? `Too few entry signals with a price to tell (fewer than ${LEAST_SIGNALS} at every horizon).`
         : `At its strongest, after ${horizonLabel(edge.minutes ?? 0)}: t ${formatNumber(edge.t ?? 0, 1)}, ${formatPercent(edge.beaten ?? 0, false, 0)} of random moments beaten` +
-          (edge.tone === 'edge' ? '.' : ` (t ${EDGE_T} and ${EDGE_BEATEN} % are the bar).`),
+          (edge.tone === 'edge' ? '.' : ` (t ${EDGE_T} and ${typedPercent(EDGE_BEATEN)} are the bar).`),
     section: 'edge',
   })
 

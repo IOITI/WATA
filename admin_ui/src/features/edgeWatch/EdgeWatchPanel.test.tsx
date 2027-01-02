@@ -99,8 +99,8 @@ describe('Edge Watch’s panel', () => {
     expect(within(panel).getByRole('link', { name: 'Replay of October' })).toHaveAttribute('href', '/backtests/20261101-120000-aaaaaa')
     // The figures that say how unusual the trades are.
     expect(within(panel).getByText('Trades judged')).toBeInTheDocument()
-    expect(within(panel).getByText('40 of the 74 trades it takes to tell a dead edge, 80 % of the time.')).toBeInTheDocument()
-    expect(within(panel).getByText('1 % or fewer of the reference’s paths did as badly or worse after 40 trades.')).toBeInTheDocument()
+    expect(within(panel).getByText('40 of the 74 trades it takes to tell a dead edge, 80% of the time.')).toBeInTheDocument()
+    expect(within(panel).getByText('1% or fewer of the reference’s paths did as badly or worse after 40 trades.')).toBeInTheDocument()
     // The cone and the path over it, for screen readers too.
     const table = within(panel).getByRole('table', { name: 'Real trades against where its reference’s paths went' })
     expect(within(table).getByRole('columnheader', { name: 'Trades since its reference' })).toBeInTheDocument()

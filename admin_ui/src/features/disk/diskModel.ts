@@ -5,6 +5,7 @@
 import { formatBytes, formatDay, formatNumber } from 'ioiti-ui'
 import type { HealthStatus, LinePoint, LineReference } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import type {
   DiskCleanupId,
   DiskCleanupOffer,
@@ -147,8 +148,8 @@ export function familyRows(kinds: DiskKind[], families: { name: string; bytes: n
 /** The levels as the charts draw them, in GB of free space. */
 export function levelReferences(total: number, thresholds: { warning_free_percent: number; critical_free_percent: number }): LineReference[] {
   return [
-    { value: (total * thresholds.warning_free_percent) / 100 / GB, label: `Low (${thresholds.warning_free_percent} %)`, tone: 'warning' },
-    { value: (total * thresholds.critical_free_percent) / 100 / GB, label: `Critical (${thresholds.critical_free_percent} %)`, tone: 'danger' },
+    { value: (total * thresholds.warning_free_percent) / 100 / GB, label: `Low (${typedPercent(thresholds.warning_free_percent)})`, tone: 'warning' },
+    { value: (total * thresholds.critical_free_percent) / 100 / GB, label: `Critical (${typedPercent(thresholds.critical_free_percent)})`, tone: 'danger' },
   ]
 }
 

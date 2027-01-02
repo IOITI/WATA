@@ -6,6 +6,7 @@ import { todayIn } from '@/features/prices/chartData'
 import { timeframeOf } from '@/features/ta/engine/timeframes'
 import { draftOfRule, inputValueOf, MAX_RANGE_TICKS, newDraft, ruleFields } from '@/features/ta/signals/ruleModel'
 import type { RuleDraft } from '@/features/ta/signals/ruleModel'
+import { typedPercent } from '@/lib/percent'
 import type {
   BacktestAsset,
   BacktestCoverage,
@@ -529,7 +530,7 @@ export function backtestProblems(
     if (cells > options.sweep.cells) problems.push(`${cells} combinations: ${options.sweep.cells} at most.`)
     const heldOut = Number(draft.heldOut)
     if (!(heldOut >= options.sweep.least && heldOut <= options.sweep.most)) {
-      problems.push(`The days held out are ${options.sweep.least * 100} to ${options.sweep.most * 100} % of them.`)
+      problems.push(`The days held out are ${typedPercent(options.sweep.least * 100)} to ${typedPercent(options.sweep.most * 100)} of them.`)
     }
   } else {
     const repetitions = Number(draft.repetitions)

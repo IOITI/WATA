@@ -82,7 +82,7 @@ describe('ProjectionPanel', () => {
   it('draws the run’s pace a year on from its capital, the days counted and its notes', async () => {
     renderPanel()
 
-    // Every day the same: every path is the run's average day, 1 % a day, and the early close half of it.
+    // Every day the same: every path is the run's average day, 1% a day, and the early close half of it.
     const tile = (await screen.findByText('At its average day', { selector: 'dt' })).parentElement as HTMLElement
     const yearDays = PROJECTION.days!.filter((day) => day.day <= '2027-11-29')
     const expected = 1000 * 1.01 ** (yearDays.length - 1) * 1.005

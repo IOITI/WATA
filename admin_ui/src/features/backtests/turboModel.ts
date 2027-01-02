@@ -1,4 +1,4 @@
-import { formatDay, formatNumber } from 'ioiti-ui'
+import { formatDay, formatNumber, formatPercent } from 'ioiti-ui'
 
 import type { BacktestModelCheck, BacktestTurboDirection, BacktestTurboMeasure, BacktestTurboModel } from '@/lib/types'
 
@@ -17,7 +17,7 @@ export function underlyingOfRef(ref: string): string {
 }
 
 function direction(name: string, measured: BacktestTurboDirection): string {
-  const error = measured.error_percent === null ? '' : `, ${formatNumber(measured.error_percent, 1)} % median error`
+  const error = measured.error_percent === null ? '' : `, ${formatPercent(measured.error_percent, false, 1)} median error`
   return `${name} ${formatNumber(measured.factor, 4)} € a point, levels every ${formatNumber(measured.spacing, 0)} points${error}`
 }
 
@@ -63,8 +63,8 @@ export function modelCheckSentences(found: BacktestModelCheck): string[] {
     `${formatNumber(found.paired)} trades paired by signal (${counted}).`,
     `Made up minus recorded: ${points(found.mean_difference_percent, true)} points of result a trade on average, ` +
       `${points(found.median_absolute_difference_percent)} apart in the middle; correlation ${points(found.correlation)}.`,
-    `The same exit ${found.same_exit_percent === null ? '-' : `${formatNumber(found.same_exit_percent, 0)} %`} of the time; ` +
+    `The same exit ${found.same_exit_percent === null ? '-' : formatPercent(found.same_exit_percent, false, 0)} of the time; ` +
       `turbos bought at ${points(prices.recorded)} € recorded and ${points(prices.modelled)} € made up, in the middle.`,
-    `The paired trades sum to ${points(found.recorded_total_percent, true)} % recorded and ${points(found.modelled_total_percent, true)} % made up.`,
+    `The paired trades sum to ${formatPercent(found.recorded_total_percent, true)} recorded and ${formatPercent(found.modelled_total_percent, true)} made up.`,
   ]
 }

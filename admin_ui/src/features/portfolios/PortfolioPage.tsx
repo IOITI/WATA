@@ -17,12 +17,13 @@ import { useSession } from '@/features/auth/auth-context'
 import { BacktestsDisabled } from '@/features/backtests/parts'
 import { api, isNotFound } from '@/lib/api'
 import type { PortfolioChanges } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 import type { PortfolioKept } from '@/lib/types'
 
 import { AccountFields } from './AccountFields'
 import type { Account } from './AccountFields'
 import { PortfolioRead } from './PortfolioRead'
-import { PORTFOLIO_NOT_FOUND, PORTFOLIOS_KEY, PORTFOLIOS_PATH, sharePercent, tryPath } from './portfolios'
+import { PORTFOLIO_NOT_FOUND, PORTFOLIOS_KEY, PORTFOLIOS_PATH, tryPath } from './portfolios'
 
 const keyOf = (id: string) => [...PORTFOLIOS_KEY, id]
 
@@ -59,7 +60,7 @@ function AccountDialog({ kept, revision, onClose }: { kept: PortfolioKept; revis
 }
 
 function KeptLine({ kept, timezone }: { kept: PortfolioKept; timezone: string }) {
-  const limits = [kept.loss_percent && `a loss of ${sharePercent(kept.loss_percent)}`, kept.target_percent && `a gain of ${sharePercent(kept.target_percent)}`].filter(Boolean)
+  const limits = [kept.loss_percent && `a loss of ${typedPercent(kept.loss_percent)}`, kept.target_percent && `a gain of ${typedPercent(kept.target_percent)}`].filter(Boolean)
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
       {kept.made_by === 'claude' ? <ClaudeBadge /> : null}
@@ -112,7 +113,7 @@ export function PortfolioPage() {
     <>
       <PageHeader
         title={name ?? (query.isLoading ? undefined : 'Portfolio')}
-        description={whole ? whole.members.map((member) => `${sharePercent(member.share)} ${member.name}`).join(', ') : undefined}
+        description={whole ? whole.members.map((member) => `${typedPercent(member.share)} ${member.name}`).join(', ') : undefined}
         actions={
           subject && kept ? (
             <>

@@ -160,7 +160,7 @@ function StreamedRows({ recording, timeZone }: { recording: CapitalRecording; ti
       <Row label="Quotes, last minute">{recording.quotes_per_minute === null ? null : formatNumber(recording.quotes_per_minute)}</Row>
       <Row label="Delay, last minute">
         {delays && delays.p50 !== null
-          ? `Median ${formatNumber(Math.round(delays.p50))} ms, 95 % under ${formatNumber(Math.round(delays.p95 ?? delays.p50))} ms: Capital.com's time of a quote to the feed's receipt`
+          ? `Median ${formatNumber(Math.round(delays.p50))} ms, 95% under ${formatNumber(Math.round(delays.p95 ?? delays.p50))} ms: Capital.com's time of a quote to the feed's receipt`
           : null}
       </Row>
       <Row label="Capital.com's volume">

@@ -64,7 +64,7 @@ describe('settings', () => {
   it('shows a value with its unit, but not a clock', () => {
     const stop = FIELDS.find((field) => field.name === 'stoploss_percent')
     const close = FIELDS.find((field) => field.name === 'close_position_time')
-    expect(showValue(-12, stop)).toBe('-12 %')
+    expect(showValue(-12, stop)).toBe('-12%')
     expect(showValue('21:30', close)).toBe('21:30')
     expect(showValue(true)).toBe('On')
     expect(showValue(false)).toBe('Off')
@@ -73,13 +73,13 @@ describe('settings', () => {
 
   it('lists what a run changed, beside the live value it had then', () => {
     expect(settingChanges({ stoploss_percent: -10, unknown_one: 3 }, { stoploss_percent: -15 }, FIELDS)).toEqual([
-      { name: 'stoploss_percent', label: 'Stop-loss', before: '-15 %', after: '-10 %' },
+      { name: 'stoploss_percent', label: 'Stop-loss', before: '-15%', after: '-10%' },
       { name: 'unknown_one', label: 'unknown one', before: '-', after: '3' },
     ])
   })
 
   it('takes the field\'s value when the run kept no live value', () => {
-    expect(settingChanges({ day_profit_target: 2 }, {}, FIELDS)[0].before).toBe('1.7 %')
+    expect(settingChanges({ day_profit_target: 2 }, {}, FIELDS)[0].before).toBe('1.7%')
   })
 })
 
@@ -189,7 +189,7 @@ describe('runs side by side', () => {
 
   it('lists the settings they did not share, with each one\'s value', () => {
     expect(differingSettings([first, second], FIELDS)).toEqual([
-      { name: 'stoploss_percent', label: 'Stop-loss', values: ['-15 %', '-10 %'] },
+      { name: 'stoploss_percent', label: 'Stop-loss', values: ['-15%', '-10%'] },
       { name: 'trailing_enabled', label: 'Trailing stop', values: ['On', 'Off'] },
     ])
     expect(differingSettings([first, first], FIELDS)).toEqual([])

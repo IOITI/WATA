@@ -39,13 +39,13 @@ export function TrackFigures({ track }: { track: EdgeTrack }) {
         { label: 'Deepest fall', value: percent(track.drawdown), hint: drawdownText(track) ?? undefined },
         {
           label: 'Test',
-          value: test === null ? '—' : `${Math.round(test * 100)} %`,
+          value: test === null ? '—' : formatPercent(test * 100, false, 0),
           hint:
             test === null
               ? 'No test: its reference has no edge over random entries to watch.'
               : track.alarm_at !== null
-                ? `Past its threshold at trade ${track.alarm_at}: trades like the reference’s get there 5 % of the time at most.`
-                : `Of its threshold: at 100 %, its trades look like random entries’ rather than the reference’s. ${streakText(track) ?? ''}`,
+                ? `Past its threshold at trade ${track.alarm_at}: trades like the reference’s get there 5% of the time at most.`
+                : `Of its threshold: at 100%, its trades look like random entries’ rather than the reference’s. ${streakText(track) ?? ''}`,
         },
       ]}
     />
@@ -98,7 +98,7 @@ export function TrackCone({ cone, track, label }: { cone: EdgeOwner['cone']; tra
       aria-label={`${label} against where its reference’s paths went`}
       data={data}
       bands={[
-        { lower: 'p5', upper: 'p95', label: '90 % of the paths' },
+        { lower: 'p5', upper: 'p95', label: '90% of the paths' },
         { lower: 'p25', upper: 'p75', label: 'Half of the paths' },
       ]}
       lines={[

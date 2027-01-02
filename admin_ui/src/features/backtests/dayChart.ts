@@ -1,3 +1,4 @@
+import { formatPercent } from 'ioiti-ui'
 import type { StatusTone } from 'ioiti-ui'
 import type { CandleGap } from 'ioiti-ui/candles'
 
@@ -80,7 +81,7 @@ export function tradeMarkers(trades: readonly BacktestTrade[], atPrice = false):
     const parted = momentOf(first?.filled_at)
     if (first && parted !== null) {
       const tone: StatusTone = first.performance_percent > 0 ? 'success' : first.performance_percent < 0 ? 'danger' : 'neutral'
-      const label = `${first.units} sold${atPrice ? ` ${first.bid}` : ''} (${first.performance_percent > 0 ? '+' : ''}${first.performance_percent.toFixed(2)} %)`
+      const label = `${first.units} sold${atPrice ? ` ${first.bid}` : ''} (${formatPercent(first.performance_percent, true)})`
       marks.push(
         atPrice
           ? { id: `part-${trade.id}`, t: parted, shape: 'arrowDown', tone, label, position: 'above', price: first.bid }
@@ -89,10 +90,9 @@ export function tradeMarkers(trades: readonly BacktestTrade[], atPrice = false):
     }
     if (closed !== null) {
       const tone: StatusTone = trade.performance_percent > 0 ? 'success' : trade.performance_percent < 0 ? 'danger' : 'neutral'
-      const signed = (percent: number) => `${percent > 0 ? '+' : ''}${percent.toFixed(2)} %`
-      const result = signed(trade.performance_percent)
+      const result = formatPercent(trade.performance_percent, true)
       const rest = first ? trade.parts!.at(-1)! : null
-      const sold = rest ? `${rest.units} sold ${rest.bid} (${signed(rest.performance_percent)})` : `Sold ${trade.exit.bid} (${result})`
+      const sold = rest ? `${rest.units} sold ${rest.bid} (${formatPercent(rest.performance_percent, true)})` : `Sold ${trade.exit.bid} (${result})`
       marks.push(
         atPrice
           ? { id: `sell-${trade.id}`, t: closed, shape: 'arrowDown', tone, label: sold, position: 'above', price: trade.exit.bid }

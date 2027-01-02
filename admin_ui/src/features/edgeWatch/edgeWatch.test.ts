@@ -48,16 +48,16 @@ describe('Edge Watch in words', () => {
   })
 
   it('says how unusual a result, a fall and a streak are, against the reference’s paths', () => {
-    expect(rankText(track())).toBe('18 % of the reference’s paths did as badly or worse after 15 trades.')
-    expect(rankText(track({ rank: 1, rank_bound: 'at_most' }))).toBe('1 % or fewer of the reference’s paths did as badly or worse after 15 trades.')
+    expect(rankText(track())).toBe('18% of the reference’s paths did as badly or worse after 15 trades.')
+    expect(rankText(track({ rank: 1, rank_bound: 'at_most' }))).toBe('1% or fewer of the reference’s paths did as badly or worse after 15 trades.')
     expect(rankText(track({ rank: null, past_horizon: true }))).toBe('Past the trades its reference was drawn for.')
-    expect(drawdownText(track())).toBe('29 % of the paths fell as deep (−12.10%) by then.')
+    expect(drawdownText(track())).toBe('29% of the paths fell as deep (−12.10%) by then.')
     expect(drawdownText(track({ drawdown: 0, drawdown_rank: 100 }))).toBe('No fall from a peak yet.')
-    expect(streakText(track())).toBe('40 % of the paths lost 3 trades in a row by then.')
+    expect(streakText(track())).toBe('40% of the paths lost 3 trades in a row by then.')
   })
 
   it('says how far the test is from telling a dead edge', () => {
-    expect(progressText(track())).toBe('15 of the 57 trades it takes to tell a dead edge, 80 % of the time.')
+    expect(progressText(track())).toBe('15 of the 57 trades it takes to tell a dead edge, 80% of the time.')
     expect(progressText(track({ trades_to_tell: null }))).toContain('too thin')
     expect(testShare(track())).toBe(0.25)
     expect(testShare(track({ cusum: 9 }))).toBe(1)
@@ -104,7 +104,7 @@ describe('what holds a rule back from going live (readiness_unmet of edge_watch.
     expect(edgeUnmet(owner({ n: 24 }))).toEqual([])
     expect(edgeUnmet(owner({ n: 12 }))).toEqual(['12 paper trades since its reference of 20'])
     expect(edgeUnmet(owner({ verdict: 'broken', n: 31 }))).toEqual(["its paper trades look like random entries', not like its reference's"])
-    expect(edgeUnmet(owner({ verdict: 'watch', n: 24, rank: 3 }))).toEqual(["its paper result is under 5 % of its reference's paths"])
+    expect(edgeUnmet(owner({ verdict: 'watch', n: 24, rank: 3 }))).toEqual(["its paper result is under 5% of its reference's paths"])
     expect(edgeUnmet(owner({ verdict: 'no_model', reasons: ['its reference has 9 trades'] }))).toEqual([
       'its reference cannot be watched: its reference has 9 trades',
     ])

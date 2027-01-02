@@ -387,7 +387,7 @@ export function BacktestsPage() {
                       'A configuration is every run of the same strategy and settings, whatever its days; its latest run is what it shows, and switched on, it is made again after each trading day to the day just over. '}
                     Every trade buys a turbo the price recorder kept, at its recorded ask, and sells it at its recorded bid;
                     a run on made-up turbos works their prices out from the index.
-                    “Beats random” is the share of the same days traded with entries at random that did worse: near 50 %, the
+                    “Beats random” is the share of the same days traded with entries at random that did worse: near 50%, the
                     entries have shown nothing. Two to {MAX_COMPARED} finished runs can be compared.
                   </p>
                 </TabPanel>

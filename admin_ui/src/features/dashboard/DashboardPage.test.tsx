@@ -170,7 +170,7 @@ describe('the dashboard', () => {
 
     const said = await screen.findByText('If sold now', { exact: false })
     expect(said).toHaveTextContent('If sold now +1.45%')
-    // 1.45 of the 2 % wanted, and not the 0.5 the closed trades alone made.
+    // 1.45 of the 2% wanted, and not the 0.5 the closed trades alone made.
     expect(screen.getByRole('meter', { name: 'The day, were everything sold now, against the target' })).toHaveAttribute('aria-valuenow', '73')
 
     // Under zero with it, the bar is the one of the loss.

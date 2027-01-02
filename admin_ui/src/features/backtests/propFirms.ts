@@ -4,6 +4,7 @@
 
 import { formatDateTime, formatMoney, formatNumber, formatPercent } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import type { PropFirmAnswer, PropFirmAsked, PropFirmChallenge, PropFirmFigures, PropFirmKept } from '@/lib/types'
 
 /** The risk per trade asked, in % of the balance (propfirm_check.RISK_PERCENT, DEFAULT_RISK_PERCENT). */
@@ -29,7 +30,7 @@ export function askedOf(risk: string, productType: PropFirmAsked['product_type']
   const value = Number(risk)
   if (!risk.trim() || !Number.isFinite(value)) return 'Say the risk per trade, in % of the balance'
   if (value < RISK_PERCENT.min || value > RISK_PERCENT.max) {
-    return `The risk per trade is from ${RISK_PERCENT.min} % to ${RISK_PERCENT.max} % of the balance`
+    return `The risk per trade is from ${typedPercent(RISK_PERCENT.min)} to ${typedPercent(RISK_PERCENT.max)} of the balance`
   }
   const sizes = ACCOUNT_SCOPES.find((entry) => entry.value === scope) ?? ACCOUNT_SCOPES[1]
   return { risk_percent: value, product_type: productType, account_min: sizes.min, account_max: sizes.max }
@@ -68,7 +69,7 @@ export function askedSaid(kept: PropFirmKept, timezone: string): string {
   const max = asked.accountSizeMax
   const sizes = min && max ? `${formatNumber(min)} to ${formatNumber(max)}` : max ? `up to ${formatNumber(max)}` : min
     ? `${formatNumber(min)} and more` : 'of any size'
-  return `Checked ${formatDateTime(kept.asked_at, timezone)}, risking ${formatNumber(asked.riskValue, 2)} % of the balance a trade, `
+  return `Checked ${formatDateTime(kept.asked_at, timezone)}, risking ${typedPercent(asked.riskValue)} of the balance a trade, `
     + `on ${product} accounts ${sizes}.`
 }
 
@@ -76,7 +77,7 @@ export interface ChallengeRow {
   key: string
   name: string
   size: string
-  /** Its pass per attempt, and the 95 % range of that estimate. */
+  /** Its pass per attempt, and the 95% range of that estimate. */
   pass: string
   range: string | null
   funded: string

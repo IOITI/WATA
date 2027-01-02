@@ -42,7 +42,7 @@ describe('the edge of the entries', () => {
     expect(found.tone).toBe('edge')
     expect(found.minutes).toBe(15)
     expect(found.sentence).toBe(
-      "After 15 min the asset had moved +3.20 bp in the signals' direction on average, 54 % of them right, against +0.10 bp at random moments of the same hours: better than 97.5 % of the random draws (t 2.7 over the 31 signals whose windows do not overlap).",
+      "After 15 min the asset had moved +3.20 bp in the signals' direction on average, 54% of them right, against +0.10 bp at random moments of the same hours: better than 97.5% of the random draws (t 2.7 over the 31 signals whose windows do not overlap).",
     )
   })
 

@@ -61,7 +61,7 @@ describe('what a rule says', () => {
   it('warns where the day or the take-profit sells first', () => {
     const typed = value({ first_target_percent: '4', day_profit_target: '1.7', max_profit_percent: '60' })
     const warned = ruleHints('two_parts', typed).filter((hint) => hint.tone === 'warning')
-    expect(warned.map((hint) => hint.text)).toEqual([expect.stringMatching(/^The day’s profit target \(1\.7 %\) is not above the first target \(4 %\)/)])
+    expect(warned.map((hint) => hint.text)).toEqual([expect.stringMatching(/^The day’s profit target \(1\.7%\) is not above the first target \(4%\)/)])
     expect(ruleHints('two_parts', value({ first_target_percent: '0' }))).toEqual([])
   })
 

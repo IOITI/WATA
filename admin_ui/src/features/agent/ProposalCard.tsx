@@ -36,13 +36,14 @@ import { configurationHref } from '@/features/backtests/configurations'
 import { RunPeekLink } from '@/features/backtests/RunPeek'
 import { serviceNames } from '@/features/config/editor-context'
 import { ReviewChanges } from '@/features/config/ReviewChanges'
-import { portfolioPath, PORTFOLIOS_KEY, sharePercent, tryPath } from '@/features/portfolios/portfolios'
+import { portfolioPath, PORTFOLIOS_KEY, tryPath } from '@/features/portfolios/portfolios'
 import { ScriptDiff } from '@/features/ta/editor/ScriptDiff'
 import { LuxAlgoBadge } from '@/features/ta/luxalgo/LuxAlgoBadge'
 import { licenceTerms, originSaid } from '@/features/ta/luxalgo/luxalgoModel'
 import { barsLabel, rulePath } from '@/features/ta/signals/ruleModel'
 import { api, ApiError } from '@/lib/api'
 import { isConfigSavedMeanwhile } from '@/lib/errorWords'
+import { typedPercent } from '@/lib/percent'
 import type { AgentInputChange, AgentProposal, ScriptOrigin } from '@/lib/types'
 
 import { ActionProposal } from './ActionProposal'
@@ -186,14 +187,14 @@ function NewRule({ proposal, proposals }: { proposal: AgentProposal; proposals: 
 /** A portfolio: what each member makes alone and its share, then what they make together. */
 function NewPortfolio({ proposal }: { proposal: AgentProposal }) {
   const { members, sessions, first, last, screened, ...rest } = proposal.portfolio!
-  const limits = [rest.loss_percent && `a loss of ${sharePercent(rest.loss_percent)}`, rest.target_percent && `a gain of ${sharePercent(rest.target_percent)}`].filter(Boolean)
+  const limits = [rest.loss_percent && `a loss of ${typedPercent(rest.loss_percent)}`, rest.target_percent && `a gain of ${typedPercent(rest.target_percent)}`].filter(Boolean)
   const tried = tryPath({ members: members.map(({ configuration, share }) => ({ configuration, share })), ...rest, screened })
   return (
     <div className="space-y-2.5 text-sm">
       <ul className="space-y-1 text-text-secondary">
         {members.map((member) => (
           <li key={member.configuration}>
-            {sharePercent(member.share)} <TextLink href={configurationHref(member.configuration)}>{member.name}</TextLink>: alone,{' '}
+            {typedPercent(member.share)} <TextLink href={configurationHref(member.configuration)}>{member.name}</TextLink>: alone,{' '}
             {formatPercent(member.total_percent, true)} with a worst fall of {formatPercent(member.worst_drawdown, true)}
           </li>
         ))}

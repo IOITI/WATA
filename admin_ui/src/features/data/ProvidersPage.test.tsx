@@ -540,7 +540,7 @@ describe('the Capital.com provider’s page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Capital.com' })).toBeInTheDocument()
     const stream = (await screen.findByText('The stream now')).closest('section') ?? document.body
     expect(within(stream).getByText('246 in the last minute')).toBeInTheDocument()
-    expect(within(stream).getByText('Median 38 ms, 95 % under 95 ms, worst 140 ms')).toBeInTheDocument()
+    expect(within(stream).getByText('Median 38 ms, 95% under 95 ms, worst 140 ms')).toBeInTheDocument()
     expect(within(stream).getByText('12,000 sent through RabbitMQ')).toBeInTheDocument()
     expect(screen.getByText(/Market open/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View asset' })).toHaveAttribute('href', '/data/assets/capital/US100')

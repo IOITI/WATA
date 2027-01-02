@@ -10,11 +10,12 @@ import { useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/auth-context'
 import { BacktestsDisabled } from '@/features/backtests/parts'
 import { api } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 
 import { AccountFields } from './AccountFields'
 import { KeepDialog } from './KeepDialog'
 import { PortfolioRead } from './PortfolioRead'
-import { cashSaid, evenShares, MOST_MEMBERS, offeredConfigurations, PORTFOLIOS_KEY, sharePercent, triedIn, triedParams, triedProblem } from './portfolios'
+import { cashSaid, evenShares, MOST_MEMBERS, offeredConfigurations, PORTFOLIOS_KEY, triedIn, triedParams, triedProblem } from './portfolios'
 import type { Tried } from './portfolios'
 
 /** The configurations and their shares, then the account they are on. */
@@ -68,7 +69,7 @@ function MadeOf({ tried, onChange }: { tried: Tried; onChange: (tried: Tried) =>
         )}
         {tried.members.length > 1 && (
           <p className="text-sm text-muted-foreground">
-            {sharePercent(Math.round(tried.members.reduce((sum, member) => sum + member.share, 0) * 100) / 100)} of the account shared out. {cash}{' '}
+            {typedPercent(Math.round(tried.members.reduce((sum, member) => sum + member.share, 0) * 100) / 100)} of the account shared out. {cash}{' '}
             <Button variant="ghost" size="sm" onClick={() => onChange({ ...tried, members: evenShares(ids) })}>Even shares</Button>
           </p>
         )}

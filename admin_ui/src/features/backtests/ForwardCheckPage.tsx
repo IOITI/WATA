@@ -24,8 +24,9 @@ import { Link, useParams } from 'react-router'
 import { NotFoundState } from '@/components/NotFoundState'
 import { useSession } from '@/features/auth/auth-context'
 import { TrackCone, TrackFigures } from '@/features/edgeWatch/EdgeWatchPanel'
-import { againstSentences, memberNames, sharePercent } from '@/features/portfolios/portfolios'
+import { againstSentences, memberNames } from '@/features/portfolios/portfolios'
 import { api, isNotFound } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 import type { ForwardCheckLine, ForwardCheckWhole, PortfolioJudgement } from '@/lib/types'
 
 import { CandidateLink } from './CandidateLink'
@@ -181,7 +182,7 @@ export function ForwardCheckPage() {
                       <ul className="flex flex-col gap-1">
                         {check.portfolio.members.map((member) => (
                           <li key={member.configuration} className="flex flex-wrap items-baseline gap-x-2">
-                            <span>{sharePercent(member.share)} <TextLink href={configurationHref(member.configuration)}>{member.name}</TextLink></span>
+                            <span>{typedPercent(member.share)} <TextLink href={configurationHref(member.configuration)}>{member.name}</TextLink></span>
                             {member.run && <span className="text-xs text-muted-foreground">its newest run, <CandidateLink id={member.run} /></span>}
                             {member.last?.error && <span className="text-xs text-muted-foreground">not asked: {member.last.error}</span>}
                           </li>

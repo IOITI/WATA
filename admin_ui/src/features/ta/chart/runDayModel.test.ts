@@ -96,7 +96,7 @@ describe('the run\'s layer', () => {
     expect(layer.labels[1].tooltip).toBe('#13 Long (Cross down), refused: Day profit above 1.25%')
     expect(layer.trades).toEqual([
       { time: ms('2026-10-14T06:51:00Z'), price: 24855.2, side: 'sell', kind: 'entry', label: '#1 short', tradeId: '1' },
-      { time: ms('2026-10-14T07:07:00Z'), price: 24832.5, side: 'buy', kind: 'exit', label: '+1.72 %', tradeId: '1' },
+      { time: ms('2026-10-14T07:07:00Z'), price: 24832.5, side: 'buy', kind: 'exit', label: '+1.72%', tradeId: '1' },
     ])
     // The bars before the day: its warm-up.
     expect(layer.backgrounds).toEqual([{ id: 'warm-up', paneId: 'unrouted', from: ms('2026-10-13T21:30:00Z'), to: start, color: 'rgba(0, 0, 0, 0.1)' }])

@@ -39,27 +39,27 @@ describe('trades on the chart', () => {
   it('marks the purchase by its direction and the sale by what it made', () => {
     expect(tradeMarkers([trade(), trade({ id: 2, direction: 'long', performance_percent: -3.1, exit: { ...trade().exit, filled_at: '2026-10-14T07:20:05Z' } })])).toEqual([
       { id: 'buy-1', t: at(trade().entry.filled_at), shape: 'arrowDown', tone: 'info', label: '#1 short', position: 'above' },
-      { id: 'sell-1', t: at(trade().exit.filled_at), shape: 'circle', tone: 'success', label: '+1.72 %', position: 'above' },
+      { id: 'sell-1', t: at(trade().exit.filled_at), shape: 'circle', tone: 'success', label: '+1.72%', position: 'above' },
       { id: 'buy-2', t: at(trade().entry.filled_at), shape: 'arrowUp', tone: 'info', label: '#2 long', position: 'below' },
-      { id: 'sell-2', t: at('2026-10-14T07:20:05Z'), shape: 'circle', tone: 'danger', label: '-3.10 %', position: 'above' },
+      { id: 'sell-2', t: at('2026-10-14T07:20:05Z'), shape: 'circle', tone: 'danger', label: '−3.10%', position: 'above' },
     ])
   })
 
   it('marks them at their prices on the chart of the turbo', () => {
     expect(tradeMarkers([trade()], true)).toEqual([
       { id: 'buy-1', t: at(trade().entry.filled_at), shape: 'arrowUp', tone: 'info', label: 'Bought 10.48', position: 'below', price: 10.48 },
-      { id: 'sell-1', t: at(trade().exit.filled_at), shape: 'arrowDown', tone: 'success', label: 'Sold 10.66 (+1.72 %)', position: 'above', price: 10.66 },
+      { id: 'sell-1', t: at(trade().exit.filled_at), shape: 'arrowDown', tone: 'success', label: 'Sold 10.66 (+1.72%)', position: 'above', price: 10.66 },
     ])
   })
 
   it('marks both sales of a position sold in two parts', () => {
     expect(tradeMarkers([PARTED]).map((mark) => [mark.id, mark.t, mark.label])).toEqual([
       ['buy-1', at(PARTED.entry.filled_at), '#1 short'],
-      ['part-1', at('2026-10-14T06:51:20Z'), '4 sold (+4.96 %)'],
-      ['sell-1', at('2026-10-14T07:07:10Z'), '+3.01 %'],
+      ['part-1', at('2026-10-14T06:51:20Z'), '4 sold (+4.96%)'],
+      ['sell-1', at('2026-10-14T07:07:10Z'), '+3.01%'],
     ])
     // On the turbo's chart, each at its price with its own result.
-    expect(tradeMarkers([PARTED], true).slice(1)).toMatchObject([{ label: '4 sold 11 (+4.96 %)', price: 11, tone: 'success' }, { label: '6 sold 10.66 (+1.72 %)', price: 10.66 }])
+    expect(tradeMarkers([PARTED], true).slice(1)).toMatchObject([{ label: '4 sold 11 (+4.96%)', price: 11, tone: 'success' }, { label: '6 sold 10.66 (+1.72%)', price: 10.66 }])
   })
 
   it('brings a trade into view with a margin either side', () => {

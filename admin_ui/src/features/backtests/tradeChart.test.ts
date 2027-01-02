@@ -49,14 +49,14 @@ describe('the levels of a trade', () => {
       ['take_profit', 16.768, 60],
       ['day_target', 10.6582, 1.7],
     ])
-    expect(levels[2].label).toBe("Day's target (+1.70 % for this trade)")
+    expect(levels[2].label).toBe("Day's target (+1.70% for this trade)")
   })
 
   it('lowers the day\'s target by what the day had already made', () => {
     const [, , target] = tradeLevels(trade({ day_percent_before: 1 }), exitSettings(SETTINGS))
-    // 1.017 / 1.01: the day reaches 1.7 % when this trade makes 0.69 %.
+    // 1.017 / 1.01: the day reaches 1.7% when this trade makes 0.69%.
     expect(target.percent).toBeCloseTo(0.6931, 4)
-    expect(target.label).toBe("Day's target (+0.69 % for this trade)")
+    expect(target.label).toBe("Day's target (+0.69% for this trade)")
   })
 })
 
@@ -74,7 +74,7 @@ describe('a trade sold in two parts, or bought with a limit', () => {
   })
 
   it('draws each stop where it stood: its own until the first sale, then the rest’s', () => {
-    // The stop at −15 % is out of the turbo's prices here: one of −1 % is drawn.
+    // The stop at −15% is out of the turbo's prices here: one of −1% is drawn.
     const lines = tradeLines(PARTED, BARS, { ...settings, stoploss_percent: -1 })
     const spans = Object.fromEntries(lines.map((line) => [line.key, [line.points[0].t, line.points.at(-1)!.t]]))
     expect(spans.stop).toEqual([t('2026-10-14T06:51:00Z'), t('2026-10-14T06:51:10Z')])
@@ -93,7 +93,7 @@ describe('a trade sold in two parts, or bought with a limit', () => {
 describe('the trailing stop', () => {
   it('follows the best the trade reached once armed, the drawdown under it', () => {
     const points = trailingLevel(trade(), BARS, exitSettings(SETTINGS))
-    // Armed at 06:51:10, when the bid's high made +5.92 %: 8 points under it from then on, until the sale.
+    // Armed at 06:51:10, when the bid's high made +5.92%: 8 points under it from then on, until the sale.
     const level = Number((10.48 * (1 + (5.92 - 8) / 100)).toFixed(6))
     expect(points.map((point) => [point.t, Number(point.value?.toFixed(6))])).toEqual([
       [Date.parse('2026-10-14T06:51:10Z'), level],

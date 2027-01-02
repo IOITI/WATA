@@ -57,13 +57,13 @@ describe('why a run wins or loses, in words', () => {
 
   it('says the exits, the caps and the tail', () => {
     expect(exitSentences({ losers: 10, losers_up_first: { '1': 60, '2': 30, '3': 10 }, winners: 24, winners_down_first: { '3': 12.5, '5': 4.2 } })).toEqual([
-      'Of its 10 losing trades, 60.0 % had first been up 1 %, 30.0 % 2 %, 10.0 % 3 %.',
-      'Of its 24 winning trades, 12.5 % had first been down 3 %, 4.2 % 5 %.',
+      'Of its 10 losing trades, 60.0% had first been up 1%, 30.0% up 2%, 10.0% up 3%.',
+      'Of its 24 winning trades, 12.5% had first been down 3%, 4.2% down 5%.',
     ])
     expect(capsSentences(DECOMPOSITION)[2]).toBe('The caps add +124.94%; its entries add +92.44% over random ones with the caps, +17.50% without them.')
     const rows = tailRows(DECOMPOSITION.tail)
-    expect(rows.map((row) => row.label)).toEqual(['Days that lost', 'Days at −5 % or worse', 'Days at −10 % or worse', 'Days at −25 % or worse', 'The worst 1 % of days at', 'Days at their target'])
-    expect(rows[1]).toMatchObject({ observed: '0.0 %', bestFirst: '12.0 %' })
+    expect(rows.map((row) => row.label)).toEqual(['Days that lost', 'Days at −5% or worse', 'Days at −10% or worse', 'Days at −25% or worse', 'The worst 1% of days at', 'Days at their target'])
+    expect(rows[1]).toMatchObject({ observed: '0.0%', bestFirst: '12.0%' })
   })
 })
 
@@ -112,7 +112,7 @@ describe('the panels of a run', () => {
     shown(<AutopsyPanel runId="20261114-113341-aa2d8f" />)
 
     expect(await screen.findByText(/Minutes after the US open above 30: \+2\.10 points/)).toBeInTheDocument()
-    expect(screen.getByText('Of its 10 losing trades, 60.0 % had first been up 1 %, 30.0 % 2 %, 10.0 % 3 %.')).toBeInTheDocument()
+    expect(screen.getByText('Of its 10 losing trades, 60.0% had first been up 1%, 30.0% up 2%, 10.0% up 3%.')).toBeInTheDocument()
   })
 
   it('asks for the twin without the caps, then says what they add', async () => {
@@ -128,6 +128,6 @@ describe('the panels of a run', () => {
     serve()
     shown(<CapsPanel runId="20261114-113341-aa2d8f" />)
     expect(await screen.findByText(/The caps add \+124\.94%/)).toBeInTheDocument()
-    expect(screen.getAllByText('Days at −25 % or worse').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Days at −25% or worse').length).toBeGreaterThan(0)
   })
 })

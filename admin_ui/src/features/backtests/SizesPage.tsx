@@ -162,7 +162,7 @@ function Choices({ compared, name }: { compared: SizesCompared; name: (label: st
             <TableHeaderCell numeric>{compared.held_out_from ? `Before ${formatDay(compared.held_out_from)}` : 'Every day'}</TableHeaderCell>
             <TableHeaderCell numeric>{compared.held_out_from ? `From ${formatDay(compared.held_out_from)}, held out` : 'Held out'}</TableHeaderCell>
             <TableHeaderCell numeric>
-              <Hint content="How sure its daily results are above zero once the luck of the best of so many sizes is taken off. 95 % is asked for.">
+              <Hint content="How sure its daily results are above zero once the luck of the best of so many sizes is taken off. 95% is asked for.">
                 <span className="underline decoration-dotted underline-offset-4">Sure of it, after the tries</span>
               </Hint>
             </TableHeaderCell>

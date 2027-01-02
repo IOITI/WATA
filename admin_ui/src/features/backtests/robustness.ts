@@ -42,7 +42,7 @@ export function riskRows(risk: BacktestRisk): RiskRow[] {
       label: 'Longest under a former high',
       value: `${formatNumber(risk.longest_under_water_days)} day${risk.longest_under_water_days === 1 ? '' : 's'}`,
     },
-    { label: 'The worst 5 % of days, on average', value: formatPercent(risk.worst_5_percent_days, true) },
+    { label: 'The worst 5% of days, on average', value: formatPercent(risk.worst_5_percent_days, true) },
     { label: 'Skew, and tails (3 for a normal law)', value: `${ratio(risk.skew)}, ${ratio(risk.kurtosis)}` },
     { label: 'A win for a loss, on average', value: ratio(risk.payoff) },
     { label: 'A winner kept of its best', value: formatPercent(risk.exit_efficiency, false, 0) },
@@ -70,7 +70,7 @@ export function stressSentences(stress: BacktestStress): string[] {
     sentences.push(
       `The same days drawn again ${formatNumber(drawn.draws)} times, in another order: the worst drawdown is ` +
         `${formatPercent(drawn.median, true)} in the middle draw and ${formatPercent(drawn.worst_5_percent, true)} ` +
-        `or worse in 5 % of them; in the order they came, ${formatPercent(drawn.actual, true)}.`,
+        `or worse in 5% of them; in the order they came, ${formatPercent(drawn.actual, true)}.`,
     )
   }
   const without = stress.without_best_days

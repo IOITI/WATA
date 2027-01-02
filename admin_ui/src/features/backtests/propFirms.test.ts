@@ -32,7 +32,7 @@ describe('a run checked against funded challenges', () => {
     expect(askedOf('0.5', 'futures', 'medium')).toEqual({ risk_percent: 0.5, product_type: 'futures', account_min: 25_000, account_max: 100_000 })
     expect(askedOf('1', 'cfd', 'any')).toEqual({ risk_percent: 1, product_type: 'cfd', account_min: null, account_max: null })
     expect(askedOf('', 'futures', 'small')).toBe('Say the risk per trade, in % of the balance')
-    expect(askedOf('9', 'futures', 'small')).toBe('The risk per trade is from 0.1 % to 5 % of the balance')
+    expect(askedOf('9', 'futures', 'small')).toBe('The risk per trade is from 0.1% to 5% of the balance')
   })
 
   it('says its trades in R and what leaves for LuxAlgo, which names nothing', () => {
@@ -64,7 +64,7 @@ describe('a run checked against funded challenges', () => {
   })
 
   it('says what it asked, and the bar its answer is read against', () => {
-    expect(askedSaid(KEPT, 'Europe/Paris')).toMatch(/risking 0\.50 % of the balance a trade, on futures accounts 25,000 to 100,000\.$/)
+    expect(askedSaid(KEPT, 'Europe/Paris')).toMatch(/risking 0\.5% of the balance a trade, on futures accounts 25,000 to 100,000\.$/)
     expect(barSaid(KEPT)).toBe('The bar: a pass per attempt of 50% or more.')
     expect(barSaid({ ...KEPT, answer: { ...ANSWER, bar: { minPassPerAttempt: 0.6, requirePositiveEv: true } } })).toBe(
       'The bar: a pass per attempt of 60% or more, and a positive expected value.',

@@ -127,7 +127,7 @@ export function RulesPanel({ period, timeZone }: { period: TaMonitor; timeZone: 
           <div className="w-44 max-w-full whitespace-normal">
             <p className="tabular-nums">{spread(row.run_ms)}</p>
             <p className="text-xs text-muted-foreground">
-              median · 95 %{row.run_ms.max !== null && `; slowest ${formatWait(row.run_ms.max)}`}
+              median · 95%{row.run_ms.max !== null && `; slowest ${formatWait(row.run_ms.max)}`}
             </p>
             {row.run_ms.max !== null && (
               <div className="mt-1.5">
@@ -266,7 +266,7 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
   const memoryLimit = series.ticks.find((point) => point.memory_limit_mb !== null)?.memory_limit_mb ?? null
   const runLines: SeriesLine[] = [
     { key: 'run_p50_ms', label: 'Median', color: MEDIAN },
-    { key: 'run_p95_ms', label: '95 %', color: HIGH },
+    { key: 'run_p95_ms', label: '95%', color: HIGH },
     { key: 'run_max_ms', label: 'Slowest', color: HIGH, dashed: true },
   ]
   const delayLines: SeriesLine[] = [
@@ -495,7 +495,7 @@ export function DeliveryPanel({ period, timeZone }: { period: TaMonitor; timeZon
                 <th className="py-2 pr-4 font-medium">Step</th>
                 <th className="py-2 pr-4 text-right font-medium">Signals</th>
                 <th className="py-2 pr-4 text-right font-medium">Median</th>
-                <th className="py-2 pr-4 text-right font-medium">95 %</th>
+                <th className="py-2 pr-4 text-right font-medium">95%</th>
                 <th className="py-2 pr-4 text-right font-medium">Slowest</th>
                 <th className="py-2 font-medium">
                   <span className="sr-only">Median against the longest step</span>

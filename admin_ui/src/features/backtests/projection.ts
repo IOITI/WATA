@@ -294,6 +294,6 @@ export function paceSentence(projection: BacktestProjection): string | null {
 /** The share of paths, in words. */
 export function shareText(share: number): string {
   if (share === 0) return 'none'
-  if (share < 0.005) return 'under 1 %'
-  return `${Math.round(share * 100)} %`
+  if (share < 0.005) return 'under 1%'
+  return formatPercent(share * 100, false, 0)
 }

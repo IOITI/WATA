@@ -1,4 +1,4 @@
-import { formatNumber } from 'ioiti-ui'
+import { formatNumber, formatPercent } from 'ioiti-ui'
 
 import type { BacktestDayKind, BacktestEdge, BacktestEdgeHorizon, BacktestSummary } from '@/lib/types'
 
@@ -10,7 +10,7 @@ import { DAY_KINDS, dayKindName } from './dayKinds'
 export const LEAST_SIGNALS = 10
 /**
  * The t-statistic an edge needs at the horizon it is said of: the strongest of
- * five is picked, so the 5 % a single test is allowed is shared among them (1 %).
+ * five is picked, so the 5% a single test is allowed is shared among them (1%).
  */
 export const EDGE_T = 2.6
 /** The share of random draws (%) an edge beats at that horizon. */
@@ -72,7 +72,7 @@ export function headlineEdge(edge: NonNullable<BacktestSummary['edge']>): Headli
 /**
  * Whether the entries move the asset their way further than random moments of
  * the same hours: said of the horizon where they do best against them, an edge
- * only with 95 % of the draws beaten and a t-statistic of ``EDGE_T``.
+ * only with 95% of the draws beaten and a t-statistic of ``EDGE_T``.
  */
 export function edgeVerdict(edge: BacktestEdge): EdgeVerdict {
   const most = Math.max(0, ...edge.horizons.map((row) => row.signals))
@@ -88,8 +88,8 @@ export function edgeVerdict(edge: BacktestEdge): EdgeVerdict {
   const t = best.t === null ? 'no t-statistic' : `t ${formatNumber(best.t, 1)}`
   const said =
     `After ${horizonLabel(best.minutes)} the asset had moved ${basisPoints(best.mean_bp)} in the signals' direction on average, ` +
-    `${formatNumber(best.hit_rate ?? 0, 0)} % of them right, against ${basisPoints(best.random.mean_bp)} at random moments of the same hours: ` +
-    `better than ${beaten >= 100 ? 'all' : `${formatNumber(beaten, 1)} %`} of the random draws (${t} over the ${best.independent} signals whose windows do not overlap).`
+    `${formatPercent(best.hit_rate ?? 0, false, 0)} of them right, against ${basisPoints(best.random.mean_bp)} at random moments of the same hours: ` +
+    `better than ${beaten >= 100 ? 'all' : formatPercent(beaten, false, 1)} of the random draws (${t} over the ${best.independent} signals whose windows do not overlap).`
   if (beaten >= EDGE_BEATEN && (best.t ?? 0) >= EDGE_T) return { tone: 'edge', minutes: best.minutes, sentence: said }
   return {
     tone: 'none',

@@ -104,7 +104,7 @@ export function StressPanel({ run }: { run: BacktestRun }) {
           <Section title="Fills moved at random">
             {!noisy ? (
               <p className="text-sm text-muted-foreground">
-                Not asked yet: each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, either way, each drawn four times. What the
+                Not asked yet: each fill moved at random by up to 0.1, 0.3 and 0.5% of its price, either way, each drawn four times. What the
                 total keeps of its luck.
               </p>
             ) : (

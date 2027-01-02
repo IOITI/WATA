@@ -219,7 +219,7 @@ describe('what an experiment rests on, and how it held on later days', () => {
     )
     expect(forwardSentence({ state: 'active', why: null, verdict: null, trades: 0, cumulative: null, days_tested: 0 })).toBe('Nothing judged yet')
     expect(criterionText({ figure: 'edge_t', bound: 'at_least', value: 2.6 })).toBe('edge t at least 2.6')
-    expect(recordSentence(group())).toBe('2 kept of 4 experiments; 1 against the bar; later days: 3 held, 1 on watch, 1 broken; 60 % held')
+    expect(recordSentence(group())).toBe('2 kept of 4 experiments; 1 against the bar; later days: 3 held, 1 on watch, 1 broken; 60% held')
     expect(experimentsTab('record')).toBe('record')
     expect(experimentsTab('challengers')).toBe('challengers')
     expect(experimentsTab('nothing')).toBe('journal')
@@ -233,7 +233,7 @@ describe('what an experiment rests on, and how it held on later days', () => {
 
     expect(challengerSentence(line)).toBe(
       'On 6 days both were traded, it did better on 5 and worse on 1: +4.20% against −1.10% for the live configuration. ' +
-        'Its mean daily difference lies between +0.10% and +1.60% 90 % of the time, its days drawn again (sign test p = 0.22).',
+        'Its days drawn again, its mean daily difference lies between +0.10% and +1.60% in 90% of the draws (sign test p = 0.22).',
     )
     expect(challengerSentence({ ...line, days: 2, interval: null, verdict: 'too_few' })).toMatch(/Five days at least are needed to say more\.$/)
     expect(challengerSentence({ ...line, days: 0 })).toBe('No day both were traded on yet.')

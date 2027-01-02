@@ -1,3 +1,5 @@
+import { formatPercent } from 'ioiti-ui'
+
 import type {
   LiveCheck,
   LiveCheckAgreement,
@@ -116,7 +118,7 @@ export function agreementSaid(agreement: (LiveCheckAgreement & { raised?: number
   if (raised === 0 && agreement.not_raised === 0) return 'No entry signal on either side.'
   const parts = [
     `The backtest raised ${agreement.same_bar} of the engine’s ${raised} entry signal${raised === 1 ? '' : 's'} at the same bar`
-      + (agreement.same_bar_percent != null ? ` (${agreement.same_bar_percent.toFixed(1)} %)` : ''),
+      + (agreement.same_bar_percent != null ? ` (${formatPercent(agreement.same_bar_percent, false, 1)})` : ''),
   ]
   if (agreement.other_bar) parts.push(`${agreement.other_bar} at another bar`)
   if (agreement.not_replayed) parts.push(`${agreement.not_replayed} not at all`)
@@ -140,7 +142,7 @@ export function calibratedSaid(calibrated: LiveCheckTotals['calibrated']): strin
   const days = `${calibrated.days} live day${calibrated.days === 1 ? '' : 's'}`
   const figures = `backtest ${pointsText(calibrated.backtest.sum)}, calibrated ${pointsText(calibrated.calibrated.sum)}, live ${pointsText(calibrated.live.sum)}`
   if (calibrated.closed_percent == null) return `Over ${days}: ${figures}. No gap between the backtest and live to close.`
-  return `Over ${days}: ${figures}. The calibrated run closes ${calibrated.closed_percent.toFixed(0)} % of the gap between the backtest and live.`
+  return `Over ${days}: ${figures}. The calibrated run closes ${formatPercent(calibrated.closed_percent, false, 0)} of the gap between the backtest and live.`
 }
 
 export interface CalibrationRow {
@@ -162,7 +164,7 @@ function valueText(name: string, value: number | string | null | undefined): str
 export function calibrationRows(now: LiveCheckCalibration): CalibrationRow[] {
   const delay = now.measured.signal_delay_seconds
   const measuredDelay = delay.count > 0 && delay.median != null
-    ? `${secondsText(delay.median)} (median of ${delay.count}, 90 % under ${secondsText(delay.p90)})`
+    ? `${secondsText(delay.median)} (median of ${delay.count}, 90% under ${secondsText(delay.p90)})`
     : 'No live entry yet'
   const measures = now.orders?.measures ?? {}
   const fewest = Object.values(measures).length > 0 ? Math.min(...Object.values(measures)) : 0
@@ -254,7 +256,7 @@ export function signalOn(signal: LiveCheckSignal, track: LiveCheckTrack): LiveCh
 /** A trade of a track in short: its turbo's price in and out and its result. */
 export function tradeSaid(trade: LiveCheckTrade | null | undefined): string {
   if (!trade) return '—'
-  const result = trade.result == null ? '' : ` → ${pointsText(trade.result).replace(' pt', ' %')}`
+  const result = trade.result == null ? '' : ` → ${formatPercent(trade.result, true)}`
   const prices = trade.entry_price != null && trade.exit_price != null ? `${trade.entry_price} → ${trade.exit_price}` : 'not priced'
   return `${prices}${result}`
 }
@@ -269,7 +271,7 @@ export function apartSaid(trade: LiveCheckTrade | null | undefined, paper: LiveC
     parts.push(`bought ${secondsText(Math.abs(entrySeconds))} ${entrySeconds >= 0 ? 'after' : 'before'} paper`)
   }
   if (trade.entry_price && paper.entry_price) {
-    parts.push(`at ${pointsText(100 * (trade.entry_price / paper.entry_price - 1)).replace(' pt', ' %')} of its price`)
+    parts.push(`at ${formatPercent(100 * (trade.entry_price / paper.entry_price - 1), true)} of its price`)
   }
   if (trade.exit_group && paper.exit_group && trade.exit_group !== paper.exit_group) parts.push(`exit: ${trade.exit_group}`)
   return parts.length > 0 ? parts.join(', ') : null

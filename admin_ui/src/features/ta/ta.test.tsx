@@ -153,7 +153,7 @@ const PASSING = { days: 25, repetitions: 100, beaten: 97, trades: 40, sample: 'f
 const RUNS: BacktestRunListed[] = [
   listedRun({ id: '20261020-090000-aaaaaa', name: 'EMA v2 in October', source: { kind: 'pine', script: { id: EMA.id, version: 2, name: 'EMA' }, from_rule: null, signals: null },
     headline: { ...listedRun().headline!, ...PASSING } }),
-  // 3 trades over 3 days, 85 % of 20 random runs beaten: it fails.
+  // 3 trades over 3 days, 85% of 20 random runs beaten: it fails.
   listedRun({ id: '20261019-090000-bbbbbb', name: 'EMA v1 in October', source: { kind: 'pine', script: { id: EMA.id, version: 1, name: 'EMA' }, from_rule: null, signals: null },
     headline: { ...listedRun().headline!, days: 3, repetitions: 20 } }),
 ]

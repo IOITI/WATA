@@ -412,11 +412,11 @@ describe('what it may be asked about', () => {
 
 describe('what a proposal of settings and a research task say', () => {
   it('says a setting with its unit, and a run in a line', () => {
-    expect(settingSaid(-7, '%')).toBe('-7 %')
+    expect(settingSaid(-7, '%')).toBe('-7%')
     expect(settingSaid(true, '')).toBe('On')
     expect(settingSaid('21:55', 'local time')).toBe('21:55')
     expect(headlineSaid({ total_percent: -1.5, trades: 1, win_rate: null, worst_drawdown: null, sample: 'too_few',
-      beaten: 40.4, days_tested: 3, profit_loss: null, cells: null })).toBe('-1.50 % · 1 trade · 3 days · beat 40 % of random runs')
+      beaten: 40.4, days_tested: 3, profit_loss: null, cells: null })).toBe('−1.50% · 1 trade · 3 days · beat 40% of random runs')
   })
 
   it("starts a task with a little of what the settings allow, and counts what it spent", () => {
@@ -554,7 +554,7 @@ describe('what it shows on the pages', () => {
     })
 
     expect(points).toEqual([{ t: '2026-10-13', run: 1.5, random: null }, { t: '2026-10-14', run: -0.25, random: 0.1 }])
-    expect(chartValue(1.5, '%')).toBe('1.50 %')
+    expect(chartValue(1.5, '%')).toBe('1.50%')
     expect(chartValue(123.4, '€')).toBe('123 €')
     expect(chartValue(12.34, null)).toBe('12.3')
   })

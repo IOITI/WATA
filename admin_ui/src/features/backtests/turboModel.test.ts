@@ -23,7 +23,7 @@ const MEASURE: BacktestTurboMeasure = {
 describe('the turbos made up from the index', () => {
   it('say what they were measured on and how well they price the recorded ones', () => {
     expect(measureSentence(MEASURE)).toBe(
-      'Measured on 6 recorded days (13 Oct to 20 Oct 2026) against Dukascopy us100: long 0.0086 € a point, levels every 50 points, 1.2 % median error; short 0.0085 € a point, levels every 50 points.',
+      'Measured on 6 recorded days (13 Oct to 20 Oct 2026) against Dukascopy us100: long 0.0086 € a point, levels every 50 points, 1.2% median error; short 0.0085 € a point, levels every 50 points.',
     )
     expect(measureSentence({ ...MEASURE, days: 1, few_days: true })).toMatch(/^Measured on 1 recorded day .* Few days: take what they give as a rough guess\.$/)
     expect(measureSentence(null)).toMatch(/^Not measured yet/)
@@ -56,8 +56,8 @@ describe('a model check', () => {
     expect(modelCheckSentences(found)).toEqual([
       '31 trades paired by signal (34 on the recorded turbos, 41 on made-up ones).',
       'Made up minus recorded: +0.42 points of result a trade on average, 0.90 apart in the middle; correlation 0.91.',
-      'The same exit 84 % of the time; turbos bought at 5.04 € recorded and 5.11 € made up, in the middle.',
-      'The paired trades sum to −67.42 % recorded and −66.43 % made up.',
+      'The same exit 84% of the time; turbos bought at 5.04 € recorded and 5.11 € made up, in the middle.',
+      'The paired trades sum to −67.42% recorded and −66.43% made up.',
     ])
   })
 

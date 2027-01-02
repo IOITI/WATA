@@ -3,6 +3,7 @@
 // the chart as the model of a host engine (runMarksEngine.ts). Pure, so that it is tested alone.
 
 import type { Background, DataProvider, DrawingLabel, InputValue, OHLCV, TradeExecution } from '@luxalgo/vela'
+import { formatPercent } from 'ioiti-ui'
 import type { StatusTone } from 'ioiti-ui'
 
 import { signalMarkers, tradeFocus } from '@/features/backtests/dayChart'
@@ -151,7 +152,7 @@ export function runLayer(
     const closed = instant(trade.exit.filled_at)
     const closeBar = closed === null ? null : locate(closed)
     if (closeBar !== null) {
-      const result = `${trade.performance_percent > 0 ? '+' : ''}${trade.performance_percent.toFixed(2)} %`
+      const result = formatPercent(trade.performance_percent, true)
       executions.push({
         time: closeBar * 1000,
         price: trade.exit.asset_price ?? closeAt.get(closeBar * 1000)!,

@@ -150,13 +150,13 @@ describe('the month', () => {
 
 describe('the figures', () => {
   it('signs a result with a true minus, and nought without a sign', () => {
-    expect(signedPercent(1.236)).toBe('+1.24 %')
-    expect(signedPercent(-0.8)).toBe('−0.80 %')
-    expect(signedPercent(0)).toBe('0.00 %')
-    expect(signedPercent(-0.001)).toBe('0.00 %')
+    expect(signedPercent(1.236)).toBe('+1.24%')
+    expect(signedPercent(-0.8)).toBe('−0.80%')
+    expect(signedPercent(0)).toBe('0.00%')
+    expect(signedPercent(-0.001)).toBe('0.00%')
     expect(signedPercent(null)).toBe('—')
-    expect(plainPercent(2.644)).toBe('2.64 %')
-    expect(sharePercent(0.817)).toBe('82 %')
+    expect(plainPercent(2.644)).toBe('2.64%')
+    expect(sharePercent(0.817)).toBe('82%')
     expect(timesOver(1.62)).toBe('×1.62')
     expect(timesOver(undefined)).toBe('—')
   })
@@ -173,13 +173,13 @@ describe('the figures', () => {
     const detail = marketDay()
     const figures = keyFigures(FEATURES, detail.windows[0].context)
     expect(figures.map((figure) => [figure.label, figure.value])).toEqual([
-      ['Range', '2.64 %'],
+      ['Range', '2.64%'],
       ['How straight', '2.46'],
-      ['Closed at', '92 %'],
+      ['Closed at', '92%'],
       ['Turns', '2'],
     ])
-    expect(figures[0].hint).toBe('×1.62 the median of the sessions before (1.63 %)')
-    expect(figures[3].hint).toBe('Moves of 0.40 % or more against the one before')
+    expect(figures[0].hint).toBe('×1.62 the median of the sessions before (1.63%)')
+    expect(figures[3].hint).toBe('Moves of 0.40% or more against the one before')
     // Without sessions before: the range is said for what it is, the turns not counted yet.
     const alone = keyFigures(FEATURES, null)
     expect(alone[0].hint).toBe('High to low, as a share of the open')
@@ -193,7 +193,7 @@ describe('the figures', () => {
     )
     expect(figures['High at']).toEqual({ label: 'High at', value: '15:20 New York', hint: '21:20 in Paris' })
     expect(figures['Low at'].value).toBe('02:05 New York')
-    expect(figures['Opening gap'].value).toBe('+0.21 % (flat open)')
+    expect(figures['Opening gap'].value).toBe('+0.21% (flat open)')
     expect(figures['Opening gap'].hint).toBe('Against the close of 16:00 New York of 30 October 2026')
     expect(figures['Gap closed'].value).toBe('At 02:42 New York')
     expect(figures['Average price'].hint).toMatch(/not a true VWAP/)
@@ -243,7 +243,7 @@ describe('the matrix', () => {
 
   it('says what the sample can and cannot tell', () => {
     expect(matrixSentence(MATRIX)).toBe(
-      '2 cells tested together against 2,000 shuffles of the sessions: 1 stands apart, false finds held to 10 %. A lead to check on later sessions, not a rule.',
+      '2 cells tested together against 2,000 shuffles of the sessions: 1 stands apart, false finds held to 10%. A lead to check on later sessions, not a rule.',
     )
     expect(matrixSentence({ ...MATRIX, marked: 0 })).toBe(
       '2 cells tested together against 2,000 shuffles of the sessions: none stands apart from what chance gives.',
@@ -256,10 +256,10 @@ describe('the matrix', () => {
 
   it('says a cell in a sentence, and that too few sessions tell nothing', () => {
     expect(cellSentence(MATRIX.rows[0].cells[0], 'Kernel VWAP v6', 5)).toBe(
-      'Kernel VWAP v6, Trend up: +1.20 % a session on average over 7 sessions, 5 up and 2 down, median +1.10 %. Apart from its other sessions once every tested cell is taken together.',
+      'Kernel VWAP v6, Trend up: +1.20% a session on average over 7 sessions, 5 up and 2 down, median +1.10%. Apart from its other sessions once every tested cell is taken together.',
     )
     expect(cellSentence(MATRIX.rows[0].cells[1], 'Kernel VWAP v6', 5)).toMatch(/over 1 session, 0 up and 1 down.*Fewer than 5 sessions: too few to tell anything\.$/)
-    expect(cellSentence(MATRIX.rows[0].cells[3], 'Kernel VWAP v6', 5)).toMatch(/Shuffled sessions are this far apart 40 % of the time\.$/)
+    expect(cellSentence(MATRIX.rows[0].cells[3], 'Kernel VWAP v6', 5)).toMatch(/Shuffled sessions are this far apart 40% of the time\.$/)
     expect(cellSentence(cell('mixed'), 'Kernel VWAP v6', 5)).toBe('Kernel VWAP v6, Mixed: no session.')
   })
 
@@ -281,17 +281,17 @@ describe('a cell of the calendar', () => {
   })
 
   it('says a result in a line', () => {
-    expect(resultLine({ percent: 1.24, trades: 2, wins: 1 })).toBe('+1.24 % in 2 trades, 1 won')
-    expect(resultLine({ percent: -2, trades: 1, wins: 0 })).toBe('−2.00 % in 1 trade, 0 won')
+    expect(resultLine({ percent: 1.24, trades: 2, wins: 1 })).toBe('+1.24% in 2 trades, 1 won')
+    expect(resultLine({ percent: -2, trades: 1, wins: 0 })).toBe('−2.00% in 1 trade, 0 won')
     expect(resultLine({ percent: 0, trades: 0, wins: 0 })).toBe('No trade')
   })
 
   it('says in its hint what the session was and how each configuration did', () => {
     expect(sessionLines(SESSIONS[0], LETTERS, CONFIGURATIONS)).toEqual([
       'Trend up · Expansion',
-      'Range 2.60 % (×1.62 the usual)',
-      'A Kernel VWAP v6: +1.24 % in 2 trades, 1 won',
-      'B Kernel VWAP v5: −0.50 % in 1 trade, 0 won',
+      'Range 2.60% (×1.62 the usual)',
+      'A Kernel VWAP v6: +1.24% in 2 trades, 1 won',
+      'B Kernel VWAP v5: −0.50% in 1 trade, 0 won',
     ])
     // A release says where it fell against the window.
     expect(sessionLines(SESSIONS[2], LETTERS, CONFIGURATIONS)).toContain('US release: FOMC (inside the window)')
@@ -305,7 +305,7 @@ describe('a cell of the calendar', () => {
       'After 60 min: Range · Quiet',
     ])
     expect(sessionLines(session('2026-11-09', { status: 'thin', shape: null, size: null, range_percent: null, look }), LETTERS, CONFIGURATIONS)).toEqual(['Too few bars'])
-    expect(sessionLines(SESSIONS[3], LETTERS, CONFIGURATIONS).at(-1)).toBe('A Kernel VWAP v6: −2.00 % in 1 trade, 0 won (recorded in part)')
+    expect(sessionLines(SESSIONS[3], LETTERS, CONFIGURATIONS).at(-1)).toBe('A Kernel VWAP v6: −2.00% in 1 trade, 0 won (recorded in part)')
     expect(sessionLines(SESSIONS[4], LETTERS, CONFIGURATIONS)).toEqual(['Too few bars'])
     expect(sessionLines(session('2026-11-26', { status: 'closed', us: 'closed', us_name: 'Thanksgiving Day', shape: null, size: null, range_percent: null }), LETTERS, CONFIGURATIONS)).toEqual([
       'US market closed: Thanksgiving Day',
@@ -313,7 +313,7 @@ describe('a cell of the calendar', () => {
     expect(sessionLines(session('2026-11-27', { us: 'early_close', us_name: 'The day after Thanksgiving', lockbox: true }), LETTERS, CONFIGURATIONS)).toEqual([
       'Mixed · Normal',
       'Early close: The day after Thanksgiving',
-      'Range 1.40 % (×1.00 the usual)',
+      'Range 1.40% (×1.00 the usual)',
       'In the lock box: results are not shown',
     ])
   })
@@ -347,7 +347,7 @@ describe("a live rule's own rows", () => {
       lettersOf([NIGHTLY.id], [REAL, PAPER]),
       [REAL, PAPER, NIGHTLY],
     )
-    expect(lines).toContain('R Kernel VWAP R60, real trades: +0.80 % in 1 trade, 1 won')
+    expect(lines).toContain('R Kernel VWAP R60, real trades: +0.80% in 1 trade, 1 won')
   })
 })
 
@@ -415,7 +415,7 @@ describe('the sessions that look like one', () => {
     expect(twinSentence(twin('2026-10-20'))).toBe('Shares its size and its direction; differs by its opening gap.')
     expect(twinSentence({ shares: [], differs: ['timing', 'before'] })).toBe('Differs by when its extremes came and the session before.')
     expect(twinSentence({ shares: [], differs: [] })).toBe('Near on every count, close on none.')
-    expect(standingSentence(0.03)).toBe('Closer than 97 % of all pairs of sessions.')
+    expect(standingSentence(0.03)).toBe('Closer than 97% of all pairs of sessions.')
     expect(standingSentence(null)).toBe('Too few pairs of sessions to say how close this is.')
   })
 
@@ -432,7 +432,7 @@ describe('the sessions that look like one', () => {
   })
 
   it('gives a mean only for a row that tested every twin', () => {
-    expect(twinMeanLine({ n: 5, mean: 0.42 }, 5)).toBe('+0.42 % on average over the 5')
+    expect(twinMeanLine({ n: 5, mean: 0.42 }, 5)).toBe('+0.42% on average over the 5')
     expect(twinMeanLine({ n: 3, mean: null }, 5)).toBe('Tested 3 of the 5: no mean')
     expect(twinMeanLine({ n: 0, mean: null }, 5)).toBe('Tested none of them')
     expect(twinMeanLine(undefined, 5)).toBe('Tested none of them')

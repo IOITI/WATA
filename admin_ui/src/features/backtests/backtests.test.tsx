@@ -833,7 +833,7 @@ describe('the list of backtests', () => {
   it('says in a column whether each run can be believed, and narrows the list to a verdict', async () => {
     const user = userEvent.setup()
     // As the server lists it: the figures its checks read (3 trades over 3 days, each priced at a recorded quote,
-    // 85 % of 20 random runs beaten).
+    // 85% of 20 random runs beaten).
     runs = {
       ...runs,
       [RUN_ID]: run({ headline: { ...listedRun().headline!, days: 3, repetitions: 20, edge: null, rests_on: SUMMARY.rests_on } }),
@@ -976,7 +976,7 @@ describe('the list of backtests', () => {
 
     const table = await screen.findByRole('table', { name: 'The measure of each direction' })
     expect(within(table).getByText('0.00860')).toBeInTheDocument()
-    expect(within(table).getByText('0.020 € (1.2 %)')).toBeInTheDocument()
+    expect(within(table).getByText('0.020 € (1.2%)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Measure them again' })).toBeEnabled()
   })
 
@@ -1022,7 +1022,7 @@ describe('a new backtest', () => {
     const stop = await screen.findByRole('spinbutton', { name: /^Stop-loss/ })
     await user.clear(stop)
     await user.type(stop, '-10')
-    expect(screen.getByText(/Live: -15 %/)).toBeInTheDocument()
+    expect(screen.getByText(/Live: -15%/)).toBeInTheDocument()
     // The account: the backtests' own, the live one a click away.
     expect(screen.getByText(/The backtest’s default; the live account holds €21\.82/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'start from it' }))
@@ -1033,7 +1033,7 @@ describe('a new backtest', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
 
     // 5. The review, and the request.
-    expect(await screen.findByText('-10 %')).toBeInTheDocument()
+    expect(await screen.findByText('-10%')).toBeInTheDocument()
     await user.type(screen.getByRole('textbox', { name: 'Name (optional)' }), 'EMA, stop at 10')
     await user.click(screen.getByRole('button', { name: 'Start the backtest' }))
 
@@ -1269,7 +1269,7 @@ describe('a new backtest', () => {
     await user.type(take, '3')
     await user.click(screen.getByRole('button', { name: 'Next' }))
     const name = await screen.findByRole('textbox', { name: /^Name/ })
-    expect(name).toHaveValue('Smoke EMA cross: take-profit 3 %')
+    expect(name).toHaveValue('Smoke EMA cross: take-profit 3%')
 
     // Its changes cleared, it is the run as it was asked.
     await user.click(screen.getByRole('button', { name: 'Clear the changes' }))
@@ -1404,7 +1404,7 @@ describe('a run', () => {
     renderAt(`/backtests/${RUN_ID}`)
 
     const verdict = (await screen.findByText('Can it be believed?')).closest('section') as HTMLElement
-    // Three trades over three days, 85 % of the random runs beaten: under the bar Claude's research is held to.
+    // Three trades over three days, 85% of the random runs beaten: under the bar Claude's research is held to.
     expect(within(verdict).getByText('Not to be believed yet: too few trades or days, no better than random entries.')).toBeInTheDocument()
     expect(within(verdict).getAllByLabelText('Failed')).toHaveLength(2)
     expect(within(verdict).getByRole('link', { name: 'Enough trades and days' })).toHaveAttribute('href', '#trust')
@@ -1800,7 +1800,7 @@ describe('a day of a run', () => {
     expect(layer(run.source).labels.map((label) => label.text)).toEqual(['Short', 'Long ✕'])
     expect(layer(run.source).trades.map((entry) => [entry.label, entry.side, entry.price])).toEqual([
       ['#1 short', 'sell', 24855.2],
-      ['+1.72 %', 'buy', 24832.5],
+      ['+1.72%', 'buy', 24832.5],
     ])
     expect(screen.getByText(/EMA cross, version 1, with Fast length 12/)).toBeInTheDocument()
     expect(sent.some((request) => request.path === `/api/backtests/${RUN_ID}/days/2026-10-14/indicator`)).toBe(true)
@@ -1877,7 +1877,7 @@ describe('a day of a run', () => {
     // The turbo's ten-second bid, its levels drawn over it, the strategy's asset under it.
     await waitFor(() => expect(charts.filter((chart) => !chart.removed)).toHaveLength(1))
     const turbo = charts.filter((chart) => !chart.removed)[0]
-    await waitFor(() => expect(seriesOf(turbo, 'Candlestick')?.markers.map((marker) => marker.text)).toEqual(['Bought 10.48', 'Sold 10.66 (+1.72 %)']))
+    await waitFor(() => expect(seriesOf(turbo, 'Candlestick')?.markers.map((marker) => marker.text)).toEqual(['Bought 10.48', 'Sold 10.66 (+1.72%)']))
     expect(turbo.series.filter((series) => series.type === 'Line' && !series.removed).length).toBeGreaterThanOrEqual(4)
     expect(sent.some((request) => request.path.startsWith('/api/data/assets/saxo/5/bars?from=2026-10-14&to=2026-10-14&interval=10'))).toBe(true)
 
@@ -1902,7 +1902,7 @@ describe('a day of a run', () => {
     expect(screen.getByText(/^Limit 10\.45, counted from the ask 10\.4: filled while it waited/)).toHaveTextContent('A model: WATA has never sent a limit.')
     await waitFor(() => expect(charts.filter((chart) => !chart.removed)).toHaveLength(1))
     const turbo = charts.filter((chart) => !chart.removed)[0]
-    await waitFor(() => expect(seriesOf(turbo, 'Candlestick')?.markers.map((marker) => marker.text)).toEqual(['Bought 10.48', '4 sold 11 (+4.96 %)', '6 sold 10.66 (+1.72 %)']))
+    await waitFor(() => expect(seriesOf(turbo, 'Candlestick')?.markers.map((marker) => marker.text)).toEqual(['Bought 10.48', '4 sold 11 (+4.96%)', '6 sold 10.66 (+1.72%)']))
     // In the table of the day's trades too.
     expect(screen.getByText(/^4 at 11, then 6 at 10\.66, after/)).toBeInTheDocument()
     expect(screen.getByText('First target, then Daily profit target')).toBeInTheDocument()
@@ -1915,7 +1915,7 @@ describe('a day of a run', () => {
     await waitFor(() => expect(charts.filter((chart) => !chart.removed)).toHaveLength(1))
     const candles = seriesOf(charts[0], 'Candlestick')!
     await waitFor(() => expect(candles.markers.length).toBeGreaterThan(0))
-    expect(candles.markers.map((marker) => marker.text)).toEqual(['Short', '#1 short', '+1.72 %', 'Long ✕'])
+    expect(candles.markers.map((marker) => marker.text)).toEqual(['Short', '#1 short', '+1.72%', 'Long ✕'])
     // Minute bars of the asset, as the strategy read them.
     expect(sent.some((request) => request.path.startsWith('/api/data/assets/capital/US100/bars?from=2026-10-14&to=2026-10-14&interval=60'))).toBe(true)
     expect(sent.some((request) => request.path.endsWith('/indicator'))).toBe(false)
@@ -1963,8 +1963,8 @@ describe('runs compared', () => {
     const table = await screen.findByRole('table', { name: 'The runs side by side' })
     expect(within(table).getByRole('link', { name: 'Stop at 10' })).toHaveAttribute('href', '/backtests/20261019-210000-bbbbbb')
     const stopRow = await within(table).findByRole('row', { name: /Stop-loss/ })
-    expect(within(stopRow).getByText('-15 %')).toBeInTheDocument()
-    expect(within(stopRow).getByText('-10 %')).toBeInTheDocument()
+    expect(within(stopRow).getByText('-15%')).toBeInTheDocument()
+    expect(within(stopRow).getByText('-10%')).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Legend' })).getByText('Stop at 10')).toBeInTheDocument()
   })
 

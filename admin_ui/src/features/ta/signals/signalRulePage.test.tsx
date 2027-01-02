@@ -471,7 +471,7 @@ describe("a rule's real trades beside its paper days and its backtest", () => {
     const panel = (await screen.findByRole('heading', { name: 'Live, paper and backtest' })).closest('section')!
     expect(await within(panel).findByRole('link', { name: 'v4: room to the session extreme' })).toHaveAttribute('href', '/backtests/configurations/2bb6f8514b16')
     expect(within(panel).getByText('Same strategy')).toBeInTheDocument()
-    expect(within(panel).getByText(/The backtest raised 4 of the engine’s 4 entry signals at the same bar \(100.0 %\)/)).toBeInTheDocument()
+    expect(within(panel).getByText(/The backtest raised 4 of the engine’s 4 entry signals at the same bar \(100.0%\)/)).toBeInTheDocument()
     // The bridge: from paper to live, where most of it went.
     expect(within(panel).getByText(/most of it exit fill, −4.46 pt over 3 trades/)).toBeInTheDocument()
     // A day opens on its own page.

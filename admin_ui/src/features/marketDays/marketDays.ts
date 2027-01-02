@@ -2,6 +2,9 @@
 // the month it draws, the figures of a window, why a session has its type, and how much a cell of the matrix can be
 // believed. Nothing here draws: every sentence of the page is written here once, and tested.
 
+import { formatPercent } from 'ioiti-ui'
+
+import { typedPercent } from '@/lib/percent'
 import type {
   DayGap,
   DayShape,
@@ -301,23 +304,19 @@ function fixed(value: number, digits: number): string {
   return Number(text) === 0 ? text : `${value < 0 ? MINUS : ''}${text}`
 }
 
-/** A signed result in points: "+1.24 %", "−0.80 %", "0.00 %"; a dash when there is none. */
+/** A signed result in points: "+1.24%", "−0.80%", "0.00%"; a dash when there is none. */
 export function signedPercent(value: number | null | undefined, digits = 2): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  const text = fixed(value, digits)
-  return `${value > 0 && Number(text) !== 0 ? '+' : ''}${text} %`
+  return formatPercent(value, true, digits)
 }
 
 /** A size in percent, without a sign: a range, a volatility. */
 export function plainPercent(value: number | null | undefined, digits = 2): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return `${fixed(value, digits)} %`
+  return formatPercent(value, false, digits)
 }
 
-/** A share of one as a percentage: 0.82 is "82 %". */
+/** A share of one as a percentage: 0.82 is "82%". */
 export function sharePercent(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return `${Math.round(value * 100)} %`
+  return value === null || value === undefined ? '—' : formatPercent(value * 100, false, 0)
 }
 
 /** A ratio: 1.42 is "×1.42". */
@@ -558,7 +557,7 @@ export function cellSentence(cell: MarketDayCell, configuration: string, minimum
   const base = `${configuration}, ${column}: ${signedPercent(cell.mean)} a session on average over ${cell.n} session${cell.n === 1 ? '' : 's'}, ${cell.up} up and ${cell.down} down, median ${signedPercent(cell.median)}.`
   if (cell.few) return `${base} Fewer than ${minimum} sessions: too few to tell anything.`
   if (cell.marked) return `${base} Apart from its other sessions once every tested cell is taken together.`
-  if (cell.p !== null && cell.p !== undefined) return `${base} Shuffled sessions are this far apart ${Math.round(cell.p * 100)} % of the time.`
+  if (cell.p !== null && cell.p !== undefined) return `${base} Shuffled sessions are this far apart ${sharePercent(cell.p)} of the time.`
   return base
 }
 
@@ -573,7 +572,7 @@ export function matrixSentence(matrix: MarketDayMatrix): string {
   if (matrix.marked === 0) {
     return `${cells} tested together against ${shuffles}: none stands apart from what chance gives.`
   }
-  return `${cells} tested together against ${shuffles}: ${matrix.marked} stand${matrix.marked === 1 ? 's' : ''} apart, false finds held to ${Math.round(matrix.q * 100)} %. A lead to check on later sessions, not a rule.`
+  return `${cells} tested together against ${shuffles}: ${matrix.marked} stand${matrix.marked === 1 ? 's' : ''} apart, false finds held to ${sharePercent(matrix.q)}. A lead to check on later sessions, not a rule.`
 }
 
 /** The cell the page marks, as the address keeps it. */
@@ -595,7 +594,7 @@ export function cellSaid(cell: { configuration: string; column: string; days: { 
   return `${sessions} of ${configurationName(configurations, cell.configuration)}, ${columnLabel(cell.column).toLowerCase()}`
 }
 
-/** A configuration's result of a day in a line: "+1.24 % in 2 trades, 1 won". */
+/** A configuration's result of a day in a line: "+1.24% in 2 trades, 1 won". */
 export function resultLine(result: { percent: number; trades: number; wins: number }): string {
   if (result.trades === 0) return 'No trade'
   return `${signedPercent(result.percent)} in ${result.trades} trade${result.trades === 1 ? '' : 's'}, ${result.wins} won`
@@ -778,7 +777,7 @@ export function twinWayNote(way: MarketDayTwinWay, minutes: number | null): stri
 export function standingSentence(standing: number | null): string {
   if (standing === null) return 'Too few pairs of sessions to say how close this is.'
   const closer = Math.max(0, Math.min(100, Math.round((1 - standing) * 100)))
-  return `Closer than ${closer} % of all pairs of sessions.`
+  return `Closer than ${typedPercent(closer)} of all pairs of sessions.`
 }
 
 /** What a twin shares with the session, and where it differs: "Shares its size and its direction; differs by its opening gap." */

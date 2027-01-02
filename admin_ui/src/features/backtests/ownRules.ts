@@ -4,6 +4,7 @@
 import { formatNumber, formatPercent } from 'ioiti-ui'
 import type { StatusTone } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import type { BacktestField, BacktestLimit, BacktestTrade, BacktestValue, OwnRule } from '@/lib/types'
 
 export const RULE_TITLE: Record<OwnRule, string> = { two_parts: 'Exits in two parts', limit: 'Entries with a limit' }
@@ -75,7 +76,7 @@ export function ruleHints(rule: OwnRule, value: Values): { tone: StatusTone; tex
     for (const [name, called] of [['day_profit_target', 'day’s profit target'], ['max_profit_percent', 'take-profit']]) {
       const level = Number(value(name))
       if (level > 0 && level <= first) {
-        hints.push({ tone: 'warning', text: `The ${called} (${level} %) is not above the first target (${first} %): it sells the whole position first, so the rule has little to do.` })
+        hints.push({ tone: 'warning', text: `The ${called} (${typedPercent(level)}) is not above the first target (${typedPercent(first)}): it sells the whole position first, so the rule has little to do.` })
       }
     }
     hints.push({ tone: 'neutral', text: 'With one turbo there is no first part. The second sale costs its own delay, slippage and commission. WATA does not sell in two parts: such a run cannot be a rule’s reference.' })

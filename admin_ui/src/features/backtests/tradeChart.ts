@@ -1,3 +1,5 @@
+import { formatPercent } from 'ioiti-ui'
+
 import type { CandleLine, CandleLinePoint } from 'ioiti-ui/candles'
 
 import type { BacktestTrade, PriceBarRow } from '@/lib/types'
@@ -56,14 +58,14 @@ export function tradeLevels(trade: BacktestTrade, settings: ExitSettings): Trade
   const first = settings.first_target_percent
   const rest = restStop(trade, settings)
   return [
-    ...(first > 0 ? [{ id: 'first_target' as const, label: `First target +${first} %`, price: open * (1 + first / 100), percent: first }] : []),
-    ...(rest ? [{ id: 'rest_stop' as const, label: `Stop of the rest ${rest.percent} %, once the first part was sold`, price: rest.price, percent: rest.percent }] : []),
-    { id: 'stop', label: `Stop-loss ${settings.stoploss_percent} %`, price: open * (1 + settings.stoploss_percent / 100), percent: settings.stoploss_percent },
+    ...(first > 0 ? [{ id: 'first_target' as const, label: `First target ${formatPercent(first, true)}`, price: open * (1 + first / 100), percent: first }] : []),
+    ...(rest ? [{ id: 'rest_stop' as const, label: `Stop of the rest ${formatPercent(rest.percent, true)}, once the first part was sold`, price: rest.price, percent: rest.percent }] : []),
+    { id: 'stop', label: `Stop-loss ${formatPercent(settings.stoploss_percent, true)}`, price: open * (1 + settings.stoploss_percent / 100), percent: settings.stoploss_percent },
     {
-      id: 'take_profit', label: `Take-profit +${settings.max_profit_percent} %`,
+      id: 'take_profit', label: `Take-profit ${formatPercent(settings.max_profit_percent, true)}`,
       price: open * (1 + settings.max_profit_percent / 100), percent: settings.max_profit_percent,
     },
-    { id: 'day_target', label: `Day's target (+${needed.toFixed(2)} % for this trade)`, price: open * (1 + needed / 100), percent: needed },
+    { id: 'day_target', label: `Day's target (${formatPercent(needed, true)} for this trade)`, price: open * (1 + needed / 100), percent: needed },
   ]
 }
 

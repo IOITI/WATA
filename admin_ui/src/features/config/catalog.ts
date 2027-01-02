@@ -9,6 +9,7 @@
 import { formatNumber } from 'ioiti-ui'
 
 import type { MenuSection } from '@/components/navigation'
+import { withUnit } from '@/lib/percent'
 import { plural } from '@/lib/plural'
 import type { CatalogBlock, CatalogGroup, CatalogParam, ConfigCatalog, ConfigKeyLink, JsonObject, JsonValue } from '@/lib/types'
 
@@ -279,7 +280,7 @@ function measured(value: number, unit: string | null): string {
   if (!unit) return String(value)
   const said = formatNumber(value, (String(value).split('.')[1] ?? '').length)
   if (unit === '€' || unit === '$') return value < 0 ? `−${unit}${said.slice(1)}` : `${unit}${said}`
-  return unit.startsWith('%') ? `${said}${unit}` : `${said} ${unit}`
+  return withUnit(said, unit)
 }
 
 /** What the services use for a parameter, in a few words: the value in the file, or its default while absent. */
@@ -301,10 +302,10 @@ export function valueSaid(param: CatalogParam, value: JsonValue | undefined): st
 
 /** What a parameter's bounds are, said: "from 0 to 23", "at least 1". */
 export function boundsSaid(param: { minimum: number | null; maximum: number | null; unit?: string | null }): string | null {
-  const unit = param.unit && param.unit !== '%' ? ` ${param.unit}` : (param.unit ?? '')
-  if (param.minimum !== null && param.maximum !== null) return `From ${param.minimum} to ${param.maximum}${unit}`
-  if (param.minimum !== null) return `At least ${param.minimum}${unit}`
-  if (param.maximum !== null) return `At most ${param.maximum}${unit}`
+  const last = (bound: number) => (param.unit ? withUnit(bound, param.unit) : String(bound))
+  if (param.minimum !== null && param.maximum !== null) return `From ${param.minimum} to ${last(param.maximum)}`
+  if (param.minimum !== null) return `At least ${last(param.minimum)}`
+  if (param.maximum !== null) return `At most ${last(param.maximum)}`
   return null
 }
 

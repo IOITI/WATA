@@ -1,4 +1,4 @@
-import { formatDay, formatNumber } from 'ioiti-ui'
+import { formatDay, formatNumber, formatPercent } from 'ioiti-ui'
 
 import type { BacktestExecution } from '@/lib/types'
 
@@ -48,11 +48,11 @@ export function executionSentence(measured: BacktestExecution, source: 'pine' | 
   const delay = delayOf(measured, source)
   const parts = [
     `From ${period}, on ${measured.orders} order${measured.orders === 1 ? '' : 's'} of WATA:`,
-    `a signal reached the trader ${seconds(delay.median)} after ${source === 'pine' ? 'its time' : 'it was received'} (90 %: ${seconds(delay.p90)}),`,
+    `a signal reached the trader ${seconds(delay.median)} after ${source === 'pine' ? 'its time' : 'it was received'} (90%: ${seconds(delay.p90)}),`,
     `an order took ${seconds(measured.order_seconds.median)} to be accepted,`,
     fillPart(measured),
   ]
-  if (measured.refusals.share_percent) parts.push(`Saxo refused ${formatNumber(measured.refusals.share_percent, 1)} % of the orders, which a backtest does not.`)
+  if (measured.refusals.share_percent) parts.push(`Saxo refused ${formatPercent(measured.refusals.share_percent, false, 1)} of the orders, which a backtest does not.`)
   return parts.join(' ')
 }
 

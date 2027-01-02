@@ -34,6 +34,7 @@ import type { ScriptInputs } from '@/features/ta/signals/useScriptInputs'
 import { barsLabel } from '@/features/ta/signals/ruleModel'
 import type { RuleDraft } from '@/features/ta/signals/ruleModel'
 import { api } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 import type { BacktestCoverage, BacktestField, BacktestOptions, DataAsset, OwnRule, TaRule, TaScriptSummary } from '@/lib/types'
 
 import { executionChanges, executionSentence } from './execution'
@@ -611,8 +612,8 @@ export function SettingsStep({
           {group === 'sizing' && whole && (
             <p className="text-sm text-muted-foreground">
               Hours and confidence bands, as the configuration sets them:{' '}
-              {options.fixed.time_periods.map((period) => `${period.label || 'from'} ${String(Math.floor(period.start_minute / 60)).padStart(2, '0')}:${String(period.start_minute % 60).padStart(2, '0')} ${period.scale_percent} %`).join(', ') || 'none'}
-              ; {options.fixed.confidence_bands.map((band) => `${band.least}–${band.below}: ${band.scale_percent} %`).join(', ') || 'no band'}.
+              {options.fixed.time_periods.map((period) => `${period.label || 'from'} ${String(Math.floor(period.start_minute / 60)).padStart(2, '0')}:${String(period.start_minute % 60).padStart(2, '0')} ${typedPercent(period.scale_percent)}`).join(', ') || 'none'}
+              ; {options.fixed.confidence_bands.map((band) => `${band.least}–${band.below}: ${typedPercent(band.scale_percent)}`).join(', ') || 'no band'}.
             </p>
           )}
         </Part>
@@ -759,7 +760,7 @@ function SweepAxes({
           <Select
             value={draft.heldOut}
             onChange={(event) => update({ heldOut: event.target.value })}
-            options={[0.2, 0.3, 0.4, 0.5].map((share) => ({ value: String(share), label: `the last ${share * 100} %` }))}
+            options={[0.2, 0.3, 0.4, 0.5].map((share) => ({ value: String(share), label: `the last ${typedPercent(share * 100)}` }))}
           />
         </label>
         <label className="flex items-center gap-2 text-xs text-text-secondary">

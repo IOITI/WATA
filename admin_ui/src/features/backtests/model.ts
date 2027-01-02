@@ -4,6 +4,7 @@ import type { BadgeTone, CheckState, FunnelStage } from 'ioiti-ui'
 import type { NamedCurve } from '@/components/charts/PerformanceCharts'
 import { madeByClaude } from '@/features/system/claude'
 import { barsLabel } from '@/features/ta/signals/ruleModel'
+import { withUnit } from '@/lib/percent'
 import type {
   BacktestAgainstRandom,
   BacktestAsset,
@@ -161,8 +162,7 @@ export function showValue(value: BacktestValue | null | undefined, field?: Pick<
   if (value === null || value === undefined) return '-'
   if (typeof value === 'boolean') return value ? 'On' : 'Off'
   if (field?.kind === 'choice' && field.name) return choiceLabel(field.name, String(value))
-  const unit = field?.unit && field.unit !== 'local time' && field.unit !== 'UTC' ? ` ${field.unit}` : ''
-  return `${value}${unit}`
+  return field?.unit && field.unit !== 'local time' && field.unit !== 'UTC' ? withUnit(value, field.unit) : String(value)
 }
 
 export interface Change {

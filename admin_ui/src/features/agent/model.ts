@@ -3,6 +3,7 @@
 // response, what it rests on, the requests offered to start from, the text streamed folded in as it comes, why
 // nothing can be asked, the model and effort a request goes with, and what its context window holds. Pure.
 
+import { formatPercent } from 'ioiti-ui'
 import type { AgentActivityItemData, AIResponseSource, AIResponseStatus, ActivityType } from 'ioiti-ui'
 
 import type {
@@ -33,6 +34,7 @@ import type {
 import { DOCS_PATH } from '@/features/docs/docs'
 import { portfolioPath } from '@/features/portfolios/portfolios'
 import { rulePath } from '@/features/ta/signals/ruleModel'
+import { withUnit } from '@/lib/percent'
 
 import { claudeBy, claudeWorks } from './claudeWork'
 
@@ -774,7 +776,7 @@ const SIMILAR_IN_LUXALGO: Preset = {
 }
 const FUNDED_CHALLENGE: Preset = {
   label: 'Would it pass a funded challenge?',
-  prompt: "Would this run's strategy pass a funded-account challenge? Read its trades as R-multiples (backtest_result, part r_series) and send them with luxalgo_call propfirms_validate_strategy: futures, a risk of 0.5 % of the balance per trade, the bar of a pass per attempt of one in two. Say which challenges it passes, what that rests on and LuxAlgo's flags: a screen of distributions, not a ranking.",
+  prompt: "Would this run's strategy pass a funded-account challenge? Read its trades as R-multiples (backtest_result, part r_series) and send them with luxalgo_call propfirms_validate_strategy: futures, a risk of 0.5% of the balance per trade, the bar of a pass per attempt of one in two. Say which challenges it passes, what that rests on and LuxAlgo's flags: a screen of distributions, not a ranking.",
 }
 const LUXALGO_PRESETS: Preset[] = [
   { label: 'Worth testing on WATA?', prompt: "Is this indicator worth testing on WATA? Read it and what WATA already knows of it, take it whole if LuxAlgo gives its source whole, read what keeps it from being a signal rule with pine_rule_check, count its signals on the last five recorded days with pine_signals (adding alertcondition() lines in a version of your own if it has none), and say whether it deserves a backtest and why. Start no backtest." },
@@ -1058,17 +1060,16 @@ export function withAgent(search: URLSearchParams, conversation: string): string
 /** A setting's value as a change of settings says it: on or off, a time, a number with its unit. */
 export function settingSaid(value: number | boolean | string, unit: string): string {
   if (typeof value === 'boolean') return value ? 'On' : 'Off'
-  const shown = unit && unit !== 'local time' && unit !== 'UTC' ? ` ${unit}` : ''
-  return `${value}${shown}`
+  return unit && unit !== 'local time' && unit !== 'UTC' ? withUnit(value, unit) : String(value)
 }
 
 /** A run's figures in a line: its total, its trades and days, and how many random runs it beat. */
 export function headlineSaid(headline: BacktestHeadline): string {
   const parts: string[] = []
-  if (headline.total_percent !== null) parts.push(`${headline.total_percent >= 0 ? '+' : ''}${headline.total_percent.toFixed(2)} %`)
+  if (headline.total_percent !== null) parts.push(formatPercent(headline.total_percent, true))
   if (headline.trades !== null) parts.push(`${headline.trades} trade${headline.trades === 1 ? '' : 's'}`)
   if (headline.days_tested !== null) parts.push(`${headline.days_tested} day${headline.days_tested === 1 ? '' : 's'}`)
-  if (headline.beaten !== null) parts.push(`beat ${Math.round(headline.beaten)} % of random runs`)
+  if (headline.beaten !== null) parts.push(`beat ${formatPercent(headline.beaten, false, 0)} of random runs`)
   return parts.join(' · ')
 }
 
@@ -1157,9 +1158,8 @@ export function chartPoints(chart: AgentChart): ({ t: string } & Record<string, 
   })
 }
 
-/** A chart's value with its unit: 1.5 %, 12 €, 3 points. */
+/** A chart's value with its unit: 1.50%, 12.0 €, 3 points. */
 export function chartValue(value: number, unit: string | null): string {
   const shown = Math.abs(value) >= 100 ? value.toFixed(0) : Math.abs(value) >= 10 ? value.toFixed(1) : value.toFixed(2)
-  if (!unit) return shown
-  return unit === '%' ? `${shown} %` : `${shown} ${unit}`
+  return unit ? withUnit(shown, unit) : shown
 }

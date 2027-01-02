@@ -143,14 +143,14 @@ describe('the Market days page', () => {
     expect(within(rows[0]).getByText('n 1 · too few')).toBeInTheDocument()
     expect(within(rows[0]).getAllByText('n 0')).toHaveLength(2)
     // A cell is named by its figure, what sets it apart and what it rests on, then where it stands.
-    expect(within(rows[0]).getByRole('button', { name: '+1.20 %, Stands apart, 5/7 up · n 7: Kernel VWAP v6, Trend up' })).toBeInTheDocument()
+    expect(within(rows[0]).getByRole('button', { name: '+1.20%, Stands apart, 5/7 up · n 7: Kernel VWAP v6, Trend up' })).toBeInTheDocument()
     // Too few sessions: written, greyed, never tinted, and it does not set what the strongest tint stands for.
     const few = within(rows[0]).getByRole('button', { name: /n 1 · too few: Kernel VWAP v6, / })
     expect(few).toHaveClass('text-muted-foreground')
     expect(few.style.getPropertyValue('--matrix-tint')).toBe('')
-    expect(within(rows[0]).getByRole('button', { name: /^\+1\.20 %/ }).style.getPropertyValue('--matrix-tint')).toMatch(/--chart-positive\) 40%/)
+    expect(within(rows[0]).getByRole('button', { name: /^\+1\.20%/ }).style.getPropertyValue('--matrix-tint')).toMatch(/--chart-positive\) 40%/)
     expect(
-      screen.getByText('2 cells tested together against 2,000 shuffles of the sessions: 1 stands apart, false finds held to 10 %. A lead to check on later sessions, not a rule.'),
+      screen.getByText('2 cells tested together against 2,000 shuffles of the sessions: 1 stands apart, false finds held to 10%. A lead to check on later sessions, not a rule.'),
     ).toBeInTheDocument()
     expect(screen.getByText(/Bought outside every window, and in no cell: 2 trades of Kernel VWAP v6\./)).toBeInTheDocument()
     // A cell without a session is no button: nothing of it to mark.
@@ -162,7 +162,7 @@ describe('the Market days page', () => {
   it('marks in the calendar the sessions of the cell pressed, lists them, and clears the mark', async () => {
     renderPage()
 
-    const cell = await screen.findByRole('button', { name: /^−0\.40 %.*: Kernel VWAP v6, Range$/ })
+    const cell = await screen.findByRole('button', { name: /^−0\.40%.*: Kernel VWAP v6, Range$/ })
     expect(cell).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(cell)
     expect(address().get('mark')).toBe(`${NIGHTLY.id}:range`)
@@ -375,7 +375,7 @@ describe('the Market days page', () => {
     expect(within(first).getAllByRole('button')[0]).toHaveAccessibleDescription(
       /^Kernel VWAP v6, With a release: .* Its release: 1 inside the window\.$/,
     )
-    expect(within(first).getAllByRole('button')[1]).toHaveAccessibleDescription(/median \+0\.10 %\. Fewer than 5 sessions: too few to tell anything\.$/)
+    expect(within(first).getAllByRole('button')[1]).toHaveAccessibleDescription(/median \+0\.10%\. Fewer than 5 sessions: too few to tell anything\.$/)
   })
 
   it('shows what a session under way looks like so far, in its dashed cell', async () => {
@@ -423,7 +423,7 @@ describe('the Market days page', () => {
 
     // The sessions on either side are links; the key figures are there, the rest on demand.
     expect(within(panel).getByRole('link', { name: 'Session after →' })).toHaveAttribute('href', '/market-days?day=2026-11-03&month=2026-11')
-    expect(within(panel).getByText('2.64 %')).toBeInTheDocument()
+    expect(within(panel).getByText('2.64%')).toBeInTheDocument()
     expect(within(panel).getByText('Every figure of the window')).toBeInTheDocument()
   })
 
@@ -535,7 +535,7 @@ describe('the Market days page', () => {
     expect(near).toHaveTextContent('Very alike')
     expect(near).toHaveTextContent('Trend up · Expansion')
     expect(near).toHaveTextContent('A +0.80%')
-    expect(within(near).getByText('+0.80%').closest('[aria-describedby]')).toHaveAccessibleDescription('Kernel VWAP v6: +0.80 % in 1 trade, 1 won')
+    expect(within(near).getByText('+0.80%').closest('[aria-describedby]')).toHaveAccessibleDescription('Kernel VWAP v6: +0.80% in 1 trade, 1 won')
     // A session read on the other index's prices is opened on that index, and no run tested it.
     expect(within(far).getByRole('link', { name: '8 September 2026' })).toHaveAttribute('href', '/market-days?day=2026-09-08&month=2026-09&asset=dukascopy%2Fus100')
     expect(within(far).getByText('Other prices')).toBeInTheDocument()
@@ -570,7 +570,7 @@ describe('the Market days page', () => {
     const table = await within(panel).findByRole('table', { name: 'The sessions most like this one, by how it started' })
     expect(within(table).getByRole('columnheader', { name: 'Results after 30 min' })).toBeInTheDocument()
     expect(within(table).getAllByRole('row')).toHaveLength(6)
-    expect(within(panel).getByText('Over these 5: A +0.80 % on average over the 5.')).toBeInTheDocument()
+    expect(within(panel).getByText('Over these 5: A +0.80% on average over the 5.')).toBeInTheDocument()
     expect(within(panel).getByText(/It is not over: how it ends is not known yet\./)).toBeInTheDocument()
   })
 

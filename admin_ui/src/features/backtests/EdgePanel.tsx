@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, cn, formatNumber, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Views } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, cn, formatNumber, formatPercent, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Views } from 'ioiti-ui'
 import { useState } from 'react'
 
 import { api } from '@/lib/api'
@@ -69,7 +69,7 @@ function EdgeTables({ edge }: { edge: BacktestEdge }) {
               <TableCell numeric>
                 <Move value={row.mean_bp} />
               </TableCell>
-              <TableCell numeric>{row.hit_rate === null ? '-' : `${formatNumber(row.hit_rate, 0)} %`}</TableCell>
+              <TableCell numeric>{row.hit_rate === null ? '-' : formatPercent(row.hit_rate, false, 0)}</TableCell>
               <TableCell numeric className="whitespace-nowrap">
                 {basisPoints(row.best_bp)}, {basisPoints(row.worst_bp)}
               </TableCell>
@@ -77,7 +77,7 @@ function EdgeTables({ edge }: { edge: BacktestEdge }) {
                 {row.t === null ? '-' : formatNumber(row.t, 1)} ({row.independent})
               </TableCell>
               <TableCell numeric>{basisPoints(row.random.mean_bp)}</TableCell>
-              <TableCell numeric>{row.random.beaten === null ? '-' : `${formatNumber(row.random.beaten, 1)} %`}</TableCell>
+              <TableCell numeric>{row.random.beaten === null ? '-' : formatPercent(row.random.beaten, false, 1)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

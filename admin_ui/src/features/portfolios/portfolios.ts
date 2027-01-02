@@ -6,6 +6,7 @@ import type { BadgeTone, MultiSelectOption } from 'ioiti-ui'
 import { compareColor, MAX_COMPARED } from '@/components/charts/compare'
 import type { NamedCurve } from '@/components/charts/PerformanceCharts'
 import type { PartnersAsked } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 import type {
   BacktestConfiguration,
   PartnerRow,
@@ -34,8 +35,6 @@ export const isPortfolio = (id: string | null | undefined): boolean => /^p[0-9a-
 
 const several = (count: number, thing: string, things = `${thing}s`) => `${formatNumber(count)} ${count === 1 ? thing : things}`
 const signed = (value: number | null | undefined) => formatPercent(value, true)
-/** A share or a limit, as it was typed: 50 %, 33.33 %. */
-export const sharePercent = (value: number) => formatPercent(value, false, Number.isInteger(value) ? 0 : 2)
 
 // ── what is tried, as an address holds it ──
 
@@ -117,8 +116,8 @@ export function offeredConfigurations(
 /** Why what is tried cannot be read. */
 export function triedProblem(members: Tried['members']): string | null {
   if (members.length < LEAST_MEMBERS) return `Choose ${LEAST_MEMBERS} configurations at least`
-  if (members.some((member) => !(member.share > 0 && member.share <= 100))) return 'Each share is over 0 % and 100 % at most'
-  if (shared(members) > 100.000001) return `The shares come to ${sharePercent(Math.round(shared(members) * 100) / 100)}: over the whole account`
+  if (members.some((member) => !(member.share > 0 && member.share <= 100))) return 'Each share is over 0% and 100% at most'
+  if (shared(members) > 100.000001) return `The shares come to ${typedPercent(Math.round(shared(members) * 100) / 100)}: over the whole account`
   return null
 }
 
@@ -127,7 +126,7 @@ const shared = (members: Tried['members']) => members.reduce((sum, member) => su
 /** What the shares leave out of the account. */
 export function cashSaid(members: Tried['members']): string | null {
   const left = 100 - shared(members)
-  return left > 0.05 ? `${sharePercent(Math.round(left * 100) / 100)} of the account stays in cash.` : null
+  return left > 0.05 ? `${typedPercent(Math.round(left * 100) / 100)} of the account stays in cash.` : null
 }
 
 // ── what they make together ──
@@ -151,7 +150,7 @@ export interface StandingLine {
 /** The portfolio first, then each member alone on the whole account. */
 export function standingLines(read: Pick<PortfolioRead, 'portfolio' | 'members' | 'best'>): StandingLine[] {
   const members = read.members.map((member) => ({
-    id: member.configuration, label: member.name, under: `${sharePercent(member.share)} of the account in it`,
+    id: member.configuration, label: member.name, under: `${typedPercent(member.share)} of the account in it`,
     standing: member.alone, member, best: member.configuration === read.best,
   }))
   if (!read.portfolio) return members
@@ -229,7 +228,7 @@ export function copiesSentence(copies: PortfolioPair['copies']): string {
 // ── one day limit for all of them ──
 
 export function limitSentence(limit: NonNullable<PortfolioRead['shared_limit']>, alone: PortfolioStanding | null): string {
-  const what = [limit.loss_percent && `a loss of ${sharePercent(limit.loss_percent)}`, limit.target_percent && `a gain of ${sharePercent(limit.target_percent)}`]
+  const what = [limit.loss_percent && `a loss of ${typedPercent(limit.loss_percent)}`, limit.target_percent && `a gain of ${typedPercent(limit.target_percent)}`]
     .filter(Boolean).join(' or ')
   if (limit.stopped.length === 0) return `No session reached ${what} of the account before its last trade: nothing would change.`
   return `The day ends for all of them at ${what} of the account: ${several(limit.stopped.length, 'session')} cut short, ${several(limit.trades_left_out, 'trade')} left out, ${signed(limit.portfolio.total_percent)} in all${alone ? ` instead of ${signed(alone.total_percent)}` : ''}, a worst fall of ${signed(limit.portfolio.worst_drawdown)}.`

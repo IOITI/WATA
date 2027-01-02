@@ -26,7 +26,7 @@ describe('a replay beside the real trades', () => {
     expect(found.tone).toBe('close')
     expect(found.sentences).toEqual([
       '20 trades set beside WATA’s positions of the same signals: the backtest made +12.40% where WATA made +9.10%; a backtest trade made 0.25 points more than WATA’s in the middle.',
-      'The same exit 85 % of the time, the same turbo 90 %; bought 1.4 s after WATA in the middle.',
+      'The same exit 85% of the time, the same turbo 90%; bought 1.4 s after WATA in the middle.',
       'Only the backtest traded 1: 1 refused by WATA.',
       'Only WATA traded 2: 1 refused by the backtest’s rules, 1 outside the days replayed.',
     ])
@@ -35,7 +35,7 @@ describe('a replay beside the real trades', () => {
   it('says how far its prices and its sales were from WATA’s, once measured', () => {
     const measured = { ...SUMMARY, median_entry_price_percent: 0.31, median_exit_price_percent: -0.12, median_exit_seconds: -3 }
     expect(reconciliationVerdict(measured).sentences[2]).toBe(
-      'In the middle, the backtest paid 0.31 % more than WATA, got 0.12 % less on a sale and sold 3.0 s earlier.',
+      'In the middle, the backtest paid 0.31% more than WATA, got 0.12% less on a sale and sold 3.0 s earlier.',
     )
     expect(pricesSentence({ ...SUMMARY, median_exit_price_percent: 0 })).toBe('In the middle, the backtest got what WATA got on a sale.')
     expect(pricesSentence({ ...SUMMARY, median_exit_seconds: -1090 })).toBe('In the middle, the backtest sold 18 min 10 s earlier.')
@@ -46,7 +46,7 @@ describe('a replay beside the real trades', () => {
 
   it('says when the backtest bought before WATA', () => {
     expect(reconciliationVerdict({ ...SUMMARY, median_entry_seconds: -1.4 }).sentences[1]).toBe(
-      'The same exit 85 % of the time, the same turbo 90 %; bought 1.4 s before WATA in the middle.',
+      'The same exit 85% of the time, the same turbo 90%; bought 1.4 s before WATA in the middle.',
     )
   })
 

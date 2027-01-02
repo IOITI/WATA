@@ -36,7 +36,7 @@ function stress(step: number): BacktestSweep {
   }
 }
 
-/** A run that passes what it can on its own: 40 trades over 25 days, 97 % of random runs beaten, an edge. */
+/** A run that passes what it can on its own: 40 trades over 25 days, 97% of random runs beaten, an edge. */
 const STRONG: BacktestSummary = {
   ...SUMMARY,
   figures: { ...SUMMARY.figures!, trades: 40, days: 25, sample: 'few' },
@@ -59,14 +59,14 @@ const states = (checks: ReturnType<typeof runChecks>) => Object.fromEntries(chec
 
 describe('the verdict of a run', () => {
   it('fails a run of too few trades and days, whose entries random ones match', () => {
-    // The fixture: 3 trades over 3 days, 85 % of random runs beaten, no edge measured, not stressed.
+    // The fixture: 3 trades over 3 days, 85% of random runs beaten, no edge measured, not stressed.
     const checks = runChecks(run())
     expect(states(checks)).toEqual({ sample: 'fail', data: 'pass', random: 'fail', edge: 'open', stress: 'open', code: 'pass' })
     expect(checks.find((check) => check.id === 'data')?.detail).toBe('Each of its 3 trades was bought and sold at a recorded quote.')
     expect(checks.find((check) => check.id === 'sample')?.detail).toBe(
       '3 trades over 3 days: too few to conclude. Under 30 trades or 20 days, these figures describe those days and nothing else.',
     )
-    expect(checks.find((check) => check.id === 'random')?.detail).toBe('Better than 85% of 20 runs at random entries: 95 % is the bar.')
+    expect(checks.find((check) => check.id === 'random')?.detail).toBe('Better than 85% of 20 runs at random entries: 95% is the bar.')
     expect(verdictOf(checks)).toEqual({ tone: 'fail', sentence: 'Not to be believed yet: too few trades or days, no better than random entries.' })
   })
 
@@ -95,7 +95,7 @@ describe('the verdict of a run', () => {
     const checks = runChecks(run({ summary: weak }), stressed(-0.4))
     expect(states(checks)).toMatchObject({ edge: 'fail', stress: 'fail' })
     expect(checks.find((check) => check.id === 'edge')?.detail).toBe(
-      'At its strongest, after 15 min: t 2.1, 98% of random moments beaten (t 2.6 and 95 % are the bar).',
+      'At its strongest, after 15 min: t 2.1, 98% of random moments beaten (t 2.6 and 95% are the bar).',
     )
   })
 
@@ -149,7 +149,7 @@ describe('the verdict of a run', () => {
         '2 entries refused as Saxo refuses them: the turbos cost more than the account held at the price paid. ' +
         '1 day recorded for less than 95% of the trading hours (',
     )
-    expect(check.detail.endsWith('Over 10 % of its trades rest on what was not recorded.')).toBe(true)
+    expect(check.detail.endsWith('Over 10% of its trades rest on what was not recorded.')).toBe(true)
     expect(verdictOf(runChecks(run({ summary: guessed }), stressed(1.2))).sentence).toBe('Not to be believed yet: too many trades priced off the recorded quotes.')
 
     // A tenth of its trades at most: what it says stays, the check passes.
@@ -184,7 +184,7 @@ describe('the verdict of a sweep', () => {
 
   it('says whether the choice held on the days held out, and whether it was fitted', () => {
     const checks = runChecks(run({ kind: 'sweep', summary }), { ...NO_DERIVED, sweep })
-    // Its best (3 %) has a neighbour at 2 %: more than half of it, no knife edge.
+    // Its best (3%) has a neighbour at 2%: more than half of it, no knife edge.
     expect(states(checks)).toEqual({ sample: 'pass', 'held-out': 'pass', plateau: 'pass', overfitting: 'fail', deflated: 'pass', code: 'pass' })
     expect(checks.find((check) => check.id === 'overfitting')?.detail).toBe('A probability of 0.62 that the best was fitted (0.5 at most).')
     expect(checks.find((check) => check.id === 'deflated')?.detail).toBe('97% likely to be real after 12 trials.')

@@ -31,12 +31,14 @@ import {
   TableRow,
   TabPanel,
   Columns,
+  formatPercent,
 } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
+import { typedPercent } from '@/lib/percent'
 import type { DiskOverview, DiskProjection, DiskRetentionKey, DiskRetentions } from '@/lib/types'
 
 import { DiskCleanupsPanel } from './DiskCleanupsPanel'
@@ -85,13 +87,13 @@ function NowTiles({ overview }: { overview: DiskOverview }) {
       ratio={usedRatio}
       tone={tone}
       label="Used of the disk"
-      scale={[`Low under ${judged.thresholds?.warning_free_percent} % free`, `critical under ${judged.thresholds?.critical_free_percent} %`]}
+      scale={judged.thresholds ? [`Low under ${typedPercent(judged.thresholds.warning_free_percent)} free`, `critical under ${typedPercent(judged.thresholds.critical_free_percent)}`] : undefined}
     />
   )
   const free = {
     label: `Free on ${system.mount}`,
     value: formatBytes(system.available),
-    hint: `of ${formatBytes(system.total)}, ${formatNumber(judged.free_percent ?? 0, 1)} % free`,
+    hint: `of ${formatBytes(system.total)}, ${formatPercent(judged.free_percent ?? 0, false, 1)} free`,
   }
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
@@ -164,7 +166,7 @@ function KindsPanel({ overview }: { overview: DiskOverview }) {
                   </Hint>
                 </TableHeaderCell>
                 <TableCell numeric>{kind.bytes === null ? 'Not measured' : formatBytes(kind.bytes)}</TableCell>
-                <TableCell numeric>{kind.share === null ? '-' : `${formatNumber(kind.share, 1)} %`}</TableCell>
+                <TableCell numeric>{kind.share === null ? '-' : formatPercent(kind.share, false, 1)}</TableCell>
                 <TableCell numeric>
                   <Hint content={paceSource(kind, over)}>
                     <span>{paceText(kind.per_day, '')}</span>

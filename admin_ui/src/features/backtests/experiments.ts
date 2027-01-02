@@ -5,6 +5,7 @@ import type { BadgeTone } from 'ioiti-ui'
 
 import { VERDICT_LABEL, VERDICT_TONE } from '@/features/edgeWatch/edgeWatch'
 import { LATER_SAID } from '@/features/portfolios/portfolios'
+import { typedPercent } from '@/lib/percent'
 import type {
   AgentVerdictTone,
   ChallengerFigures,
@@ -85,8 +86,8 @@ export function challengerSentence(line: ChallengerFigures): string {
     `${line.worse_days}: ${percent(line.challenger_percent)} against ${percent(line.champion_percent)} for the live configuration.`
   if (!line.interval) return `${said} Five days at least are needed to say more.`
   return (
-    `${said} Its mean daily difference lies between ${percent(line.interval[0])} and ${percent(line.interval[1])} 90 % ` +
-    `of the time, its days drawn again` + (line.sign_p !== null ? ` (sign test p = ${formatNumber(line.sign_p, 2)}).` : '.')
+    `${said} Its days drawn again, its mean daily difference lies between ${percent(line.interval[0])} and ` +
+    `${percent(line.interval[1])} in 90% of the draws` + (line.sign_p !== null ? ` (sign test p = ${formatNumber(line.sign_p, 2)}).` : '.')
   )
 }
 
@@ -150,7 +151,7 @@ export function recordSentence(group: TrackRecordGroup): string {
   } else if (forward.too_early > 0) {
     parts.push(`later days: ${forward.too_early} too early to tell`)
   }
-  if (group.held_share !== null) parts.push(`${group.held_share} % held`)
+  if (group.held_share !== null) parts.push(`${typedPercent(group.held_share)} held`)
   return parts.join('; ')
 }
 

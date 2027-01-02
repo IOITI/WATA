@@ -101,8 +101,8 @@ describe('the charts', () => {
   it('draw the free space in GB with the two levels', () => {
     expect(freePoints(series).map((point) => point.free)).toEqual([80, 79.5, 79])
     expect(levelReferences(96 * GB, { warning_free_percent: 15, critical_free_percent: 5 })).toEqual([
-      { value: 14.4, label: 'Low (15 %)', tone: 'warning' },
-      { value: 4.8, label: 'Critical (5 %)', tone: 'danger' },
+      { value: 14.4, label: 'Low (15%)', tone: 'warning' },
+      { value: 4.8, label: 'Critical (5%)', tone: 'danger' },
     ])
   })
 

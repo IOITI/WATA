@@ -49,11 +49,11 @@ export function pricesSentence(summary: BacktestReconciliationSummary): string |
   const parts: string[] = []
   const bought = summary.median_entry_price_percent
   if (bought !== null && bought !== undefined) {
-    parts.push(bought === 0 ? 'paid what WATA paid' : `paid ${formatNumber(Math.abs(bought), 2)} % ${bought > 0 ? 'more' : 'less'} than WATA`)
+    parts.push(bought === 0 ? 'paid what WATA paid' : `paid ${formatPercent(Math.abs(bought))} ${bought > 0 ? 'more' : 'less'} than WATA`)
   }
   const sold = summary.median_exit_price_percent
   if (sold !== null && sold !== undefined) {
-    parts.push(sold === 0 ? 'got what WATA got on a sale' : `got ${formatNumber(Math.abs(sold), 2)} % ${sold > 0 ? 'more' : 'less'} on a sale`)
+    parts.push(sold === 0 ? 'got what WATA got on a sale' : `got ${formatPercent(Math.abs(sold))} ${sold > 0 ? 'more' : 'less'} on a sale`)
   }
   const later = summary.median_exit_seconds
   if (later !== null && later !== undefined) {
@@ -75,8 +75,8 @@ export function reconciliationVerdict(summary: BacktestReconciliationSummary): R
     `${summary.paired} trade${summary.paired === 1 ? '' : 's'} set beside WATA’s positions of the same signals: ` +
       `the backtest made ${formatPercent(summary.backtest_total_percent, true)} where WATA made ${formatPercent(summary.real_total_percent, true)}; ` +
       `a backtest trade made ${formatNumber(Math.abs(apart), 2)} points ${apart < 0 ? 'less' : 'more'} than WATA’s in the middle.`,
-    `The same exit ${formatNumber(summary.same_exit_percent ?? 0, 0)} % of the time` +
-      (summary.same_turbo_percent === null ? '' : `, the same turbo ${formatNumber(summary.same_turbo_percent, 0)} %`) +
+    `The same exit ${formatPercent(summary.same_exit_percent ?? 0, false, 0)} of the time` +
+      (summary.same_turbo_percent === null ? '' : `, the same turbo ${formatPercent(summary.same_turbo_percent, false, 0)}`) +
       (summary.median_entry_seconds === null
         ? '.'
         : `; bought ${formatNumber(Math.abs(summary.median_entry_seconds), 1)} s ${summary.median_entry_seconds < 0 ? 'before' : 'after'} WATA in the middle.`),

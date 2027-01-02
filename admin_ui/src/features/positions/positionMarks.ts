@@ -23,11 +23,11 @@ const DRAWN_WITHIN = 25
 export function reasonLevel(reason: string | null, openPrice: number | null): { label: string; price: number } | null {
   if (!reason || !openPrice) return null
   const stop = /Stoploss \((-?\d+(?:\.\d+)?)%\)/.exec(reason)
-  if (stop) return { label: `Stop-loss ${stop[1]} %`, price: openPrice * (1 + Number(stop[1]) / 100) }
+  if (stop) return { label: `Stop-loss ${formatPercent(Number(stop[1]), true)}`, price: openPrice * (1 + Number(stop[1]) / 100) }
   const take = /Takeprofit \((-?\d+(?:\.\d+)?)%\)/.exec(reason)
-  if (take) return { label: `Take-profit +${take[1]} %`, price: openPrice * (1 + Number(take[1]) / 100) }
+  if (take) return { label: `Take-profit ${formatPercent(Number(take[1]), true)}`, price: openPrice * (1 + Number(take[1]) / 100) }
   const peak = /Trailing Stop: peak (-?\d+(?:\.\d+)?)%/.exec(reason)
-  if (peak) return { label: `Trailing stop's peak +${peak[1]} %`, price: openPrice * (1 + Number(peak[1]) / 100) }
+  if (peak) return { label: `Trailing stop's peak ${formatPercent(Number(peak[1]), true)}`, price: openPrice * (1 + Number(peak[1]) / 100) }
   return null
 }
 
@@ -59,7 +59,7 @@ export function positionMarkers(position: Position, signal: PositionChartRefs['s
     const tone: StatusTone = result > 0 ? 'success' : result < 0 ? 'danger' : 'neutral'
     marks.push({
       id: 'sold', t: closed, shape: 'arrowDown', tone,
-      label: `Sold ${position.position_close_price} (${result > 0 ? '+' : ''}${result.toFixed(2)} %)`,
+      label: `Sold ${position.position_close_price} (${formatPercent(result, true)})`,
       position: 'above', price: position.position_close_price,
     })
   }

@@ -62,6 +62,21 @@ function every(visit: (node: ts.Node, source: ts.SourceFile) => void) {
   }
 }
 
+/** Every piece of text of the pages as it is written, and whether a value filled in comes right before it. */
+function everyText(visit: (text: string, filledBefore: boolean, place: string) => void) {
+  every((node, source) => {
+    // What the runner of the scripts says is part of what makes a run stale: it is left as it is.
+    if (source.fileName.startsWith('features/ta/engine/')) return
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) visit(node.text, false, placeOf(node, source))
+    if (ts.isTemplateMiddleOrTemplateTail(node)) visit(node.text, true, placeOf(node, source))
+    if (ts.isJsxText(node)) {
+      const beside = node.parent.children
+      const before = beside[beside.indexOf(node) - 1]
+      visit(node.text, before !== undefined && ts.isJsxExpression(before), placeOf(node, source))
+    }
+  })
+}
+
 const placeOf = (node: ts.Node, source: ts.SourceFile) =>
   `${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`
 
@@ -81,5 +96,19 @@ describe('what the pages say', () => {
     })
     expect(read).toBeGreaterThan(400)
     expect(long).toEqual([])
+  })
+
+  it('writes a percentage without a space, "95%", and a count with its noun, "3 trades"', () => {
+    const spaced: string[] = []
+    const between: string[] = []
+    let read = 0
+    everyText((text, filledBefore, place) => {
+      read += 1
+      if (/\d %/.test(text) || (filledBefore && /^ %/.test(text))) spaced.push(`${place}: ${text.trim()}`)
+      if (/[a-z]\((s|es)\)/.test(text)) between.push(`${place}: ${text.trim()}`)
+    })
+    expect(read).toBeGreaterThan(20_000)
+    expect(spaced, 'formatPercent of ioiti-ui, or typedPercent and withUnit of lib/percent').toEqual([])
+    expect(between, 'plural of lib/plural').toEqual([])
   })
 })

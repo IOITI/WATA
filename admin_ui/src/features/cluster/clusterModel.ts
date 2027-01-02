@@ -1,6 +1,7 @@
 import type { TopologyLink, TopologyNode } from 'ioiti-ui'
 import { formatBytes } from 'ioiti-ui'
 
+import { typedPercent } from '@/lib/percent'
 import type { ClusterCheck, ClusterMachine, ClusterMember, ClusterServer, ClusterState, ClusterView, NewCluster } from '@/lib/types'
 
 /** What the Cluster page says of the agent's state (internal/cluster/state.go). What it comes to, the server says (`judged`). */
@@ -73,7 +74,7 @@ export function clusterMap(view: ClusterView): { nodes: TopologyNode[]; links: T
     const part = partOf(view, member)
     const machine = machineOf(state, member.name)
     const release = releaseOf(state, member.name)
-    const figures = [release, machine && `${machine.disk_free_percent} % of the disk free`].filter(Boolean).join(' · ')
+    const figures = [release, machine && `${typedPercent(machine.disk_free_percent)} of the disk free`].filter(Boolean).join(' · ')
     return { id: member.name, name: member.name, ...labelled(part), details: figures ? [figures] : [], row: member.vote_only ? 1 : 0 }
   })
   const links: TopologyLink[] = state.members

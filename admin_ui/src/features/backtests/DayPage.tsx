@@ -183,7 +183,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
             ))}
             {settings.trailing_enabled && (
               <Measure label="Trailing stop">
-                armed at +{settings.trailing_activation_percent} %, sells {settings.trailing_drawdown_percent} points under the best
+                armed at {formatPercent(settings.trailing_activation_percent, true)}, sells {settings.trailing_drawdown_percent} points under the best
               </Measure>
             )}
             <Measure label="Asset at entry, at exit">
