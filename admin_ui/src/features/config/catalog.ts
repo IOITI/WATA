@@ -6,7 +6,10 @@
  * change reaches (its preview); this only places and describes.
  */
 
+import { formatNumber } from 'ioiti-ui'
+
 import type { MenuSection } from '@/components/navigation'
+import { plural } from '@/lib/plural'
 import type { CatalogBlock, CatalogGroup, CatalogParam, ConfigCatalog, ConfigKeyLink, JsonObject, JsonValue } from '@/lib/types'
 
 import { getAt, setAt } from './configModel'
@@ -94,11 +97,17 @@ export function effectiveValue(param: CatalogParam, value: JsonValue | undefined
   return param.optional ? (param.default ?? undefined) : value
 }
 
-/** Whether ``value`` is not what the services would use with the key absent. */
+/** Whether ``value`` is not what the services would use with the key absent: an optional rule, then, is off. */
 export function differsFromDefault(param: CatalogParam, value: JsonValue | undefined): boolean {
-  if (!param.optional || param.kind === 'rule' || value === undefined) return false
+  if (!param.optional || param.access === 'unused' || value === undefined) return false
+  if (param.kind === 'rule') return true
   if (value === null) return param.default !== null
   return !sameValue(value, param.default)
+}
+
+/** The parameters ``config`` does not leave at what the services would use without them, in the catalog's order. */
+export function notDefault(catalog: ConfigCatalog, config: JsonObject): CatalogParam[] {
+  return catalog.params.filter((param) => differsFromDefault(param, valueOf(config, param.path)))
 }
 
 /** ``config`` with ``param`` back to what the services use without it: its default, or the key taken out. */
@@ -263,6 +272,31 @@ export function shownValue(value: JsonValue | undefined): string {
   if (typeof value === 'string') return value === '' ? '(empty)' : value
   if (Array.isArray(value) && value.every((item) => typeof item !== 'object' || item === null)) return value.join(', ')
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
+
+/** A number with its unit, as it was typed: a port has no thousands. */
+function measured(value: number, unit: string | null): string {
+  if (!unit) return String(value)
+  const said = formatNumber(value, (String(value).split('.')[1] ?? '').length)
+  if (unit === '€' || unit === '$') return value < 0 ? `−${unit}${said.slice(1)}` : `${unit}${said}`
+  return unit.startsWith('%') ? `${said}${unit}` : `${said} ${unit}`
+}
+
+/** What the services use for a parameter, in a few words: the value in the file, or its default while absent. */
+export function valueSaid(param: CatalogParam, value: JsonValue | undefined): string {
+  if (param.kind === 'rule') return value === undefined ? 'Off' : 'On'
+  const used = effectiveValue(param, value)
+  if (used === undefined || used === null || used === '') return 'Not set'
+  if (param.kind === 'secret') return 'Hidden'
+  if (typeof used === 'boolean') return used ? 'On' : 'Off'
+  if (typeof used === 'number') return measured(used, param.unit)
+  if (Array.isArray(used)) {
+    if (used.length === 0) return 'None'
+    if (param.kind === 'rows') return plural(used.length, 'row')
+    return used.map((item) => (typeof item === 'number' ? measured(item, param.unit) : shownValue(item))).join(', ')
+  }
+  if (isObject(used)) return Object.entries(used).map(([key, held]) => `${key}: ${shownValue(held)}`).join(', ') || 'None'
+  return String(used)
 }
 
 /** What a parameter's bounds are, said: "from 0 to 23", "at least 1". */

@@ -63,7 +63,7 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
     mutationFn: () => api.restoreConfigBackup(selected ?? '', configDoc.revision),
     invalidates: [['config'], ['config-backups'], ['config-history'], ['session']],
     success: (restored) => ({
-      title: 'Trading parameters restored',
+      title: 'Settings restored',
       description: `The version it replaced is kept as ${restored.backup}.`,
     }),
     failure: 'inline',
@@ -81,8 +81,7 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
       <QueryState query={backupQuery} skeleton={<Skeleton className="h-16 w-full" />}>
         {changes.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            The trading parameters of this version are the same as the current ones: restoring it would change
-            nothing.
+            What this page can change is the same in this version as now: restoring it would change nothing.
           </p>
         )}
         {changes.length > 0 && (

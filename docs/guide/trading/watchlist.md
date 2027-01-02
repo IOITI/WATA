@@ -11,6 +11,7 @@ beforehand: it keeps one long and one short ready for each index you trade, and 
 
 | Column | What it means |
 | --- | --- |
+| **Index** | The index, and the direction: each has a line for long and one for short |
 | **Turbo** | The one that would be bought now. Its name holds its knock-out level |
 | **Bid** and **Ask** | What Saxo buys it back at, and what it sells it at. The gap is the spread you pay |
 | **Price seen** | How long ago Saxo last sent a price for the turbos followed |

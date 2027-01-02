@@ -7,10 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import type { ConfigDocument, ConfigPreview, JsonObject, Session } from '@/lib/types'
-import { CATALOG, configFile, FRESH, START, STOPLOSS } from '@/test/configCatalog'
+import { CATALOG, configFile, FRESH, NEWS, START, STOPLOSS } from '@/test/configCatalog'
 import { WithTrail } from '@/test/WithTrail'
 
-import { anchorOf } from './catalog'
+import { anchorOf, lookup, withRuleOf } from './catalog'
+import { setAt } from './configModel'
 import { ConfigPage } from './ConfigPage'
 import { ConfigGroupPage, ConfigOverview, ConfigVersionsView } from './ConfigViews'
 
@@ -124,7 +125,7 @@ describe('the overview of the configuration', () => {
 
     const hours = await screen.findByRole('link', { name: /Market hours and calendar/ })
     expect(hours).toHaveAttribute('href', '/config/hours')
-    expect(hours).toHaveTextContent('6 parameters')
+    expect(hours).toHaveTextContent('6 settings')
     const infrastructure = screen.getByRole('link', { name: /Infrastructure/ })
     expect(infrastructure).toHaveTextContent('1 set on the server')
     expect(infrastructure).toHaveTextContent('1 read by nothing')
@@ -155,18 +156,47 @@ describe('the overview of the configuration', () => {
 
     expect(router.state.location.pathname).toBe('/config/versions')
     expect(await screen.findByText('What each save changed')).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Parameters' }))
+    await user.click(screen.getByRole('link', { name: 'Settings' }))
     expect(router.state.location.pathname).toBe('/config')
   })
 
   it('finds a parameter by what it does, and leads to its row', async () => {
     const user = userEvent.setup()
-    renderPage('/config')
+    const router = renderPage('/config')
 
-    await user.type(await screen.findByRole('textbox', { name: 'Search the parameters' }), 'entries hour')
+    await user.type(await screen.findByRole('searchbox', { name: 'Search the settings' }), 'entries hour')
 
-    const found = screen.getByRole('link', { name: /Trading starts at/ })
+    const found = await screen.findByRole('link', { name: /Trading starts at/ })
     expect(found).toHaveAttribute('href', `/config/hours#${anchorOf(START)}`)
+    // What it is now, and the words searched in the address: Back from the setting comes to the same results.
+    expect(found).toHaveTextContent('8 h')
+    await waitFor(() => expect(router.state.location.search).toBe('?q=entries+hour'))
+  })
+
+  it('lists the settings that are not the default, with what they are and would be', async () => {
+    const user = userEvent.setup()
+    doc.config = withRuleOf(setAt(doc.config, ['trade', 'config', 'position_management', 'wait_for_fresh_quote'], false) as JsonObject, lookup(CATALOG, NEWS)!)
+    const router = renderPage('/config')
+
+    await user.click(await screen.findByRole('switch', { name: 'Not the default (2)' }))
+    const list = await screen.findByRole('list', { name: 'Settings found' })
+    expect(within(list).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      expect.stringMatching(/^No entry around US releasesMarket hours and calendarOnDefault: Off/),
+      expect.stringMatching(/^Judge a new position on Saxo's next quoteExitsOffDefault: On/),
+    ])
+    expect(router.state.location.search).toBe('?show=changed')
+
+    // The words searched look among them.
+    await user.type(screen.getByRole('searchbox', { name: 'Search the settings' }), 'quote')
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Settings found' })).getAllByRole('link')).toHaveLength(1))
+    await user.type(screen.getByRole('searchbox', { name: 'Search the settings' }), ' starts')
+    expect(await screen.findByText('No setting changed from its default says that.')).toBeInTheDocument()
+  })
+
+  it('opens on what its address searches', async () => {
+    renderPage('/config?q=stop')
+    expect(await screen.findByRole('searchbox', { name: 'Search the settings' })).toHaveValue('stop')
+    expect(within(await screen.findByRole('list', { name: 'Settings found' })).getAllByRole('link')[0]).toHaveTextContent(/^Stop-loss/)
   })
 
   it('says where the look of the interface is chosen, which is no part of the file', async () => {
@@ -228,7 +258,7 @@ describe('a group of parameters', () => {
     const inGroup = screen.getByRole('navigation', { name: 'In this group' })
     expect(within(inGroup).getByRole('link', { name: 'US releases' })).toHaveAttribute('href', '/config/hours#b-news')
     // The groups beside it, by section.
-    const groups = screen.getByRole('navigation', { name: 'Groups of parameters' })
+    const groups = screen.getByRole('navigation', { name: 'Groups of settings' })
     expect(groups).toHaveTextContent('Trading')
     expect(groups).toHaveTextContent('Operations')
     expect(within(groups).getByRole('link', { name: /Market hours and calendar/ })).toHaveAttribute('aria-current', 'page')
@@ -272,7 +302,7 @@ describe('a group of parameters', () => {
   it('says a group that does not exist', async () => {
     renderPage('/config/nowhere')
 
-    expect(await screen.findByRole('heading', { name: 'No such group of parameters' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'No such group of settings' })).toBeInTheDocument()
   })
 })
 

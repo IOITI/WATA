@@ -78,9 +78,10 @@ The database, RabbitMQ and Traefik are never restarted from the console. A chang
 
 ## Change a setting
 
-1. Open **Configuration** and search for a word of what you want to change, or open its group.
-2. Change it. Under each setting are what it does and which services read it. **Check** says whether WATA would accept it,
-   without saving anything.
+1. Open **Configuration** and search for a word of what you want to change, or open its group. Each setting found says what
+   it is now, and its default when it differs.
+2. Change it. Under each setting are what it does and which services read it. One that needs care says so on its line,
+   before you open it. **Check** says whether WATA would accept it, without saving anything.
 3. Choose **Review and save**. The list shows each value before and after, and warns when two settings no longer go
    together.
 4. Slide **Slide to save**.
@@ -89,6 +90,9 @@ The database, RabbitMQ and Traefik are never restarted from the console. A chang
 > [!IMPORTANT]
 > Saved is not applied. Until a service starts again, it works with the value it read, and it will take the new one even if
 > it starts again by accident. Save when you are ready to restart.
+
+**Not the default** lists the settings that differ from what WATA uses when they are left out, each with its value and its
+default: what makes your WATA yours.
 
 Some settings read **Set on the server**: where the services connect, the switches of the console itself. They are changed
 in `/app/wata/etc/config.json`, on the server. **Keys WATA does not know** lists what that file holds and nothing reads,

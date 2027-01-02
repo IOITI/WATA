@@ -1,13 +1,32 @@
-import { Alert, AlertDescription, AnnotatedSection, Badge, cn, formatDateTime, Input, PageHeader, Panel, Tabs, Views } from 'ioiti-ui'
-import { RouterLink } from 'ioiti-ui/react-router'
+import {
+  Alert,
+  AlertDescription,
+  AnnotatedSection,
+  Badge,
+  cn,
+  EmptyText,
+  FilterBar,
+  formatDateTime,
+  Input,
+  PageHeader,
+  Panel,
+  param,
+  ShowMore,
+  Switch,
+  Tabs,
+  Views,
+} from 'ioiti-ui'
+import { RouterLink, useAddressParam } from 'ioiti-ui/react-router'
 import { Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import type { MenuSection } from '@/components/navigation'
 import { NotFoundState } from '@/components/NotFoundState'
+import { useAddressSearch } from '@/components/useAddressSearch'
 import { useSession } from '@/features/auth/auth-context'
+import { plural } from '@/lib/plural'
 import type { CatalogParam } from '@/lib/types'
 
 import { ApplyCard } from './ApplyCard'
@@ -15,13 +34,17 @@ import { BackupsPanel } from './BackupsPanel'
 import {
   blockAnchorOf,
   blocksOf,
+  differsFromDefault,
   groupCounts,
   hrefOf,
   lookup,
+  notDefault,
   searchParams,
   sectionsOf,
   segmentsOf,
   shownValue,
+  valueOf,
+  valueSaid,
 } from './catalog'
 import type { PlacedBlock } from './catalog'
 import { BlockMark, GroupIcon, SectionIcon } from './configIcons'
@@ -30,7 +53,7 @@ import { useConfigEditor } from './editor-context'
 import { ParamRow, RuleBlock } from './ParamRow'
 
 const VIEWS = [
-  { id: 'parameters', label: 'Parameters', href: '/config' },
+  { id: 'settings', label: 'Settings', href: '/config' },
   { id: 'versions', label: 'Previous versions', href: '/config/versions' },
 ]
 
@@ -79,25 +102,53 @@ function SectionHeading({ section, id }: { section: MenuSection; id?: string }) 
   )
 }
 
-function SearchResults({ found }: { found: CatalogParam[] }) {
-  const { catalog } = useConfigEditor()
-  const groups = new Map(catalog.groups.map((group) => [group.id, group.title]))
-  if (found.length === 0) return <p className="text-sm text-muted-foreground">No parameter says that.</p>
+/** How many settings found are listed before "Show all". */
+const FOUND_FIRST = 50
+
+/** Settings found, each leading to its row: what it is now, and its default where it is another. */
+function SettingsFound({ found, none }: { found: CatalogParam[]; none: string }) {
+  const { catalog, draft, unsaved } = useConfigEditor()
+  const [whole, setWhole] = useState(false)
+  const listId = useId()
+  if (found.length === 0) return <EmptyText>{none}</EmptyText>
+  const titles = new Map(catalog.groups.map((group) => [group.id, group.title]))
+  const shown = whole ? found : found.slice(0, FOUND_FIRST)
   return (
-    <ul className="divide-y divide-border/60 rounded-xl border border-border/70">
-      {found.slice(0, 50).map((param) => (
-        <li key={param.path}>
-          <Link to={hrefOf(param)} className="block px-4 py-3 hover:bg-surface-hover focus-ring">
-            <span className="flex flex-wrap items-center gap-2 text-sm">
-              {param.label}
-              <span className="text-xs text-muted-foreground">{groups.get(param.group)}</span>
-            </span>
-            <span className="block text-xs text-text-secondary">{param.help}</span>
-            <code className="block break-all text-xs text-muted-foreground">{param.path}</code>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-3">
+      <ul id={listId} aria-label="Settings found" className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70">
+        {shown.map((param) => {
+          const value = valueOf(draft, param.path)
+          return (
+            <li key={param.path}>
+              <Link
+                to={hrefOf(param)}
+                className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm hover:bg-surface-hover focus-ring sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]"
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-medium">{param.label}</span>
+                  <span className="text-xs text-muted-foreground">{titles.get(param.group)}</span>
+                  {unsaved.has(param.path) && <Badge tone="warning">Unsaved</Badge>}
+                </span>
+                {/* At the end of the line; under the name on a phone. */}
+                <span className="min-w-0 [overflow-wrap:anywhere] sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:text-right">
+                  <span className="font-medium tabular-nums sm:block">{valueSaid(param, value)}</span>
+                  {differsFromDefault(param, value) && (
+                    <span className="text-xs text-muted-foreground max-sm:ml-2">Default: {valueSaid(param, undefined)}</span>
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-text-secondary">{param.help}</span>
+                  <code className="block break-all text-xs text-muted-foreground">{param.path}</code>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+      {found.length > FOUND_FIRST && (
+        <ShowMore shown={shown.length} total={found.length} controls={listId} onShowAll={() => setWhole(true)} onShowFewer={() => setWhole(false)} />
+      )}
+    </div>
   )
 }
 
@@ -112,30 +163,57 @@ const ELSEWHERE: { label: string; where: string; href?: string; what: string }[]
   { label: 'Theme, accent and material', where: 'The Operator menu, top right', what: 'How this interface looks in this browser: nothing to save.' },
 ]
 
+/** Which settings the list shows, kept in the address with the words searched: every one, or those changed from their default. */
+const SHOWN = param.oneOf(['all', 'changed'] as const, 'all')
+
 /** The page's start: a search over every parameter, its groups, and what the file holds that nothing reads. */
 export function ConfigOverview() {
   const { catalog, draft, unsaved, doc } = useConfigEditor()
-  const [query, setQuery] = useState('')
-  const found = useMemo(() => searchParams(catalog, query), [catalog, query])
+  const [query, setQuery] = useAddressSearch()
+  const [shown, setShown] = useAddressParam('show', SHOWN)
+  const changed = useMemo(() => notDefault(catalog, draft), [catalog, draft])
+  const changedOnly = shown === 'changed'
   const searching = query.trim() !== ''
-  const known = catalog.params.length
+  const found = useMemo(() => {
+    if (!searching) return changed
+    const said = searchParams(catalog, query)
+    return changedOnly ? said.filter((param) => changed.includes(param)) : said
+  }, [catalog, query, searching, changed, changedOnly])
 
   return (
     <ConfigFrame
       title="Configuration"
-      view="parameters"
-      description={`Every parameter of config.json (${known}), with what each changes and which services read it.`}
+      view="settings"
+      description={`The ${catalog.params.length} settings of config.json: what each changes, and which services read it.`}
     >
-      <Input
-        aria-label="Search the parameters"
-        placeholder="Search: a name, a word of what it does, a key…"
-        leftIcon={<Search className="size-4" aria-hidden />}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      <Views value={searching ? 'found' : 'groups'}>
-        {searching ? (
-          <SearchResults found={found} />
+      <FilterBar
+        label="Find a setting"
+        end={
+          <Switch
+            label={`Not the default (${changed.length})`}
+            checked={changedOnly}
+            onChange={(on) => setShown(on ? 'changed' : 'all')}
+            className="gap-2"
+          />
+        }
+      >
+        <Input
+          type="search"
+          aria-label="Search the settings"
+          placeholder="Name, effect or key…"
+          leftIcon={<Search className="size-4" aria-hidden />}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="w-80 max-w-full"
+        />
+      </FilterBar>
+      <Views value={searching || changedOnly ? 'found' : 'groups'}>
+        {searching || changedOnly ? (
+          <SettingsFound
+            key={`${shown} ${query.trim()}`}
+            found={found}
+            none={!searching ? 'Every setting is at its default.' : changedOnly ? 'No setting changed from its default says that.' : 'No setting says that.'}
+          />
         ) : (
           <div className="flex flex-col gap-6">
             {sectionsOf(catalog).map(({ section, groups }) => (
@@ -158,7 +236,7 @@ export function ConfigOverview() {
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">{group.summary}</p>
                         <div className="mt-3 flex flex-wrap gap-1.5">
-                          <Badge variant="outline">{counts.total} parameters</Badge>
+                          <Badge variant="outline">{plural(counts.total, 'setting')}</Badge>
                           {counts.unsaved > 0 && <Badge tone="warning">{counts.unsaved} unsaved</Badge>}
                           {counts.changedFromDefault > 0 && <Badge>{counts.changedFromDefault} not the default</Badge>}
                           {counts.serverOnly > 0 && <Badge variant="outline">{counts.serverOnly} set on the server</Badge>}
@@ -232,7 +310,7 @@ function GroupsNav({ current }: { current: string }) {
   return (
     <nav
       ref={navRef}
-      aria-label="Groups of parameters"
+      aria-label="Groups of settings"
       className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto"
     >
       <div className="flex gap-3 overflow-x-auto pb-1 lg:block lg:space-y-4 lg:overflow-visible">
@@ -313,7 +391,7 @@ export function ConfigGroupPage() {
   if (!group) {
     return (
       <NotFoundState
-        title="No such group of parameters"
+        title="No such group of settings"
         description="The configuration has no group of that name."
         suggestions={catalog.groups.slice(0, 3).map((candidate) => ({ label: candidate.title, href: `/config/${candidate.id}` }))}
       />
@@ -324,7 +402,7 @@ export function ConfigGroupPage() {
   return (
     <ConfigFrame
       title={group.title}
-      view="parameters"
+      view="settings"
       description={
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-2 py-0.5 text-xs font-medium text-text-secondary">

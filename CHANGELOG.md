@@ -58,6 +58,8 @@
 - **A service in trouble comes first, with its log and its restart beside it**, on the System page and on the dashboard. The log opens on its warnings and errors.
 - **The logs keep the service, the level and the words searched in their address**: a reload, or a link, shows the same lines.
 - **On a phone, Restart and Apply stand with their service**, and a line of the log has the whole width for what it says. Both were off the screen, and the line had room for ten characters.
+- **Configuration lists what you changed from the default**, each setting with its value and its default. What you search says each setting's value too, and stays in the page's address. It only counted them, group by group.
+- **The Watchlist names each line by its index and its direction together**, and on a phone says first whether each is ready.
 - **On Market days, a kind of day pressed lists its sessions**, each leading to its day: the calendar, where they are ringed, shows one month. Its marks are explained in one row, the rest behind "How to read this".
 
 ## v1.10.1 - Four corrections

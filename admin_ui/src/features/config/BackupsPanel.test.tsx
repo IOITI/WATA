@@ -126,7 +126,7 @@ describe('previous versions of the configuration', () => {
         { method: 'POST', path: `/api/config/backups/${NEWEST}/restore`, body: { revision: 'r1' } },
       ]),
     )
-    expect(await screen.findByText('Trading parameters restored')).toBeInTheDocument()
+    expect(await screen.findByText('Settings restored')).toBeInTheDocument()
     expect(screen.getByText('The version it replaced is kept as config.json.bak-20261023-140500.')).toBeInTheDocument()
   })
 

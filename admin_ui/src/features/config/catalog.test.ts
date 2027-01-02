@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { CATALOG, configFile, END, FRESH, MARKET_ZONE, NEWS, NEWS_BEFORE, START, STOPLOSS } from '@/test/configCatalog'
+import type { CatalogParam, JsonValue } from '@/lib/types'
+import { CATALOG, configFile, END, FRESH, MARKET_ZONE, NEWS, NEWS_BEFORE, param, START, STOPLOSS } from '@/test/configCatalog'
 
 import {
   anchorOf,
@@ -14,6 +15,7 @@ import {
   hasRule,
   hrefOf,
   lookup,
+  notDefault,
   removeAt,
   resetTo,
   ruleOf,
@@ -23,6 +25,7 @@ import {
   segmentsOf,
   shownValue,
   valueOf,
+  valueSaid,
   withoutRule,
   withRuleOf,
 } from './catalog'
@@ -61,10 +64,17 @@ describe('defaults', () => {
     expect(differsFromDefault(byPath(FRESH), undefined)).toBe(false)
     expect(differsFromDefault(byPath(FRESH), true)).toBe(false)
     expect(differsFromDefault(byPath(FRESH), false)).toBe(true)
-    // A key that is required has no default to differ from.
+    // A key that is required has no default to differ from, and one that nothing reads changes nothing.
     expect(differsFromDefault(byPath(START), 9)).toBe(false)
+    expect(differsFromDefault({ ...byPath(FRESH), access: 'unused' }, false)).toBe(false)
     expect(effectiveValue(byPath(FRESH), undefined)).toBe(true)
     expect(effectiveValue(byPath(START), undefined)).toBeUndefined()
+  })
+
+  it('lists what is not the default, a rule switched on included', () => {
+    const config = setAt(withRuleOf(configFile(), byPath(NEWS)), ['trade', 'config', 'position_management', 'wait_for_fresh_quote'], false)
+    expect(notDefault(CATALOG, configFile())).toEqual([])
+    expect(notDefault(CATALOG, config as never).map((param) => param.path)).toEqual([NEWS, FRESH])
   })
 
   it('resets to the default, or takes the key out when the default is "not set"', () => {
@@ -173,6 +183,22 @@ describe('what the overview says', () => {
 
     expect(groupCounts(infrastructure, configFile(), new Set())).toMatchObject({ total: 2, serverOnly: 1, unused: 1 })
     expect(groupCounts(exits, draft as never, new Set([FRESH]))).toMatchObject({ changedFromDefault: 1, unsaved: 1 })
+  })
+
+  it('says what a parameter is, or would be without its key', () => {
+    const said = (overrides: Partial<CatalogParam>, value?: JsonValue) => valueSaid(param('any', overrides), value)
+    expect(said({ kind: 'number', unit: '%' }, -7.5)).toBe('−7.5%')
+    expect(said({ kind: 'int', unit: 'ms' }, 5000)).toBe('5,000 ms')
+    expect(said({ kind: 'int', unit: '€' }, 1000)).toBe('€1,000')
+    // A port is no quantity.
+    expect(said({ kind: 'int' }, 8081)).toBe('8081')
+    expect(said({ kind: 'bool', optional: true, default: true })).toBe('On')
+    expect(said({ kind: 'number', optional: true, default: null })).toBe('Not set')
+    expect(said({ kind: 'strings' }, ['FOMC', 'CPI'])).toBe('FOMC, CPI')
+    expect(said({ kind: 'rows' }, [{ epic: 'US100' }])).toBe('1 row')
+    expect(said({ kind: 'map' }, { us100: '1909050' })).toBe('us100: 1909050')
+    expect(said({ kind: 'secret' }, '********')).toBe('Hidden')
+    expect(said({ kind: 'rule' })).toBe('Off')
   })
 
   it('says values and bounds in words', () => {

@@ -257,7 +257,7 @@ export function ConfigPage() {
 
   return (
     <>
-      {!(catalog && doc) && <PageHeader title="Configuration" description="Every parameter of config.json." />}
+      {!(catalog && doc) && <PageHeader title="Configuration" description="The settings of config.json." />}
       <QueryState queries={[catalogQuery, configQuery]}>
         {([catalog, doc]) => (
           <ConfigEditor
