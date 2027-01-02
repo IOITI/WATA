@@ -68,7 +68,7 @@ What a release ships, how a deploy recreates only the containers it changes, and
 - **Deploy**: `./deploy_app_to_your_server.sh` from `deploy/tools` (Ansible playbook `deploy_app.yml`): installs the release beside what runs (nothing stops), says the plan, then applies what may go now (`watadeploy apply`); what is held back waits for `watadeploy apply` or the System page. `-e apply=none` installs only, `-e services=...` applies those, `-e force=true` whatever holds them back, `-e full=true` stops and starts everything (infrastructure changes). The script ends with the playbook's own code, and says that the release is installed only once the playbook went to its end
 - **Each release is published on GitHub too** (the operator's wish, 1 January 2027), once its checks are green there and, when it is deployed in the same go, once the server runs it: `gh release create v<VERSION> --target <commit>`,
   its title and its text the changelog's, with those of the versions it carries that had none of their own. The changelog's relative links are made whole first, which a release's page needs, and a bare `@name` taken out, which GitHub would notify. The tag starts no workflow
-- **The website** (`IOITI/wata-docs`, made with ioiti-ui) is the guide drawn as pages: its workflow takes `docs/guide` and the logo from WATA's `main`, as it is when it runs. So it is run again once a release is on `main` (below); nothing of WATA's asks it, and it needs no secret
+- **The website** (`IOITI/wata-docs`, made with ioiti-ui) is the guide drawn as pages: its workflow takes `docs/guide`, the logo, the README's "Find your way" and the last ten entries of the changelog from WATA's `main`, as they are when it runs: every night, and by hand once a release is on `main` (below) to not wait for it. GitHub switches the nights off in a repository where nothing happened for 60 days, and says so by email. What the site cannot read (the README's table gone, a page it names that is not there) stops its build, and leaves the site as it was; nothing of WATA's asks it, and it needs no secret
 
 ## CI
 
@@ -89,7 +89,7 @@ What a release ships, how a deploy recreates only the containers it changes, and
 ./deploy_app_to_your_server.sh [-e apply=none] [-e services=admin1,service_control1] [-e force=true] [-e full=true]
 # On the server: what runs where, what waits, applying it (cmd/watadeploy, internal/release)
 watadeploy status | plan | apply [--services a,b] [--force] | rollback [container] | full | check-config | prune   # prune: old releases, untagged images, build cache no image holds unused a day
-# The website, once a release is on main (from anywhere, signed in to GitHub)
+# The website, without waiting for its night (from anywhere, signed in to GitHub)
 gh workflow run deploy.yml --repo IOITI/wata-docs
 # The programs alone
 ./go_build.sh                                       # cmd/ -> bin/ for the server, with bin/manifest.json (package.sh runs it)

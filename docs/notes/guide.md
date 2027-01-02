@@ -24,7 +24,10 @@ only theirs.
   reaches the server with a release, and recreates `admin1` alone.
 - **The AI agent and Claude**, through `docs_search` and `docs_read` (`internal/admin/endpoint/tools/docs.go`): they read and
   cite it, nothing writes it.
-- **The website** (`IOITI/wata-docs`) takes the files from `main` when it is built.
+- **The website** (`IOITI/wata-docs`) takes the files from `main` when it is built, every night. It reads two files at the root with
+  them: its home page shows the table under **Find your way** of `README.md`, and its page "What's new" the title, the date and the first
+  paragraph of the last ten releases of `CHANGELOG.md`. So a heading `## v1.2.3 - Title`, its `**Release date:** 2027-01-02` and a first
+  paragraph that says what changes for who uses WATA are its form.
 
 `docs/guide/README.md` is the contents, and the one place that gives the order: a `##` a section, then
 `- [Title](section/page.md): summary`, title and summary as the page has them.
