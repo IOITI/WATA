@@ -807,7 +807,7 @@ describe("the editor's test", () => {
     await ran({ ok: true, milliseconds: 3, bars: 10, plots: [], warnings: [],
       alerts: [{ type: 'alertcondition', title: 'Long', message: '', barIndex: 4, time: (start + 240) * 1000 }] })
     const found = await screen.findByTestId('test-result')
-    expect(within(found).getByText('Alerts on 2026-10-21 (1)')).toBeInTheDocument()
+    expect(within(found).getByText('Alerts on 21 Oct 2026 (1)')).toBeInTheDocument()
     expect(within(found).getByRole('group', { name: 'The day, played again' })).toBeInTheDocument()
     expect(await screen.findByText(/^Ran on 10 bars of CAPITAL_US100/)).toBeInTheDocument()
 

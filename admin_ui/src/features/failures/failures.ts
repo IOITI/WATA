@@ -11,6 +11,7 @@ import { sessionHref } from '@/features/marketDays/marketDays'
 import { partnersPath } from '@/features/portfolios/portfolios'
 import { changeSaid as ruleChangeSaid } from '@/features/ta/signals/rulePageModel'
 import type { CausesParams } from '@/lib/api'
+import { withFullStop } from '@/lib/sentence'
 import type {
   CauseChange,
   CauseCount,
@@ -404,7 +405,7 @@ export function weeksOf(calendar: readonly CauseDay[]): CalendarWeek[] {
 /** The changes as the timeline shows them, in the order they were made; whether each corrected the cause, where it is a failure. */
 export function changeItems(changes: readonly CauseChange[], timeZone: string, cause: DayCause): TimelineItem[] {
   return changes.map((change, index) => {
-    const details = changeDetails(change).map((line) => (line.endsWith('.') ? line : `${line}.`))
+    const details = changeDetails(change).map(withFullStop)
     const judged = change.correction && namesFailure(cause)
     const verdict = judged ? ` ${sinceSaid(change).label}.` : change.correction ? '' : ' It changed nothing the strategy runs: it corrects nothing.'
     return {

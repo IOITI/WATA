@@ -202,7 +202,7 @@ export function PaperDays({ days, madeAgain }: { days: BacktestPaperDay[]; madeA
   if (days.length === 0) return <p className="py-4 text-center text-sm text-muted-foreground">No day on paper yet: the first comes once the market is closed.</p>
   return (
     <div>
-      <Table id={id} density="compact" className="min-w-[26rem]">
+      <Table id={id} density="compact">
         <caption className="sr-only">Days on paper, newest first</caption>
         <TableHead>
           <TableRow>

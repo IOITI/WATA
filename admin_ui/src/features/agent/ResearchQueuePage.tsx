@@ -13,6 +13,7 @@ import {
   ButtonLink,
   cn,
   formatDateTime,
+  formatDay,
   Hint,
   ItemList,
   PageHeader,
@@ -90,7 +91,7 @@ function ItemFacts({ item, timezone }: { item: QueueItem; timezone: string }) {
       )}
       , {formatDateTime(item.created_at, timezone, false)}
       {item.criteria.length > 0 && <> · must show: {criteriaSaid(item.criteria)}</>}
-      {item.motivated_by.length > 0 && <> · from {item.motivated_by.join(', ')}</>}
+      {item.motivated_by.length > 0 && <> · from {item.motivated_by.map((day) => formatDay(day)).join(', ')}</>}
     </p>
   )
 }

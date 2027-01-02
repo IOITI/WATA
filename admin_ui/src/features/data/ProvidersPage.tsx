@@ -75,7 +75,7 @@ function providerColumns(timeZone: string, edit: (provider: DataProvider) => voi
       header: 'Status',
       accessorKey: 'status',
       cell: ({ row }) => (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col items-start gap-1">
           <StatusBadge status={row.status} />
           <span className="max-w-[18rem] whitespace-normal text-xs text-muted-foreground">{row.detail}</span>
         </div>

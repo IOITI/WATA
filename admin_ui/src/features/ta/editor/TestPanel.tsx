@@ -4,7 +4,7 @@
 // downloaded for pinets-cli or an agent: `pinets run <script> --data <bars>`.
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Button, Checkbox, Combobox, Disclosure, ErrorText, Fold, Input, ItemList, Panel, Select, Views } from 'ioiti-ui'
+import { Button, Checkbox, Combobox, Disclosure, ErrorText, Fold, formatDay, Input, ItemList, Panel, Select, Views } from 'ioiti-ui'
 import { ChartSpline, Download, Play } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -114,7 +114,7 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onSt
         to: Date.parse(`${day}T23:59:59Z`) + 14 * 3_600_000,
       }
       const found = await bars.bars(ticker, length.seconds, window)
-      if (found.length === 0) throw new Error(`No bars of ${tickerText(ticker)} on ${day}`)
+      if (found.length === 0) throw new Error(`No bars of ${tickerText(ticker)} on ${formatDay(day)}`)
       const candles = found.map(toCandle)
       // The plots' numbers of the day alone: what the result draws.
       const ofDay = candles.filter((candle) => dayIn(candle.openTime, timezone) === day)

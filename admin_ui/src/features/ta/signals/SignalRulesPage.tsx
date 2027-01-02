@@ -282,7 +282,7 @@ export function SignalRulesPage() {
         filterable: true,
         filterOptions: (['off', 'shadow', 'live'] as const).map((mode) => ({ value: mode, label: MODE_LABEL[mode] })),
         cell: ({ row }) => (
-          <div className="w-44 space-y-1 whitespace-normal text-xs">
+          <div className="w-44 max-w-full space-y-1 whitespace-normal text-xs">
             <div className="w-28">
               <Select
                 aria-label={`Mode of ${row.name}`}

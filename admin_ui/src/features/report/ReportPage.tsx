@@ -153,7 +153,7 @@ function ReportContent({ report, today }: { report: Report; today: string }) {
       <Panel
         bar
         title={date === today ? 'Today' : `The day of ${formatDay(date)}`}
-        action={report.daily_summary.trade_count > 0 ? <TextLink className="text-sm" href={closedPositionsHref({ from: date, to: date })}>See the trades</TextLink> : undefined}
+        action={report.daily_summary.trade_count > 0 ? <TextLink variant="quiet" href={closedPositionsHref({ from: date, to: date })}>See the trades</TextLink> : undefined}
         bodyClassName="pt-2"
       >
         <PeriodTable rows={trades} periodHeader="Trades of the day" />

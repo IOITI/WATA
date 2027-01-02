@@ -36,7 +36,7 @@ function GroupTable<T extends GroupStats>({
   label: (group: T) => string
 }) {
   return (
-    <Table density="compact" className="min-w-[36rem]">
+    <Table density="compact" className="sm:min-w-[36rem]">
       <TableHead>
         <TableRow>
           <TableHeaderCell>{header}</TableHeaderCell>
@@ -50,7 +50,7 @@ function GroupTable<T extends GroupStats>({
       <TableBody>
         {groups.map((group) => (
           <TableRow key={label(group)}>
-            <TableCell className="font-medium">{label(group)}</TableCell>
+            <TableCell className="whitespace-nowrap font-medium">{label(group)}</TableCell>
             <TableCell numeric>{group.trade_count}</TableCell>
             <TableCell numeric>{formatPercent(group.win_rate, false, 0)}</TableCell>
             <TableCell className="text-right">

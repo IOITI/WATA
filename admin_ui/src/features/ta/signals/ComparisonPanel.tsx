@@ -4,7 +4,7 @@
 // either of them, the day played again if asked.
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, ChartGroup, FilterBar, formatDateTime, Input, Panel, Playback, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, Views } from 'ioiti-ui'
+import { Badge, Button, ChartGroup, FilterBar, formatDateTime, formatDay, Input, Panel, Playback, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, Views } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
 import { ChartSpline, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -73,7 +73,8 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
         rule && ticker ? (
           <TextLink
             href={chartsPath({ symbol: ticker, tf: rule.bars.type === 'time' ? rule.bars.timeframe : '1', script: rule.script.id })}
-            className="inline-flex items-center gap-1.5 text-sm"
+            variant="quiet"
+            className="inline-flex items-center gap-1.5"
           >
             <ChartSpline className="size-4" /> Its script on the chart
           </TextLink>
@@ -152,7 +153,7 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
                   showVolume={false}
                   markers={markers}
                   view={`${ruleId}-${day}`}
-                  aria-label={`${rule.asset.key} on ${day}, with WATA’s signals above the bars and TradingView’s below`}
+                  aria-label={`${rule.asset.key} on ${formatDay(day)}, with WATA’s signals above the bars and TradingView’s below`}
                 />
               )}
               {comparison.rows.length === 0 ? (

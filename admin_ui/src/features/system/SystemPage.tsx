@@ -58,14 +58,19 @@ function ServiceName({ service }: { service: ServiceHealth }) {
 }
 
 /** What can be done of a service that is not well: nothing beside one that is. */
-function ServiceHelp({ service, health }: { service: ServiceHealth; health: Health }) {
+function ServiceHelp({ service, health, stacked = false }: { service: ServiceHealth; health: Health; stacked?: boolean }) {
   if (service.status === 'ok') return null
+  // The moment of the check, in UTC: the services' log lines are written so.
+  const incident = { kind: 'incident', id: service.id, at: health.checked_at.slice(0, 16).replace('T', ' ') } as const
   return (
     <span className="flex flex-wrap items-center gap-2">
       {inTrouble(service) && <ServiceActions service={service} />}
-      {/* The moment of the check, in UTC: the services' log lines are written so. */}
-      <AskAgentLink compact label={`Ask the AI agent what went wrong with ${service.name}`}
-        subject={{ kind: 'incident', id: service.id, at: health.checked_at.slice(0, 16).replace('T', ' ') }} />
+      {/* An icon beside buttons or in a column of its own; alone on its line, it says its words. */}
+      {stacked && !inTrouble(service) ? (
+        <AskAgentLink subject={incident} />
+      ) : (
+        <AskAgentLink compact label={`Ask the AI agent what went wrong with ${service.name}`} subject={incident} />
+      )}
     </span>
   )
 }
@@ -86,7 +91,7 @@ function Services({ health }: { health: Health }) {
               <StatusBadge status={service.status} />
             </span>
             <span className="block text-muted-foreground">{service.detail}</span>
-            <ServiceHelp service={service} health={health} />
+            <ServiceHelp stacked service={service} health={health} />
           </LiveListItem>
         ))}
       </LiveList>

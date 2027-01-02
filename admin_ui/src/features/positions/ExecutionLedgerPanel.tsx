@@ -41,7 +41,7 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
                 ))}
               </div>
               {ledger.by_exit.length > 0 && (
-                <Table density="compact" className="min-w-[30rem]">
+                <Table density="compact" className="sm:min-w-[30rem]">
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>By exit</TableHeaderCell>

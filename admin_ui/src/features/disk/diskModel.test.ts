@@ -108,8 +108,8 @@ describe('the charts', () => {
 
   it('stack each day’s last sample in four groups', () => {
     expect(dailyStacks(series)).toEqual([
-      { label: '2026-11-16', data: 2.5, work: 0, docker: 0, rest: 2 },
-      { label: '2026-11-17', data: 2, work: 0, docker: 8, rest: 0 },
+      { label: '16 Nov', data: 2.5, work: 0, docker: 0, rest: 2 },
+      { label: '17 Nov', data: 2, work: 0, docker: 8, rest: 0 },
     ])
   })
 

@@ -112,7 +112,7 @@ function Catalog({ families, family, concept, page, onPage, known }: {
       action={
         <div className="flex flex-wrap items-center gap-3">
           {concept && (
-            <TextLink href={conceptPath(concept)} className="text-sm">
+            <TextLink href={conceptPath(concept)} variant="quiet">
               The concept
             </TextLink>
           )}

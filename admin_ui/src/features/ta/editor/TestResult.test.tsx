@@ -63,7 +63,7 @@ describe('the result of a test', () => {
     expect(within(figures).queryByText('RSI')).not.toBeInTheDocument()
     expect(screen.getByText('Not drawn over the prices: RSI.')).toBeInTheDocument()
     // The alert of the warm-up day is not one of the day's.
-    expect(screen.getByText('Alerts on 2026-10-21 (1)')).toBeInTheDocument()
+    expect(screen.getByText('Alerts on 21 Oct 2026 (1)')).toBeInTheDocument()
     expect(screen.getByText('TradingView Lightweight Charts™', { exact: false })).toBeInTheDocument()
   })
 

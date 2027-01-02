@@ -36,6 +36,7 @@ import { useState } from 'react'
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
 import { typedPercent } from '@/lib/percent'
+import { withFullStop } from '@/lib/sentence'
 import type { ClusterView } from '@/lib/types'
 
 import { ClusterConfirm, InviteDialog } from './ClusterDialogs'
@@ -271,7 +272,7 @@ export function ClusterPage() {
               <Alert tone="neutral">
                 <AlertTitle>The agent of this server does not answer</AlertTitle>
                 <AlertDescription>
-                  {view.error} It comes with release 1.3.0, and may just be starting again. On the server, systemctl status watacluster says how it is.
+                  {withFullStop(view.error ?? '')} It comes with release 1.3.0, and may just be starting again. On the server, systemctl status watacluster says how it is.
                 </AlertDescription>
               </Alert>
             )

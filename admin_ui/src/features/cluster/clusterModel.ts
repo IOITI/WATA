@@ -2,6 +2,7 @@ import type { TopologyLink, TopologyNode } from 'ioiti-ui'
 import { formatBytes } from 'ioiti-ui'
 
 import { typedPercent } from '@/lib/percent'
+import { withFullStop } from '@/lib/sentence'
 import type { ClusterCheck, ClusterMachine, ClusterMember, ClusterServer, ClusterState, ClusterView, NewCluster } from '@/lib/types'
 
 /** What the Cluster page says of the agent's state (internal/cluster/state.go). What it comes to, the server says (`judged`). */
@@ -228,4 +229,4 @@ export function clusterErrors(typed: NewCluster): Partial<Record<keyof NewCluste
 export const joinCommand = (code: string, voteOnly: boolean): string => `watacluster join ${code} --name ${voteOnly ? 'vote' : 'srv2'}${voteOnly ? ' --vote-only' : ''}`
 
 /** What the server gives as the end of a sentence, whole. */
-export const sentence = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`
+export const sentence = (words: string): string => withFullStop(`${words.charAt(0).toUpperCase()}${words.slice(1)}`)

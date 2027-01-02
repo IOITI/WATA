@@ -6,6 +6,7 @@ import { compareColor, MAX_COMPARED } from '@/components/charts/compare'
 import type { NamedCurve } from '@/components/charts/PerformanceCharts'
 import { timeframeOf } from '@/features/ta/engine/timeframes'
 import { barsLabel } from '@/features/ta/signals/ruleModel'
+import { withFullStop } from '@/lib/sentence'
 import type { BacktestCurvePoint, OpenExperimentBody, SizeChoice, SizeCount, SizeFigures, SizeOffered, SizeRow, SizeSameTrades, SizesCompared, SizesOffer, TaRuleBars } from '@/lib/types'
 
 import { horizonLabel } from './edge'
@@ -56,7 +57,7 @@ export function durationSaid(seconds: number): string {
 
 /** What a size costs, before it is run; or why it cannot be. */
 export function offeredSaid(size: SizeOffered, own: SizeOffered | undefined): string {
-  if (size.counted.refused) return size.counted.refused.endsWith('.') ? size.counted.refused : `${size.counted.refused}.`
+  if (size.counted.refused) return withFullStop(size.counted.refused)
   if (size.counted.sessions === 0) return barsSaid(size, own)
   const run = size.seconds === null || size.own ? '' : `; its run, ${durationSaid(size.seconds)}`
   return [`${barsSaid(size, own)}${run}.`, waitSaid(size.bars, size.counted)].filter(Boolean).join(' ')

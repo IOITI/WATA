@@ -3,7 +3,7 @@
 // day (read with its bar, by either of them; a click brings it into view), the
 // plots' last values and what PineTS warned of. Its place while it runs, too.
 
-import { ChartGroup, Columns, LiveListItem, Panel, Playback, ProgressBar, Section } from 'ioiti-ui'
+import { ChartGroup, Columns, formatDay, LiveListItem, Panel, Playback, ProgressBar, Section } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
 import { useMemo, useState } from 'react'
 
@@ -52,7 +52,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
     <Panel
       expandable
       title={nameOf(scriptName)}
-      description={`${tickerText(run.ticker)} on ${run.day}: ${response.bars} bars run in ${response.milliseconds} ms, warmed up on the day before.`}
+      description={`${tickerText(run.ticker)} on ${formatDay(run.day)}: ${response.bars} bars run in ${response.milliseconds} ms, warmed up on the day before.`}
     >
       <ChartGroup className="flex flex-col gap-4 text-xs" data-testid="test-result">
         {chart.candles.length > 0 && (
@@ -76,7 +76,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
               view={`${tickerText(run.ticker)}|${run.timeframe}|${run.day}|${response.bars}`}
               focus={focus}
               height={416}
-              aria-label={`${tickerText(run.ticker)} on ${run.day}, with the script's plots and its alerts`}
+              aria-label={`${tickerText(run.ticker)} on ${formatDay(run.day)}, with the script's plots and its alerts`}
             />
             {chart.apart.length > 0 && <p className="text-muted-foreground">Not drawn over the prices: {chart.apart.join(', ')}.</p>}
           </div>
@@ -84,7 +84,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
 
         <Columns density="compact">
           <div className="min-w-0">
-            <Section title={`Alerts on ${run.day} (${alertsOfDay.length})`}>
+            <Section title={`Alerts on ${formatDay(run.day)} (${alertsOfDay.length})`}>
               {alertsOfDay.length === 0 ? (
                 <p className="text-muted-foreground">None.</p>
               ) : (

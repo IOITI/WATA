@@ -411,7 +411,8 @@ export function SignalRulePage() {
               action={ticker && (
                 <TextLink
                   href={chartsPath({ symbol: ticker, tf: rule.bars.type === 'time' ? rule.bars.timeframe : '1', script: rule.script.id })}
-                  className="inline-flex items-center gap-1.5 text-sm"
+                  variant="quiet"
+                  className="inline-flex items-center gap-1.5"
                 >
                   <ChartSpline className="size-4" /> On the Charts page
                 </TextLink>

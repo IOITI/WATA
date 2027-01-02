@@ -17,6 +17,7 @@ import type { AssetDetails, DataProviderId } from '@/lib/types'
 
 import { assetTicker, chartsPath } from '@/features/ta/chartLinks'
 import { tickerText } from '@/features/ta/engine/tickers'
+import { withFullStop } from '@/lib/sentence'
 
 import { AssetChart } from './AssetChart'
 import { ASSETS_PATH, PROVIDER_LABELS, PROVIDERS_PATH } from './assets'
@@ -152,7 +153,7 @@ export function AssetPage() {
   const detailsQuery = useQuery({ queryKey: ['data-asset', ref], queryFn: () => api.asset(ref) })
 
   if (isNotFound(detailsQuery.error)) {
-    return <NotFound refused={detailsQuery.error.message.endsWith('.') ? detailsQuery.error.message : `${detailsQuery.error.message}.`} />
+    return <NotFound refused={withFullStop(detailsQuery.error.message)} />
   }
   const details = detailsQuery.data
   const asset = details?.asset

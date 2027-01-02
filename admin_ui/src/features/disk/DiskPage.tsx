@@ -106,7 +106,7 @@ function NowTiles({ overview }: { overview: DiskOverview }) {
       )}
       <KpiTile
         label="Free space a day"
-        value={paceText(sample?.trend?.available_per_day ?? null)}
+        value={paceText(sample?.trend?.available_per_day, '')}
         hint={sample?.trend?.available_per_day === null ? 'Said from a day of samples' : `Over ${formatNumber(sample?.trend?.over_days ?? 0, 1)} days`}
       />
       <KpiTile

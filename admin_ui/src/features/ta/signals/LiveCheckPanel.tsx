@@ -181,7 +181,7 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
               <>
                 {', its newest run '}
                 <RunPeekLink id={check.template.id}>
-                  {check.template.from} to {check.template.to}
+                  {formatDay(check.template.from)} to {formatDay(check.template.to)}
                 </RunPeekLink>
               </>
             )}
@@ -378,7 +378,7 @@ function Days({ check, ruleId }: { check: LiveCheck; ruleId: string }) {
   const shown = all ? check.days : check.days.slice(0, NEWEST_DAYS)
   return (
     <div>
-      <Table id={id} density="compact" className="min-w-[34rem]">
+      <Table id={id} density="compact" className="sm:min-w-[34rem]">
         <caption className="sr-only">Each day of the rule, track by track</caption>
         <TableHead>
           <TableRow>

@@ -94,7 +94,7 @@ export function changedRetentions(draft: Partial<DiskRetentions>, current: DiskR
 export function paceText(bytes: number | null | undefined, per = 'a day'): string {
   if (bytes === null || bytes === undefined) return 'Not known yet'
   if (Math.abs(bytes) < 1000) return 'Steady'
-  return `${bytes > 0 ? '+' : '−'}${formatBytes(Math.abs(bytes))} ${per}`
+  return `${bytes > 0 ? '+' : '−'}${formatBytes(Math.abs(bytes))}${per && ` ${per}`}`
 }
 
 /** A change over the week, signed; "-" without a sample then. */
@@ -171,7 +171,7 @@ export function dailyStacks(series: DiskPoint[]): ({ label: string } & Record<st
   const byDay = new Map<string, DiskPoint>()
   for (const point of series) byDay.set(point.at.slice(0, 10), point)
   return [...byDay.entries()].map(([day, point]) => {
-    const datum: { label: string } & Record<string, number | string> = { label: day }
+    const datum: { label: string } & Record<string, number | string> = { label: formatDay(day, false) }
     for (const stack of STACKS) {
       datum[stack.key] = stack.families.reduce((sum, family) => sum + (point.families[family] ?? 0), 0) / GB
     }
