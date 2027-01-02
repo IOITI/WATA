@@ -2,7 +2,7 @@
 
 ## v1.11.0 - Where a position is sold
 
-**Release date:** not released
+**Release date:** 2027-01-02
 
 **With a position open, no page said where WATA would sell it.** A day at +0.80% with a target of 1.70% and a position at +3%: WATA was about to sell, and nothing on the page said so. The console now says it everywhere the position is shown.
 
@@ -78,11 +78,12 @@
 - **On the Market calendar, a closed day, an early close and a release each have their shape**, not a colour alone.
 - **On a phone, a page's figures stand two by two**, on every page. On five of them each took the whole width.
 - **On the Engine monitor, what a dotted line marks is said as you point at it.** Its whole sentence was written over the chart beside it.
-- **A long name stays in its box.** Two backtests compared wrote their names over each other, and on a phone a rule's or a script's could run past the edge.
+- **On a phone, a wide table keeps its first column in sight** while the others scroll. A figure at the end of a row stood without the name of its row.
+- **A long name stays in its box.** Two backtests compared wrote their names over each other, a configuration's ran out of its field on Market days, and on a phone a rule's or a script's could run past the edge.
 
 **Going back to v1.10.1** is safe.
 
-**On the live path:** nothing. The console and the container of the backups are recreated, whatever the market. The backtests are what they were, and the runs made until now stay up to date.
+**On the live path:** nothing. The console alone is recreated, whatever the market. The backtests are what they were, and the runs made until now stay up to date.
 
 ## v1.10.1 - Four corrections
 

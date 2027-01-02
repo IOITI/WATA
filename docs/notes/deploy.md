@@ -66,6 +66,8 @@ What a release ships, how a deploy recreates only the containers it changes, and
 
 - **Build package**: `./package.sh` → creates `wata_app_v<VERSION>.zip`
 - **Deploy**: `./deploy_app_to_your_server.sh` from `deploy/tools` (Ansible playbook `deploy_app.yml`): installs the release beside what runs (nothing stops), says the plan, then applies what may go now (`watadeploy apply`); what is held back waits for `watadeploy apply` or the System page. `-e apply=none` installs only, `-e services=...` applies those, `-e force=true` whatever holds them back, `-e full=true` stops and starts everything (infrastructure changes). The script ends with the playbook's own code, and says that the release is installed only once the playbook went to its end
+- **Each release is published on GitHub too** (the operator's wish, 1 January 2027), once its checks are green there and, when it is deployed in the same go, once the server runs it: `gh release create v<VERSION> --target <commit>`,
+  its title and its text the changelog's, with those of the versions it carries that had none of their own. The changelog's relative links are made whole first, which a release's page needs, and a bare `@name` taken out, which GitHub would notify. The tag starts no workflow
 - **The website** (`IOITI/wata-docs`, made with ioiti-ui) is the guide drawn as pages: its workflow takes `docs/guide` and the logo from WATA's `main`, as it is when it runs. So it is run again once a release is on `main` (below); nothing of WATA's asks it, and it needs no secret
 
 ## CI
