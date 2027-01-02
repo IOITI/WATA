@@ -37,7 +37,7 @@ var (
 	}
 	// For tests alone, and what builds the programs: in none of them.
 	apart = []string{
-		"reference", "market/markettest", "postgres/postgrestest", "backtest/recorded/recordedtest", "broker/brokertest", "admin/backtests/runstest", "admin/skill",
+		"reference", "market/markettest", "postgres/postgrestest", "backtest/recorded/recordedtest", "broker/brokertest", "cluster/clustertest", "admin/backtests/runstest", "admin/skill",
 		"architecture",
 		"tools/programs",
 	}
@@ -129,7 +129,7 @@ func TestEachPackageKnowsOnlyWhatStandsUnderIt(t *testing.T) {
 				t.Errorf("%s imports internal/%s: a service is known by its program alone", one.ImportPath, known)
 			}
 		}
-		if of(name, slices.Concat(python, domain)) && !of(name, services) {
+		if of(name, slices.Concat(python, domain)) && !of(name, slices.Concat(services, apart)) {
 			for _, imported := range one.Imports {
 				if slices.Contains(impure, imported) {
 					t.Errorf("internal/%s imports %s: it computes from what it is given", name, imported)

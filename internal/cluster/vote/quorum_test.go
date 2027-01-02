@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/raft"
+
+	"github.com/IOITI/wata/internal/cluster/clustertest"
 )
 
 // stream is a server's own port, on this machine.
@@ -88,7 +90,7 @@ func (a *assembly) sit(name string, voters ...Voter) *Quorum {
 	a.t.Helper()
 	address := a.at[name]
 	if address == "" {
-		address = "127.0.0.1:0"
+		address = clustertest.Address(a.t) // where it may sit again
 	}
 	listens, err := new(net.ListenConfig).Listen(a.t.Context(), "tcp", address)
 	if err != nil {

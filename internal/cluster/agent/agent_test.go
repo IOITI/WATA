@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/clustertest"
 	"github.com/IOITI/wata/internal/cluster/link"
 	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
@@ -157,12 +158,7 @@ func newServer(t *testing.T, name string) *server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	free, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := &server{t: t, name: name, folder: folder, lease: t.TempDir(), base: t.TempDir(), address: free.Addr().String(), log: &said{}}
-	_ = free.Close()
+	s := &server{t: t, name: name, folder: folder, lease: t.TempDir(), base: t.TempDir(), address: clustertest.Address(t), log: &said{}}
 	t.Cleanup(func() {
 		s.stop()
 		_ = os.RemoveAll(folder)
