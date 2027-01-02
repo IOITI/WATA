@@ -119,6 +119,8 @@ function SettingsFound({ found, none }: { found: CatalogParam[]; none: string })
       <ul id={listId} aria-label="Settings found" className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70">
         {shown.map((param) => {
           const value = valueOf(draft, param.path)
+          // One of each rule (`trade.rules[*]`): several values, none of them the setting's.
+          const ofEach = param.path.includes('[*]')
           return (
             <li key={param.path}>
               <Link
@@ -132,7 +134,7 @@ function SettingsFound({ found, none }: { found: CatalogParam[]; none: string })
                 </span>
                 {/* At the end of the line; under the name on a phone. */}
                 <span className="min-w-0 [overflow-wrap:anywhere] sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:text-right">
-                  <span className="font-medium tabular-nums sm:block">{valueSaid(param, value)}</span>
+                  <span className="font-medium tabular-nums sm:block">{ofEach ? 'One for each rule' : valueSaid(param, value)}</span>
                   {differsFromDefault(param, value) && (
                     <span className="text-xs text-muted-foreground max-sm:ml-2">Default: {valueSaid(param, undefined)}</span>
                   )}

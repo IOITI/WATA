@@ -50,6 +50,7 @@ import { useEdgeWatch } from '@/features/edgeWatch/useEdgeWatch'
 import { PaperDays, PaperReport, Reference } from '@/features/backtests/PaperParts'
 import { paperTradingHref } from '@/features/backtests/paperModel'
 import { usePaper } from '@/features/backtests/usePaper'
+import { isDay } from '@/features/prices/view'
 import { madeByClaude } from '@/features/system/claude'
 import { monitorHref } from '@/features/ta/monitor/monitorModel'
 import { TESTING_SAID, testingOf } from '@/features/ta/ruleCheck/ruleCheckModel'
@@ -64,7 +65,7 @@ import { ComparisonPanel } from './ComparisonPanel'
 import { LiveCheckPanel } from './LiveCheckPanel'
 import { ProtectionsPanel } from './ProtectionsPanel'
 import { DeleteRuleDialog } from './DeleteRuleDialog'
-import { edgeOf, liveReadiness, needsSaid, stillNeeds } from './readiness'
+import { edgeOf, entryOf, liveReadiness, needsSaid, NOT_READ, readingOf, stillNeeds } from './readiness'
 import { RuleDialog } from './RuleDialog'
 import { RuleModeDialog } from './RuleModeDialog'
 import { barsLabel, conflictText, ENGINE_STATE, MODE_LABEL, mappedAlerts, updatesOf } from './ruleModel'
@@ -140,11 +141,15 @@ function GoingFurther({ rule, ready, canAct, pending, onMode }: {
 }
 
 /** How the engine runs it: its state, its last bar and run, its last signal. */
-function EngineFacts({ rule, state, timeZone }: { rule: TaRule; state: TaRuleState | undefined; timeZone: string }) {
+function EngineFacts({ rule, state, timeZone }: { rule: TaRule; state: TaRuleState | null | undefined; timeZone: string }) {
   if (!state) {
     return (
       <p className="text-sm text-muted-foreground">
-        {rule.mode === 'off' ? 'Off: the engine does not run it.' : 'Not seen yet: the engine takes it up at its next tick.'}
+        {rule.mode === 'off'
+          ? 'Off: the engine does not run it.'
+          : state === null
+            ? 'Not seen yet: the engine takes it up at its next tick.'
+            : 'What the engine says of it is not read yet.'}
       </p>
     )
   }
@@ -209,7 +214,7 @@ export function SignalRulePage() {
   const ruleChecks = useRuleChecks()
   const rules = rulesQuery.data
   const rule = rules?.rules.find((entry) => entry.id === id)
-  const state = engineQuery.data?.rules[id]
+  const state = entryOf(engineQuery.data?.rules, id)
   const paper = paperQuery.data?.rules[id]
   // Read again each time the rule changes: what it runs, or its mode.
   const historyQuery = useQuery({
@@ -230,7 +235,7 @@ export function SignalRulePage() {
   const first = rule ? firstDay(rule, timezone) : null
   const opening = rule ? openingDay(rule, now, timezone) : null
   const asked = params.get(DAY_PARAM)
-  const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : opening
+  const day = isDay(asked) ? asked : opening
   const dayQuery = useQuery({
     queryKey: ['ta-rule-day', id, day],
     queryFn: () => api.taRuleDay(id, day!),
@@ -260,16 +265,16 @@ export function SignalRulePage() {
   if (rules && !rule) return <NotFoundState {...RULE_NOT_FOUND} />
 
   const edge = edgeOf(edgesQuery.data, id, backtestsEnabled)
-  const ruleCheck = ruleChecks.data?.rules[id]
+  const ruleCheck = entryOf(ruleChecks.data?.rules, id)
   const checks = rule ? liveReadiness(rule, state, edge, now, timezone, ruleCheck) : []
   const needs = rule ? stillNeeds(rule, state, edge, now, timezone, ruleCheck) : []
-  // What its readiness reads besides the rule itself: until it is there, nothing is said of it in a word.
-  const readinessRead = !engineQuery.isPending && !ruleChecks.isPending && !(backtestsEnabled && edgesQuery.isPending)
+  // What its readiness reads besides the rule itself.
+  const reading = readingOf([engineQuery, ruleChecks, ...(backtestsEnabled ? [edgesQuery] : [])])
   const engineShown = state ? (ENGINE_STATE[state.state] ?? { label: state.state, tone: 'neutral' as const }) : null
   const modeReadiness =
     changing?.mode === 'live'
-      ? liveReadiness(changing.rule, engineQuery.data?.rules[changing.rule.id], edgeOf(edgesQuery.data, changing.rule.id, backtestsEnabled), now, timezone,
-        ruleChecks.data?.rules[changing.rule.id])
+      ? liveReadiness(changing.rule, entryOf(engineQuery.data?.rules, changing.rule.id), edgeOf(edgesQuery.data, changing.rule.id, backtestsEnabled), now,
+        timezone, entryOf(ruleChecks.data?.rules, changing.rule.id))
       : []
   const updates = rule ? updatesOf(rule) : null
   const mapped = rule ? mappedAlerts(rule) : []
@@ -320,9 +325,10 @@ export function SignalRulePage() {
               </div>
               {madeByClaude(rule) && <ClaudeBadge />}
               {engineShown && <Badge tone={engineShown.tone}>Engine: {engineShown.label.toLowerCase()}</Badge>}
-              {rule.mode !== 'live' && readinessRead && (needs.length === 0
+              {rule.mode !== 'live' && reading === 'read' && (needs.length === 0
                 ? <Badge tone="success">Ready to go live</Badge>
                 : <TextLink className="text-sm" href="#going-live">{needsSaid(needs)}</TextLink>)}
+              {rule.mode !== 'live' && reading === 'failed' && <span className="text-sm text-muted-foreground">{NOT_READ}</span>}
             </div>
             {modeMutation.error && !changing && (
               <Alert tone="danger" role="alert">
@@ -374,7 +380,7 @@ export function SignalRulePage() {
             <Panel id="going-live" className={ANCHORED} title="Going live"
               description="What the server checks before it takes the rule live. The switch stays yours, and asks you to confirm."
               action={rule.mode !== 'live' && (
-                <GoingFurther rule={rule} ready={readinessRead && needs.length === 0} canAct={actionsEnabled} pending={modeMutation.isPending} onMode={(mode) => askMode(rule, mode)} />
+                <GoingFurther rule={rule} ready={reading === 'read' && needs.length === 0} canAct={actionsEnabled} pending={modeMutation.isPending} onMode={(mode) => askMode(rule, mode)} />
               )}>
               {rule.mode === 'live' ? (
                 <div className="space-y-2 text-sm">

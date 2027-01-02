@@ -113,7 +113,13 @@ export function SweepPanel({
     <Panel
       expandable
       title={stress ? 'Later and dearer fills' : noisy ? 'Fills moved at random' : 'The combinations'}
-      description="The same signals, each fill moved at random by up to a share of its price (rows), drawn several times (columns)."
+      description={
+        stress
+          ? 'The same signals, each order filled later (rows) and at a worse price (columns): the first cell is the run’s own.'
+          : noisy
+            ? 'The same signals, each fill moved at random by up to a share of its price (rows), drawn several times (columns).'
+            : 'The same days and signals, each combination on its own account; the last days, held out, judge the choice.'
+      }
     >
       <QueryState query={sweepQuery}>
         {(sweep) => {

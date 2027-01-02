@@ -531,12 +531,19 @@ export function SettingsStep({
   }
   const typed = typedValues(draft, options.fields)
   const [search, setSearch] = useState('')
-  const [changedOnly, setChangedOnly] = useState(false)
+  // While those changed are shown alone, the settings in sight: one being typed in stays there as its text goes by the
+  // value it had, and only "put it back" takes it away. Null while every setting is shown.
+  const [inSight, setInSight] = useState<ReadonlySet<string> | null>(null)
+  const changedOnly = inSight !== null
+  const keepInSight = (field: BacktestField, kept: boolean) =>
+    setInSight((before) => before && new Set([...[...before].filter((name) => name !== field.name), ...(kept ? [field.name] : [])]))
   const titleOf = (group: string) => GROUP_LABEL[group]?.title ?? group
   const isChanged = (field: BacktestField) => field.name in draft.changes
   const parts = groups.map((group) => {
     const all = options.fields.filter((field) => field.group === group && settingShown(field.name, typed))
-    const fields = all.filter((field) => (!changedOnly || isChanged(field)) && matches(searchedAs(field, titleOf(group)), search))
+    const fields = all.filter(
+      (field) => (!inSight || inSight.has(field.name) || isChanged(field)) && matches(searchedAs(field, titleOf(group)), search),
+    )
     return { group, fields, whole: fields.length === all.length, changed: all.filter(isChanged).length }
   })
   const changed = parts.reduce((count, part) => count + part.changed, 0)
@@ -545,7 +552,14 @@ export function SettingsStep({
     <div className="space-y-7 text-sm">
       <FilterBar
         label="Find a setting"
-        end={<Switch label={`Changed only (${changed})`} checked={changedOnly} onChange={setChangedOnly} className="gap-2" />}
+        end={
+          <Switch
+            label={`Changed only (${changed})`}
+            checked={changedOnly}
+            onChange={(on) => setInSight(on ? new Set(Object.keys(draft.changes)) : null)}
+            className="gap-2"
+          />
+        }
       >
         <Input
           type="search"
@@ -572,7 +586,14 @@ export function SettingsStep({
                     {field.label}
                     {field.unit && field.kind !== 'boolean' ? ` (${field.unit})` : ''}
                   </span>
-                  <FieldInput field={field} value={text} onChange={(next) => setText(field, next)} />
+                  <FieldInput
+                    field={field}
+                    value={text}
+                    onChange={(next) => {
+                      keepInSight(field, true)
+                      setText(field, next)
+                    }}
+                  />
                   <span className={cn('text-xs', error ? 'text-negative' : 'text-muted-foreground')}>
                     {error ??
                       (said ? (
@@ -580,7 +601,14 @@ export function SettingsStep({
                       ) : isChanged(field) ? (
                         <>
                           {field.source ? 'Live' : 'By default'}: {showValue(field.value, field)}{' '}
-                          <button type="button" className="underline underline-offset-2" onClick={() => setText(field, String(field.value))}>
+                          <button
+                            type="button"
+                            className="underline underline-offset-2"
+                            onClick={() => {
+                              keepInSight(field, false)
+                              setText(field, String(field.value))
+                            }}
+                          >
                             put it back
                           </button>
                         </>

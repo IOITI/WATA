@@ -85,7 +85,7 @@ describe('the figures', () => {
     // Its tile holds the day alone: both in it took three lines on a phone.
     const pace = 'at the pace of the samples kept. A warning comes 14 days before'
     expect(criticalTile(2415, '2026-12-17')).toEqual({ value: '28 Jul 2033', hint: `In 2,415 days, ${pace}` })
-    expect(criticalTile(null, '2026-12-17')).toEqual({ value: 'Not on this pace', hint: `Looked at ${pace}` })
+    expect(criticalTile(null, '2026-12-17')).toEqual({ value: 'Not on this pace', hint: `Judged ${pace}` })
     expect(criticalTile(0, '2026-12-17').value).toBe('Already')
   })
 

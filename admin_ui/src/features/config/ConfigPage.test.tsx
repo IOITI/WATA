@@ -193,6 +193,13 @@ describe('the overview of the configuration', () => {
     expect(await screen.findByText('No setting changed from its default says that.')).toBeInTheDocument()
   })
 
+  it('gives no value to a setting that each rule has its own of', async () => {
+    renderPage('/config?q=name+of+a+rule')
+    const found = within(await screen.findByRole('list', { name: 'Settings found' })).getByRole('link')
+    expect(found).toHaveTextContent(/^Name of a ruleMarket hours and calendarOne for each rule/)
+    expect(found).not.toHaveTextContent('Not set')
+  })
+
   it('opens on what its address searches', async () => {
     renderPage('/config?q=stop')
     expect(await screen.findByRole('searchbox', { name: 'Search the settings' })).toHaveValue('stop')

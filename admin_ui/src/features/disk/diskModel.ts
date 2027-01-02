@@ -130,10 +130,10 @@ function dayAfter(days: number, today: string): string {
 /** When the critical level comes at this pace, for its tile: the day, then how far it is and when it warns. */
 export function criticalTile(days: number | null | undefined, today: string | undefined, warningDays = 14): { value: string; hint: string } {
   const pace = `at the pace of the samples kept. A warning comes ${plural(warningDays, 'day')} before`
-  if (days === null || days === undefined) return { value: 'Not on this pace', hint: `Looked at ${pace}` }
+  if (days === null || days === undefined) return { value: 'Not on this pace', hint: `Judged ${pace}` }
   if (days <= 0) return { value: 'Already', hint: 'Less is free than the critical level' }
   const inDays = `In ${plural(days, 'day')}`
-  return today ? { value: dayAfter(days, today), hint: `${inDays}, ${pace}` } : { value: inDays, hint: `Looked at ${pace}` }
+  return today ? { value: dayAfter(days, today), hint: `${inDays}, ${pace}` } : { value: inDays, hint: `Judged ${pace}` }
 }
 
 /** Days until a level, in words: "In 412 days (3 Jan 2028)". */

@@ -31,7 +31,11 @@ export function ProtectionsPanel({ rule, className }: { rule: TaRule; className?
       id="protections"
       className={className}
       title="Protections"
-      description="What would keep the account safe once the rule trades live, and what the account can buy of its turbos."
+      description={
+        rule.mode === 'live'
+          ? 'What keeps the account safe while the rule trades live, and what the account can buy of its turbos.'
+          : 'What would keep the account safe once the rule trades live, and what the account can buy of its turbos.'
+      }
     >
       <QueryState query={query}>
         <div className="space-y-4">

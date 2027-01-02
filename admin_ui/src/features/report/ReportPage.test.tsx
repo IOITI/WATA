@@ -101,6 +101,14 @@ describe('the report', () => {
     expect(screen.getByRole('link', { name: 'Day after' })).toHaveAttribute('href', '/report?day=2026-12-22')
   })
 
+  it.each(['2026-13-45', '2026-02-31'])('reads an address whose day does not exist (%s) as the report of today', async (day) => {
+    open(`/report?day=${day}`)
+
+    await screen.findByRole('heading', { name: 'Today' })
+    expect(asked).toContain('/api/report')
+    expect(screen.getByRole('link', { name: 'Day before' })).toHaveAttribute('href', '/report?day=2026-12-18')
+  })
+
   it('steps back to today, whose report has no day in its address', async () => {
     open('/report?day=2026-12-18')
 

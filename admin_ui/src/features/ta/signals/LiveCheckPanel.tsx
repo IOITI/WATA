@@ -254,7 +254,11 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
             ))}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Nothing measured: the database cannot be read.</p>
+          <p className="text-sm text-muted-foreground">
+            {check.template
+              ? 'Nothing measured: the database cannot be read.'
+              : 'Nothing measured: the backtest linked has no finished run of its own.'}
+          </p>
         )}
         <FilterBar className="text-sm">
           <span className="text-muted-foreground">The calibrated run: {calibratedRunSaid(check)}</span>

@@ -16,7 +16,7 @@ import { ClosePositionDialog } from '@/features/positions/ClosePositionDialog'
 import { RestartDialog } from '@/features/system/RestartViews'
 import { useServices } from '@/features/system/useServices'
 import { useRuleChecks } from '@/features/ta/ruleCheck/useRuleCheck'
-import { edgeOf, liveReadiness } from '@/features/ta/signals/readiness'
+import { edgeOf, entryOf, liveReadiness } from '@/features/ta/signals/readiness'
 import { RuleModeDialog } from '@/features/ta/signals/RuleModeDialog'
 import { api } from '@/lib/api'
 import type { AgentAction, AgentProposal } from '@/lib/types'
@@ -85,7 +85,8 @@ function RuleModeOfProposal({ action, proposal, onClose, onDone, onRefused }: {
   if (!rules.data || !rule) return null
   const mode = action.kind === 'rule_live' ? 'live' : 'shadow'
   const readiness = mode === 'live'
-    ? liveReadiness(rule, engine.data?.rules?.[rule.id], edgeOf(edges.data, rule.id, backtests), now, timezone, ruleChecks.data?.rules[rule.id])
+    ? liveReadiness(rule, entryOf(engine.data?.rules, rule.id), edgeOf(edges.data, rule.id, backtests), now, timezone,
+      entryOf(ruleChecks.data?.rules, rule.id))
     : []
   return (
     <RuleModeDialog change={{ rule, mode }} revision={rules.data.revision} readiness={readiness} onClose={onClose}

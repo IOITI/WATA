@@ -208,8 +208,13 @@ let paper: BacktestPaper = { rules: {} }
 let checked: LiveCheck | null = null
 let refusedDay: string | null = null
 let sent: { method: string; path: string }[] = []
-// Its script as a rule (the server's rule check), as going live reads it.
-let asRule: RuleCheckSummary | null = null
+// Its script as a rule (the server's rule check), as going live reads it: null while it is not made.
+const AS_RULE: RuleCheckSummary = {
+  verdict: 'ready', checked_at: '2026-10-22T09:00:00Z', counts: {}, worst: null, tested_at: null, tested_bars: null, candidates: 0, as_rule: false,
+}
+let asRule: RuleCheckSummary | null = AS_RULE
+// Whether the engine's state can be read.
+let engineReads = true
 const RULE_CHECKS_STATE = { available: true, queued: [], testing: null, this_hour: 0, an_hour: 6, checking: 0, last_refusal: null }
 
 function serve() {
@@ -233,7 +238,7 @@ function serve() {
           : json(dayOf(day[1]))
       }
       if (url.pathname === `/api/ta/rules/${ID}/history`) return json(HISTORY)
-      if (url.pathname === '/api/ta/rule-checks') return json({ scripts: {}, rules: asRule ? { [ID]: asRule } : {}, state: RULE_CHECKS_STATE })
+      if (url.pathname === '/api/ta/rule-checks') return json({ scripts: {}, rules: { [ID]: asRule }, state: RULE_CHECKS_STATE })
       if (url.pathname === `/api/ta/rules/${ID}/rule-check`) {
         return method === 'POST'
           ? json({ ...RULE_CHECKS_STATE, queued: [{ about: { rule: ID }, settings: {}, asked_at: 'now' }] }, 202)
@@ -246,13 +251,14 @@ function serve() {
       if (/^\/api\/ta\/rules\/[0-9a-f]+$/.test(url.pathname) && method === 'DELETE') return json(null, 204)
       if (url.pathname === '/api/ta/scripts') return json({ items: [CROSS] })
       if (url.pathname === `/api/ta/scripts/${CROSS.id}/versions/1`) return json({ ...CROSS.versions[0], source: SOURCE })
-      if (url.pathname === '/api/ta/engine') return json(ENGINE)
+      if (url.pathname === '/api/ta/engine') return engineReads ? json(ENGINE) : json({ detail: 'Not now' }, 503)
       if (url.pathname === '/api/ta/signals') return json({ items: [signal()] })
       if (url.pathname.endsWith('/comparison')) {
         return json({ day: opening, indice: 'us100', tolerance_seconds: 120, rows: [], paired: 0, only_wata: 0, only_tradingview: 0 })
       }
       if (url.pathname.startsWith('/api/data/assets/')) return json({ bars: [] })
       if (url.pathname === '/api/backtests/paper') return json(paper)
+      if (url.pathname === '/api/edge-watch') return json({ live: null, rules: {}, judged_at: '2026-10-22T09:00:00Z', guard: { on: false, least_trades: 20 } })
       if (url.pathname === `/api/ta/rules/${ID}/live-check`) return checked ? json(checked) : json({ detail: 'off' }, 404)
       if (url.pathname === `/api/ta/rules/${ID}/live-check/days/2026-10-21`) return json(liveCheckDay())
       if (url.pathname === `/api/ta/rules/${ID}/live-check/candidates`) {
@@ -304,7 +310,8 @@ beforeEach(() => {
   paper = { rules: {} }
   checked = null
   refusedDay = null
-  asRule = null
+  asRule = AS_RULE
+  engineReads = true
   serve()
 })
 
@@ -324,7 +331,7 @@ describe("a signal rule's page", () => {
 
     // Its readiness, check by check, and in a few words.
     expect(await screen.findByText('A week in shadow')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'To go live: Edge Watch’s word on its paper trades' })).toHaveAttribute('href', '#going-live')
+    expect(await screen.findByRole('link', { name: 'To go live: a reference run' })).toHaveAttribute('href', '#going-live')
     expect(screen.getByText('Engine: running')).toBeInTheDocument()
     // What it ran over time.
     expect(await screen.findByText('Made by Claude')).toBeInTheDocument()
@@ -336,6 +343,19 @@ describe("a signal rule's page", () => {
     // Its days on paper, with the way to make it a reference run.
     expect(screen.getByRole('link', { name: 'start a run from this rule' })).toHaveAttribute('href', `/backtests/new?rule=${ID}`)
     expect(screen.getByRole('link', { name: 'Engine monitor' })).toHaveAttribute('href', `/ta/monitor?rule=${ID}`)
+  })
+
+  it('wants its rule check while it is not made, and says so of its readiness when the engine cannot be read', async () => {
+    asRule = null
+    renderAt(`/ta/signals/${ID}`)
+    expect(await screen.findByRole('link', { name: 'To go live: a reference run and its rule check' })).toBeInTheDocument()
+
+    engineReads = false
+    renderAt(`/ta/signals/${ID}`)
+    expect(await screen.findByText('Its readiness could not be read')).toBeInTheDocument()
+    // Its checks say what is not known, never that it raised no signal.
+    expect(screen.getAllByText('Not known: what the engine says of it is not read.')).toHaveLength(2)
+    expect(screen.getByText('What the engine says of it is not read yet.')).toBeInTheDocument()
   })
 
   it('holds going live back while its script may repaint, untested as it runs it, and tests it so', async () => {
@@ -387,6 +407,14 @@ describe("a signal rule's page", () => {
     await user.keyboard('p')
     await waitFor(() => expect(within(day).getByLabelText('Day')).toHaveValue(before))
     expect(compared).toHaveValue(stood)
+  })
+
+  it('draws the day it opens on when its address names one that does not exist', async () => {
+    renderAt(`/ta/signals/${ID}?day=2026-13-45`)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cross on US100' })).toBeInTheDocument()
+    await waitFor(() => expect(velas).toHaveLength(1))
+    expect(sent.filter((request) => request.path.includes('/days/')).map((request) => request.path)).toEqual([`/api/ta/rules/${ID}/days/${opening}/indicator`])
   })
 
   it('says why a day cannot be drawn', async () => {
@@ -456,6 +484,13 @@ describe("a signal rule's page", () => {
     expect(within(panel).getByRole('link', { name: 'The day’s breakers' })).not.toHaveAttribute('target')
     expect(within(panel).getByText('Entries it buys')).toBeInTheDocument()
     expect(within(panel).getByText('2 of 5')).toBeInTheDocument()
+    expect(within(panel).getByText(/^What would keep the account safe once the rule trades live/)).toBeInTheDocument()
+    cleanup()
+
+    // Live already, it is no longer what would be.
+    rules = [rule({ mode: 'live' })]
+    renderAt(`/ta/signals/${ID}`)
+    expect(await screen.findByText(/^What keeps the account safe while the rule trades live/)).toBeInTheDocument()
   })
 
   it('shows the 404 for an address that names no rule', async () => {
@@ -517,6 +552,20 @@ describe("a rule's real trades beside its paper days and its backtest", () => {
     const live = within(screen.getByRole('heading', { name: 'Live, paper and backtest' }).closest('section')!)
     await userEvent.click(live.getByRole('button', { name: /all/i }))
     expect(table.getAllByRole('row')).toHaveLength(1 + 12)
+  })
+
+  it('says why nothing was measured: a backtest without a finished run, or a database that cannot be read', async () => {
+    rules = [rule({ mode: 'live' })]
+    const unmeasured = { calibration: { now: null, history: [] }, calibrated: null }
+    checked = liveCheck({ ...unmeasured, template: null })
+    renderAt(`/ta/signals/${ID}`)
+    expect(await screen.findByText('Nothing measured: the backtest linked has no finished run of its own.')).toBeInTheDocument()
+    expect(screen.queryByText(/the database cannot be read/)).not.toBeInTheDocument()
+    cleanup()
+
+    checked = liveCheck(unmeasured)
+    renderAt(`/ta/signals/${ID}`)
+    expect(await screen.findByText('Nothing measured: the database cannot be read.')).toBeInTheDocument()
   })
 
   it('unfolds what the evenings measured', async () => {

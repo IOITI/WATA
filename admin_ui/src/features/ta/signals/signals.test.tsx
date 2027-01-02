@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
-import type { BacktestPaper, EdgeWatchList, ScriptOrigin, Session, TaEngine, TaHistory, TaRule, TaRuleState, TaScriptSummary, TaSignal } from '@/lib/types'
+import type {
+  BacktestPaper, EdgeWatchList, RuleCheckSummary, ScriptOrigin, Session, TaEngine, TaHistory, TaRule, TaRuleState, TaScriptSummary, TaSignal,
+} from '@/lib/types'
 import { findAlert } from '@/test/alerts'
 import { run as backtest } from '@/test/backtests'
 import { readIn2026 } from '@/test/readIn2026'
@@ -144,6 +146,11 @@ const EDGES: EdgeWatchList = {
   },
 }
 let sent: { method: string; path: string; body: unknown }[] = []
+// A script that can be a rule, as its rule check says; and whether that of each rule is made.
+const READY: RuleCheckSummary = { verdict: 'ready', checked_at: null, counts: {}, worst: null, tested_at: null, tested_bars: null, candidates: 0 }
+let checkMade = true
+// A page of the server that does not answer.
+let silent: string | null = null
 
 // Where the version a rule pins came from: LuxAlgo's Library, in the test that says so.
 let pinnedOrigin: ScriptOrigin | undefined
@@ -161,6 +168,7 @@ function serve({ modeError }: { modeError?: { status: number; detail: string } }
       const url = new URL(path, 'http://admin.test')
       const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
       sent.push({ method, path: `${url.pathname}${url.search}`, body })
+      if (url.pathname === silent) return json({ detail: 'Not now' }, 503)
       const listed = {
         revision: 'r1', rules, indices: ['us100'], instruments: [{ epic: 'US100', label: 'us100' }], engine_history_days: 1,
         engine_restart_time: '21:15',
@@ -185,8 +193,8 @@ function serve({ modeError }: { modeError?: { status: number; detail: string } }
       if (url.pathname === '/api/ta/scripts') return json({ items: [CROSS] })
       if (url.pathname === '/api/ta/rule-checks') {
         return json({
-          scripts: { [CROSS.id]: { verdict: 'ready', checked_at: null, counts: {}, worst: null, tested_at: null, tested_bars: null, candidates: 0, version: 1 } },
-          rules: {}, state: { available: true, queued: [], testing: null, this_hour: 0, an_hour: 6, checking: 0, last_refusal: null },
+          scripts: { [CROSS.id]: { ...READY, version: 1 } },
+          rules: Object.fromEntries(rules.map((entry) => [entry.id, checkMade ? READY : null])), state: { available: true, queued: [], testing: null, this_hour: 0, an_hour: 6, checking: 0, last_refusal: null },
         })
       }
       if (url.pathname === `/api/ta/scripts/${CROSS.id}/versions/1`) {
@@ -249,7 +257,7 @@ function renderPage(session: Session = SESSION, address = '/ta/signals') {
     [{ path: '/ta/signals', element: <WithTrail><SignalRulesPage /><Address /></WithTrail> }],
     { initialEntries: [address] },
   )
-  render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ToastProvider>
@@ -266,6 +274,8 @@ beforeEach(() => {
   rules = [rule()]
   paper = { rules: {} }
   signalsTotal = undefined
+  checkMade = true
+  silent = null
   worker.inputs = [FAST]
   serve()
 })
@@ -342,6 +352,31 @@ describe('the Signal rules page', () => {
       expect(await screen.findByRole('link', { name: 'Ready to go live' })).toHaveAttribute('href', '/ta/signals/aaaaaaaaaaaa#going-live')
       expect(rowOf('Cross on US100').getByText('Running')).toBeInTheDocument()
       expect(rowOf('Cross on US100').getByText(/^Last signal/)).toHaveTextContent(/ago/)
+    })
+  })
+
+  it('never says a rule ready while its rule check is not made', async () => {
+    checkMade = false
+    await whileItRuns({ last_alert_at: '2026-10-19T09:32:01Z' }, async () => {
+      renderPage()
+
+      expect(await screen.findByRole('link', { name: 'To go live: its rule check' })).toBeInTheDocument()
+      expect(screen.queryByText('Ready to go live')).not.toBeInTheDocument()
+    })
+  })
+
+  it('says that a rule’s readiness could not be read, neither ready nor short of anything, when a request fails', async () => {
+    await whileItRuns({ last_alert_at: '2026-10-19T09:32:01Z' }, async () => {
+      for (const path of ['/api/ta/rule-checks', '/api/ta/engine', '/api/edge-watch']) {
+        silent = path
+        const { unmount } = renderPage()
+
+        expect(await screen.findByText('Its readiness could not be read'), path).toBeInTheDocument()
+        expect(screen.queryByText(/^(Ready t|T)o go live/), path).not.toBeInTheDocument()
+        // What the engine makes of it is not known either, which is not that it was never seen.
+        if (path === '/api/ta/engine') expect(rowOf('Cross on US100').getByText('Not read yet')).toBeInTheDocument()
+        unmount()
+      }
     })
   })
 

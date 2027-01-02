@@ -9,7 +9,7 @@
 import { formatDateTime, formatDay } from 'ioiti-ui'
 import type { Check } from 'ioiti-ui'
 
-import { anotherRule, edgeUnmet, READY_TRADES, verdictLine } from '@/features/edgeWatch/edgeWatch'
+import { anotherRule, edgeUnmet, READY_TRADES, UNUSUAL, verdictLine } from '@/features/edgeWatch/edgeWatch'
 import { plural } from '@/lib/plural'
 import { capital } from '@/lib/sentence'
 import type { EdgeOwner, EdgeWatchList, RuleCheckSummary, TaRule, TaRuleState } from '@/lib/types'
@@ -54,6 +54,24 @@ export function edgeOf(list: EdgeWatchList | undefined, ruleId: string, enabled:
   return list.rules[ruleId] ?? null
 }
 
+/** A rule's entry in what is listed by rule: null where there is none of it, undefined while the list is not read. */
+export function entryOf<Entry>(byRule: Record<string, Entry> | undefined, ruleId: string): Entry | null | undefined {
+  return byRule && (byRule[ruleId] ?? null)
+}
+
+/**
+ * Whether what readiness reads besides the rule itself (the engine, the rule checks, Edge Watch) is there: until all
+ * of it is, or while one of them cannot be read, nothing is said of what a rule still needs.
+ */
+export function readingOf(queries: readonly { data: unknown; isError: boolean }[]): 'read' | 'reading' | 'failed' {
+  const missing = queries.filter((query) => query.data === undefined)
+  if (missing.length === 0) return 'read'
+  return missing.some((query) => query.isError) ? 'failed' : 'reading'
+}
+
+/** Said in place of what a rule still needs while one of them cannot be read. */
+export const NOT_READ = 'Its readiness could not be read'
+
 /** Its paper trades against its reference (Edge Watch), as the server holds it (``edge_unmet`` of ta_readiness.py). */
 export function edgeCheck(edge: EdgeOwner | null | undefined): Check {
   const label = 'Its paper trades, as its reference led to expect'
@@ -75,9 +93,12 @@ export function edgeCheck(edge: EdgeOwner | null | undefined): Check {
   }
 }
 
+const ENGINE_NOT_READ = 'Not known: what the engine says of it is not read.'
+
 export function liveReadiness(
   rule: TaRule,
-  state: TaRuleState | undefined,
+  /** How the engine runs it: null while it says nothing of it, undefined while not read. */
+  state: TaRuleState | null | undefined,
   /** Its Edge Watch (``edgeOf``): undefined while not read. */
   edge: EdgeOwner | null | undefined,
   now: number,
@@ -104,10 +125,12 @@ export function liveReadiness(
   checks.push({
     id: 'signals',
     label: 'Signals journaled',
-    state: state?.last_alert_at ? 'pass' : 'fail',
+    state: state?.last_alert_at ? 'pass' : state === undefined ? 'open' : 'fail',
     detail: state?.last_alert_at
       ? `The last one ${formatDateTime(state.last_alert_at, timeZone, false)}.`
-      : 'None yet: what it would send is not known.',
+      : state === undefined
+        ? ENGINE_NOT_READ
+        : 'None yet: what it would send is not known.',
   })
 
   checks.push(edgeCheck(edge))
@@ -121,7 +144,9 @@ export function liveReadiness(
         ? `Running${state.last_bar_time ? `, its last bar ${formatDateTime(state.last_bar_time, timeZone, false)}` : ''}.`
         : state?.state === 'error'
           ? `Failing: ${state.detail ?? 'the engine says no more'}.`
-          : 'Not seen running yet.',
+          : state === undefined
+            ? ENGINE_NOT_READ
+            : 'Not seen running yet.',
   })
 
   checks.push(scriptAsRule(ruleCheck))
@@ -155,7 +180,7 @@ const CANNOT_BE: Record<string, string> = {
  */
 export function scriptAsRule(check: RuleCheckSummary | null | undefined): Check {
   const label = 'Its script as a rule'
-  if (check === undefined) return { id: 'rule_check', label, state: 'open', detail: 'Its rule check is being read.' }
+  if (check === undefined) return { id: 'rule_check', label, state: 'open', detail: 'Its rule check is not read yet.' }
   if (check === null) return { id: 'rule_check', label, state: 'open', detail: 'Its rule check is being made: the server makes it before the switch.' }
   const worst = check.worst?.id ?? ''
   switch (check.verdict) {
@@ -203,7 +228,9 @@ function edgeNeeds(edge: EdgeOwner | null | undefined): string {
   if (track.verdict === 'no_model') return 'a longer reference run'
   if (track.verdict === 'no_edge_over_random') return 'a reference that beats random entries'
   if (anotherRule(track)) return 'a new reference run'
-  if (track.n < READY_TRADES) return plural(READY_TRADES - track.n, 'more paper trade')
+  // Judged already, and unlike it: more trades are not what it lacks.
+  const unlike = track.verdict === 'broken' || (track.verdict !== 'too_early' && track.rank !== null && track.rank < UNUSUAL)
+  if (track.n < READY_TRADES && !unlike) return plural(READY_TRADES - track.n, 'more paper trade')
   return 'paper trades like its reference’s'
 }
 
@@ -215,11 +242,13 @@ function scriptNeeds(check: RuleCheckSummary | null | undefined): string {
 
 /**
  * What a rule still needs before it goes live, each in a few words, in the order of its checks: what the server would
- * hold it back for (`holdingBack`), said in the list of rules and over a rule's own page. Empty once it is ready.
+ * hold it back for (`holdingBack`), and its rule check while it is not made, which the server makes before the switch
+ * and may hold it back for. Said in the list of rules and over a rule's own page, once all it reads is there
+ * (`readingOf`). Empty once it is ready.
  */
 export function stillNeeds(
   rule: TaRule,
-  state: TaRuleState | undefined,
+  state: TaRuleState | null | undefined,
   edge: EdgeOwner | null | undefined,
   now: number,
   timeZone: string,
@@ -233,7 +262,8 @@ export function stillNeeds(
     engine: 'a run without fault',
     rule_check: scriptNeeds(ruleCheck),
   }
-  return holdingBack(liveReadiness(rule, state, edge, now, timeZone, ruleCheck)).map((check) => needs[check.id] ?? check.label)
+  const held = holdingBack(liveReadiness(rule, state, edge, now, timeZone, ruleCheck)).map((check) => needs[check.id] ?? check.label)
+  return ruleCheck ? held : [...held, 'its rule check']
 }
 
 /** "To go live: a week in shadow and a first signal", the first `most` of what is missing where there is no room for all. */

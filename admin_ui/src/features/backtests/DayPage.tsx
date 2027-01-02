@@ -465,7 +465,11 @@ export function DayPage() {
                 // Vela's chart keeps the height it is given, and has tools of its own.
                 expandable={plain}
                 title={`${assetLabel(run.request.chart.asset)} · ${barsLabel(run.request.chart.bars)}`}
-                description="The script as it ran that day. Arrows are the signals (✕ when nothing was bought); # the trades, with what each made."
+                description={
+                  plain
+                    ? 'The asset as the strategy read it. Arrows are the signals (✕ when nothing was bought) and the purchases (#), dots the sales.'
+                    : 'The script as it ran that day. Arrows are the signals (✕ when nothing was bought); # the trades, with what each made.'
+                }
               >
                 {!plain ? (
                   <QueryState queries={[indicatorQuery, signalsQuery, tradesQuery]}>

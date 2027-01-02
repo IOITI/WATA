@@ -10,6 +10,7 @@ import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { useSession } from '@/features/auth/auth-context'
 import { localDay } from '@/features/backtests/model'
 import { closedPositionsHref } from '@/features/positions/tradesLinks'
+import { isDay } from '@/features/prices/view'
 import { nextWeekday } from '@/features/ta/data/wataBars'
 import { api } from '@/lib/api'
 import type { MilestoneProjection, Report, TradeSummary } from '@/lib/types'
@@ -243,7 +244,7 @@ function ReportContent({ report, today }: { report: Report; today: string }) {
 /** The day the address names (the AI agent links to a day so), or null for today's report. */
 function reportDay(params: URLSearchParams): string | null {
   const day = params.get('day')
-  return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
+  return isDay(day) ? day : null
 }
 
 /** The report of the weekday before or after the day shown: `p` and `n` too, as on a day of a backtest. None after today. */

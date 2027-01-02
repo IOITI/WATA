@@ -43,8 +43,9 @@ It is audited (log, audit file, Telegram), and so is a change to a live rule. Le
 **What a rule still needs is said wherever its mode is** (`stillNeeds` and `needsSaid` of `readiness.ts`, from the same `holdingBack` as the
 checks: a check added gets its words in `edgeNeeds`, `scriptNeeds` or `stillNeeds`): under its mode in the list, two of them then how many more,
 and whole on its page, each leading to `#going-live`, whose panel has the button that takes it further (`GoingFurther`: live, or into shadow
-first). Nothing of it is said before the engine, the rule checks and Edge Watch are read (`readinessRead`), or a rule would want for a moment
-what it has.
+first). Nothing of it is said before the engine, the rule checks and Edge Watch are read (`readingOf`), or a rule would want for a moment
+what it has; while one of them cannot be read, that is what is said, never that the rule is ready nor what it lacks. A rule check still being
+made is one thing it needs, here alone: the server makes it before the switch, and may hold the rule back for it.
 
 A rule's mode is never red nor amber (`MODE_TONE` of `ruleModel.ts`: live in the blue of information, shadow and off in grey): those say that a rule fails, or that something is to be seen to. Lists of rules put the live ones first (`byMode`).
 

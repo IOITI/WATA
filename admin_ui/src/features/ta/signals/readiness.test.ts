@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { EdgeOwner, EdgeTrack, EdgeWatchList, RuleCheckSummary, TaRule, TaRuleState } from '@/lib/types'
 import { readIn2026 } from '@/test/readIn2026'
 
-import { edgeOf, holdingBack, liveReadiness, needsSaid, scriptAsRule, shadowDays, stillNeeds, weekdaysBetween } from './readiness'
+import { edgeOf, entryOf, holdingBack, liveReadiness, needsSaid, readingOf, scriptAsRule, shadowDays, stillNeeds, weekdaysBetween } from './readiness'
 
 const ZONE = 'Europe/Paris'
 
@@ -148,6 +148,36 @@ describe('whether a rule is ready to go live', () => {
     expect(edgeOf(list, 'aaaaaaaaaaaa', false)).toBeUndefined()
   })
 
+  it('says that it does not know what the engine makes of it while that is not read, rather than that there is nothing', () => {
+    const now = Date.parse('2026-10-29T09:00:00Z')
+    const unread = liveReadiness(rule(), undefined, edge(), now, ZONE, READY)
+    expect(states(unread)).toMatchObject({ signals: 'open', engine: 'open' })
+    expect(detail(unread, 'signals')).toBe('Not known: what the engine says of it is not read.')
+    expect(detail(unread, 'engine')).toBe('Not known: what the engine says of it is not read.')
+    // Read, and nothing of the rule in it: it raised no signal, and is not seen running.
+    const none = liveReadiness(rule(), null, edge(), now, ZONE, READY)
+    expect(states(none)).toMatchObject({ signals: 'fail', engine: 'open' })
+    expect(detail(none, 'engine')).toBe('Not seen running yet.')
+  })
+
+  it('finds a rule in a list by rule: null where there is none of it, undefined while the list is not read', () => {
+    expect(entryOf({ aaaaaaaaaaaa: READY }, 'aaaaaaaaaaaa')).toBe(READY)
+    expect(entryOf({ aaaaaaaaaaaa: null }, 'aaaaaaaaaaaa')).toBeNull()
+    expect(entryOf({}, 'aaaaaaaaaaaa')).toBeNull()
+    expect(entryOf(undefined, 'aaaaaaaaaaaa')).toBeUndefined()
+  })
+
+  it('is read once all it reads is there, and could not be as soon as one of them fails', () => {
+    const there = { data: {}, isError: false }
+    const coming = { data: undefined, isError: false }
+    const failed = { data: undefined, isError: true }
+    expect(readingOf([there, there])).toBe('read')
+    expect(readingOf([there, coming])).toBe('reading')
+    expect(readingOf([there, coming, failed])).toBe('failed')
+    // What was read before a request failed still stands.
+    expect(readingOf([there, { data: {}, isError: true }])).toBe('read')
+  })
+
   it('says its script as a rule as the server holds it: what cannot be one, repaints, or was never tested as it runs', () => {
     const said = (changes: Partial<RuleCheckSummary>) => scriptAsRule({ ...READY, ...changes })
 
@@ -198,9 +228,19 @@ describe('what a rule still needs before it goes live', () => {
     expect(needs(edge({ verdict: 'no_edge_over_random' }))).toEqual(['a reference that beats random entries'])
     expect(needs(edge({ rule_differs: ['script'] }))).toEqual(['a new reference run'])
     expect(needs(edge({ verdict: 'broken' }))).toEqual(['paper trades like its reference’s'])
+    // Judged before it has the trades it takes: more of them are not what it lacks.
+    expect(needs(edge({ verdict: 'broken', n: 12 }))).toEqual(['paper trades like its reference’s'])
+    expect(needs(edge({ verdict: 'watch', rank: 3, n: 12 }))).toEqual(['paper trades like its reference’s'])
+    // Too early to tell: the next ones will.
+    expect(needs(edge({ verdict: 'too_early', rank: 3, n: 7 }))).toEqual(['13 more paper trades'])
     expect(needs(edge(), { ...signalled, state: 'error', detail: 'Boom' })).toEqual(['a run without fault'])
     expect(needs(edge(), signalled, { ...READY, verdict: 'repaints' })).toEqual(['a script that does not repaint'])
     expect(needs(edge(), signalled, { ...READY, verdict: 'may_repaint' })).toEqual(['a test of its script'])
+  })
+
+  it('wants its rule check while it is not made: the server makes it before the switch, and may hold it back', () => {
+    expect(stillNeeds(rule(), signalled, edge(), now, ZONE, null)).toEqual(['its rule check'])
+    expect(stillNeeds(rule(), signalled, edge({ n: 19 }), now, ZONE, null)).toEqual(['1 more paper trade', 'its rule check'])
   })
 
   it('says them as one sentence, the first of them where there is room for no more', () => {

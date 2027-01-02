@@ -50,15 +50,17 @@ import type { RuleDraft } from './ruleModel'
 import { dayIn } from '../data/wataBars'
 import { paperCell } from './paper'
 import { useRuleChecks } from '../ruleCheck/useRuleCheck'
-import { edgeOf, liveReadiness, needsSaid, shadowDays, stillNeeds, weekdaysSaid } from './readiness'
+import { edgeOf, entryOf, liveReadiness, needsSaid, NOT_READ, readingOf, shadowDays, stillNeeds, weekdaysSaid } from './readiness'
 import { RuleMenu } from './RuleMenu'
 import { RuleModeDialog } from './RuleModeDialog'
 import { SignalJournal } from './SignalJournal'
 import { useRuleActions } from './useRuleActions'
 
 /** How the engine runs a rule: its state, and its last signal, or what is wrong with it. */
-function EngineCell({ rule, state, timeZone }: { rule: TaRule; state: TaRuleState | undefined; timeZone: string }) {
-  if (!state) return <span className="text-xs text-muted-foreground">{rule.mode === 'off' ? 'Off' : 'Not seen yet'}</span>
+function EngineCell({ rule, state, timeZone }: { rule: TaRule; state: TaRuleState | null | undefined; timeZone: string }) {
+  if (!state) {
+    return <span className="text-xs text-muted-foreground">{rule.mode === 'off' ? 'Off' : state === null ? 'Not seen yet' : 'Not read yet'}</span>
+  }
   const shown = ENGINE_STATE[state.state] ?? { label: state.state, tone: 'neutral' as const }
   const whole = wholeLine(state.figures, timeZone)
   return (
@@ -133,11 +135,11 @@ export function SignalRulesPage() {
   const verdictsQuery = useVerdicts((rules?.rules ?? []).map((rule) => `rule:${rule.id}`))
   const verdicts = verdictsQuery.data?.items
   const scripts = useMemo(() => scriptsQuery.data?.items ?? [], [scriptsQuery.data])
-  const states = engineQuery.data?.rules ?? {}
+  const states = engineQuery.data?.rules
   // Each rule's script as a rule, as going live reads it.
   const ruleChecks = useRuleChecks()
   const needsOf = (rule: TaRule) =>
-    stillNeeds(rule, states[rule.id], edgeOf(edges, rule.id, backtestsEnabled), Date.now(), timezone, ruleChecks.data?.rules[rule.id])
+    stillNeeds(rule, entryOf(states, rule.id), edgeOf(edges, rule.id, backtestsEnabled), Date.now(), timezone, entryOf(ruleChecks.data?.rules, rule.id))
 
   const [dialog, setDialog] = useState<{ rule: TaRule | null; start: RuleDialogStart } | null>(null)
 
@@ -234,8 +236,8 @@ export function SignalRulesPage() {
     : null
   const allIn = (mode: TaRuleMode) => chosen.length > 0 && chosen.every((rule) => rule.mode === mode)
 
-  // What its readiness reads besides the rule itself: until it is there, the list says nothing of it.
-  const readinessRead = !engineQuery.isPending && !ruleChecks.isPending && !(backtestsEnabled && edgesQuery.isPending)
+  // What its readiness reads besides the rule itself.
+  const reading = readingOf([engineQuery, ruleChecks, ...(backtestsEnabled ? [edgesQuery] : [])])
   // Each cell two lines at most, what matters first: the rest is on the rule's own page.
   const columns = useMemo<ColumnDef<TaRule>[]>(
     () => [
@@ -297,10 +299,12 @@ export function SignalRulesPage() {
             </div>
             {row.mode === 'live' ? (
               <p className="text-muted-foreground">Since {formatDay(dayIn(Date.parse(row.mode_changed_at), timezone), false)}</p>
-            ) : readinessRead ? (
+            ) : reading === 'read' ? (
               <GoingLive href={`${rulePath(row.id)}#going-live`} needs={needsOf(row)} />
-            ) : (
+            ) : reading === 'reading' ? (
               <Skeleton className="h-4 w-32" />
+            ) : (
+              <p className="text-muted-foreground">{NOT_READ}</p>
             )}
           </div>
         ),
@@ -322,8 +326,8 @@ export function SignalRulesPage() {
       {
         id: 'state',
         header: 'Engine',
-        accessorFn: (row) => states[row.id]?.state ?? '',
-        cell: ({ row }) => <EngineCell rule={row} state={states[row.id]} timeZone={timezone} />,
+        accessorFn: (row) => states?.[row.id]?.state ?? '',
+        cell: ({ row }) => <EngineCell rule={row} state={entryOf(states, row.id)} timeZone={timezone} />,
       },
       {
         id: 'actions',
@@ -334,14 +338,15 @@ export function SignalRulesPage() {
     ],
     // askMode reads the latest rules through the mutation; the columns change with what they show.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [states, timezone, actionsEnabled, rules?.revision, paper, verdicts, edges, ruleChecks.data, readinessRead],
+    [states, timezone, actionsEnabled, rules?.revision, paper, verdicts, edges, ruleChecks.data, reading],
   )
 
   const runnable = scripts.filter((script) => script.kind !== 'library')
   const change = changing
   const readiness =
     change?.mode === 'live'
-      ? liveReadiness(change.rule, states[change.rule.id], edgeOf(edges, change.rule.id, backtestsEnabled), Date.now(), timezone, ruleChecks.data?.rules[change.rule.id])
+      ? liveReadiness(change.rule, entryOf(states, change.rule.id), edgeOf(edges, change.rule.id, backtestsEnabled), Date.now(), timezone,
+        entryOf(ruleChecks.data?.rules, change.rule.id))
       : []
 
   return (

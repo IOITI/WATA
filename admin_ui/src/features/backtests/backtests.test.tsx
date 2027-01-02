@@ -1258,6 +1258,28 @@ describe('a new backtest', () => {
     expect(screen.getByText('Nothing is changed: every setting is as WATA has it live.')).toBeInTheDocument()
   })
 
+  it('keeps a setting in sight while it is typed in, its text going by the value it had', async () => {
+    const user = userEvent.setup()
+    renderAt('/backtests/new')
+    await screen.findByRole('combobox', { name: 'Asset' })
+    for (const _step of ['the strategy', 'the period', 'the settings']) await user.click(screen.getByRole('button', { name: 'Next' }))
+    const stop = () => screen.getByRole('spinbutton', { name: /^Stop-loss/ })
+    await screen.findByRole('spinbutton', { name: /^Stop-loss/ })
+    await user.clear(stop())
+    await user.type(stop(), '-10')
+    await user.click(screen.getByRole('switch', { name: 'Changed only (1)' }))
+
+    // −15, the live one, on the way to −15.5: no longer a change, and still there to go on with.
+    await user.clear(stop())
+    await user.type(stop(), '-15')
+    expect(screen.getByRole('switch', { name: 'Changed only (0)' })).toBeChecked()
+    expect(stop()).toHaveFocus()
+    expect(stop()).toHaveValue(-15)
+    await user.type(stop(), '.5')
+    expect(stop()).toHaveValue(-15.5)
+    expect(screen.getByRole('switch', { name: 'Changed only (1)' })).toBeChecked()
+  })
+
   it('takes a run again on its settings, named by what is changed of it', async () => {
     const user = userEvent.setup()
     renderAt(`/backtests/new?again=${RUN_ID}`)
@@ -1695,6 +1717,7 @@ describe('a sweep', () => {
     renderAt(`/backtests/${STRESS_ID}`)
 
     expect(await screen.findByText(/As it was run: \+5\.21%\. Each order 2 s later and €0\.01 dearer a turbo: \+3\.81%\./)).toBeInTheDocument()
+    expect(screen.getByText(/^The same signals, each order filled later \(rows\) and at a worse price \(columns\)/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'The run it stresses' })).toHaveAttribute('href', `/backtests/${RUN_ID}`)
     expect(screen.getByText('Order to fill (s) ↓ · Worse price a turbo (€) →')).toBeInTheDocument()
     // The combinations, each its figure in a cell named by it, its row and its column; the run as it was, said so.
@@ -1755,6 +1778,9 @@ describe('a sweep', () => {
     renderAt(`/backtests/${STRESS_ID}`)
 
     expect(await screen.findByText('Test of the choice')).toBeInTheDocument()
+    // Its combinations are settings tried, never fills moved at random.
+    expect(screen.getByText(/^The same days and signals, each combination on its own account/)).toBeInTheDocument()
+    expect(screen.queryByText(/moved at random/)).not.toBeInTheDocument()
     expect(screen.getByText(/the choice is mostly fitting/)).toBeInTheDocument()
     const walk = await findPart('Walk-forward')
     expect(within(walk).getByText(/again every 1 day, made −0\.50% over the 2 days after each choice/)).toBeInTheDocument()
@@ -1916,6 +1942,9 @@ describe('a day of a run', () => {
     const candles = seriesOf(charts[0], 'Candlestick')!
     await waitFor(() => expect(candles.markers.length).toBeGreaterThan(0))
     expect(candles.markers.map((marker) => marker.text)).toEqual(['Short', '#1 short', '+1.72%', 'Long ✕'])
+    // No script in it, and what is bought apart from what is sold.
+    expect(screen.getByText(/^The asset as the strategy read it\. .* dots the sales\.$/)).toBeInTheDocument()
+    expect(screen.queryByText(/^The script as it ran that day/)).not.toBeInTheDocument()
     // Minute bars of the asset, as the strategy read them.
     expect(sent.some((request) => request.path.startsWith('/api/data/assets/capital/US100/bars?from=2026-10-14&to=2026-10-14&interval=60'))).toBe(true)
     expect(sent.some((request) => request.path.endsWith('/indicator'))).toBe(false)
