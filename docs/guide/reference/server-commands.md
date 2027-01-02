@@ -86,6 +86,7 @@ What is typed or pasted for a password or a code is not shown.
 | `wataprices probe --keywords "US Tech 100"` | Says whether Saxo gives your account a price for an instrument. `--uic` takes its number at Saxo |
 | `wataprices tradable --minutes 10` | Says which orders Saxo takes on the turbos, and compares two of its prices for that long. It orders nothing |
 | `wataprices history --days 2026-12-09,2026-12-17` | Says how far back Saxo still gives the past prices of turbos, those knocked out included, and compares them with what WATA recorded on these days. `--others "DAX,NVIDIA"` also looks for the turbos of other underlyings. It only runs while the market is closed |
+| `watatool capital_feed1 /app/bin/wata-capital-feed probe --history US100,DE40` | Says how far back Capital.com gives the 1-minute candles of an instrument |
 | `watadisk now` | Measures the disk at once, and says what it found |
 | `watadisk show` | Says the newest measure, made each hour |
 

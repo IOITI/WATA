@@ -114,12 +114,15 @@ func TestTheProbeIsAskedOneThing(t *testing.T) {
 		code      int
 		says      string
 	}{
-		{nil, 2, "one of the arguments --search --epic is required"},
+		{nil, 2, "one of the arguments --search --epic --history is required"},
 		{[]string{"--search", "a", "--epic", "US100"}, 2, "and one only"},
 		{[]string{"--epic", "US100", "--environment", "paper"}, 2, "argument --environment: invalid choice: 'paper' (choose from 'demo', 'live')"},
 		{[]string{"--epic", "US100", "more"}, 2, "unrecognized arguments: more"},
 		{[]string{"--epic", "US100", "--minutes", "long"}, 2, `invalid value "long" for flag -minutes`},
-		{[]string{"--help"}, 0, "either --search or --epic"},
+		{[]string{"--history", "US100", "--epic", "US100"}, 2, "and one only"},
+		{[]string{"--history", "US100, DE40"}, 2, "' DE40' is not a name of Capital.com's, such as US100"},
+		{[]string{"--history", "A,B,C,D,E,F"}, 2, "5 instruments at most"},
+		{[]string{"--help"}, 0, "either --search, --epic or --history"},
 		{[]string{"--epic", "US100"}, 2, "No login: set the Capital.com login in the admin's Credentials (read in the feed's container), or CAPITAL_IDENTIFIER, CAPITAL_PASSWORD in the environment."},
 	} {
 		t.Setenv("CAPITAL_API_KEY", "a key")

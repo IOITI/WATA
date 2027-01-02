@@ -19,6 +19,7 @@ import signal
 import subprocess
 import threading
 import time
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 import pika
@@ -478,11 +479,41 @@ Name one with --epic to see its quotes, or in trade.config.capital_feed.instrume
 """
 
 
-def test_in_its_container_the_probe_has_the_login_of_the_database(programs, server, capital, start):
-    start({"enabled": False})
+@pytest.mark.parametrize("settings, asked_for, account", [({}, [], "demo"), ({"environment": "live"}, [], "live"), ({"environment": "live"}, ["--environment", "demo"], "demo")])
+def test_in_its_container_the_probe_has_the_login_and_the_account_of_the_feed(programs, server, capital, start, settings, asked_for, account):
+    start({"enabled": False, **settings})
     number = len(server.services) - 1
     given = {"WATA_CONFIG_PATH": f"{server.folder}/etc/config-{number}.json", "WATA_KEYS_DIR": f"{server.folder}/keys-{ROLE}-{number}"}
-    assert ended(probe(programs, capital, "--search", "tech", login={}, **given))[:2] == (0, FOUND)
+    assert ended(probe(programs, capital, "--search", "tech", *asked_for, login={}, **given))[:2] == (0, FOUND.replace("the demo", f"the {account}"))
+
+
+def test_the_probe_finds_the_oldest_candle(programs, capital):
+    # A Thursday that follows a Wednesday without any: found by the first of the questions that go through the days.
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    wednesday = today - timedelta(days=(today.weekday() - 2 + 6) % 7 + 1)
+    begins = wednesday - timedelta(days=6) + timedelta(hours=7, minutes=30)
+    capital.prices["US100"] = [candle(at) for at in (begins, begins + timedelta(hours=1), wednesday + timedelta(hours=9), wednesday + timedelta(hours=10))]
+    code, said, wrong = ended(probe(programs, capital, "--history", "US100,XX"))
+    assert (code, wrong) == (0, "") and said == f"""Logged in to the demo account.
+How far back Capital.com's 1-minute candles go: a question a second, and under a minute for each instrument.
+
+US100: US Tech 100 (INDICES, USD), market TRADEABLE
+  1-minute candles since {begins:%Y-%m-%d %H:%M} UTC
+  from 08:00 to 24:00 UTC: 2 on {wednesday:%Y-%m-%d}, each with a bid and an ask; 2 on {wednesday:%Y-%m-%d}
+
+XX: Capital.com does not have it (error.not-found.epic). --search finds its names.
+"""
+    questions = [request for request in capital.asked if request.method == "GET"]
+    assert [request.name for request in questions] == ["US100"] * 9 + ["XX"]
+    first = dict(urllib.parse.parse_qsl(questions[1].path.partition("?")[2]))
+    assert first == {"resolution": "MINUTE", "from": f"{wednesday:%Y-%m-%d}T08:00:00", "to": f"{wednesday:%Y-%m-%d}T23:59:00", "max": "960"}
+
+
+def test_the_probe_ends_its_search_when_it_is_asked_to_slow_down(programs, capital):
+    capital.answers("US100", Answer(200, capital.markets["US100"]), refused(429, "error.too-many.requests"))
+    code, said, wrong = ended(probe(programs, capital, "--history", "US100,XX"))
+    assert code == 1 and wrong == "Capital.com asked to slow down (429) for GET /api/v1/prices/US100\n"
+    assert said.endswith("\n\nUS100: US Tech 100 (INDICES, USD), market TRADEABLE\n  nothing was learnt of its past\n")
 
 
 def test_the_probe_searches_and_says_what_is_wrong(programs, capital):

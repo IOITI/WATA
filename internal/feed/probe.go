@@ -20,6 +20,7 @@ import (
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/pynum"
+	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/vault"
 )
 
@@ -31,7 +32,8 @@ const (
 )
 
 // Probe is a command run by hand before the feed is switched on: it says what Capital.com gives a login, and what its
-// documentation leaves open. With --search, it lists the markets a term finds. With --epic, it says:
+// documentation leaves open. With --search, it lists the markets a term finds. With --history, it says how far back the
+// candles of a minute of some instruments go. With --epic, it says:
 //
 //   - the instrument as Capital.com describes it, with its opening hours;
 //   - where the stream of the session is, and that it sends quotes;
@@ -41,7 +43,8 @@ const (
 //     TradingView's chart of Capital.com shows.
 //
 // The login is read from the environment, or from the database where the feed's key is, and nothing of it is written. The
-// end of ctx, Ctrl-C, ends the listening sooner, and the command at any other moment. It gives the program's exit code.
+// account is the one asked for, or else that of the feed's settings. The end of ctx, Ctrl-C, ends the listening sooner, and
+// the command at any other moment. It gives the program's exit code.
 func Probe(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 	asked, err := askedOf(arguments, wrong)
 	switch {
@@ -51,9 +54,16 @@ func Probe(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 		return 2
 	}
 	log := &logging.Log{Logger: slog.New(onlyWarnings{wrong}), Secrets: &logging.Secrets{}}
+	c, err := config.Load(os.Getenv("WATA_CONFIG_PATH"))
+	if err != nil {
+		c = nil // outside the feed's container
+	}
+	if asked.environment == "" {
+		asked.environment = environmentOf(c)
+	}
 	login, missing := capital.LoginOfEnvironment()
-	if login == nil {
-		login = sealedLogin(ctx, log)
+	if login == nil && c != nil {
+		login = sealedLogin(ctx, c, log)
 	}
 	if login == nil {
 		fmt.Fprintf(wrong, "No login: set the Capital.com login in the admin's Credentials (read in the feed's container), or %s in the environment.\n",
@@ -80,10 +90,11 @@ func Probe(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 	return 0
 }
 
-// question is what the command is asked: a search, or an instrument.
+// question is what the command is asked: a search, an instrument, or the past of some.
 type question struct {
 	search, epic string
-	environment  string
+	history      []string
+	environment  string // "" for that of the feed's settings
 	minutes      float64
 }
 
@@ -94,22 +105,40 @@ func askedOf(arguments []string, wrong io.Writer) (question, error) {
 	flags.SetOutput(wrong)
 	flags.StringVar(&q.search, "search", "", `a search, e.g. "US Tech 100"`)
 	flags.StringVar(&q.epic, "epic", "", "an instrument, e.g. US100: its details, its quotes and its volume")
-	flags.StringVar(&q.environment, "environment", capital.Demo, "which account the key logs into, "+strings.Join(capital.Environments, " or "))
+	flags.Func("history", "up to 5 instruments, e.g. US100,DE40: how far back their 1-minute candles go", func(given string) error {
+		q.history = strings.Split(given, ",")
+		for _, epic := range q.history {
+			if !capital.IsEpic(epic) {
+				return fmt.Errorf("%s is not a name of Capital.com's, such as US100", pytext.Repr(epic))
+			}
+		}
+		if len(q.history) > mostEpics {
+			return fmt.Errorf("%d instruments at most", mostEpics)
+		}
+		return nil
+	})
+	flags.StringVar(&q.environment, "environment", "", "which account the key logs into, "+strings.Join(capital.Environments, " or ")+" (that of the feed's settings, or else "+capital.Demo+")")
 	flags.Float64Var(&q.minutes, "minutes", 3, "how long to listen to the stream")
 	flags.Usage = func() {
-		fmt.Fprintf(wrong, "Check what Capital.com gives this login (%s in the environment): either --search or --epic.\n", strings.Join(capital.Variables, ", "))
+		fmt.Fprintf(wrong, "Check what Capital.com gives this login (%s in the environment): either --search, --epic or --history.\n", strings.Join(capital.Variables, ", "))
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(arguments); err != nil {
 		return q, err
 	}
+	asked := 0
+	for _, one := range []bool{q.search != "", q.epic != "", len(q.history) > 0} {
+		if one {
+			asked++
+		}
+	}
 	var err error
 	switch {
 	case flags.NArg() > 0:
 		err = fmt.Errorf("unrecognized arguments: %s", strings.Join(flags.Args(), " "))
-	case (q.search == "") == (q.epic == ""):
-		err = errors.New("one of the arguments --search --epic is required, and one only")
-	case !slices.Contains(capital.Environments, q.environment):
+	case asked != 1:
+		err = errors.New("one of the arguments --search --epic --history is required, and one only")
+	case q.environment != "" && !slices.Contains(capital.Environments, q.environment):
 		err = errors.New(argparse.WrongChoice("--environment", q.environment, capital.Environments...))
 	}
 	if err != nil {
@@ -132,6 +161,20 @@ func (q question) answer(ctx context.Context, client *capital.Client, out io.Wri
 			return err
 		}
 		fmt.Fprintln(out, foundFor(q.search, found))
+		return nil
+	}
+	if len(q.history) > 0 {
+		fmt.Fprintln(out, "How far back Capital.com's 1-minute candles go: a question a second, and under a minute for each instrument.")
+		l := &looking{in: client, now: time.Now(), every: betweenAsks}
+		for _, epic := range q.history {
+			found, err := l.reachOf(ctx, epic)
+			if err == nil || found.market.Epic != "" {
+				fmt.Fprintln(out, "\n"+found.said())
+			}
+			if err != nil {
+				return err
+			}
+		}
 		return nil
 	}
 	described, err := client.Market(ctx, q.epic)
@@ -171,12 +214,20 @@ func listen(ctx context.Context, client *capital.Client, epic string, long time.
 	return quotes, time.Since(began)
 }
 
-// sealedLogin is the login that the database holds for the feed, nil where its key is not.
-func sealedLogin(ctx context.Context, log *logging.Log) *capital.Login {
-	c, err := config.Load(os.Getenv("WATA_CONFIG_PATH"))
-	if err != nil {
-		return nil
+// environmentOf is the account of the feed's settings, or Demo when they say none.
+func environmentOf(c *config.Config) string {
+	if c == nil {
+		return capital.Demo
 	}
+	settings, _ := capital.ReadSettings(c) // whatever else is wrong with them
+	if !slices.Contains(capital.Environments, settings.Environment) {
+		return capital.Demo
+	}
+	return settings.Environment
+}
+
+// sealedLogin is the login that the database holds for the feed, nil where its key is not.
+func sealedLogin(ctx context.Context, c *config.Config, log *logging.Log) *capital.Login {
 	db, err := postgres.Open(postgres.Address(c), postgres.Options{Max: 1}, log.Logger)
 	if err != nil {
 		return nil
