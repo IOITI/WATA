@@ -737,11 +737,11 @@ export function RunPage() {
                       <VerdictPanel run={run} />
                     </div>
                     <div id="sweep" className={ANCHORED}>
-                      <SweepPanel runId={run.id} fields={fields} stress={Boolean(run.stress_of)} noise={run.noise_of ? (summary.noise ?? []) : undefined} />
+                      <SweepPanel run={run} fields={fields} stress={Boolean(run.stress_of)} noise={run.noise_of ? (summary.noise ?? []) : undefined} />
                     </div>
                     {!run.stress_of && !run.noise_of && (
                       <div id="choice" className={ANCHORED}>
-                        <ChoicePanel runId={run.id} summary={summary} fields={fields} />
+                        <ChoicePanel run={run} summary={summary} fields={fields} />
                       </div>
                     )}
                   </>

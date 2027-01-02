@@ -6,11 +6,12 @@ import { useNavigate } from 'react-router'
 
 import { CompareCurvesChart, CurvesLegend } from '@/components/charts/PerformanceCharts'
 import { api } from '@/lib/api'
-import type { BacktestField, BacktestNoiseLevel, BacktestSummary, BacktestSweep } from '@/lib/types'
+import type { BacktestField, BacktestNoiseLevel, BacktestRun, BacktestSummary, BacktestSweep } from '@/lib/types'
 
 import { choiceTrust, daysRange, NOISE_AXES, noiseSentences, STRESS_AXES, stressVerdict, walkForwardCurves, walkForwardSentence } from './robustness'
 import { axisName, cellName, METRICS, sweepGrid, sweepVerdict } from './sweep'
 import type { Metric, Part } from './sweep'
+import { useInputTitles } from './useInputTitles'
 import { plateauSentences } from './why'
 
 const PARTS: { id: Part; label: string }[] = [
@@ -77,17 +78,19 @@ export function SweepTable({
  * ``stress``: a stress sweep (later and dearer fills); ``noise``: a fill-noise stress, its levels as its summary says them.
  */
 export function SweepPanel({
-  runId,
+  run,
   fields,
   stress = false,
   noise,
 }: {
-  runId: string
+  run: Pick<BacktestRun, 'id' | 'request'>
   fields: readonly BacktestField[]
   stress?: boolean
   noise?: readonly BacktestNoiseLevel[]
 }) {
+  const runId = run.id
   const navigate = useNavigate()
+  const titles = useInputTitles(run)
   const [metricId, setMetricId] = useState(METRICS[0].id)
   const noisy = noise !== undefined
   // A stress chooses nothing: all its days are what it says.
@@ -98,6 +101,7 @@ export function SweepPanel({
   const sweepQuery = useQuery({ queryKey: ['backtest-sweep', runId], queryFn: () => api.backtestSweep(runId), staleTime: Infinity })
   const labels = {
     ...Object.fromEntries(fields.map((field) => [field.name, field.label])),
+    ...titles,
     ...(stress ? STRESS_AXES : {}),
     ...(noisy ? NOISE_AXES : {}),
   }
@@ -220,10 +224,12 @@ export function SweepPanel({
  * again window after window on the days before (walk-forward), and what the
  * number of combinations tried does to the best one's figures.
  */
-export function ChoicePanel({ runId, summary, fields }: { runId: string; summary: BacktestSummary; fields: readonly BacktestField[] }) {
+export function ChoicePanel({ run, summary, fields }: { run: Pick<BacktestRun, 'id' | 'request'>; summary: BacktestSummary; fields: readonly BacktestField[] }) {
+  const runId = run.id
+  const titles = useInputTitles(run)
   const sweepQuery = useQuery({ queryKey: ['backtest-sweep', runId], queryFn: () => api.backtestSweep(runId), staleTime: Infinity })
   const sweep = sweepQuery.data
-  const labels = Object.fromEntries(fields.map((field) => [field.name, field.label]))
+  const labels = { ...Object.fromEntries(fields.map((field) => [field.name, field.label])), ...titles }
   const trust = choiceTrust(summary)
   const walk = summary.walk_forward
   if (trust.length === 0 && walk === undefined) return null

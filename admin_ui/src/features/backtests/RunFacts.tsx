@@ -11,10 +11,12 @@ import { drawnPricing } from './execution'
 import { assetLabel, settingChanges } from './model'
 import { Measure, SettingChanges } from './parts'
 import { underlyingLabel } from './turboModel'
+import { useInputTitles } from './useInputTitles'
 
 /** What a run was asked: its signals, its asset, its days, and what it changed of WATA's settings. */
 export function RunFacts({ run, labels }: { run: BacktestRun; labels: Parameters<typeof settingChanges>[2] }) {
   const request = run.request
+  const titles = useInputTitles(run)
   const source = request.source
   const engine = run.summary?.made_with.engine
   const turbos = run.summary?.made_with.turbos
@@ -69,7 +71,7 @@ export function RunFacts({ run, labels }: { run: BacktestRun; labels: Parameters
             {formatDay(request.from)} to {formatDay(request.to)}
           </Measure>
           {source.kind === 'pine' && source.rule.inputs.length > 0 && (
-            <Measure label="Inputs">{source.rule.inputs.map((entry) => `${entry.title ?? entry.id} ${String(entry.value)}`).join(', ')}</Measure>
+            <Measure label="Inputs">{source.rule.inputs.map((entry) => `${titles[entry.id] ?? entry.id} ${String(entry.value)}`).join(', ')}</Measure>
           )}
           {source.kind === 'pine' && (
             <Measure label="Alerts">{source.rule.alerts.map((entry) => `“${entry.title}” → ${entry.action}`).join('; ') || 'alert() calls'}</Measure>

@@ -1784,10 +1784,55 @@ describe('a sweep', () => {
     expect(screen.getByText(/the choice is mostly fitting/)).toBeInTheDocument()
     const walk = await findPart('Walk-forward')
     expect(within(walk).getByText(/again every 1 day, made −0\.50% over the 2 days after each choice/)).toBeInTheDocument()
+    // An input of the script by its title, which the run has: nothing is compiled for it.
+    expect(within(walk).getByText('fast length 8')).toBeInTheDocument()
+    expect(screen.queryByText(/in_0/)).not.toBeInTheDocument()
+    expect(sent.some((request) => request.path.startsWith('/api/ta/scripts/'))).toBe(false)
     expect(within(walk).getByText('12 Oct to 13 Oct')).toBeInTheDocument()
     expect(within(walk).getAllByText('2 of 2')).toHaveLength(2)
     // Named in the legend (the chart's table for screen readers names it too).
     expect(within(within(walk).getByRole('list', { name: 'Legend' })).getByText('The best, known afterwards')).toBeInTheDocument()
+  })
+})
+
+describe('a sweep over an input that its run left at its default', () => {
+  // A run keeps the titles of the inputs it set alone: the others are read from its version of the script.
+  const swept = (name: string) => {
+    const pine = run().request
+    if (pine.source.kind !== 'pine') throw new Error('The made-up run is one of a script')
+    const axes = [{ kind: 'input' as const, name, values: [8, 12] }]
+    runs[STRESS_ID] = run({
+      id: STRESS_ID, kind: 'sweep', name: 'EMA lengths',
+      request: {
+        ...pine, kind: 'sweep', baseline: null, sweep: { axes, held_out: 0.3 },
+        source: { ...pine.source, rule: { ...pine.source.rule, inputs: [] } },
+      },
+      summary: { made_with: run().summary!.made_with, days: { asked: 3, tested: 3, by_status: { tested: 3 } }, cells: 2, warnings: [] },
+    })
+    sweeps[STRESS_ID] = {
+      axes, held_out: 0.3, held_out_from: '2026-10-16',
+      cells: [8, 12].map((length) => ({
+        values: [length], tuning: figures(length), held_out: figures(1), whole: figures(2), money: run().summary!.money!, signals: run().summary!.signals!,
+      })),
+    }
+    renderAt(`/backtests/${STRESS_ID}`)
+  }
+
+  it('calls it by its title in the script', async () => {
+    swept('in_0')
+
+    const grid = await screen.findByRole('table', { name: /by fast length$/ })
+    await userEvent.setup().click(within(grid).getAllByRole('button')[1])
+    expect(screen.getByText('Chosen: fast length 12.')).toBeInTheDocument()
+    expect(screen.queryByText(/in_0/)).not.toBeInTheDocument()
+  })
+
+  it('calls it by its id when the script has no such input', async () => {
+    swept('in_7')
+
+    expect(await screen.findByRole('table', { name: /by input in_7$/ })).toBeInTheDocument()
+    await waitFor(() => expect(sent.some((request) => request.path === `/api/ta/scripts/${SCRIPT.id}/versions/1`)).toBe(true))
+    expect(screen.getByRole('table', { name: /by input in_7$/ })).toBeInTheDocument()
   })
 })
 
