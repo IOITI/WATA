@@ -5,7 +5,7 @@
 import { formatDateTime, formatNumber, formatSpan, formatWait, type MeterTone, type StatusTone } from 'ioiti-ui'
 
 import { plural } from '@/lib/plural'
-import { capital } from '@/lib/sentence'
+import { asPagesWrite, capital } from '@/lib/sentence'
 import type {
   BacktestPaper,
   TaEngine,
@@ -446,7 +446,7 @@ const WHOLE_FOR = { heap: "its runner's heap", differed: 'a whole run gave other
 export function wholeNowLabel(rule: Pick<TaMonitorRule, 'whole'>, timeZone: string): { summary: string; detail: string } | null {
   const whole = rule.whole
   if (!whole) return null
-  const why = whole.why ? `${capital(whole.why)}. ` : ''
+  const why = whole.why ? `${capital(asPagesWrite(whole.why))}. ` : ''
   const setting = whole.setting
     ? ` A larger heap for its runner holds its run: ${whole.setting.path}, ${formatNumber(whole.setting.mb)} MB now in the configuration, read at the engine's start.`
     : ''

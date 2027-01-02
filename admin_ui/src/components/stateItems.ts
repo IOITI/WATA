@@ -5,7 +5,7 @@ import { createElement } from 'react'
 
 import { releaseChipHint } from '@/features/system/release'
 import { restartNeededHint } from '@/features/system/restarts'
-import { counted } from '@/lib/plural'
+import { asPagesWrite } from '@/lib/sentence'
 import { SAXO_SERVICE_ID } from '@/lib/types'
 import type { Health, ServiceHealth, Session } from '@/lib/types'
 
@@ -42,7 +42,7 @@ function servicesItem(services: readonly ServiceHealth[]): StateItem {
       tone: 'danger',
       icon: createElement(ServerCrash),
       label: down.length === 1 ? `${down[0].name}: down` : `${down.length} services down`,
-      detail: down.length === 1 ? counted(down[0].detail) : `${listed(down.map((service) => service.name))}.`,
+      detail: down.length === 1 ? asPagesWrite(down[0].detail) : `${listed(down.map((service) => service.name))}.`,
       href: '/system',
     }
   }
@@ -52,7 +52,7 @@ function servicesItem(services: readonly ServiceHealth[]): StateItem {
       tone: 'warning',
       icon: createElement(TriangleAlert),
       label: warning.length === 1 ? `${warning[0].name}: warning` : `${warning.length} services to watch`,
-      detail: warning.length === 1 ? counted(warning[0].detail) : `${listed(warning.map((service) => service.name))}.`,
+      detail: warning.length === 1 ? asPagesWrite(warning[0].detail) : `${listed(warning.map((service) => service.name))}.`,
       href: '/system',
     }
   }

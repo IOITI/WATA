@@ -45,7 +45,7 @@ describe('the states of the top bar', () => {
 
   it('name the services down, else those to watch', () => {
     const one = stateItems({ session: SESSION, health: health([service('disk', 'Disk space', 'warning', '12 % free')]), live: true })
-    expect(one.find((item) => item.id === 'services')).toMatchObject({ tone: 'warning', label: 'Disk space: warning', detail: '12 % free' })
+    expect(one.find((item) => item.id === 'services')).toMatchObject({ tone: 'warning', label: 'Disk space: warning', detail: '12% free' })
     const several = stateItems({
       session: SESSION,
       health: health([service('ta_engine', 'TA engine', 'down'), service('capital_feed', 'Capital.com feed', 'down'), service('disk', 'Disk space', 'warning')]),

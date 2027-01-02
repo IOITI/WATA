@@ -277,7 +277,7 @@ describe('how the engine runs a rule\'s new bars', () => {
     const why = "the runner's heap would be 72 % full at its next check, past the 60 % it may be at holding runs"
 
     expect(wholeLine({ continued: false, whole: why, whole_since: '2026-11-03T16:52:51+00:00', whole_for: 'heap', runner: 'shadow' }, 'Europe/Paris')).toEqual({
-      text: `Each new bar runs it whole since 03 Nov, 17:52, until the daily restart: ${why}. A larger heap for its runner holds its run: `
+      text: `Each new bar runs it whole since 03 Nov, 17:52, until the daily restart: ${why.replaceAll(' %', '%')}. A larger heap for its runner holds its run: `
         + "trade.config.ta_engine.shadow_runner_memory_mb, read at the engine's start.",
       letGo: true,
     })

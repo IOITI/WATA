@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
+import { asPagesWrite } from '@/lib/sentence'
 import type { TaMonitorNow } from '@/lib/types'
 
 import { EngineLine } from './EngineLine'
@@ -36,7 +37,7 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
       description="What can cost a live signal. A check fails at half of the limit it watches; the top bar names the first that failed."
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-        <CheckList checks={now.checks} label="Checks of the last minutes" hrefOf={checkHref} />
+        <CheckList checks={now.checks.map((check) => ({ ...check, detail: asPagesWrite(check.detail) }))} label="Checks of the last minutes" hrefOf={checkHref} />
         <KpiGrid columns={3}>
           {tilesOf(now).map((tile) => (
             <KpiTile key={tile.key} label={tile.label} value={tile.value} hint={tile.hint}>
@@ -50,7 +51,7 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
       {now.notes.length > 0 && (
         <ul aria-label="Notes" className="mt-5 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           {now.notes.map((note) => (
-            <li key={note}>{note}</li>
+            <li key={note}>{asPagesWrite(note)}</li>
           ))}
         </ul>
       )}

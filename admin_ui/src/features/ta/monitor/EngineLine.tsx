@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle, Code, StatusBadge, TextLink } from
 import type { ReactNode } from 'react'
 
 import { anchorOf } from '@/features/config/catalog'
-import { counted } from '@/lib/plural'
+import { asPagesWrite } from '@/lib/sentence'
 import type { TaEngine } from '@/lib/types'
 
 import { ENGINE_TROUBLE, engineSaid } from './monitorModel'
@@ -33,7 +33,7 @@ export function EngineLine({ engine, timeZone, children }: {
       <AlertTitle>{trouble.title}</AlertTitle>
       <AlertDescription className="space-y-1">
         {engine.enabled ? (
-          <p>{counted(engine.detail)}</p>
+          <p>{asPagesWrite(engine.detail)}</p>
         ) : (
           <p>
             They run once <TextLink href={SWITCH}>Run the signal rules</TextLink> is on and <Code>ta</Code> is in{' '}

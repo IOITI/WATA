@@ -286,7 +286,7 @@ describe('how a rule\'s new bars were run', () => {
 
     expect(wholeNowLabel(heap, 'Europe/Paris')).toEqual({
       summary: "Each new bar runs it whole since 03 Nov, 17:52 (its runner's heap)",
-      detail: "The runner's heap would be 72 % full at its next check, past the 60 % it may be at holding runs. Each new bar is a run "
+      detail: "The runner's heap would be 72% full at its next check, past the 60% it may be at holding runs. Each new bar is a run "
         + 'over all its bars, slower as they grow, until the daily restart. A larger heap for its runner holds its run: '
         + "trade.config.ta_engine.shadow_runner_memory_mb, 256 MB now in the configuration, read at the engine's start.",
     })

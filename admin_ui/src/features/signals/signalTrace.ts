@@ -4,8 +4,7 @@ import type { BadgeTone, TimelineItem } from 'ioiti-ui'
 import { between, inTimeOrder, orderLife, signalSteps, timelineItem } from '@/features/positions/orderLife'
 import type { LifeStep } from '@/features/positions/orderLife'
 import { answerText } from '@/features/positions/orderRequests'
-import { counted } from '@/lib/plural'
-import { capital } from '@/lib/sentence'
+import { asPagesWrite, capital } from '@/lib/sentence'
 import type { JournalEntry, Order, OrderRequest, OrderSignal, Page, Signal, SignalTrace } from '@/lib/types'
 
 /**
@@ -156,7 +155,7 @@ function journalStep(trace: SignalTrace): LifeStep | null {
     label: executed ? `Journaled by the trader: ${outcome.label.toLowerCase()}` : `The trader’s outcome: ${outcome.label.toLowerCase()}`,
     at: journal.decided_at,
     clock: 'wata',
-    note: executed ? 'Written once its orders were done' : counted(journal.reason ?? ''),
+    note: executed ? 'Written once its orders were done' : asPagesWrite(journal.reason ?? ''),
     tone: journal.outcome === 'failed' ? 'danger' : journal.outcome === 'refused' ? 'warning' : undefined,
   }
 }

@@ -7,6 +7,7 @@ import type { IPineInput } from 'pinets'
 import { momentOf } from '@/features/prices/chartData'
 import type { ChartMark } from '@/features/prices/chartData'
 import { ApiError } from '@/lib/api'
+import { asPagesWrite } from '@/lib/sentence'
 import type {
   BacktestRun, TaAlertAction, TaComparisonRow, TaRule, TaRuleBars, TaRuleFields, TaRuleMode, TaRuleState, TaScriptSummary,
 } from '@/lib/types'
@@ -53,12 +54,12 @@ const RUNNER_HEAP = {
  */
 export function wholeLine(figures: TaRuleState['figures'], timeZone: string): { text: string; letGo: boolean } | null {
   if (!figures.whole) return null
-  if (!figures.whole_since) return { text: `Each new bar runs it whole: ${figures.whole}.`, letGo: false }
+  if (!figures.whole_since) return { text: `Each new bar runs it whole: ${asPagesWrite(figures.whole)}.`, letGo: false }
   const heap = figures.whole_for === 'heap'
     ? ` A larger heap for its runner holds its run: ${figures.runner === 'shadow' ? RUNNER_HEAP.shadow : RUNNER_HEAP.live}, read at the engine's start.`
     : ''
   return {
-    text: `Each new bar runs it whole since ${formatDateTime(figures.whole_since, timeZone, false)}, until the daily restart: ${figures.whole}.${heap}`,
+    text: `Each new bar runs it whole since ${formatDateTime(figures.whole_since, timeZone, false)}, until the daily restart: ${asPagesWrite(figures.whole)}.${heap}`,
     letGo: true,
   }
 }

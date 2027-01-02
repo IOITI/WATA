@@ -21,7 +21,7 @@ import { liveCheckDayHref } from '@/features/ta/signals/liveCheckModel'
 import { rulePath } from '@/features/ta/signals/ruleModel'
 import { RulePeekName } from '@/features/ta/signals/RulePeek'
 import { api, isNotFound } from '@/lib/api'
-import { counted } from '@/lib/plural'
+import { asPagesWrite } from '@/lib/sentence'
 import type { Order, SignalTrace } from '@/lib/types'
 
 import { fateBadge, sourceSaid, stillUnderWay, traceFigures, traceName, traceTimeline } from './signalTrace'
@@ -66,7 +66,7 @@ function Identity({ trace, timeZone }: { trace: SignalTrace; timeZone: string })
         <ActionBadge action={trace.action} />
         {trace.indice && <span className="text-muted-foreground">{trace.indice}</span>}
         <Badge tone={fate.tone}>{fate.label}</Badge>
-        {trace.fate.reason && <span className="text-foreground/80">{counted(trace.fate.reason)}</span>}
+        {trace.fate.reason && <span className="text-foreground/80">{asPagesWrite(trace.fate.reason)}</span>}
       </div>
       <dl className="flex flex-wrap gap-x-8 gap-y-2 text-xs text-muted-foreground">
         <div>
