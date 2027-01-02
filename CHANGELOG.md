@@ -22,7 +22,7 @@
 - **Live is blue and shadow grey.** Red and amber are for what fails or waits. The live rules come first.
 - **A setting's warning is on its row**, before it is opened.
 - **In a sweep, a press on a cell chooses it**, and a button runs it. One press started a backtest and left the page.
-- **"What execution cost" names the days it covers**, and a cost has no plus, which read as a gain.
+- **"Execution costs" names the days it covers**, and a cost has no plus, which read as a gain. It was "What execution cost".
 - **Compare names the rule** whose signals a run traded.
 
 **A backtest says whether to believe it before it says what it made.**
@@ -45,7 +45,7 @@
 
 **The pages of your trades begin with the answer.**
 
-- **Signals says what WATA did with the latest signal**, and leads to its page. The journal comes next and the form that sends a signal last: "why was this one not traded?" was answered under a form set to "Close all positions".
+- **"Signals received" says what WATA did with the latest signal**, and leads to its page. The journal comes next and the form that sends a signal last: "why was this one not traded?" was answered under a form set to "Close all positions".
 - **The Report opens on today**, and steps to the day before and the day after. It opened on averages, with today third.
 - **Performance keeps together what follows the days you chose.** Edge Watch and the paper days do not: they are in a part of their own at the foot, with Edge Watch's word in a line under the tiles.
 - **A day, an instrument and a purchase lead to their trades** or their orders.
