@@ -221,14 +221,14 @@ def _read(bench, name: str):
 def test_the_edge_guard_pauses_what_is_broken(bench):
     rows = until(lambda: bench.place.sql("SELECT key FROM trade_risk_state ORDER BY key"), 60)
     assert [row["key"] for row in rows] == ["entries_paused_by_edge_guard", "entries_paused_since"]
-    real = f"the real trades of rule 'Cross R60' since {SINCE}: 40 trade(s), -68.41 %; its trades look like random entries' rather than its reference's"
+    real = f"the real trades of rule 'Cross R60' since {SINCE}: 40 trades, -68.41 %; its trades look like random entries' rather than its reference's"
     [line] = until(lambda: [line for line in bench.audited() if "edge guard" in line["action"]])
     assert (line["ip"], line["action"]) == ("edge-guard", "new entries paused by the edge guard") and line["detail"].startswith(real), line
     # What is said of the guard, of the rule and of the check left unsettled is sent side by side, in no order; the sign-in's too.
     said = bench.said(6)
-    for begins in ("⏸️ WATA: new entries paused by the edge guard. T" + real[1:], "📐 WATA Edge Watch, rule 'Cross R60' on paper: Broken after 42 trade(s), -71.77 %.",
-                   "📐 WATA Edge Watch, the real trades of rule 'Cross R60': Broken after 40 trade(s), -68.41 %.",
-                   "Forward check of 'Cross holds still': broken after 42 trade(s), -74.91 % — ", "Forward check of 'Cross holds still' ended (judged broken): ", "🛠 WATA Admin: login"):
+    for begins in ("⏸️ WATA: new entries paused by the edge guard. T" + real[1:], "📐 WATA Edge Watch, rule 'Cross R60' on paper: Broken after 42 trades, -71.77 %.",
+                   "📐 WATA Edge Watch, the real trades of rule 'Cross R60': Broken after 40 trades, -68.41 %.",
+                   "Forward check of 'Cross holds still': broken after 42 trades, -74.91 % — ", "Forward check of 'Cross holds still' ended (judged broken): ", "🛠 WATA Admin: login"):
         assert sum(one.startswith(begins) for one in said) == 1, (begins, said)
     assert len(said) == 6, said
 

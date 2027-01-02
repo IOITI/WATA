@@ -19,6 +19,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -158,6 +159,26 @@ func File(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(content)
+}
+
+// counts are those the Python wrote as "3 trade(s)", told from the others by the words around them.
+var counts = []struct {
+	now *regexp.Regexp
+	was string
+}{
+	{regexp.MustCompile(`has (\d+) trades? over (\d+) tested days?:`), "has $1 trade(s) over $2 tested day(s):"},
+	{regexp.MustCompile(`(\d+|None) ((?:real |paper )?trade|weekday|day|other rule)s?( judged of the | since the test | since its reference |` +
+		`, [+-]| in shadow of | to fetch when | lost more than | of history before | not sent: | to draw from: )`), "$1 $2(s)$3"},
+	{regexp.MustCompile(`stopped (\d+) process(?:es)? during`), "stopped $1 process(es) during"},
+}
+
+// Uncounted gives a text of the Go back in the words of the Python's answers: the console says "3 trades" and "1 trade" since
+// v1.11.0, where the Python said "3 trade(s)". What is kept of an answer may be a digest, which has no words to replace.
+func Uncounted(text string) string {
+	for _, count := range counts {
+		text = count.now.ReplaceAllString(text, count.was)
+	}
+	return text
 }
 
 // Different says that an answer is not Python's: what was asked, Go's answer, Python's.

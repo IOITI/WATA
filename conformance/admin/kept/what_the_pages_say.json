@@ -4548,7 +4548,7 @@
    "said": {
     "enabled": true,
     "status": "warning",
-    "detail": "3 live signals of a rule no longer there (0f1e2d3c4b5a) and 1 other rule(s) not sent: The web server answered 503. (4 more on the Engine monitor)",
+    "detail": "3 live signals of a rule no longer there (0f1e2d3c4b5a) and 1 other rule not sent: The web server answered 503. (4 more on the Engine monitor)",
     "engine": {
      "updated_at": "2026-11-18T14:30:00+00:00",
      "started_at": "2026-11-18T09:30:00+00:00",
@@ -4756,7 +4756,7 @@
       "id": "sent",
       "label": "Live signals sent",
       "state": "fail",
-      "detail": "3 live signals of a rule no longer there (0f1e2d3c4b5a) and 1 other rule(s) not sent: The web server answered 503."
+      "detail": "3 live signals of a rule no longer there (0f1e2d3c4b5a) and 1 other rule not sent: The web server answered 503."
      },
      {
       "id": "age",

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -127,8 +128,8 @@ func Of(trades, days []*pyjson.Object, settings *pyjson.Object) (*Figures, error
 		f.Notes = append(f.Notes, strconv.Itoa(len(found))+" trades: LuxAlgo advises a hundred or more for its bootstrap")
 	}
 	if beyond > 0 {
-		f.Notes = append(f.Notes, strconv.Itoa(beyond)+
-			" trade(s) lost more than the stop (a knock-out, or a sale past it): below -1 R")
+		f.Notes = append(f.Notes, counted.Of(beyond, "trade")+
+			" lost more than the stop (a knock-out, or a sale past it): below -1 R")
 	}
 	return f, nil
 }

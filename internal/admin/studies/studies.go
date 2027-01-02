@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/elsewhere"
 	"github.com/IOITI/wata/internal/process"
@@ -234,7 +235,7 @@ var errHere = errors.New("studies: run here")
 
 // made runs a study's program to its end, for so long at most, and reads its answer.
 func (s *Service) made(ctx context.Context, command []string, out, log string, most time.Duration) (*pyjson.Object, error) {
-	killsBefore, counted := s.Kills()
+	killsBefore, known := s.Kills()
 	child, err := s.Start(command, program.Root(), log)
 	if err != nil {
 		return nil, err
@@ -263,13 +264,13 @@ func (s *Service) made(ctx context.Context, command []string, out, log string, m
 		if said == "" {
 			said = "nothing"
 		}
-		return nil, refuse.NotPossiblef("The study gave no answer: %s (%s)", s.ending(child.Exit(), killsBefore, counted), said)
+		return nil, refuse.NotPossiblef("The study gave no answer: %s (%s)", s.ending(child.Exit(), killsBefore, known), said)
 	}
 	return answer, nil
 }
 
 // ending is how the study's program ended, and the memory then: why a study gave no answer.
-func (s *Service) ending(code process.Exit, killsBefore int, counted bool) string {
+func (s *Service) ending(code process.Exit, killsBefore int, known bool) string {
 	said := "it "
 	if code < 0 && code != process.NotEnded {
 		said = "it was "
@@ -279,8 +280,8 @@ func (s *Service) ending(code process.Exit, killsBefore int, counted bool) strin
 		parts = append(parts, "the admin used "+pynum.Grouped(float64(found.Used)/megabyte, 0)+" of its "+
 			pynum.Grouped(float64(found.Limit)/megabyte, 0)+" MB then")
 	}
-	if after, known := s.Kills(); counted && known && after > killsBefore {
-		parts = append(parts, "the kernel's OOM killer stopped "+strconv.Itoa(after-killsBefore)+" process(es) meanwhile")
+	if after, still := s.Kills(); known && still && after > killsBefore {
+		parts = append(parts, "the kernel's OOM killer stopped "+counted.Of(after-killsBefore, "process", "processes")+" meanwhile")
 	}
 	return strings.Join(parts, ", ")
 }

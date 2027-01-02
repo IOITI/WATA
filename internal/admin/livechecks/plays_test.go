@@ -423,7 +423,7 @@ func TestPythonPlaysTheSameLiveChecks(t *testing.T) {
 			if asked {
 				count = 1
 			}
-			saidDigest := digest(names.text(written(said)))
+			saidDigest := digest(reference.Uncounted(names.text(written(said))))
 			got := names.text(written(pyjson.Obj("said", saidDigest, "refused", refused, "asked", count, "new", added,
 				"gone", gone, "calibrated", read("live_check", "calibrated.json"),
 				"links", digest(read("live_check", "links.json")), "history", histories)))

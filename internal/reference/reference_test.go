@@ -38,3 +38,17 @@ func TestAnswersThatAChangeContradictsAreForgottenOnlyWhenAsked(t *testing.T) {
 		t.Errorf("read as %v, what is left is %q, %v", read, kept, err)
 	}
 }
+
+func TestACountIsGivenBackInPythonsWords(t *testing.T) {
+	for now, was := range map[string]string{
+		"its reference has 1 trade over 12 tested days: 30 trades over 10 days at least": "its reference has 1 trade(s) over 12 tested day(s): 30 trades over 10 days at least",
+		"1 trade judged of the 10 it takes":                                              "1 trade(s) judged of the 10 it takes",
+		"Broken after 42 trades, -71.77 %.":                                              "Broken after 42 trade(s), -71.77 %.",
+		"stopped 3 processes during":                                                     "stopped 3 process(es) during",
+		"+3.2 % in 12 trades over 3 days":                                                "+3.2 % in 12 trades over 3 days",
+	} {
+		if said := Uncounted(now); said != was {
+			t.Errorf("%q is given back as %q, not %q", now, said, was)
+		}
+	}
+}

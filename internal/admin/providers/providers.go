@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/bars"
@@ -231,11 +232,8 @@ func HistoryState(on bool, fetched, keep *pyjson.Object) (health.Status, string)
 	case "up_to_date", "fetching":
 		return health.OK, "Kept up to date"
 	case "due", "waiting_for_close", "pausing":
-		missing := any(int64(0))
-		if keep.Has("missing") {
-			missing = keep.Get("missing")
-		}
-		return health.OK, "Kept up to date: " + pytext.Str(missing) + " day(s) to fetch when the market is closed"
+		missing, _ := pyjson.Whole(keep.Get("missing"))
+		return health.OK, "Kept up to date: " + counted.Of(missing, "day") + " to fetch when the market is closed"
 	}
 	return health.OK, "Fetched on demand"
 }

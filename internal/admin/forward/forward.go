@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/edgeguard"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/admin/portfolios"
@@ -242,7 +243,7 @@ func SaidLine(entry, judgement *pyjson.Object, why string) string {
 		n = whole
 	}
 	cumulative, _ := pyjson.Real(judged.Get("cumulative"))
-	figures := strconv.FormatInt(n, 10) + " trade(s), " + pynum.Signed(cumulative, 2) + " %"
+	figures := counted.Of(n, "trade") + ", " + pynum.Signed(cumulative, 2) + " %"
 	verdict, _ := judged.Get("verdict").(string)
 	if why != "" {
 		said, known := endedSaid[why]

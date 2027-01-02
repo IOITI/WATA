@@ -381,7 +381,7 @@ function serve() {
           case 'trades':
             return json({ items: day14 === null || day14 === '2026-10-14' ? made : [] })
           case 'projection':
-            return json({ usable: false, why_not: '2 day(s) to draw from: 5 at least are needed, and many more to believe it', run_id: match[1] })
+            return json({ usable: false, why_not: '2 days to draw from: 5 at least are needed, and many more to believe it', run_id: match[1] })
           case 'signals':
             return json({
               items: [

@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pyrand"
@@ -472,13 +473,6 @@ func cutSaid(f feature, cut any, better bool) string {
 	return f.label + ": not " + pytext.Str(cut)
 }
 
-func counted(count int, noun string) string {
-	if count == 1 {
-		return strconv.Itoa(count) + " " + noun
-	}
-	return strconv.Itoa(count) + " " + noun + "s"
-}
-
 // Of says what separated a run's winners from its losers, known at entry, chosen on its first days and tested on the
 // later ones. trades, signals and days are the run's files; barsOf gives the index's minutes of a day; signalDelay is
 // the run's, in seconds.
@@ -538,7 +532,7 @@ func Of(trades, signals, runDays []*pyjson.Object, barsOf func(day string) []Bar
 		"fdr_q", FDRQ, "left_out", leftOut, "features", []any{}, "held", []any{}, "too_few", nil, "exits", exitHints(trades))
 	if len(rows) < leastTrades || len(names) < leastDays {
 		answer.Set("too_few", fmt.Sprintf("%s over %s: %d trades over %d days at least are needed to choose a cut on some "+
-			"days and test it on others", counted(len(rows), "trade"), counted(len(names), "day"), leastTrades, leastDays))
+			"days and test it on others", counted.Of(len(rows), "trade"), counted.Of(len(names), "day"), leastTrades, leastDays))
 		return answer, nil
 	}
 	splitAt := max(1, min(len(names)-1, int(pynum.RoundInt(float64(len(names))*chooseShare))))

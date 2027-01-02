@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -78,13 +79,6 @@ const (
 	copyStale    = 48 * time.Hour // a copy off the server may fail a night
 )
 
-func counted(n int64, noun string) string {
-	if n == 1 {
-		return "1 " + noun
-	}
-	return fmt.Sprint(n, " ", noun, "s")
-}
-
 // minutes are the whole ones of a duration, as Python's // counts them.
 func minutes(long time.Duration) int64 { return int64(long.Truncate(time.Microsecond) / time.Minute) }
 
@@ -112,7 +106,7 @@ func (l Login) entry() Entry {
 // no rule live on it, or a rule live on an index that takes TradingView's. webhook is what it says of its webhook, nil
 // when it does not.
 func webServerEntry(signals int, webhook *pyjson.Object, live []string) Entry {
-	detail := counted(int64(signals), "signal") + " in store"
+	detail := counted.Of(int64(signals), "signal") + " in store"
 	if webhook == nil {
 		return webServer.is(OK, detail)
 	}
@@ -152,7 +146,7 @@ func watchlistEntry(snapshot *pyjson.Object) Entry {
 	case !pyjson.Truthy(snapshot.Get("ready")):
 		return watchlist.is(Warning, "Warming up, "+warm)
 	case pyjson.Truthy(snapshot.Get("stale_entries")) || len(failed) > 0:
-		return watchlist.is(Warning, fmt.Sprintf("%s, %s stale, %s", warm, number("stale_entries"), counted(int64(len(failed)), "refresh error")))
+		return watchlist.is(Warning, fmt.Sprintf("%s, %s stale, %s", warm, number("stale_entries"), counted.Of(len(failed), "refresh error")))
 	}
 	return watchlist.is(OK, warm)
 }
@@ -174,7 +168,7 @@ func RecorderState(at time.Time, bars int, trading bool, now time.Time) (Status,
 	case silent > recorderSilent:
 		return Down, fmt.Sprintf("No sign of it for %d min", minutes(silent))
 	case bars > 0:
-		return OK, "Recording " + counted(int64(bars), "instrument")
+		return OK, "Recording " + counted.Of(int64(bars), "instrument")
 	case trading:
 		return Down, "Running, but no price is being recorded"
 	}

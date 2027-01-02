@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -118,7 +119,7 @@ func Unmet(rule, state *pyjson.Object, edge Edge, now time.Time, zone *time.Loca
 			days = weekdaysBetween(since, pytime.DateOf(now.In(zone)))
 		}
 		if days < shadowDays {
-			unmet = append(unmet, fmt.Sprintf("%d weekday(s) in shadow of %d", days, shadowDays))
+			unmet = append(unmet, fmt.Sprintf("%s in shadow of %d", counted.Of(days, "weekday"), shadowDays))
 		}
 	}
 	if !pyjson.Truthy(state.Get("last_alert_at")) {

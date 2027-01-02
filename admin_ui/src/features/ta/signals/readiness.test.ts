@@ -122,7 +122,7 @@ describe('whether a rule is ready to go live', () => {
   it('holds back what the server holds back: a week in shadow and its paper trades until they pass, the others once they failed', () => {
     const fresh = liveReadiness(rule(), state(), edge({ verdict: 'too_early', n: 7 }), Date.parse('2026-10-22T07:03:21+02:00'), ZONE)
     expect(states(fresh).edge_watch).toBe('open')
-    expect(detail(fresh, 'edge_watch')).toBe('7 paper trade(s) since its reference of 20.')
+    expect(detail(fresh, 'edge_watch')).toBe('7 paper trades since its reference of 20.')
     expect(holdingBack(fresh).map((check) => check.id)).toEqual(['shadow', 'signals', 'edge_watch'])
 
     // A week in shadow, a signal journaled, its paper trades as expected, a newer script saved: nothing held.

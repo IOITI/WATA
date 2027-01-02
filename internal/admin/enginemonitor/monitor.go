@@ -18,6 +18,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -271,13 +272,6 @@ func duration(ms any) string {
 	return fmt.Sprintf("%d s", pynum.RoundInt(value/1000))
 }
 
-func plural(count int64, noun string) string {
-	if count == 1 {
-		return fmt.Sprintf("%d %s", count, noun)
-	}
-	return fmt.Sprintf("%d %ss", count, noun)
-}
-
 func (w Watched) name(id string) string {
 	if rule := w.Rules.In(id); rule != nil {
 		return "“" + pytext.Str(rule.Get("name")) + "”"
@@ -357,15 +351,15 @@ func (w Watched) sentCheck(signals []*pyjson.Object) *pyjson.Object {
 		}
 		others := ""
 		if len(rules) > 1 {
-			others = fmt.Sprintf(" and %d other rule(s)", len(rules)-1)
+			others = " and " + counted.Of(len(rules)-1, "other rule")
 		}
-		return check(id, label, "fail", fmt.Sprintf("%s of %s%s not sent: %s.", plural(sum(unsent, "signals"), "live signal"),
+		return check(id, label, "fail", fmt.Sprintf("%s of %s%s not sent: %s.", counted.Of(sum(unsent, "signals"), "live signal"),
 			w.name(pytext.Str(worst.Get("rule_id"))), others, or(worst.Get("detail"), fallback)))
 	}
 	if raised == 0 {
 		return check(id, label, "pass", fmt.Sprintf("No live signal in the last %d minutes.", windowMinutes))
 	}
-	return check(id, label, "pass", plural(raised, "live signal")+", none refused.")
+	return check(id, label, "pass", counted.Of(raised, "live signal")+", none refused.")
 }
 
 func (w Watched) ageCheck(runs []*pyjson.Object) *pyjson.Object {
@@ -453,7 +447,7 @@ func ticksCheck(ticks *pyjson.Object) *pyjson.Object {
 	}
 	if slow := count(ticks, "slow_ticks"); slow >= slowTicks {
 		return check(id, label, "fail", fmt.Sprintf("%s took longer than %d s: new bars waited for the next one.",
-			plural(slow, "tick"), tickSeconds))
+			counted.Of(slow, "tick"), tickSeconds))
 	}
 	if steadiest := ticks.Get("steady_tick_max_ms"); steadiest != nil {
 		return check(id, label, "pass", fmt.Sprintf("Ticks took %s at most, one every %d s (the daily restart, loads and checks aside).",
@@ -480,7 +474,7 @@ func (w Watched) feedCheck(ticks *pyjson.Object) *pyjson.Object {
 func memoryCheck(ticks *pyjson.Object) *pyjson.Object {
 	const id, label = "memory", "Memory"
 	if kills := count(ticks, "oom_kills"); kills > 0 {
-		return check(id, label, "fail", fmt.Sprintf("The kernel stopped %s of the engine's container for memory.", plural(kills, "process")))
+		return check(id, label, "fail", fmt.Sprintf("The kernel stopped %s of the engine's container for memory.", counted.Of(kills, "process", "processes")))
 	}
 	used, limit := ticks.Get("memory_used_max_mb"), ticks.Get("memory_limit_mb")
 	if used == nil || !pyjson.Truthy(limit) {
@@ -524,7 +518,7 @@ func (w Watched) continuedCheck(found []*pyjson.Object) (*pyjson.Object, error) 
 	if len(live) == 0 {
 		return check(id, label, "open", fmt.Sprintf("No live rule's continued run was checked in the last %d minutes.", windowMinutes)), nil
 	}
-	return check(id, label, "pass", plural(sum(live, "checks"), "check")+" of the live rules' continued runs against a whole run: the same."), nil
+	return check(id, label, "pass", counted.Of(sum(live, "checks"), "check")+" of the live rules' continued runs against a whole run: the same."), nil
 }
 
 // Checks are what the last minutes say of what can cost a live signal, in health's order.
@@ -589,7 +583,7 @@ func (w Watched) notes(recent Recent, kept *pyjson.Object) ([]any, error) {
 		}
 		if pyjson.Truthy(row.Get("failed")) {
 			notes = append(notes, fmt.Sprintf("The script of %s failed %s: %s.",
-				name, plural(count(row, "failed"), "time"), or(row.Get("last_failure"), "no reason given")))
+				name, counted.Of(count(row, "failed"), "time"), or(row.Get("last_failure"), "no reason given")))
 		}
 		if most := w.ShadowDay; pyjson.Truthy(rule.Get("made_by")) && most != 0 && number(appended) > float64(most) {
 			notes = append(notes, fmt.Sprintf(
@@ -607,7 +601,7 @@ func (w Watched) notes(recent Recent, kept *pyjson.Object) ([]any, error) {
 	for _, row := range recent.Deferred {
 		ticks := count(row, "ticks")
 		notes = append(notes, fmt.Sprintf("%s waited %s for the shadow rules' share of a tick (%d s): its bars waited with it, none was lost.",
-			w.name(pytext.Str(row.Get("rule_id"))), plural(ticks, "tick"), seconds(w.Settings.ShadowTime)))
+			w.name(pytext.Str(row.Get("rule_id"))), counted.Of(ticks, "tick"), seconds(w.Settings.ShadowTime)))
 	}
 	if pyjson.Truthy(kept.Get("dropped")) {
 		why := ""
@@ -615,7 +609,7 @@ func (w Watched) notes(recent Recent, kept *pyjson.Object) ([]any, error) {
 			why = ": " + pytext.Str(kept.Get("error"))
 		}
 		notes = append(notes, fmt.Sprintf("%s of measures could not be written since the engine started%s.",
-			plural(count(kept, "dropped"), "tick"), why))
+			counted.Of(count(kept, "dropped"), "tick"), why))
 	}
 	return notes, nil
 }

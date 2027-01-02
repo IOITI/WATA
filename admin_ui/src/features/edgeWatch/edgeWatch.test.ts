@@ -102,11 +102,11 @@ describe('what holds a rule back from going live (readiness_unmet of edge_watch.
   it('says the server’s words', () => {
     expect(edgeUnmet(null)).toEqual(['no reference run to judge its paper trades against (set one from a run of the rule)'])
     expect(edgeUnmet(owner({ n: 24 }))).toEqual([])
-    expect(edgeUnmet(owner({ n: 12 }))).toEqual(['12 paper trade(s) since its reference of 20'])
+    expect(edgeUnmet(owner({ n: 12 }))).toEqual(['12 paper trades since its reference of 20'])
     expect(edgeUnmet(owner({ verdict: 'broken', n: 31 }))).toEqual(["its paper trades look like random entries', not like its reference's"])
     expect(edgeUnmet(owner({ verdict: 'watch', n: 24, rank: 3 }))).toEqual(["its paper result is under 5 % of its reference's paths"])
-    expect(edgeUnmet(owner({ verdict: 'no_model', reasons: ['its reference has 9 trade(s)'] }))).toEqual([
-      'its reference cannot be watched: its reference has 9 trade(s)',
+    expect(edgeUnmet(owner({ verdict: 'no_model', reasons: ['its reference has 9 trades'] }))).toEqual([
+      'its reference cannot be watched: its reference has 9 trades',
     ])
     expect(edgeUnmet(owner({ n: 24, rule_differs: ['script', 'chart'] }))).toEqual([
       'the rule no longer runs what its reference was made with (script, asset, side or bars): make a run from the rule and set it as its reference',

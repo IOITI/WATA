@@ -30,6 +30,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/backtest/figures"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -321,8 +322,8 @@ func (d Drawing) Build(blocks [][]float64, baseline *pyjson.Object, runID string
 		model.Reference.T = rounded(mean/(spread/math.Sqrt(float64(count))), 2)
 	}
 	if days < leastDays || count < leastTrades {
-		model.WhyNot = "its reference has " + strconv.Itoa(count) + " trade(s) over " + strconv.Itoa(days) +
-			" tested day(s): " + strconv.Itoa(leastTrades) + " trades over " + strconv.Itoa(leastDays) +
+		model.WhyNot = "its reference has " + counted.Of(count, "trade") + " over " + counted.Of(days, "tested day") + ": " +
+			strconv.Itoa(leastTrades) + " trades over " + strconv.Itoa(leastDays) +
 			" days at least are needed to draw from"
 		return model
 	}

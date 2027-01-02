@@ -30,7 +30,7 @@ func TestPythonSaysTheSameOfACheck(t *testing.T) {
 	reference.Each(t, "said", func(c struct{ Entry, Judgement, Ended, Said string }) error {
 		entry := read(t, c.Entry).(*pyjson.Object)
 		judgement, _ := read(t, c.Judgement).(*pyjson.Object)
-		if got := SaidLine(entry, judgement, c.Ended); got != c.Said {
+		if got := reference.Uncounted(SaidLine(entry, judgement, c.Ended)); got != c.Said {
 			return reference.Different(c.Entry+" "+c.Judgement+" "+c.Ended, got, c.Said)
 		}
 		return nil

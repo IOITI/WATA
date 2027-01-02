@@ -17,7 +17,9 @@ import (
 	"github.com/IOITI/wata/internal/reference"
 )
 
-func text(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{})) }
+func text(value any) string {
+	return reference.Uncounted(string(pyjson.MustMarshal(value, pyjson.Style{})))
+}
 
 func digest(value any) string {
 	sum := sha256.Sum256([]byte(text(value)))

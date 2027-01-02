@@ -107,7 +107,7 @@ func TestAnAssetIsSaidAsPythonSaysIt(t *testing.T) {
 			return reference.Different("recorder", got, c.Recorder)
 		}
 		status, detail = HistoryState(c.HistoryEnabled, object(t, c.Fetch), object(t, c.Keep))
-		if got := [2]string{string(status), detail}; got != c.History {
+		if got := [2]string{string(status), reference.Uncounted(detail)}; got != c.History {
 			return reference.Different(c.Fetch+c.Keep, got, c.History)
 		}
 		return nil

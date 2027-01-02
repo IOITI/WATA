@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -83,11 +84,11 @@ func (b Beat) positionMonitor(now time.Time, zone *time.Location) (Status, strin
 		first, _ := intents[0].(*pyjson.Object)
 		more := ""
 		if others := int64(len(intents) - 1); others > 0 {
-			more = ", and " + counted(others, "other position")
+			more = ", and " + counted.Of(others, "other position")
 		}
 		attempts, _ := first.Get("attempts").(int64)
 		return Warning, fmt.Sprintf("Selling position %s since %s (%s: %s)%s", pytext.Str(first.Get("position_id")), clockOf(first.Get("since"), zone),
-			counted(attempts, "failed attempt"), pytext.Str(first.Get("last_error")), more)
+			counted.Of(attempts, "failed attempt"), pytext.Str(first.Get("last_error")), more)
 	}
 	if !pyjson.Truthy(b.Figures.Get("stream_connected")) {
 		return Warning, "Not connected to Saxo's position stream"
@@ -101,7 +102,7 @@ func (b Beat) positionMonitor(now time.Time, zone *time.Location) (Status, strin
 		}
 	}
 	if listed, _ := b.Figures.Get("positions_listed").(int64); listed != 0 {
-		return OK, fmt.Sprintf("Streaming, %s at Saxo", counted(listed, "position"))
+		return OK, fmt.Sprintf("Streaming, %s at Saxo", counted.Of(listed, "position"))
 	}
 	return OK, "Streaming, no position at Saxo"
 }

@@ -110,7 +110,7 @@ func same(t *testing.T, asked string, got any, want json.RawMessage) error {
 	value := read(t, want)
 	// As the web writes an answer: a moment as its text.
 	answered := pyjson.Style{Default: func(value any) (any, error) { return pytime.ISO(value.(time.Time)), nil }}
-	a, b := string(pyjson.MustMarshal(got, answered)), string(pyjson.MustMarshal(value, pyjson.Style{}))
+	a, b := reference.Uncounted(string(pyjson.MustMarshal(got, answered))), string(pyjson.MustMarshal(value, pyjson.Style{}))
 	if a == b {
 		return nil
 	}
@@ -160,11 +160,11 @@ func TestTheNowPanelIsPythons(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if got := HealthWarning(checks); got != q.Warning {
+		if got := reference.Uncounted(HealthWarning(checks)); got != q.Warning {
 			return reference.Different("warning", got, q.Warning)
 		}
 		return same(t, "now", answer, q.Want)
-	})
+	}, reference.Renamed{Was: "processs", Is: "processes"})
 }
 
 func TestAPeriodsPageIsPythons(t *testing.T) {

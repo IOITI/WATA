@@ -56,7 +56,7 @@ func TestReadinessIsPythons(t *testing.T) {
 		if (err != nil) != (q.Error != "") {
 			return reference.Different(asked, err, q.Error)
 		}
-		if got, want := strings.Join(unmet, " | "), strings.Join(q.Want, " | "); err == nil && got != want {
+		if got, want := reference.Uncounted(strings.Join(unmet, " | ")), strings.Join(q.Want, " | "); err == nil && got != want {
 			return reference.Different(asked, got, want)
 		}
 		return nil

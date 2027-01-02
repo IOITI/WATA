@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -176,9 +177,15 @@ func SameStrategy(rule, request, settings *pyjson.Object, engineHistoryDays any)
 	}
 	ranHistory := settings.Get("history_days")
 	same := ranHistory == nil || pyjson.Equal(canonical(ranHistory), canonical(history))
-	detail = pytext.Str(ranHistory) + " day(s) of history before each engine day, against the rule's " + pytext.Str(history)
+	days := func(value any) string {
+		if whole, is := value.(int64); is {
+			return counted.Of(whole, "day")
+		}
+		return pytext.Str(value) + " days"
+	}
+	detail = days(ranHistory) + " of history before each engine day, against the rule's " + pytext.Str(history)
 	if same {
-		detail = pytext.Str(history) + " day(s) of history before each engine day, as the rule"
+		detail = days(history) + " of history before each engine day, as the rule"
 	}
 	found.check("history", same, detail)
 

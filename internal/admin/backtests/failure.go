@@ -5,6 +5,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -86,7 +87,7 @@ func failureSentence(failure *pyjson.Object) string {
 		said = append(said, fmt.Sprintf("the admin used %s of its %s MB then", pynum.GroupedInt(used), pynum.GroupedInt(limit)))
 	}
 	if kills, _ := pyjson.Whole(failure.Get("oom_kills")); kills > 0 {
-		said = append(said, fmt.Sprintf("the kernel's OOM killer stopped %d process(es) during the run", kills))
+		said = append(said, "the kernel's OOM killer stopped "+counted.Of(kills, "process", "processes")+" during the run")
 	}
 	return strings.Join(said, ", ") + "."
 }

@@ -7,6 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/backtest/figures"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -175,7 +176,7 @@ func JudgeRestarted(model *Model, results, tested []float64, differ []string) *J
 	}
 	if count < judgedFrom {
 		j.Verdict = TooEarly
-		j.Reasons = append(j.Reasons, strconv.Itoa(count)+" trade(s) judged of the "+strconv.Itoa(judgedFrom)+
+		j.Reasons = append(j.Reasons, counted.Of(count, "trade")+" judged of the "+strconv.Itoa(judgedFrom)+
 			" it takes to say anything")
 		return j
 	}
@@ -382,7 +383,7 @@ func (j *Judgement) GuardRefusal() string {
 	case j.Verdict != Broken:
 		return "its verdict is not broken"
 	case j.Tested < GuardLeastTrades:
-		return strconv.Itoa(j.Tested) + " real trade(s) since the test started, of the " +
+		return counted.Of(j.Tested, "real trade") + " since the test started, of the " +
 			strconv.Itoa(GuardLeastTrades) + " it waits for"
 	case j.Model != nil && j.Model.Reference.Sample == figures.TooFew:
 		return "its reference rests on too few trades or days to pause entries on"
@@ -411,7 +412,7 @@ func ReadinessUnmet(j *Judgement) []string {
 		unmet = append(unmet, another+": make a run from the rule and set it as its reference")
 	}
 	if j.N < readyTrades {
-		unmet = append(unmet, strconv.Itoa(j.N)+" paper trade(s) since its reference of "+strconv.Itoa(readyTrades))
+		unmet = append(unmet, counted.Of(j.N, "paper trade")+" since its reference of "+strconv.Itoa(readyTrades))
 	}
 	if j.Verdict == Broken {
 		unmet = append(unmet, "its paper trades look like random entries', not like its reference's")
@@ -431,7 +432,7 @@ func Said(name string, j *Judgement) string {
 	if first, size := utf8.DecodeRuneInString(reasons); size > 0 {
 		reasons = string(unicode.ToUpper(first)) + reasons[size:]
 	}
-	said := "📐 WATA Edge Watch, " + name + ": " + label + " after " + strconv.Itoa(j.N) + " trade(s), " +
+	said := "📐 WATA Edge Watch, " + name + ": " + label + " after " + counted.Of(j.N, "trade") + ", " +
 		pynum.Signed(j.Cumulative, 2) + " %. " + reasons + "."
 	if another := AnotherRule(j.RuleDiffers); another != "" {
 		said += " Mind that " + another + "."

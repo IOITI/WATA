@@ -21,6 +21,7 @@ import (
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/reference"
 )
 
 // Living is a life lived in Go: the service, over a folder of its own.
@@ -236,7 +237,9 @@ func (h hearing) WithAttrs([]slog.Attr) slog.Handler       { return h }
 func (h hearing) WithGroup(string) slog.Handler            { return h }
 
 // there is a text without the folder of this life.
-func (l *Living) there(of string) string { return strings.ReplaceAll(of, l.root, "<root>") }
+func (l *Living) there(of string) string {
+	return reference.Uncounted(strings.ReplaceAll(of, l.root, "<root>"))
+}
 
 func (l *Living) folders() []string {
 	var names []string
@@ -264,7 +267,7 @@ func (l *Living) tree() map[string]string {
 			return err
 		}
 		content, err := os.ReadFile(path)
-		files[name] = string(content)
+		files[name] = reference.Uncounted(string(content))
 		return err
 	})
 	return files

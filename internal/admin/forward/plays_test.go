@@ -242,9 +242,9 @@ func (p *playing) told(extra ...any) string {
 	for i := 0; i < len(extra); i += 2 {
 		out.Set(extra[i].(string), extra[i+1])
 	}
-	text := p.names.text(written(out))
+	text := reference.Uncounted(p.names.text(written(out)))
 	whole := read(p.t, text).(*pyjson.Object)
-	return written(whole.Set("file", digest(p.names.text(written(checks)))))
+	return written(whole.Set("file", digest(reference.Uncounted(p.names.text(written(checks))))))
 }
 
 // finish makes the check's run end as the plan says: a tested day for each weekday it was asked over.
@@ -490,7 +490,7 @@ func TestPythonPlaysTheSameChecks(t *testing.T) {
 		}
 		last := []any{active}
 		for _, part := range []any{p.checks.All(), whole, p.checks.Board(), p.checks.OfExperiments()} {
-			last = append(last, digest(p.names.text(written(part))))
+			last = append(last, digest(reference.Uncounted(p.names.text(written(part)))))
 		}
 		answered = append(answered, written(last))
 		return differs("at the end")

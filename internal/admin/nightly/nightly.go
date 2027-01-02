@@ -25,6 +25,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/configurations"
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/postgres"
@@ -500,19 +501,12 @@ func saidOf(name string, run *listed, state backtests.State) string {
 		return said + ": done."
 	}
 	trades, _ := pyjson.Whole(headline.Get("trades"))
-	said += fmt.Sprintf(": %s %% in %s", pynum.Signed(total, 1), counted(trades, "trade"))
+	said += fmt.Sprintf(": %s %% in %s", pynum.Signed(total, 1), counted.Of(trades, "trade"))
 	if days, is := pyjson.Whole(headline.Get("days_tested")); is {
-		said += " over " + counted(days, "day")
+		said += " over " + counted.Of(days, "day")
 	}
 	if beaten, is := pyjson.Number(headline.Get("beaten")); is {
 		said += ", beats random " + pynum.Fixed(beaten, 0) + " %"
 	}
 	return said + "."
-}
-
-func counted(n int64, what string) string {
-	if n == 1 {
-		return "1 " + what
-	}
-	return fmt.Sprintf("%d %ss", n, what)
 }

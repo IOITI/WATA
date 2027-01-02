@@ -4,10 +4,10 @@ import (
 	"cmp"
 	"context"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/backtest/figures"
@@ -42,7 +42,7 @@ type realTrack struct {
 }
 
 func (r realTrack) said() string {
-	return r.named + ": " + strings.ToLower(edgewatch.Label(r.judgement.Verdict)) + " after " + counted(r.judgement.N, "trade")
+	return r.named + ": " + strings.ToLower(edgewatch.Label(r.judgement.Verdict)) + " after " + counted.Of(r.judgement.N, "trade")
 }
 
 // unable is why the guard could never pause on a track, whatever its trades do; "" when it could.
@@ -133,18 +133,11 @@ func said(judged *Judgements, age time.Duration, guardOn bool) (health.Status, s
 		case len(judged.Rules) == 0:
 			return health.OK, ""
 		}
-		return health.OK, counted(len(judged.Rules), "rule") + " watched on paper; no live reference"
+		return health.OK, counted.Of(len(judged.Rules), "rule") + " watched on paper; no live reference"
 	}
 	var all []string
 	for _, one := range reals[:min(2, len(reals))] {
 		all = append(all, one.said())
 	}
 	return health.OK, strings.Join(all, "; ")
-}
-
-func counted(number int, noun string) string {
-	if number == 1 {
-		return strconv.Itoa(number) + " " + noun
-	}
-	return strconv.Itoa(number) + " " + noun + "s"
 }

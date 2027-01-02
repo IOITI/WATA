@@ -5,13 +5,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/jsonfile"
@@ -106,7 +106,7 @@ func (w *Watch) guard(ctx context.Context, judged *Judgements) error {
 	if err != nil || !paused {
 		return err
 	}
-	detail := named(entry, Real) + " since " + entry.Real.Since.String() + ": " + strconv.Itoa(real.N) + " trade(s), " +
+	detail := named(entry, Real) + " since " + entry.Real.Since.String() + ": " + counted.Of(real.N, "trade") + ", " +
 		pynum.Signed(real.Cumulative, 2) + " %; " + strings.Join(real.Reasons[:min(2, len(real.Reasons))], "; ")
 	w.Log.Warn("The edge guard paused new entries: " + detail)
 	w.audit("new entries paused by the edge guard", detail)

@@ -130,7 +130,7 @@ def test_what_is_not_a_switch(bench, rules):
 
 @pytest.mark.parametrize("name, why", (
     ("foreign", "not one of the allowed indices"), ("elsewhere", "does not record US500"), ("dax", "takes TradingView's signals"), ("mute", "Not ready"), ("edited", "Not ready"),
-    ("failing", "Not ready"), ("young", "0 weekday(s) in shadow of 5"), ("off", "it is not in shadow"), ("ready", "Edge Watch is not running"),
+    ("failing", "Not ready"), ("young", "0 weekdays in shadow of 5"), ("off", "it is not in shadow"), ("ready", "Edge Watch is not running"),
 ))
 def test_each_requirement_refused(bench, rules, name, why):
     said = rules.switch(name, "live", status=409).json()["detail"]
@@ -180,7 +180,7 @@ def test_a_rule_goes_live_and_leaves(bench, rules):
     rules.switch("ready", "shadow")
     rules.switch("ready", "live", body={"force": True})
     rules.switch("ready", "off")
-    told = ["no longer live (shadow)", "live WITHOUT its readiness (0 weekday(s) in shadow of 5", "no longer live (off)"]
+    told = ["no longer live (shadow)", "live WITHOUT its readiness (0 weekdays in shadow of 5", "no longer live (off)"]
     for said, what in zip(bench.said(3), told, strict=True):  # a change of what it runs began its week in shadow again
         assert what in said, said
     kept = [line["action"] for line in bench.audited()]

@@ -287,7 +287,7 @@ func TestADeadStudySaysTheMemoryThen(t *testing.T) {
 	s.Memory = func() (process.Usage, bool) { found := memory[0]; memory = memory[1:]; return found, true }
 	s.Kills = func() (int, bool) { found := kills[0]; kills = kills[1:]; return found, true }
 	refused(t, study(s, "signals"), "the admin used 1,450 of its 1,536 MB then",
-		"the kernel's OOM killer stopped 1 process(es) meanwhile", "(studying")
+		"the kernel's OOM killer stopped 1 process meanwhile", "(studying")
 }
 
 func TestShortOfMemory(t *testing.T) {

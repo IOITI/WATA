@@ -23,9 +23,9 @@ import (
 	"encoding/binary"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/counted"
 	"github.com/IOITI/wata/internal/backtest/figures"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/market"
@@ -455,8 +455,7 @@ func Project(in Input) (*pyjson.Object, error) {
 	if p.traded == 0 {
 		whyNot = "The run made no trade: there is no pace to draw"
 	} else if p.growths < leastDays {
-		whyNot = strings.Join([]string{strconv.Itoa(p.growths), " day(s) to draw from: ", strconv.Itoa(leastDays),
-			" at least are needed, and many more to believe it"}, "")
+		whyNot = counted.Of(p.growths, "day") + " to draw from: " + strconv.Itoa(leastDays) + " at least are needed, and many more to believe it"
 	}
 	if in.Calendar != nil && in.Calendar.Until != (pytime.Date{}) {
 		until = in.Calendar.Until.String()

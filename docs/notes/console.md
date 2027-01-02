@@ -8,6 +8,7 @@ paths:
   - "internal/admin/services/**"
   - "internal/admin/logs/**"
   - "internal/admin/refuse/**"
+  - "internal/admin/counted/**"
   - "internal/web/**"
   - "conformance/admin/**"
   - "admin_ui/src/features/system/**"
@@ -23,6 +24,11 @@ What the console is allowed to do, and how it tells the open pages what happens.
 
 - **Admin is opt-in** (compose profile `admin`). It reads PostgreSQL through a read-only pool, reaches the other services through what they expose (`/latest-signals`, `/internal/signal`, watchlist endpoints, RabbitMQ) and holds no Docker socket nor Saxo's token folder: it asks the control service for restarts (`deploy.md`). What it writes, through its one writable connection (the pause's): the pause of new entries (`trade_risk_state`), the credentials the operator sets (`credential`, and `credential_check` for the bot it tries), the MCP tokens (`mcp_token`) and a Saxo login's code and state (`saxo_auth_code`); `TestTheConsoleWritesFiveTablesAndNoOther` (`internal/architecture`) holds that list. All its outside access is handed to its parts by `internal/admin`, as interfaces that tests replace with fakes.
 - **The admin may write to seven places, listed in a test** (`test_admin_writes_nowhere_else`, `tests/test_deploy_compose.py`): a new writable mount is a decision, not a side effect. Its container is the only one with a processor cap, because of the backtests, and has 3072M of memory: a run's child and its Pine runner share it, and one of Claude's Pine studies when the MCP endpoint or the AI agent is on (`admin.mcp.study_memory_mb`, 768 MB of heap). A study starts only with its heap and 128 MB more free, on whichever server it is made (`Kernel.ContainerMemory` of `internal/process`, which leaves out the file cache the kernel takes back, `inactive_file`).
+
+## What it says
+
+- **A count is written with its noun, "1 trade", "3 trades"**, never "3 trade(s)": `counted.Of` (`internal/admin/counted`, whose test reads every
+  text of the admin), and `plural` on the pages (`admin_ui/src/lib/plural.ts`).
 
 ## Health and events
 

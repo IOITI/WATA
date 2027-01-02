@@ -115,11 +115,11 @@ func TestProjectionsArePythons(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		sum := sha256.Sum256(whole)
+		sum := sha256.Sum256([]byte(reference.Uncounted(string(whole))))
 		if hex.EncodeToString(sum[:]) != c.Whole {
 			found.Delete("days")
 			found.Delete("skipped")
-			short := string(pyjson.MustMarshal(found, pyjson.Style{}))
+			short := reference.Uncounted(string(pyjson.MustMarshal(found, pyjson.Style{})))
 			at := 0
 			for at < len(short) && at < len(c.Short) && short[at] == c.Short[at] {
 				at++

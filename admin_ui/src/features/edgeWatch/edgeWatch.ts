@@ -6,6 +6,7 @@
 import { formatPercent } from 'ioiti-ui'
 import type { BadgeTone, FanPoint } from 'ioiti-ui'
 
+import { plural } from '@/lib/plural'
 import type { EdgeCone, EdgeOwner, EdgeTrack, EdgeVerdict, RulePart } from '@/lib/types'
 
 /** The verdicts in words (LABELS of edge_watch.py). */
@@ -155,8 +156,8 @@ export function fanPoints(cone: EdgeCone | null | undefined, track: EdgeTrack | 
 }
 
 /**
- * What a rule's Edge Watch on paper holds back from going live, in the server's words (readiness_unmet of
- * edge_watch.py): empty once its paper trades agree with its reference.
+ * What a rule's Edge Watch on paper holds back from going live, in the server's words (`ReadinessUnmet` of
+ * `internal/admin/edgewatch`): empty once its paper trades agree with its reference.
  */
 export function edgeUnmet(owner: EdgeOwner | null): string[] {
   const track = owner?.tracks.paper
@@ -166,7 +167,7 @@ export function edgeUnmet(owner: EdgeOwner | null): string[] {
   const unmet: string[] = []
   const another = anotherRule(track)
   if (another) unmet.push(`${another}: make a run from the rule and set it as its reference`)
-  if (track.n < READY_TRADES) unmet.push(`${track.n} paper trade(s) since its reference of ${READY_TRADES}`)
+  if (track.n < READY_TRADES) unmet.push(`${plural(track.n, 'paper trade')} since its reference of ${READY_TRADES}`)
   if (track.verdict === 'broken') unmet.push("its paper trades look like random entries', not like its reference's")
   else if (track.rank !== null && track.rank < UNUSUAL) unmet.push(`its paper result is under ${UNUSUAL} % of its reference's paths`)
   return unmet

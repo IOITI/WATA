@@ -289,12 +289,12 @@ func TestPythonLivesTheSameEvenings(t *testing.T) {
 			}
 			shortened := short(judged.Object())
 			got := pyjson.Obj("calls", database.calls, "said", said, "verdicts", verdicts(shortened),
-				"judged", fmt.Sprintf("%x", sha256.Sum256(pyjson.MustMarshal(shortened, pyjson.Style{}))),
+				"judged", fmt.Sprintf("%x", sha256.Sum256([]byte(reference.Uncounted(written(shortened))))),
 				"kept", contents(filepath.Join(root, "edge_watch", "said.json")), "audit", audited,
 				"health", health, "models", models)
 			want := read(t, c.Answers[number]).(*pyjson.Object)
 			for name, value := range want.All() {
-				if found, expected := written(got.Get(name)), written(value); found != expected {
+				if found, expected := reference.Uncounted(written(got.Get(name))), written(value); found != expected {
 					return reference.Different(name+" of step "+written(number)+" "+c.Rules+" "+c.References,
 						clip(found, expected), clip(expected, found))
 				}
