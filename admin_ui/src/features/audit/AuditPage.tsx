@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
+import { capital } from '@/lib/sentence'
 import type { AuditEntry } from '@/lib/types'
 
 const AUDIT_CSV: CsvColumn<AuditEntry>[] = [
@@ -38,7 +39,7 @@ export function AuditPage() {
         sortable: true,
         // Stored in lower case (and sent to Telegram that way): a sentence here.
         cell: ({ row }) => (
-          <span className="font-medium text-foreground">{row.action.charAt(0).toUpperCase() + row.action.slice(1)}</span>
+          <span className="font-medium text-foreground">{capital(row.action)}</span>
         ),
       },
       {

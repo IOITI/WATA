@@ -4,7 +4,7 @@
 // (src/admin/ta_monitor.py); monitorModel.ts says them, monitorPanels.tsx draws a period of them.
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Tabs, CheckList, KpiTile, Meter, PageHeader, Panel, QueryState, Select } from 'ioiti-ui'
+import { Alert, AlertDescription, Tabs, CheckList, KpiTile, Meter, PageHeader, Panel, QueryState, Select, KpiGrid } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useSearchParams } from 'react-router'
 
@@ -37,7 +37,7 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <CheckList checks={now.checks} label="Checks of the last minutes" hrefOf={checkHref} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <KpiGrid columns={3}>
           {tilesOf(now).map((tile) => (
             <KpiTile key={tile.key} label={tile.label} value={tile.value} hint={tile.hint}>
               {tile.ratio !== null && (
@@ -45,7 +45,7 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
               )}
             </KpiTile>
           ))}
-        </div>
+        </KpiGrid>
       </div>
       {now.notes.length > 0 && (
         <ul aria-label="Notes" className="mt-5 list-disc space-y-1 pl-5 text-sm text-muted-foreground">

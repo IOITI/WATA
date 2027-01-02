@@ -31,6 +31,7 @@ import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
+import { counted } from '@/lib/plural'
 import type { Health, ServiceHealth } from '@/lib/types'
 
 import { ClaudePanel } from './ClaudePanel'
@@ -90,7 +91,7 @@ function Services({ health }: { health: Health }) {
               </span>
               <StatusBadge status={service.status} />
             </span>
-            <span className="block text-muted-foreground">{service.detail}</span>
+            <span className="block text-muted-foreground">{counted(service.detail)}</span>
             <ServiceHelp stacked service={service} health={health} />
           </LiveListItem>
         ))}
@@ -117,7 +118,7 @@ function Services({ health }: { health: Health }) {
             </TableCell>
             <TableCell className="text-muted-foreground">
               <span className="flex flex-wrap items-center justify-between gap-2">
-                <span>{service.detail}</span>
+                <span>{counted(service.detail)}</span>
                 <ServiceHelp service={service} health={health} />
               </span>
             </TableCell>

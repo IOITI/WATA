@@ -7,6 +7,7 @@ import { formatDay } from 'ioiti-ui'
 import type { StatusTone } from 'ioiti-ui'
 
 import { cityOfZone, NEW_YORK } from '@/features/dashboard/marketClock'
+import { capital } from '@/lib/sentence'
 import type { BlockedDay, DayBlock, DayEffect, MarketCalendar, ReleaseBlock } from '@/lib/types'
 
 export const PAGE_PATH = '/market-calendar'
@@ -139,7 +140,7 @@ export function blockSentence(block: DayBlock, timeZone: string): string {
       const released = `${block.time_new_york} New York, ${clock(block.released_at, timeZone)} ${city}`
       const flat = block.flat_from ? `; what is held is sold from ${clock(block.flat_from, timeZone)}` : ''
       const said = `${window} around ${block.event} (${released})${flat}.`
-      if (block.applies) return said.charAt(0).toUpperCase() + said.slice(1)
+      if (block.applies) return capital(said)
       switch (block.not_applied) {
         case 'not_named':
           return `Not applied: the macro_news rule does not name ${block.event}. Named, ${said}`

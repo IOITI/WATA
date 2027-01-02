@@ -10,6 +10,7 @@ import type { MatrixMark } from 'ioiti-ui'
 import { useId, useState } from 'react'
 
 import { plural } from '@/lib/plural'
+import { capital } from '@/lib/sentence'
 import type { MarketDayCell, MarketDayConfiguration, MarketDayMatrix, MarketDaySession, MarketDayView } from '@/lib/types'
 
 import {
@@ -57,7 +58,7 @@ function CellSessions({
   return (
     <div className="space-y-2 text-sm">
       <p role="status">
-        {said.charAt(0).toUpperCase() + said.slice(1)}, ringed in the calendar.{' '}
+        {capital(said)}, ringed in the calendar.{' '}
         <Button variant="link" size="sm" className="h-auto p-0" onClick={onClear}>
           Clear the mark
         </Button>

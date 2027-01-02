@@ -8,6 +8,7 @@ import {
   formatTime,
   formatWait,
   Hint,
+  KpiGrid,
   KpiTile,
   PageHeader,
   QueryState,
@@ -71,7 +72,7 @@ function EntryTiles({ figures, refused, timeZone }: { figures: EntryFigures; ref
   }
   const entries = `${formatNumber(figures.tracked)} entr${figures.tracked === 1 ? 'y' : 'ies'} in this period`
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <KpiGrid>
       <KpiTile
         label="Order to position"
         value={figures.typicalMs == null ? '—' : formatWait(figures.typicalMs)}
@@ -92,7 +93,7 @@ function EntryTiles({ figures, refused, timeZone }: { figures: EntryFigures; ref
         hint="Accepted by Saxo, then given up or stopped"
       />
       <RefusedTile refused={refused} timeZone={timeZone} />
-    </div>
+    </KpiGrid>
   )
 }
 

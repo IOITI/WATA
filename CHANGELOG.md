@@ -76,6 +76,7 @@
 - **A link looks like a link**, the same on every page. They were drawn in some twenty ways.
 - **An index is called an index.** Some pages and some settings said "indice".
 - **On the Market calendar, a closed day, an early close and a release each have their shape**, not a colour alone.
+- **On a phone, a page's figures stand two by two**, on every page. On five of them each took the whole width.
 
 ## v1.10.1 - Four corrections
 

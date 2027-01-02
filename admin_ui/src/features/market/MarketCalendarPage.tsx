@@ -12,6 +12,7 @@ import {
   Fold,
   formatDay,
   Hint,
+  KpiGrid,
   KpiTile,
   MultiSelect,
   PageHeader,
@@ -27,6 +28,8 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { configKeyHref } from '@/features/config/catalog'
+import { plural } from '@/lib/plural'
+import { capital } from '@/lib/sentence'
 import type { BlockedDay, DayEffect, MarketCalendar } from '@/lib/types'
 
 import {
@@ -144,12 +147,12 @@ function Tiles({ calendar, year, days }: { calendar: MarketCalendar; year: numbe
   const counts = countByEffect(days)
   const today = todayTile(calendar)
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <KpiGrid>
       <KpiTile label="Today" value={today.value} hint={today.hint} />
       <KpiTile
         label="Next day off"
         value={next ? dayLabel(next.day, next.day.slice(0, 4) !== calendar.today.slice(0, 4)) : 'None known'}
-        hint={next ? dayOffWhat(next) : `Nothing known after ${calendar.us.until ?? 'the calendar'}`}
+        hint={next ? capital(dayOffWhat(next)) : `Nothing known after ${calendar.us.until ?? 'the calendar'}`}
       />
       <KpiTile
         label="Next release window"
@@ -167,9 +170,9 @@ function Tiles({ calendar, year, days }: { calendar: MarketCalendar; year: numbe
       <KpiTile
         label={`In ${year}`}
         value={`${counts.closed} closed`}
-        hint={`${counts.early_close} early close${counts.early_close === 1 ? '' : 's'}, ${counts.window} release window${counts.window === 1 ? '' : 's'}`}
+        hint={`${plural(counts.early_close, 'early close')}, ${plural(counts.window, 'release window')}`}
       />
-    </div>
+    </KpiGrid>
   )
 }
 
@@ -245,7 +248,8 @@ function YearPanel({ calendar, year, days, view }: { calendar: MarketCalendar; y
   const months = useMemo(() => monthsOf(year, days, calendar.today), [year, days, calendar.today])
   return (
     <Panel bar id="year" title={`${year} at a glance`} description="Each blocked day, marked by what it does, leads to its line below.">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+      {/* From their top: one of five weeks is not stretched to the height of one of six. */}
+      <div className="grid grid-cols-2 items-start gap-x-4 gap-y-4 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
         {months.map((month) => (
           <MonthGrid key={month.month} month={month} timeZone={calendar.timezone} today={calendar.today} />
         ))}

@@ -1,5 +1,6 @@
 import { Alert, AlertDescription, AlertTitle, Badge, FanChart, formatDay, formatPercent, KpiStrip, Panel, QueryState, TextLink } from 'ioiti-ui'
 
+import { capital } from '@/lib/sentence'
 import type { EdgeOwner, EdgeTrack } from '@/lib/types'
 
 import {
@@ -23,7 +24,7 @@ const percent = (value: number) => formatPercent(value, true)
 /** The verdict's reasons as one sentence. */
 function reasonsText(track: EdgeTrack): string {
   const said = track.reasons.join('; ')
-  return said ? `${said[0].toUpperCase()}${said.slice(1)}.` : ''
+  return said ? `${capital(said)}.` : ''
 }
 
 /** How unusual a track's trades are: judged, its result, its deepest fall, its test. Also a forward check's. */
@@ -62,7 +63,7 @@ function Flags({ owner, track }: { owner: EdgeOwner; track: EdgeTrack }) {
   const another = anotherRule(track)
   if (another) {
     flags.push(
-      `${another[0].toUpperCase()}${another.slice(1)}: these trades are set against another strategy’s backtest. Make a run from the rule and set it as its reference${
+      `${capital(another)}: these trades are set against another strategy’s backtest. Make a run from the rule and set it as its reference${
         owner.main === 'real' ? '; the edge guard does not act meanwhile' : ''
       }.`,
     )

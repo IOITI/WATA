@@ -6,6 +6,7 @@ import type { BadgeTone } from 'ioiti-ui'
 import { VERDICT_LABEL, VERDICT_TONE } from '@/features/edgeWatch/edgeWatch'
 import { LATER_SAID } from '@/features/portfolios/portfolios'
 import { typedPercent } from '@/lib/percent'
+import { capital } from '@/lib/sentence'
 import type {
   AgentVerdictTone,
   ChallengerFigures,
@@ -168,5 +169,5 @@ export const FORWARD_CHECK_NOT_FOUND = {
 /** A verdict's reasons (Edge Watch's, in lower case) as one sentence. */
 export function reasonsSaid(reasons: readonly string[]): string {
   const said = reasons.join('; ')
-  return said ? `${said[0].toUpperCase()}${said.slice(1)}.` : ''
+  return said ? `${capital(said)}.` : ''
 }

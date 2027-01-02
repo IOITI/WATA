@@ -84,7 +84,7 @@ describe('the Market calendar page', () => {
 
     // In its tile, and as its line's day.
     expect(await screen.findAllByText('Thu 24 Dec')).toHaveLength(2)
-    expect(screen.getByText('the US market closes early at 13:00 New York (Christmas Eve)')).toBeInTheDocument()
+    expect(screen.getByText('The US market closes early at 13:00 New York (Christmas Eve)')).toBeInTheDocument()
     expect(screen.getAllByText('Thu 10 Dec')).toHaveLength(2)
     expect(screen.getAllByText('No entry from 14:25 to 14:45 around CPI (08:30 New York, 14:30 Paris).')).toHaveLength(2)
   })

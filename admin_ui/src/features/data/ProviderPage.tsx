@@ -9,6 +9,7 @@ import {
   formatDateTime,
   formatDay,
   formatNumber,
+  KpiGrid,
   KpiTile,
   PageHeader,
   Panel,
@@ -54,7 +55,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** What every provider says of itself first: its state, its assets, the span of its data. */
 function Overview({ provider, timeZone }: { provider: DataProvider; timeZone: string }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <KpiGrid columns={3}>
       <KpiTile label="Status" value={<StatusBadge status={provider.status} />} hint={provider.detail} />
       <KpiTile
         label="Assets"
@@ -72,7 +73,7 @@ function Overview({ provider, timeZone }: { provider: DataProvider; timeZone: st
           provider.first_day === null ? 'Nothing kept yet' : `The last of it; the first from ${formatDay(provider.first_day)}`
         }
       />
-    </div>
+    </KpiGrid>
   )
 }
 

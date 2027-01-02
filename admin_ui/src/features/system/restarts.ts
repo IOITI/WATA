@@ -4,6 +4,7 @@
 import { formatDateTime } from 'ioiti-ui'
 import type { BadgeTone } from 'ioiti-ui'
 
+import { capital } from '@/lib/sentence'
 import type { RestartPlan, RestartStepState, ServicesState, Session, WataService } from '@/lib/types'
 
 export const STEP_LABEL: Record<RestartStepState, string> = {
@@ -57,7 +58,7 @@ export function planOutcome(plan: RestartPlan, names: Record<string, string>): s
     parts.push('the admin restarts: sign in again in a few seconds')
   }
   const said = parts.join('; ')
-  return said ? said.charAt(0).toUpperCase() + said.slice(1) + '.' : 'Nothing was restarted.'
+  return said ? capital(said) + '.' : 'Nothing was restarted.'
 }
 
 /** Whether a plan ended as asked: every service at work again (the admin, restarting, ends it). */
@@ -95,7 +96,7 @@ export function containerSaid(service: WataService, timeZone: string): string {
   if (service.restarting) return 'Restarting'
   if (service.running) return `Running since ${formatDateTime(service.started_at, timeZone)}`
   const code = service.exit_code !== null && service.exit_code !== undefined ? `, exit code ${service.exit_code}` : ''
-  return `${service.state.charAt(0).toUpperCase()}${service.state.slice(1)}${code}`
+  return `${capital(service.state)}${code}`
 }
 
 /** What holds back a restart of ``ids``, service by service. */

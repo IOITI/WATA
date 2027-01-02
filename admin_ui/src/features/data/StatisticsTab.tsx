@@ -1,5 +1,5 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Disclosure, ExportButton, formatDay, formatNumber, formatPercent, formatTime, KpiTile, Panel, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, Disclosure, ExportButton, formatDay, formatNumber, formatPercent, formatTime, KpiGrid, KpiTile, Panel, QueryState } from 'ioiti-ui'
 import type { ColumnDef, CsvColumn } from 'ioiti-ui'
 import { useMemo } from 'react'
 
@@ -189,7 +189,7 @@ export function StatisticsTab({ asset, from, to, limits, timeZone }: StatisticsT
         </Panel>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiGrid>
             <KpiTile
               label="Change over the period"
               value={signed(figures.change, decimals)}
@@ -220,7 +220,7 @@ export function StatisticsTab({ asset, from, to, limits, timeZone }: StatisticsT
               value={figures.covered === null ? '—' : formatPercent(Math.floor(figures.covered * 1000) / 10, false, 1)}
               hint={`${formatNumber(figures.updates)} quote changes${figures.volume === null ? '' : `, volume ${formatNumber(figures.volume)}`}`}
             />
-          </div>
+          </KpiGrid>
 
           <AdvancedDataTable<AssetDayStatistics>
             title="Day by day"

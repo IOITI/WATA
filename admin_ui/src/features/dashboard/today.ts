@@ -5,7 +5,7 @@ import type { BadgeTone } from 'ioiti-ui'
 
 import { localDay } from '@/features/backtests/model'
 import { TRADER_OUTCOMES, WAITING } from '@/features/signals/signalTrace'
-import { plural } from '@/lib/plural'
+import { counted, plural } from '@/lib/plural'
 import type { JournalEntry, Position, Signal } from '@/lib/types'
 
 export interface TodaySignal {
@@ -47,7 +47,7 @@ export function todaySignals({ journal, received, positions, date, timeZone }: {
       action: entry.action,
       indice: entry.indice,
       fate: TRADER_OUTCOMES[entry.outcome] ?? { label: entry.outcome, tone: 'neutral' },
-      reason: entry.reason,
+      reason: entry.reason && counted(entry.reason),
       trade: entry.position_id ? (held.get(entry.position_id) ?? null) : null,
       tradeId: entry.position_id,
     })),

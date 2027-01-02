@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, formatNumber, KpiTile, QueryState, SignedValue, TextLink } from 'ioiti-ui'
+import { AdvancedDataTable, formatNumber, KpiGrid, KpiTile, QueryState, SignedValue, TextLink } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
 
@@ -52,7 +52,7 @@ export function TradesTab({ asset, from, to, timeZone }: TradesTabProps) {
   return (
     <QueryState query={query}>
       <>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <KpiGrid columns={3}>
           <KpiTile
             label="Positions"
             value={formatNumber(trades.length)}
@@ -64,7 +64,7 @@ export function TradesTab({ asset, from, to, timeZone }: TradesTabProps) {
             value={closed.length > 0 ? <SignedValue value={profit} kind="money" currency={currency} /> : '—'}
             hint="Of those closed in the period"
           />
-        </div>
+        </KpiGrid>
         <AdvancedDataTable<Position>
           title="Positions"
           data={trades}

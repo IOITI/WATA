@@ -69,7 +69,7 @@ function EngineCell({ rule, state, timeZone }: { rule: TaRule; state: TaRuleStat
       ) : whole?.letGo ? (
         // Why, and the setting that holds its run, are on its page.
         <p className="mt-0.5">
-          <TextLink href={`${rulePath(rule.id)}#engine`} className="text-warning">Each new bar runs it whole</TextLink>
+          <TextLink href={`${rulePath(rule.id)}#engine`} className="text-warning accent:text-warning">Each new bar runs it whole</TextLink>
         </p>
       ) : (
         <p className="mt-0.5 text-muted-foreground">

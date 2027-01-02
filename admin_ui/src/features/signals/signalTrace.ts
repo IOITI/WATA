@@ -4,6 +4,8 @@ import type { BadgeTone, TimelineItem } from 'ioiti-ui'
 import { between, inTimeOrder, orderLife, signalSteps, timelineItem } from '@/features/positions/orderLife'
 import type { LifeStep } from '@/features/positions/orderLife'
 import { answerText } from '@/features/positions/orderRequests'
+import { counted } from '@/lib/plural'
+import { capital } from '@/lib/sentence'
 import type { JournalEntry, Order, OrderRequest, OrderSignal, Page, Signal, SignalTrace } from '@/lib/types'
 
 /**
@@ -154,7 +156,7 @@ function journalStep(trace: SignalTrace): LifeStep | null {
     label: executed ? `Journaled by the trader: ${outcome.label.toLowerCase()}` : `The trader’s outcome: ${outcome.label.toLowerCase()}`,
     at: journal.decided_at,
     clock: 'wata',
-    note: executed ? 'Written once its orders were done' : (journal.reason ?? ''),
+    note: executed ? 'Written once its orders were done' : counted(journal.reason ?? ''),
     tone: journal.outcome === 'failed' ? 'danger' : journal.outcome === 'refused' ? 'warning' : undefined,
   }
 }
@@ -281,7 +283,7 @@ export function sourceSaid(trace: SignalTrace): string {
 export function traceName(trace: SignalTrace, formatMoment: (value: string | null) => string): string {
   const at = trace.engine?.bar_closed_at ?? trace.journal?.received_timestamp ?? null
   const action = trace.action ?? 'Signal'
-  return `${action.charAt(0).toUpperCase()}${action.slice(1)} at ${formatMoment(at)}`
+  return `${capital(action)} at ${formatMoment(at)}`
 }
 
 /** How long after it was raised a signal's page reads it again while it is on its way. */

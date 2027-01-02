@@ -11,6 +11,7 @@ import {
   keptSentence,
   lastCleanupSentence,
   dailyStacks,
+  criticalTile,
   daysText,
   familyRows,
   freePoints,
@@ -78,8 +79,14 @@ describe('the figures', () => {
 
   it('say the days to a level with its date', () => {
     expect(daysText(45, '2026-11-17')).toBe('In 45 days (01 Jan 2027)')
+    expect(daysText(1, '2026-11-17')).toBe('In 1 day (18 Nov 2026)')
     expect(daysText(0, '2026-11-17')).toBe('Already')
     expect(daysText(null, '2026-11-17')).toBe('Not within 5 years')
+    // Its tile holds the day alone: both in it took three lines on a phone.
+    const pace = 'at the pace of the samples kept. A warning comes 14 days before'
+    expect(criticalTile(2415, '2026-12-17')).toEqual({ value: '28 Jul 2033', hint: `In 2,415 days, ${pace}` })
+    expect(criticalTile(null, '2026-12-17')).toEqual({ value: 'Not on this pace', hint: `Looked at ${pace}` })
+    expect(criticalTile(0, '2026-12-17').value).toBe('Already')
   })
 
   it('put each kind under its family, the largest first, and leave out families with nothing measured', () => {

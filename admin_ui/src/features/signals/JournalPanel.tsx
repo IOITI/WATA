@@ -7,6 +7,7 @@ import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { localDay } from '@/features/backtests/model'
 import { isSignalUuid, orderLink, signalLink } from '@/features/positions/orderLife'
 import { PositionPeekLink } from '@/features/positions/PositionPeek'
+import { counted } from '@/lib/plural'
 import type { JournalEntry } from '@/lib/types'
 
 import { journalFunnel } from './journalFunnel'
@@ -21,7 +22,7 @@ const OUTCOME_FILTER = Object.entries(OUTCOMES).map(([value, { label }]) => ({ v
 export function DecisionDetail({ entry }: { entry: Pick<JournalEntry, 'reason' | 'position_id' | 'order_id'> }) {
   return (
     <>
-      {entry.reason}
+      {entry.reason && counted(entry.reason)}
       {entry.position_id && (
         <span className="block">
           Position{' '}

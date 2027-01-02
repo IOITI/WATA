@@ -6,6 +6,8 @@ import { formatBytes, formatDay, formatNumber } from 'ioiti-ui'
 import type { HealthStatus, LinePoint, LineReference } from 'ioiti-ui'
 
 import { typedPercent } from '@/lib/percent'
+import { plural } from '@/lib/plural'
+import { capital } from '@/lib/sentence'
 import type {
   DiskCleanupId,
   DiskCleanupOffer,
@@ -68,7 +70,7 @@ export const FIELD_OF = Object.fromEntries(RETENTION_FIELDS.map((field) => [fiel
 export function retentionText(key: DiskRetentionKey, value: number | null | undefined): string {
   const field = FIELD_OF[key]
   if (value === null || value === undefined) return '-'
-  if (value === 0 && field.zero) return field.zero.charAt(0).toUpperCase() + field.zero.slice(1)
+  if (value === 0 && field.zero) return capital(field.zero)
   if (field.unit === 'MB') return formatBytes(value * 1024 * 1024)
   return `${value} ${value === 1 ? field.unit.replace(/s$/, '') : field.unit}`
 }
@@ -118,14 +120,28 @@ export function paceSource(kind: Pick<DiskKind, 'pace_from'>, samplesOver: numbe
   }
 }
 
+/** The day that comes so many days after another. */
+function dayAfter(days: number, today: string): string {
+  const date = new Date(`${today}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return formatDay(date.toISOString().slice(0, 10))
+}
+
+/** When the critical level comes at this pace, for its tile: the day, then how far it is and when it warns. */
+export function criticalTile(days: number | null | undefined, today: string | undefined, warningDays = 14): { value: string; hint: string } {
+  const pace = `at the pace of the samples kept. A warning comes ${plural(warningDays, 'day')} before`
+  if (days === null || days === undefined) return { value: 'Not on this pace', hint: `Looked at ${pace}` }
+  if (days <= 0) return { value: 'Already', hint: 'Less is free than the critical level' }
+  const inDays = `In ${plural(days, 'day')}`
+  return today ? { value: dayAfter(days, today), hint: `${inDays}, ${pace}` } : { value: inDays, hint: `Looked at ${pace}` }
+}
+
 /** Days until a level, in words: "In 412 days (3 Jan 2028)". */
 export function daysText(days: number | null | undefined, today: string | undefined, lookDays = 1825): string {
   if (days === null || days === undefined) return `Not within ${Math.round(lookDays / 365)} years`
   if (days <= 0) return 'Already'
-  if (!today) return `In ${days} days`
-  const date = new Date(`${today}T00:00:00Z`)
-  date.setUTCDate(date.getUTCDate() + days)
-  return `In ${days} day${days === 1 ? '' : 's'} (${formatDay(date.toISOString().slice(0, 10))})`
+  const inDays = `In ${plural(days, 'day')}`
+  return today ? `${inDays} (${dayAfter(days, today)})` : inDays
 }
 
 export interface FamilyRows {

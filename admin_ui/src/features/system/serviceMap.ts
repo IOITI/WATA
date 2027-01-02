@@ -7,6 +7,7 @@
 import type { TraceConnection, TraceNode } from 'ioiti-ui'
 import { en } from 'ioiti-ui/locales/en'
 
+import { counted } from '@/lib/plural'
 import type { ServiceHealth, ServiceStatus } from '@/lib/types'
 
 /** A health in a word, as ioiti-ui's StatusBadge says it in English (its catalogue's `status`). */
@@ -93,7 +94,7 @@ export function serviceMap(services: ServiceHealth[]): TraceNode[] {
       y: node.y,
       status,
       statusLabel: HEALTH_LABEL[status],
-      detail: service ? service.detail : 'Not in the health summary',
+      detail: service ? counted(service.detail) : 'Not in the health summary',
     }
   })
 }

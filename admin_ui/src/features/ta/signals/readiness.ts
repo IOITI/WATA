@@ -11,6 +11,7 @@ import type { Check } from 'ioiti-ui'
 
 import { anotherRule, edgeUnmet, READY_TRADES, verdictLine } from '@/features/edgeWatch/edgeWatch'
 import { plural } from '@/lib/plural'
+import { capital } from '@/lib/sentence'
 import type { EdgeOwner, EdgeWatchList, RuleCheckSummary, TaRule, TaRuleState } from '@/lib/types'
 
 import { addDays, dayIn } from '../data/wataBars'
@@ -70,7 +71,7 @@ export function edgeCheck(edge: EdgeOwner | null | undefined): Check {
     id: 'edge_watch',
     label,
     state: tooFewOnly ? 'open' : 'fail',
-    detail: `${unmet.map((each) => each[0].toUpperCase() + each.slice(1)).join('. ')}.`,
+    detail: `${unmet.map((each) => capital(each)).join('. ')}.`,
   }
 }
 

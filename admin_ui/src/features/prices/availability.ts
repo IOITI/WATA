@@ -1,5 +1,6 @@
 import { formatDateTime, formatNumber, formatPercent, formatSpan, formatTime } from 'ioiti-ui'
 
+import { capital } from '@/lib/sentence'
 import type { InstrumentAvailability, PriceAvailability, PriceInstrument, PriceStretch } from '@/lib/types'
 
 import { valueDecimals } from './chartData'
@@ -38,10 +39,6 @@ function longestHole(item: InstrumentAvailability): PriceStretch | undefined {
       (found, stretch) => (found === undefined || stretch.seconds > found.seconds ? stretch : found),
       undefined,
     )
-}
-
-function sentence(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** One day: the time is enough. Several: the day is said too. */
@@ -87,7 +84,7 @@ export function flagText(item: InstrumentAvailability, timeZone: string, several
   if (item.stops.length > 0) parts.push(stopText(item, timeZone, severalDays))
   const said = parts.length > 0 ? [`Missing data: ${parts.join(', ')}`] : []
   // Not missing: a quote was there, Saxo's last one, written again while it sent nothing.
-  if (item.frozen > 0) said.push(item.frozen === 1 ? sentence(frozenText(item, timeZone, severalDays)) : `Its quote frozen ${formatNumber(item.frozen)} times`)
+  if (item.frozen > 0) said.push(item.frozen === 1 ? capital(frozenText(item, timeZone, severalDays)) : `Its quote frozen ${formatNumber(item.frozen)} times`)
   return said.join('. ')
 }
 
@@ -157,19 +154,19 @@ export function instrumentFacts(
       missing(item),
     )
     if (item.holes > 0) {
-      facts.push({ label: 'Holes', value: sentence(holesText(item, timeZone, severalDays)), warning: true })
+      facts.push({ label: 'Holes', value: capital(holesText(item, timeZone, severalDays)), warning: true })
     }
     if (item.stops.length > 0) {
       facts.push({
         label: 'Stopped',
-        value: `${sentence(stopText(item, timeZone, severalDays))}, while other turbos were still quoted`,
+        value: `${capital(stopText(item, timeZone, severalDays))}, while other turbos were still quoted`,
         warning: true,
       })
     }
     if (item.frozen > 0) {
       facts.push({
         label: 'Frozen',
-        value: `${sentence(frozenText(item, timeZone, severalDays))}: bars written, nothing from Saxo, its last quote again`,
+        value: `${capital(frozenText(item, timeZone, severalDays))}: bars written, nothing from Saxo, its last quote again`,
         warning: true,
       })
     }

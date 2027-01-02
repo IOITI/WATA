@@ -10,6 +10,7 @@ import type { CandleLine } from 'ioiti-ui/candles'
 
 import { momentOf } from '@/features/prices/chartData'
 import type { ChartMark } from '@/features/prices/chartData'
+import { capital } from '@/lib/sentence'
 import type { ExitLevel, Position, PositionChartRefs, PriceBarRow } from '@/lib/types'
 
 import { EXIT_NAMES, sellingLevels } from './exits'
@@ -69,7 +70,7 @@ export function positionMarkers(position: Position, signal: PositionChartRefs['s
 /** "Stop-loss −15.00%": a level a position is sold at, as the chart's readout names its line. */
 export function exitLabel({ why, percent }: ExitLevel): string {
   const name = why === 'day_target' ? 'Day’s target' : EXIT_NAMES[why]
-  return `${name[0].toUpperCase()}${name.slice(1)} ${formatPercent(percent, true)}`
+  return `${capital(name)} ${formatPercent(percent, true)}`
 }
 
 /** Where an open position is sold, on its chart: the levels drawn, and those too far from the price paid to be. */

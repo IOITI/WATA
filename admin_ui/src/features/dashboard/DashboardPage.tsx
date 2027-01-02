@@ -32,7 +32,7 @@ import { ServiceActions } from '@/features/system/ServiceActions'
 import { inTrouble, worstFirst } from '@/features/system/serviceTrouble'
 import { api } from '@/lib/api'
 import { actionLabel } from '@/lib/labels'
-import { plural } from '@/lib/plural'
+import { counted, plural } from '@/lib/plural'
 import type { Overview, Position } from '@/lib/types'
 
 import { entryBlockers, openDirections, smallerOrder, upcomingNews } from './entryState'
@@ -216,7 +216,7 @@ function ServicesToSee({ className }: { className?: string }) {
             <span className="flex items-start justify-between gap-3">
               <span className="min-w-0">
                 <span className="font-medium">{service.name}</span>
-                <span className="block text-muted-foreground">{service.detail}</span>
+                <span className="block text-muted-foreground">{counted(service.detail)}</span>
               </span>
               <StatusBadge status={service.status} />
             </span>

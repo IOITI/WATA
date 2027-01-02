@@ -33,6 +33,7 @@ import {
   Columns,
   formatPercent,
   TextLink,
+  KpiGrid,
 } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 
@@ -46,6 +47,7 @@ import {
   changedRetentions,
   changeText,
   dailyStacks,
+  criticalTile,
   daysText,
   FIELD_OF,
   familyRows,
@@ -95,8 +97,10 @@ function NowTiles({ overview }: { overview: DiskOverview }) {
     value: formatBytes(system.available),
     hint: `of ${formatBytes(system.total)}, ${formatPercent(judged.free_percent ?? 0, false, 1)} free`,
   }
+  const left = judged.days_to_critical
+  const critical = criticalTile(left === null || left === undefined ? null : Math.round(left), sample?.at.slice(0, 10), judged.thresholds?.warning_days_left)
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+    <KpiGrid>
       {judged.level === 'ok' ? (
         <KpiTile {...free}>{meter}</KpiTile>
       ) : (
@@ -109,17 +113,13 @@ function NowTiles({ overview }: { overview: DiskOverview }) {
         value={paceText(sample?.trend?.available_per_day, '')}
         hint={sample?.trend?.available_per_day === null ? 'Said from a day of samples' : `Over ${formatNumber(sample?.trend?.over_days ?? 0, 1)} days`}
       />
-      <KpiTile
-        label="Critical level"
-        value={judged.days_to_critical === null || judged.days_to_critical === undefined ? 'Not on this pace' : daysText(Math.round(judged.days_to_critical), sample?.at.slice(0, 10))}
-        hint={`At the pace of the samples kept; a warning within ${judged.thresholds?.warning_days_left ?? 14} days`}
-      />
+      <KpiTile label="Critical level" {...critical} />
       <KpiTile
         label="Last sample"
         value={sample ? formatDateTime(sample.at, timezone, false) : '-'}
         hint={`${sample?.samples ?? 0} kept over ${formatNumber(over ?? 0, 1)} days, measured in ${formatNumber(sample?.took_seconds ?? 0, 1)} s`}
       />
-    </div>
+    </KpiGrid>
   )
 }
 

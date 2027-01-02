@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { cn, KpiTile, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { cn, KpiGrid, KpiTile, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 
 import { api } from '@/lib/api'
 import type { DateRangeParams } from '@/lib/api'
@@ -35,11 +35,11 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
       >
         {(ledger) => (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <KpiGrid>
                 {ledgerTiles(ledger).map((tile) => (
                   <KpiTile key={tile.key} label={tile.label} value={<span className={TONES[tile.tone]}>{tile.value}</span>} hint={tile.hint} />
                 ))}
-              </div>
+              </KpiGrid>
               {ledger.by_exit.length > 0 && (
                 <Table density="compact" className="sm:min-w-[30rem]">
                   <TableHead>

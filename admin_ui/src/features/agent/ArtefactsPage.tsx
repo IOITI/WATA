@@ -10,6 +10,7 @@ import { useMemo } from 'react'
 import { useSession } from '@/features/auth/auth-context'
 import { rulePath } from '@/features/ta/signals/ruleModel'
 import { api } from '@/lib/api'
+import { capital } from '@/lib/sentence'
 import type { AgentArtefact } from '@/lib/types'
 
 import { claudeBy } from './claudeWork'
@@ -40,7 +41,7 @@ function what(row: AgentArtefact): { text: string; to: string | null } {
       return { text: row.title ?? row.id, to: `/agent/${encodeURIComponent(row.conversation)}#proposal-${row.id}` }
     case 'memory':
       return {
-        text: `${row.action ? `${MEMORY_DONE[row.action][0].toUpperCase()}${MEMORY_DONE[row.action].slice(1)}` : 'Kept'} ${row.name ?? row.id}`,
+        text: `${row.action ? capital(MEMORY_DONE[row.action]) : 'Kept'} ${row.name ?? row.id}`,
         to: row.action === 'forgotten' ? `${MEMORY_PATH}?tab=history&find=${encodeURIComponent(row.id)}` : memoryLink(row.id),
       }
     default: {

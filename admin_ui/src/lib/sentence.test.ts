@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest'
-import { withFullStop } from './sentence'
+import { capital, withFullStop } from './sentence'
+
+it('gives its capital to what begins a line', () => {
+  expect(capital('the US market closes early')).toBe('The US market closes early')
+  expect(capital('')).toBe('')
+})
 
 it('gives its full stop to what another program said, once', () => {
   expect(withFullStop('connect: no such file or directory')).toBe('connect: no such file or directory.')
