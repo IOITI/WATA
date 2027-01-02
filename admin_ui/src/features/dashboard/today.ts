@@ -4,7 +4,7 @@
 import type { BadgeTone } from 'ioiti-ui'
 
 import { localDay } from '@/features/backtests/model'
-import { TRADER_OUTCOMES, WAITING } from '@/features/signals/signalTrace'
+import { isToDecide, TRADER_OUTCOMES, WAITING } from '@/features/signals/signalTrace'
 import { plural } from '@/lib/plural'
 import { asPagesWrite } from '@/lib/sentence'
 import type { JournalEntry, Position, Signal } from '@/lib/types'
@@ -37,7 +37,7 @@ export function todaySignals({ journal, received, positions, date, timeZone }: {
   const decided = new Set(journal.map((entry) => entry.signal_uuid))
   return [
     ...received
-      .filter((signal) => !decided.has(signal.signal_uuid) && localDay(signal.received_timestamp, timeZone) === date)
+      .filter((signal) => isToDecide(signal) && !decided.has(signal.signal_uuid) && localDay(signal.received_timestamp, timeZone) === date)
       .map((signal): TodaySignal => ({
         id: signal.signal_uuid, at: signal.received_timestamp, action: signal.action, indice: signal.indice, fate: WAITING, reason: null,
         trade: null, tradeId: null,

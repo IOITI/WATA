@@ -133,6 +133,32 @@ func (b *Book) OpenPositions(ctx context.Context) ([]*pyjson.Object, error) {
 	return positions, nil
 }
 
+// StopsAtSaxo are the prices of the stops that rest at Saxo under some positions, by the positions' ids: the last one Saxo took
+// of each, unless it took it back since.
+func (b *Book) StopsAtSaxo(ctx context.Context, positions []*pyjson.Object) (map[string]float64, error) {
+	ids := make([]string, len(positions))
+	for i, position := range positions {
+		ids[i] = text(position, "position_id")
+	}
+	rows, err := b.keyed(ctx, "position_id", `
+            SELECT DISTINCT ON (s.position_id) s.position_id, s.price_seen
+            FROM order_request s
+            WHERE s.position_id = ANY($1::text[]) AND s.operation = 'place' AND s.purpose = 'stop' AND s.outcome = 'accepted'
+              AND NOT EXISTS (
+                  SELECT 1 FROM order_request c
+                  WHERE c.operation = 'cancel' AND c.outcome = 'accepted' AND c.position_id = s.position_id
+                    AND s.order_id = ANY(string_to_array(c.order_id, ',')))
+            ORDER BY s.position_id, s.requested_at DESC
+            `, ids)
+	stops := map[string]float64{}
+	for id, row := range rows {
+		if price, known := pyjson.Number(row.Get("price_seen")); known {
+			stops[id] = price
+		}
+	}
+	return stops, err
+}
+
 // keyed reads the rows of a table that may not be made yet, by the text of one of their columns. The last of those that have
 // the same is kept.
 func (b *Book) keyed(ctx context.Context, by, sql string, given ...any) (map[string]*pyjson.Object, error) {

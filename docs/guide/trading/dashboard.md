@@ -19,8 +19,8 @@ stops answering.
 | **Next entry** | Whether WATA would buy now if a signal came |
 
 An open position counts in the two first figures once it is sold. Until then, **If sold now** says what the day would be with
-it: the result that WATA compares with the day's target. The bar below goes from zero to that target, or to the day's loss
-limit.
+it: the result that WATA compares with the day's target. It is left out while a position has no price of the last minute. The
+bar below goes from zero to that target, or to the day's loss limit.
 
 The two results can differ. A trade that used half of the account weighs half as much in euros, and as much as any other in
 the performance. The limits of the day are judged on the performance.
@@ -44,7 +44,8 @@ Open does not promise a purchase: the trader may still find no turbo in your pri
   once that price is more than a minute old.
 - **Where WATA sells it**: **Sold at** gives the two results one of which sells it, the lower and the higher, each with its
   price and its reason. Under them are the time at which it is sold whatever its price, and the distance of the index from
-  the knock-out. **Every exit** lists them one by one, with those that another comes before.
+  the knock-out. **Every exit** lists them one by one, with those that another comes before, and the stop placed at Saxo if
+  you asked for one.
 - **Its chart**: the turbo's price since a little before the purchase, with the price paid and the two levels, and the index
   below. It needs the turbo's [recorded prices](../signals/recorded-prices.md#record-saxos-turbos). Without them, a line draws
   the result from the moment you opened the page, over fifteen minutes at most.

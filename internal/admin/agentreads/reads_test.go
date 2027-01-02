@@ -115,3 +115,22 @@ func TestWhatFailsIsSaid(t *testing.T) {
 		t.Error("release:", err)
 	}
 }
+
+// What its tool says the agent reads is in the answer: who paused the entries, and what the day may still lose while orders
+// are sized to it.
+func TestTradingNowSaysWhatItsToolPromises(t *testing.T) {
+	at := time.Date(2026, 12, 17, 15, 42, 0, 0, time.UTC)
+	exits := pyjson.Obj("falls_to", pyjson.Obj("percent", -15.0), "stop_at_saxo", nil, "saved_since", true)
+	overview := pyjson.Obj(
+		"timezone", "Europe/Paris", "day", pyjson.Obj("performance_percent", 0.8, "if_sold_now_percent", nil),
+		"entries_paused_by_edge_guard", "2026-12-17T10:00:00Z", "day_limit", pyjson.Obj("room_percent", 0.8),
+		"open_positions", []any{pyjson.Obj("position_id", "p1", "exits", exits)},
+	)
+	said, err := TradingNow(overview, at)
+	holds(t, text(t, said, err), `"entries_paused_by_edge_guard": "2026-12-17T10:00:00Z"`, `"day_limit": {"room_percent": 0.8}`, `"if_sold_now_percent": null`,
+		`"exits": {"falls_to": {"percent": -15.0}, "stop_at_saxo": null, "saved_since": true}`)
+	overview.Delete("day_limit")
+	if said, err = TradingNow(overview, at); err != nil || said.Has("day_limit") {
+		t.Errorf("orders not sized to the day's loss: %v, %v", said, err)
+	}
+}

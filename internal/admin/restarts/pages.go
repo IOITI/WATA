@@ -40,6 +40,9 @@ var ofContainer = []string{
 
 const noControl = "No control service runs beside this admin: restart the services on the server (docker restart)"
 
+// soon is how long what is held waits for the control service to say when a service started.
+const soon = 2 * time.Second
+
 // Pages are those of the services.
 type Pages struct {
 	Desk     *operator.Desk
@@ -49,6 +52,8 @@ type Pages struct {
 	// Situation is what holds a restart back now, and Saves what was changed of the configuration.
 	Situation func(ctx context.Context) (*deploy.Situation, error)
 	Saves     func() Saves
+	// AsOf is config.json as it was at a moment, nil when that is not known, and whether it is the file still.
+	AsOf func(moment time.Time) (config *pyjson.Object, current bool)
 	// Deploying says whether a deploy is applying a release: a restart waits for its end.
 	Deploying func() bool
 	ActionsOn bool
@@ -88,6 +93,41 @@ func (p *Pages) Needed(ctx context.Context) ([]*pyjson.Object, bool) {
 		}
 	}
 	return needed, true
+}
+
+// RunsWith is config.json as a service runs with it, which reads it once, as it starts: one that does not run takes it as it
+// is now. It is false when that cannot be known. While the control service does not say when the service started, this
+// console's own start stands for it, as long as nothing was saved since.
+func (p *Pages) RunsWith(ctx context.Context, service string) (*pyjson.Object, bool) {
+	started, said := p.startedAt(ctx, service)
+	if !said {
+		config, current := p.AsOf(p.Started)
+		return config, current && config != nil
+	}
+	if started.IsZero() {
+		started = time.Now()
+	}
+	config, _ := p.AsOf(started)
+	return config, config != nil
+}
+
+// startedAt is when a service's container started, the zero moment while it does not run: false when nobody says.
+func (p *Pages) startedAt(ctx context.Context, service string) (time.Time, bool) {
+	if !p.Control.There() {
+		return time.Time{}, false
+	}
+	ctx, cancel := context.WithTimeout(ctx, soon)
+	defer cancel()
+	found, err := p.Control.Services(ctx, recent)
+	if err != nil {
+		return time.Time{}, false
+	}
+	for _, one := range found {
+		if one.Text("service") == service {
+			return startOf(one), true
+		}
+	}
+	return time.Time{}, false
 }
 
 // startOf is when a container started, the zero moment while it does not run.

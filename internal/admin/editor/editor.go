@@ -339,14 +339,55 @@ func (e *Editor) Backups() ([]*pyjson.Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		// When it was made: it holds the configuration as it was just before.
-		made, err := time.ParseInLocation(stamp, name[len(name)-len(stamp):], time.Local)
+		made, err := madeAt(name)
 		if err != nil {
 			return nil, err
 		}
 		kept = append(kept, pyjson.Obj("name", name, "created_at", pytime.ISO(made.UTC()), "size", about.Size()))
 	}
 	return kept, nil
+}
+
+// madeAt is when a backup was made, to the second: it holds the configuration as it was just before.
+func madeAt(name string) (time.Time, error) {
+	return time.ParseInLocation(stamp, name[len(name)-len(stamp):], time.Local)
+}
+
+// AsOf is the configuration as it was at a moment, its secrets in it, and whether it is the file still: what a service that
+// started then runs with. nil when that version is not kept: the file was changed on the server since, or saved too often.
+func (e *Editor) AsOf(moment time.Time) (config *pyjson.Object, current bool) {
+	if written, err := e.ModifiedAt(); err == nil && !written.After(moment) {
+		file, err := e.read()
+		if err != nil {
+			return nil, false
+		}
+		return file.config, true
+	}
+	names, err := e.backups()
+	if err != nil {
+		return nil, false
+	}
+	for _, name := range slices.Backward(names) {
+		// A backup was written when its own file says, and replaced when its name does.
+		about, err := os.Stat(filepath.Join(filepath.Dir(e.Path), name))
+		if err != nil || about.ModTime().After(moment) {
+			continue
+		}
+		replaced, err := madeAt(name)
+		if err != nil || !moment.Before(replaced.Add(time.Second)) {
+			return nil, false
+		}
+		content, err := e.backup(name)
+		if err != nil {
+			return nil, false
+		}
+		config, err = object(content)
+		if err != nil {
+			return nil, false
+		}
+		return config, false
+	}
+	return nil, false
 }
 
 // backup reads one of them. Only a name of the list is ever joined to the folder.

@@ -5,6 +5,7 @@ package trading
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -28,6 +29,8 @@ type Pages struct {
 	Zone   *time.Location // the trading timezone
 	// Written is config.json as it is now, which may have been saved since the console started.
 	Written func() (*pyjson.Object, error)
+	// RunsWith is config.json as the position monitor runs with it, as it was when it started: false when that is not known.
+	RunsWith func(ctx context.Context) (*pyjson.Object, bool)
 	// Beats are what the services last said of themselves.
 	Beats func(ctx context.Context) (map[string]health.Beat, error)
 	// SetAt says where a path of the configuration is set, for the pages' links.
@@ -106,7 +109,26 @@ func (p *Pages) positions(r *http.Request, in *struct {
 		asked.Directions = *in.Directions
 	}
 	positions, total, err := p.Book.Positions(r.Context(), asked)
+	if err == nil {
+		err = p.asHeld(r.Context(), positions)
+	}
 	return pyjson.Obj("items", positions, "total", total), err
+}
+
+// asHeld puts what is said of an open position in the place of those of a list that are open.
+func (p *Pages) asHeld(ctx context.Context, listed []*pyjson.Object) error {
+	if !slices.ContainsFunc(listed, func(one *pyjson.Object) bool { return one.Get("position_status") == book.Open }) {
+		return nil
+	}
+	held, err := p.open(ctx, pytime.Now())
+	for i, one := range listed {
+		for _, position := range held {
+			if position.Get("position_id") == one.Get("position_id") {
+				listed[i] = position
+			}
+		}
+	}
+	return err
 }
 
 type one struct {

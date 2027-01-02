@@ -42,6 +42,13 @@ describe('the signals of the day so far', () => {
     expect(signals.map((signal) => [signal.id, signal.fate.label])).toEqual([['new', 'Not decided yet'], ['a', 'Executed']])
   })
 
+  it('leave out a daily report asked for, on which the trader decides nothing, unless it failed', () => {
+    const report = { ...received('report', '2026-10-23T14:00:00Z'), action: 'daily_stats' }
+    expect(day({ received: [report] })).toEqual([])
+    const failed = day({ received: [report], journal: [entry('report', '2026-10-23T14:00:00Z', { action: 'daily_stats', outcome: 'failed' })] })
+    expect(failed.map((signal) => signal.fate.label)).toEqual(['Failed'])
+  })
+
   it('keep a signal received after midnight here on its own day, though it is still the day before in UTC', () => {
     expect(day({ received: [received('late', '2026-10-22T22:30:00Z')] }).map((signal) => signal.id)).toEqual(['late'])
   })

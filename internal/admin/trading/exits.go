@@ -16,9 +16,13 @@ import (
 	"github.com/IOITI/wata/internal/rules"
 )
 
-// indexStands is how old the index's newest price may be for a distance to be said from it. The feed writes ten seconds at
-// a time.
-const indexStands = time.Minute
+const (
+	// indexStands is how old the index's newest price may be for a distance to be said from it. The feed writes ten seconds at
+	// a time.
+	indexStands = time.Minute
+	// valueStands is how old a position's live value may be for the day to be worked out with it: the pages mute an older one.
+	valueStands = time.Minute
+)
 
 // The names of what sells by the clock.
 const (
@@ -26,13 +30,36 @@ const (
 	beforeRelease = "release"
 )
 
-// sales are what WATA sells a position on: the exits of config.json, what the day has made, the next sale by the clock, and
-// the index a turbo is knocked out by.
+// selling is what the position monitor sells by: the configuration it started with. It takes what was saved since at its next
+// start. What it runs with may not be known: now is then what is saved.
+type selling struct {
+	now, saved *sales
+	known      bool
+}
+
+// sales are what WATA sells a position on by a configuration: its exits, what the day has made, the next sale by the clock,
+// and the index a turbo is knocked out by.
 type sales struct {
 	exits rules.Exits
 	day   float64
-	clock *pyjson.Object
+	clock clockSale
 	index *indexPrice // nil while none is recorded, or none lately
+}
+
+// clockSale is a sale whatever the price: when, in seconds, what it comes before, and whether its moment is past. why is ""
+// for none.
+type clockSale struct {
+	at      float64
+	why     string
+	release string
+	due     bool
+}
+
+func (c clockSale) said() any {
+	if c.why == "" {
+		return nil
+	}
+	return pyjson.Obj("at", pytime.FromTimestamp(c.at, time.UTC), "why", c.why, "release", pyjson.TextOrNull(c.release), "due", c.due)
 }
 
 // indexPrice is what the index stood at, between its bid and its ask, and when.
@@ -53,36 +80,81 @@ func (p *Pages) open(ctx context.Context, now time.Time) ([]*pyjson.Object, erro
 	if err != nil || len(held) == 0 {
 		return held, err
 	}
-	sold, err := p.sales(ctx, now)
+	sells, err := p.selling(ctx, now)
+	if err != nil {
+		return nil, err
+	}
+	stops, err := p.Book.StopsAtSaxo(ctx, held)
 	if err != nil {
 		return nil, err
 	}
 	for _, position := range held {
-		position.Set("exits", pyjson.ObjectOrNull(sold.of(position)))
+		exits := sells.of(position)
+		if exits != nil {
+			exits.Set("stop_at_saxo", stopAtSaxo(position, stops))
+		}
+		position.Set("exits", pyjson.ObjectOrNull(exits))
 	}
 	return held, nil
 }
 
-// sales reads them as they are now, nil while config.json cannot be read: where a position is sold is not known then, and
-// the position is listed all the same.
-func (p *Pages) sales(ctx context.Context, now time.Time) (*sales, error) {
+// selling reads it as it is now, nil while config.json cannot be read: where a position is sold is not known then, and the
+// position is listed all the same.
+func (p *Pages) selling(ctx context.Context, now time.Time) (*selling, error) {
 	written, err := p.Written()
 	if err != nil {
 		return nil, nil //nolint:nilerr // the Configuration page says what is wrong with it
 	}
-	s, epic := configuredSales(written, now)
-	if s == nil {
+	saved, epic := configuredSales(written, now)
+	if saved == nil {
 		return nil, nil
 	}
-	if s.day, err = p.Book.DB.PercentToday(ctx); err != nil {
+	s := &selling{now: saved, saved: saved}
+	if started, known := p.RunsWith(ctx); known {
+		if followed, its := configuredSales(started, now); followed != nil {
+			s.now, s.known, epic = followed, true, its
+		}
+	}
+	day, err := p.Book.DB.PercentToday(ctx)
+	if err != nil {
 		return nil, err
 	}
-	s.index, err = p.indexNow(ctx, epic, now)
-	return s, err
+	index, err := p.indexNow(ctx, epic, now)
+	if err != nil {
+		return nil, err
+	}
+	s.now.day, s.now.index = day, index
+	return s, nil
 }
 
-// configuredSales is what config.json says of them, by which the position monitor sells from its next start, and the
-// Capital.com instrument of the index, "" when none is followed.
+// of is where a position is sold, nil when that cannot be said, and whether other exits were saved since the position monitor
+// started: null while what it runs with is not known.
+func (s *selling) of(position *pyjson.Object) *pyjson.Object {
+	if s == nil {
+		return nil
+	}
+	exits := s.now.of(position)
+	if exits == nil {
+		return nil
+	}
+	var since any
+	if s.known {
+		since = !s.now.like(s.saved)
+	}
+	return exits.Set("saved_since", since)
+}
+
+// like says whether two of them sell at the same results and at the same time.
+func (s *sales) like(other *sales) bool {
+	same := func(x, y pynum.Number) bool { return x.Float() == y.Float() }
+	one, two := s.exits, other.exits
+	trailing := one.Trailing.On == two.Trailing.On &&
+		(!one.Trailing.On || same(one.Trailing.Activation, two.Trailing.Activation) && same(one.Trailing.Drawdown, two.Trailing.Drawdown))
+	return trailing && same(one.StopLoss, two.StopLoss) && same(one.TakeProfit, two.TakeProfit) && same(one.DayTarget, two.DayTarget) &&
+		s.clock == other.clock
+}
+
+// configuredSales is what a configuration says of them, and the Capital.com instrument of the index, "" when none is followed.
 func configuredSales(written *pyjson.Object, now time.Time) (s *sales, epic string) {
 	live := settings.Live(written, nil)
 	set, err := live.Rules()
@@ -90,10 +162,26 @@ func configuredSales(written *pyjson.Object, now time.Time) (s *sales, epic stri
 		return nil, ""
 	}
 	s = &sales{exits: set.Exits}
+	// On the clock the position monitor reads them on: a run has three to choose from, config.json has any.
+	hours, err := rules.HoursFrom(ruleOf(written, "market_hours"), ruleOf(written, "market_closed_dates"), set.Entry.Trading)
+	if err != nil {
+		return nil, ""
+	}
+	set.Entry.Hours = hours
 	if sale, err := market.ParseClock(live.CloseAt); err == nil {
 		s.clock = byClock(&set.Entry, sale, now)
 	}
 	return s, live.IndexEpic
+}
+
+// ruleOf is what the first rule of a type says, nil when there is none.
+func ruleOf(written *pyjson.Object, kind string) *pyjson.Object {
+	for _, rule := range written.In("trade").Objects("rules") {
+		if rule.Get("rule_type") == kind {
+			return rule.In("rule_config")
+		}
+	}
+	return nil
 }
 
 // indexNow is the index as the Capital.com feed last wrote it, nil when that is not of now.
@@ -121,22 +209,23 @@ func (p *Pages) indexNow(ctx context.Context, epic string, now time.Time) (*inde
 
 // byClock is when what is held is next sold whatever its price: at the end of the day, or before a US release while WATA
 // sells before them. It is due from that moment on, and through the night until the next day's hours begin.
-func byClock(entry *rules.Entry, sale market.Clock, now time.Time) *pyjson.Object {
+func byClock(entry *rules.Entry, sale market.Clock, now time.Time) clockSale {
 	hours, moment := &entry.Hours, pytime.Timestamp(now)
 	local := now.In(hours.Zone)
 	day := pytime.DateOf(local)
 	if local.Hour() < hours.Start {
 		day = day.Add(-1)
 	}
-	at, why, release := hours.Days.SaleMoment(day, sale, hours.Zone, hours.End), endOfDay, any(nil)
+	next := clockSale{at: hours.Days.SaleMoment(day, sale, hours.Zone, hours.End), why: endOfDay}
 	if news := entry.News; news != nil && news.FlattenMinutesBefore > 0 {
 		if window, ahead := news.NextWindow(entry.Releases, moment); ahead {
-			if flat := window.Release.Moment - float64(news.FlattenMinutesBefore*60); flat < at {
-				at, why, release = flat, beforeRelease, window.Release.Kind
+			if flat := window.Release.Moment - float64(news.FlattenMinutesBefore*60); flat < next.at {
+				next = clockSale{at: flat, why: beforeRelease, release: window.Release.Kind}
 			}
 		}
 	}
-	return pyjson.Obj("at", pytime.FromTimestamp(at, time.UTC), "why", why, "release", release, "due", moment >= at)
+	next.due = moment >= next.at
+	return next
 }
 
 // of is where a position is sold, nil when that cannot be said.
@@ -170,7 +259,7 @@ func (s *sales) of(position *pyjson.Object) *pyjson.Object {
 			"sells_at", shown(trailing), // null until its best result has armed it
 		),
 		"day_target", pyjson.Obj("target_percent", s.exits.DayTarget, "sells_at", shown(target)),
-		"by_clock", pyjson.ObjectOrNull(s.clock),
+		"by_clock", s.clock.said(),
 		"knock_out", pyjson.ObjectOrNull(s.knockOut(position)),
 	)
 }
@@ -269,13 +358,26 @@ func (s *sales) knockOut(position *pyjson.Object) *pyjson.Object {
 		"points", pynum.Round(points, 1), "percent", pynum.Round(points/s.index.price*100, 2))
 }
 
+// stopAtSaxo is the order to sell that rests at Saxo under a position that has a price, for when the position monitor cannot
+// act: null without one.
+func stopAtSaxo(position *pyjson.Object, stops map[string]float64) any {
+	id, _ := position.Get("position_id").(string)
+	opened, _ := pyjson.Number(position.Get("position_open_price"))
+	price, rests := stops[id]
+	if !rests {
+		return nil
+	}
+	return pyjson.Obj("percent", pynum.Round((price/opened-1)*100, 2), "price", price)
+}
+
 // ifSoldNow is what the day would have made were everything held sold at its last bid, each on what the one before left:
-// nil while nothing is held, or while one has no price yet.
-func ifSoldNow(day float64, held []*pyjson.Object) any {
+// nil while nothing is held, or while one has no price of now.
+func ifSoldNow(day float64, held []*pyjson.Object, now time.Time) any {
 	results := []float64{day}
 	for _, position := range held {
 		result, known := pyjson.Number(position.Get("live_performance_percent"))
-		if !known {
+		seen, _ := position.Get("live_observed_at").(time.Time)
+		if !known || now.Sub(seen) > valueStands {
 			return nil
 		}
 		results = append(results, result)

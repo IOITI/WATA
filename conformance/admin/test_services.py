@@ -204,6 +204,23 @@ def test_what_holds_a_restart_back(bench):
     bench.said()
 
 
+def sold(bench) -> set:
+    """The stop-loss of the open positions, and whether other exits were saved since the position monitor started."""
+    return {(one["exits"]["stop_loss"]["percent"], one["exits"]["saved_since"]) for one in bench.get("/api/overview").json()["open_positions"]}
+
+
+def test_a_position_is_sold_by_what_the_position_monitor_started_with(bench):
+    """It reads the configuration as it starts: what is saved after that is said to be, and given once it is restarted."""
+    [(before, since)] = sold(bench)
+    assert since is False and before != -9.5
+    bench.ask("PUT", "/api/config", json=changed(bench, "trade.config.position_management.performance_thresholds.stoploss_percent", -9.5), status=200)
+    assert sold(bench) == {(before, True)}
+    bench.post(f"{PAGE}/position_monitor/restart", {"force": True}, status=202)
+    ended(bench)
+    until(lambda: sold(bench) == {(-9.5, False)}, 15)  # what the control service said may be given again for ten seconds
+    bench.queues.taken("telegram_channel")
+
+
 @pytest.mark.parametrize("answer, why", (
     (CUT, "RemoteProtocolError"), (Answer(401, {"detail": "Not authenticated"}), "answered 401"), (Answer(500, "Internal Server Error"), "answered 500"),
     (Answer(200, {"services": []}), None),
@@ -228,7 +245,8 @@ def test_a_control_service_that_says_nothing_known(bench, answer):
 
 def test_the_words_in_the_log(bench):
     said = [line.partition("Restart plan done: ")[2] for line in bench.log_lines() if "src.admin.service_restart - " in line]
-    assert said[1:] == ["[('scheduler', 'ready')]", *["[('web_server', 'failed'), ('trader', 'skipped')]"] * 4, "[('price_recorder', 'skipped')]", "[('trader', 'ready')]", "[('telegram', 'ready')]"], said
+    assert said[1:] == ["[('scheduler', 'ready')]", *["[('web_server', 'failed'), ('trader', 'skipped')]"] * 4, "[('price_recorder', 'skipped')]", "[('trader', 'ready')]", "[('telegram', 'ready')]",
+                        "[('position_monitor', 'ready')]"], said
     assert said[0].startswith("[('web_server', 'ready'), ") and said[0].endswith(", ('trader', 'ready'), ('admin', 'restarting')]"), said[0]
 
 
@@ -237,3 +255,4 @@ def test_without_its_token_there_is_no_control_service(bench):
     page = bench.get(PAGE).json()
     assert not page["available"] and not page["starts_known"] and page["services"][0]["state"] is None
     restart(bench, ["telegram"], status=503)
+    assert sold(bench) == {(-9.5, None)}  # nobody says when the position monitor started, and the console itself did before the save

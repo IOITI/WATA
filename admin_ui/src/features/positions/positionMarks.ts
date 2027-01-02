@@ -82,6 +82,16 @@ export function exitsOnChart(position: Position): { drawn: ExitLevel[]; tooFar: 
   return { drawn: levels.filter(near), tooFar: levels.filter((level) => !near(level)) }
 }
 
+/** What is under the chart of a position still open: what it draws, and the levels it does not. */
+export function heldCaption(position: Position): string {
+  const { drawn, tooFar } = exitsOnChart(position)
+  const levels = position.exits?.saved_since === null ? 'the exits saved' : 'where WATA sells it'
+  return [
+    `Its bid every ten seconds and the index below, with the price paid${drawn.length > 0 ? ` and ${levels}` : ''}.`,
+    ...tooFar.map((level) => `${exitLabel(level)} is too far away to be drawn.`),
+  ].join(' ')
+}
+
 /**
  * The lines over the bid while the position was held: the price paid, its best and worst, its close's level. While it is
  * held, the price paid and the two levels one of which sells it, as far as the newest bar. What was paid and what sells

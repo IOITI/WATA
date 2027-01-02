@@ -58,7 +58,7 @@ func (p *Pages) Overview(ctx context.Context) (*pyjson.Object, error) {
 		return nil, err
 	}
 	made, _ := pyjson.Number(day.Get("performance_percent"))
-	day.Set("if_sold_now_percent", ifSoldNow(made, positions))
+	day.Set("if_sold_now_percent", ifSoldNow(made, positions, now))
 	marketDay := unusual(&days, now)
 	overview := pyjson.Obj(
 		"date", today,

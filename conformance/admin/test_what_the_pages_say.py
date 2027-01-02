@@ -13,6 +13,7 @@ An answer is kept as it is, and what is long in it by its length and its digest:
 import datetime
 import itertools
 import json
+import os
 import random
 
 import pytest
@@ -42,6 +43,11 @@ def environment(bench) -> dict:
     clock = Clock(bench.place.folder, WORLD.now)
     clock.stands(WORLD.now)
     return clock.environment
+
+
+def ready(bench) -> None:
+    """The configuration was saved before the console started, by the clock of this world too: what is sold by it is known."""
+    os.utime(bench.service.config, (WORLD.ago(hours=3).timestamp(),) * 2)
 
 
 def made(place) -> None:

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/IOITI/wata/internal/admin/agent"
 	"github.com/IOITI/wata/internal/admin/catalog"
@@ -249,6 +250,10 @@ func TestTwentyVersionsOfTheConfigurationAreKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	example, err := pyjson.Unmarshal(before)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(e.Path, before, 0o640); err != nil {
 		t.Fatal(err)
 	}
@@ -273,8 +278,12 @@ func TestTwentyVersionsOfTheConfigurationAreKept(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	started := time.Now()
 	save(31)
 	save(32) // in the same second as the one before, most of the time: both keep the version they replace
+	if ran, current := e.AsOf(started); current || string(pyjson.MustMarshal(ran, pyjson.Style{})) != string(pyjson.MustMarshal(example, pyjson.Style{})) {
+		t.Error("what a service that started before the saves runs with is not the version they replaced")
+	}
 
 	kept, err := e.Backups()
 	if err != nil {

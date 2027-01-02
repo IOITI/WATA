@@ -15,6 +15,12 @@ describe('where an open position is sold', () => {
     expect(soldAtLine(exits({ falls_to: null, rises_to: null }))).toBeNull()
   })
 
+  it('says of the exits saved that they are that, where what the position monitor runs with is not known', () => {
+    expect(soldAtLine(exits({ saved_since: null }))).toBe('Exits saved: −15.00% or +1.50%')
+    // Others were saved since it started: those given are the ones it sells by.
+    expect(soldAtLine(exits({ saved_since: true }))).toBe('Sold at −15.00% or +1.50%')
+  })
+
   it('says when it is sold whatever its price, its day once that is not today', () => {
     const clock = exits().by_clock
     expect(byClockLine(clock, PARIS, NOON)).toBe('Sold at 21:55 whatever its price, the end of the day')
@@ -51,6 +57,13 @@ describe('where an open position is sold', () => {
       { term: 'Day’s target, +2.00%', details: '+1.50% · €8.55' },
       { term: 'End of the day', details: expect.stringContaining('21:55') },
       { term: 'Knock-out', details: 'Index at 24,150' },
+    ])
+  })
+
+  it('has the stop that rests at Saxo beside the one WATA watches, where there is one', () => {
+    expect(exitRows(exits({ stop_at_saxo: { percent: -20, price: 6.74 } }), 'EUR', PARIS).slice(0, 2)).toEqual([
+      { term: 'Stop-loss', details: '−15.00% · €7.16' },
+      { term: 'Stop at Saxo', details: '−20.00% · €6.74' },
     ])
   })
 

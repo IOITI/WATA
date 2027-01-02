@@ -18,10 +18,15 @@ export function sellingLevels(exits: PositionExits): ExitLevel[] {
   return [exits.falls_to, exits.rises_to].filter((level): level is ExitLevel => level !== null)
 }
 
+/** What comes before the results it is sold at: that they are the ones saved, where what the position monitor runs with is not known. */
+export function soldAtWords(exits: PositionExits): string {
+  return exits.saved_since === null ? 'Exits saved:' : 'Sold at'
+}
+
 /** In a few words, for where there is no room for more: "Sold at −15.00% or +0.89%". */
 export function soldAtLine(exits: PositionExits): string | null {
   const levels = sellingLevels(exits)
-  return levels.length === 0 ? null : `Sold at ${levels.map((level) => formatPercent(level.percent, true)).join(' or ')}`
+  return levels.length === 0 ? null : `${soldAtWords(exits)} ${levels.map((level) => formatPercent(level.percent, true)).join(' or ')}`
 }
 
 const dayIn = (at: number, timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(at)
@@ -57,7 +62,7 @@ export function knockOutLine(knockOut: PositionExits['knock_out']): string | nul
 }
 
 /** "+0.89% · €9.54". */
-function levelText(level: ExitLevel | null, currency: string | null): string | null {
+function levelText(level: Pick<ExitLevel, 'percent' | 'price'> | null, currency: string | null): string | null {
   return level && `${formatPercent(level.percent, true)} · ${formatMoney(level.price, currency)}`
 }
 
@@ -65,8 +70,10 @@ function levelText(level: ExitLevel | null, currency: string | null): string | n
 export function exitRows(exits: PositionExits, currency: string | null, timeZone: string): { term: string; details: string }[] {
   const { trailing, day_target: target, by_clock: clock, knock_out: knockOut } = exits
   const armed = levelText(trailing.sells_at, currency)
+  const atSaxo = levelText(exits.stop_at_saxo, currency)
   const rows = [
     { term: 'Stop-loss', details: levelText(exits.stop_loss, currency) ?? 'None' },
+    ...(atSaxo ? [{ term: 'Stop at Saxo', details: atSaxo }] : []),
     {
       term: 'Trailing stop',
       details: !trailing.on

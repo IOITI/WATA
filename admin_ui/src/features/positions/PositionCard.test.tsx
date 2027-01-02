@@ -60,17 +60,27 @@ describe('the card of an open position', () => {
     expect(screen.getByText('waiting for the monitor')).toBeInTheDocument()
   })
 
-  it('says that the position monitor still sells by the exits it started with, until it is restarted', () => {
-    renderCard({}, { restart_services: [{ id: 'position_monitor', name: 'Position monitor' }] as Session['restart_services'] })
+  it('says that other exits were saved, which the position monitor takes once restarted', () => {
+    renderCard({ exits: exits({ saved_since: true }) })
 
-    expect(screen.getByText(/^These are the exits saved since\./)).toBeInTheDocument()
+    expect(screen.getByText(/, stop-loss/).closest('p')).toHaveTextContent('Sold at −15.00% (€7.16, stop-loss) or +1.50% (€8.55, the day’s target)')
+    expect(screen.getByText(/^Other exits were saved/)).toHaveTextContent(
+      'Other exits were saved since the position monitor started. It sells by these until it is restarted, on System.',
+    )
     expect(screen.getByRole('link', { name: 'System' })).toHaveAttribute('href', '/system')
   })
 
-  it('says nothing of it when another service alone waits for a restart', () => {
-    renderCard({}, { restart_services: [{ id: 'scheduler', name: 'Scheduler' }] as Session['restart_services'] })
+  it('gives the exits saved as such, never as where it is sold, when what the position monitor runs with is not known', () => {
+    renderCard({ exits: exits({ saved_since: null }) })
 
-    expect(screen.queryByText(/^These are the exits saved since/)).not.toBeInTheDocument()
+    expect(screen.getByText(/, stop-loss/).closest('p')).toHaveTextContent('Exits saved: −15.00% (€7.16, stop-loss) or +1.50% (€8.55, the day’s target)')
+    expect(screen.getByText(/^Whether the position monitor already sells by them is not known/)).toBeInTheDocument()
+  })
+
+  it('says nothing of it while the position monitor runs with what is saved', () => {
+    renderCard()
+
+    expect(screen.queryByText(/position monitor/)).not.toBeInTheDocument()
   })
 
   it('shows no way to close it where actions are off', () => {

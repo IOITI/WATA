@@ -8,7 +8,7 @@ import { useSession } from '@/features/auth/auth-context'
 import { CloseButton } from '@/features/positions/ClosePositionButton'
 import { soldAtLine } from '@/features/positions/exits'
 import { PositionLiveValue } from '@/features/positions/PositionLiveValue'
-import { unrealisedProfitLoss } from '@/features/positions/unrealised'
+import { isValueOld, unrealisedProfitLoss } from '@/features/positions/unrealised'
 import { api } from '@/lib/api'
 import type { Position } from '@/lib/types'
 
@@ -55,14 +55,16 @@ export function LivePill({ silent = false, onClose }: { silent?: boolean; onClos
     const unrealised = positions.map(unrealisedProfitLoss)
     const total = unrealised.every((value) => value !== null) ? unrealised.reduce<number>((sum, value) => sum + (value ?? 0), 0) : null
     const single = positions.length === 1 ? (positions[0].live_performance_percent ?? null) : null
+    // The server answers, and the position monitor may say nothing any more of what it gives.
+    const old = stale || positions.some((position) => isValueOld(position, now))
     compact = (
       <>
-        <Dot tone={stale ? 'neutral' : toneOf(total ?? single)} />
+        <Dot tone={old ? 'neutral' : toneOf(total ?? single)} />
         <span className="hidden sm:inline">{positions.length} open</span>
         {total !== null ? (
-          <SignedValue value={total} kind="money" stale={stale} animate />
+          <SignedValue value={total} kind="money" stale={old} animate />
         ) : (
-          single !== null && <SignedValue value={single} kind="percent" stale={stale} animate />
+          single !== null && <SignedValue value={single} kind="percent" stale={old} animate />
         )}
       </>
     )

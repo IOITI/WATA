@@ -66,7 +66,7 @@ export interface ExitLevel {
   price: number
 }
 
-/** Where WATA sells an open position, by config.json as it is now. */
+/** Where WATA sells an open position: by the exits the position monitor started with, or those saved while these are not known. */
 export interface PositionExits {
   /** The two results one of which sells it: whatever is met first, falling and rising. */
   falls_to: ExitLevel | null
@@ -80,6 +80,10 @@ export interface PositionExits {
   by_clock: { at: string; why: 'end_of_day' | 'release'; release: string | null; due: boolean } | null
   /** The index's level at which the turbo is worth nothing, and how far the index is from it: null while it is not known. */
   knock_out: { level: number; index: number | null; index_at: string | null; points: number | null; percent: number | null } | null
+  /** The order to sell that rests at Saxo for when WATA cannot act, null without one. */
+  stop_at_saxo: { percent: number; price: number } | null
+  /** Whether other exits were saved since the position monitor started: null while what it runs with is not known. */
+  saved_since: boolean | null
 }
 
 /** How often Saxo did not take the sell of an open position, and its latest answer. */

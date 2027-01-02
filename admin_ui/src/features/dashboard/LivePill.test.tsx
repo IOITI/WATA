@@ -14,18 +14,20 @@ import { LivePill } from './LivePill'
 
 const SESSION = { authenticated: true, version: '1.0.6', timezone: 'Europe/Paris', actions_enabled: true } as Session
 
-/** Whether the server still answers: changed by the test between two reads. */
+/** Whether the server still answers, and when the position monitor last saw a price: changed by the test between two reads. */
 let stopped = false
+let observedAt: string | null = null
 
 afterEach(() => vi.unstubAllGlobals())
 
 function renderPill() {
   stopped = false
+  observedAt = null
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => {
       if (stopped) throw new TypeError('Failed to fetch')
-      const held = openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG', { exits: exits() })
+      const held = openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG', { exits: exits(), live_observed_at: observedAt ?? new Date().toISOString() })
       return new Response(JSON.stringify(overview({ open_positions: [held] })), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }),
   )
@@ -57,6 +59,15 @@ describe('the live result in the top bar, on every page', () => {
     stopped = false
     await read()
     await vi.waitFor(() => expect(screen.queryByText('(stale)', { exact: false })).not.toBeInTheDocument())
+  })
+
+  it('is muted too while the server answers and the position monitor has said nothing for a minute', async () => {
+    const read = renderPill()
+    await screen.findByText('1 open')
+
+    observedAt = new Date(Date.now() - 90_000).toISOString()
+    await read()
+    expect(await screen.findByText('(stale)', { exact: false })).toBeInTheDocument()
   })
 
   it('says where each position is sold once opened, and not by an answer from before', async () => {

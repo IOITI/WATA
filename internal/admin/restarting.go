@@ -43,9 +43,11 @@ func (c *console) restarting() {
 	pages := &restarts.Pages{
 		Desk: c.desk, Proposed: c.proposed, Control: control, Plans: plans, Situation: c.guards.Situation,
 		Saves:     func() restarts.Saves { return restarts.SavesOf(c.editor) },
+		AsOf:      func(moment time.Time) (*pyjson.Object, bool) { return c.editor.AsOf(moment) },
 		Deploying: func() bool { return c.releases.Applying(c.releases.Status()).Len() > 0 },
 		ActionsOn: c.ActionsOn, Started: time.Now(),
 	}
 	c.operator.restarts = pages.Needed
+	c.dashboard.RunsWith = func(ctx context.Context) (*pyjson.Object, bool) { return pages.RunsWith(ctx, "position_monitor") }
 	c.add(pages)
 }

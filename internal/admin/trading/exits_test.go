@@ -201,7 +201,7 @@ func TestWhatSellsByTheClock(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		sold := byClock(&entry, market.Clock{Hour: 21, Minute: 55}, now)
+		sold := byClock(&entry, market.Clock{Hour: 21, Minute: 55}, now).said().(*pyjson.Object)
 		at := sold.Get("at").(time.Time).In(paris).Format("2006-01-02 15:04")
 		if at != c.at || sold.Get("why") != c.why || sold.Get("release") != c.release || sold.Get("due") != c.due {
 			t.Errorf("at %s: %s, %v", c.now, at, sold)
@@ -215,33 +215,40 @@ func TestWhatSellsByTheClock(t *testing.T) {
 }
 
 func TestWhatTheDayWouldMakeIfSoldNow(t *testing.T) {
-	at := func(result any) *pyjson.Object { return pyjson.Obj("live_performance_percent", result) }
+	now := time.Date(2026, 12, 17, 15, 42, 0, 0, time.UTC)
+	seen := func(result any, ago time.Duration) *pyjson.Object {
+		return pyjson.Obj("live_performance_percent", result, "live_observed_at", now.Add(-ago))
+	}
 	for _, c := range []struct {
 		held []*pyjson.Object
 		want any
 	}{
 		{nil, nil},
-		{[]*pyjson.Object{at(0.42)}, 1.22},
-		{[]*pyjson.Object{at(0.42), at(-2.0)}, -0.8},
-		{[]*pyjson.Object{at(0.42), at(nil)}, nil}, // one without a price yet
+		{[]*pyjson.Object{seen(0.42, 0)}, 1.22},
+		{[]*pyjson.Object{seen(0.42, 0), seen(-2.0, valueStands)}, -0.8},
+		{[]*pyjson.Object{seen(0.42, 0), pyjson.Obj("live_performance_percent", nil, "live_observed_at", nil)}, nil}, // one without a price yet
+		// The position monitor, or the stream it reads, is silent: what the position made then is not what it makes now.
+		{[]*pyjson.Object{seen(0.42, 0), seen(-2.0, valueStands+time.Second)}, nil},
 	} {
-		if got := ifSoldNow(0.8, c.held); got != c.want {
+		if got := ifSoldNow(0.8, c.held, now); got != c.want {
 			t.Errorf("%v: %v, want %v", c.held, got, c.want)
 		}
 	}
 }
 
+// written is a config.json with these thresholds, its day's sale at 17:30 on the clock of its hours.
+func written(thresholds, feed *pyjson.Object) *pyjson.Object {
+	return pyjson.Obj("trade", pyjson.Obj(
+		"rules", []any{
+			pyjson.Obj("rule_type", "day_trading", "rule_config", pyjson.Obj("percent_profit_wanted_per_days", 2.5, "close_position_time", "17:30")),
+			pyjson.Obj("rule_type", "market_hours", "rule_config", pyjson.Obj("trading_start_hour", 9, "trading_end_hour", 18)),
+			pyjson.Obj("rule_type", "allowed_indices", "rule_config", pyjson.Obj("indice_ids", pyjson.Obj("us100", "1909050"))),
+		},
+		"config", pyjson.Obj("position_management", pyjson.Obj("performance_thresholds", thresholds), "capital_feed", feed),
+	))
+}
+
 func TestTheExitsAreThoseConfigJSONSays(t *testing.T) {
-	written := func(thresholds, feed *pyjson.Object) *pyjson.Object {
-		return pyjson.Obj("trade", pyjson.Obj(
-			"rules", []any{
-				pyjson.Obj("rule_type", "day_trading", "rule_config", pyjson.Obj("percent_profit_wanted_per_days", 2.5, "close_position_time", "17:30")),
-				pyjson.Obj("rule_type", "market_hours", "rule_config", pyjson.Obj("trading_start_hour", 9, "trading_end_hour", 18)),
-				pyjson.Obj("rule_type", "allowed_indices", "rule_config", pyjson.Obj("indice_ids", pyjson.Obj("us100", "1909050"))),
-			},
-			"config", pyjson.Obj("position_management", pyjson.Obj("performance_thresholds", thresholds), "capital_feed", feed),
-		))
-	}
 	now := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
 	s, epic := configuredSales(written(
 		pyjson.Obj("stoploss_percent", -9, "max_profit_percent", 21, "trailing_stop", pyjson.Obj("enabled", true, "activation_percent", 4, "drawdown_percent", 1.5)),
@@ -271,5 +278,74 @@ func TestTheExitsAreThoseConfigJSONSays(t *testing.T) {
 	s, epic = configuredSales(written(nil, nil), now)
 	if exits = said(t, s, pyjson.Obj("position_open_price", 10.0)); exits.In("stop_loss").Get("percent") != -15.0 || exits.In("take_profit").Get("percent") != 60.0 || epic != "" {
 		t.Errorf("by default: %v, the index %q", exits, epic)
+	}
+}
+
+// The position monitor takes any clock for its hours, where a backtest has three to choose from: the day's sale is said at the
+// hour it is made at.
+func TestTheDaysSaleIsSaidOnTheClockOfTheHours(t *testing.T) {
+	now := time.Date(2026, 12, 17, 15, 0, 0, 0, time.UTC) // within the hours on each of these clocks
+	for clock, want := range map[any]time.Time{
+		nil:                time.Date(2026, 12, 17, 16, 30, 0, 0, time.UTC), // the trading one: Paris
+		"UTC":              time.Date(2026, 12, 17, 17, 30, 0, 0, time.UTC),
+		"Europe/London":    time.Date(2026, 12, 17, 17, 30, 0, 0, time.UTC),
+		"America/New_York": time.Date(2026, 12, 17, 22, 30, 0, 0, time.UTC),
+	} {
+		config := written(nil, nil)
+		ruleOf(config, "market_hours").Set("timezone", clock)
+		s, _ := configuredSales(config, now)
+		if s == nil {
+			t.Fatalf("%v: nothing read", clock)
+		}
+		if at := said(t, s, pyjson.Obj("position_open_price", 10.0)).In("by_clock").Get("at"); !at.(time.Time).Equal(want) {
+			t.Errorf("hours of %v: sold by the clock at %v, not %v", clock, at, want)
+		}
+	}
+	unknown := written(nil, nil)
+	ruleOf(unknown, "market_hours").Set("timezone", "Mars/Olympus")
+	if s, _ := configuredSales(unknown, now); s != nil {
+		t.Errorf("hours of no clock: %+v", s)
+	}
+}
+
+// Where a position is sold is by the exits the position monitor started with, whatever was saved since: that is said beside them.
+func TestTheExitsAreThoseThePositionMonitorRunsWith(t *testing.T) {
+	now := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+	exits := func(stop, activation any, trailing bool) *sales {
+		s, _ := configuredSales(written(pyjson.Obj("stoploss_percent", stop, "max_profit_percent", 21,
+			"trailing_stop", pyjson.Obj("enabled", trailing, "activation_percent", activation, "drawdown_percent", 1.5)), nil), now)
+		if s == nil {
+			t.Fatal("nothing read")
+		}
+		return s
+	}
+	started := exits(-15, 4, false)
+	later := exits(-15, 4, false)
+	later.clock.at += 60
+	for name, c := range map[string]struct {
+		s     selling
+		since any
+	}{
+		"nothing saved since":                              {selling{now: started, saved: exits(-15.0, 4, false), known: true}, false},
+		"another stop-loss":                                {selling{now: started, saved: exits(-9, 4, false), known: true}, true},
+		"the trailing stop switched on":                    {selling{now: started, saved: exits(-15, 4, true), known: true}, true},
+		"where it arms, while it is off":                   {selling{now: started, saved: exits(-15, 6, false), known: true}, false},
+		"another hour for the day's sale":                  {selling{now: started, saved: later, known: true}, true},
+		"what the position monitor runs with is not known": {selling{now: started, saved: started}, nil},
+	} {
+		said := c.s.of(pyjson.Obj("position_open_price", 10.0))
+		if said.Get("saved_since") != c.since || said.In("stop_loss").Get("percent") != -15.0 {
+			t.Errorf("%s: %v", name, said)
+		}
+	}
+}
+
+func TestTheStopThatRestsAtSaxoIsSaidAsAResult(t *testing.T) {
+	position := pyjson.Obj("position_id", "p1", "position_open_price", 10.0)
+	if said := stopAtSaxo(position, map[string]float64{"p1": 8.04, "p2": 1}).(*pyjson.Object); said.Get("percent") != -19.6 || said.Get("price") != 8.04 {
+		t.Errorf("%v", said)
+	}
+	if said := stopAtSaxo(position, map[string]float64{"p2": 1}); said != nil {
+		t.Errorf("another position's: %v", said)
 	}
 }

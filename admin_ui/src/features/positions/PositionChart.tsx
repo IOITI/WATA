@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import type { Position } from '@/lib/types'
 
 import { LivePositionChart } from './LivePositionChart'
-import { exitLabel, exitsOnChart, positionFocus, positionLines, positionMarkers, reasonLevel } from './positionMarks'
+import { heldCaption, positionFocus, positionLines, positionMarkers, reasonLevel } from './positionMarks'
 
 /** How often the bars of a position still open are read again: the recorder keeps one every ten seconds. */
 const EVERY_MS = 10_000
@@ -83,10 +83,7 @@ export function PositionChart({ position, today }: { position: Position; today?:
           />
           <p className="text-sm text-muted-foreground">
             {held
-              ? [
-                  'Its bid every ten seconds and the index below, with the price paid and where WATA sells it.',
-                  ...exitsOnChart(position).tooFar.map((level) => `${exitLabel(level)} is too far away to be drawn.`),
-                ].join(' ')
+              ? heldCaption(position)
               : `Its bid every ten seconds as the price recorder kept it, and the index below, with the price paid${level ? `, the level of its close (${level.label.toLowerCase()})` : ''} and its best and worst while held, dashed.`}
           </p>
         </ChartGroup>

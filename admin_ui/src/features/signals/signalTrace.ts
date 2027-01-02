@@ -25,16 +25,25 @@ export const TRADER_OUTCOMES: Record<string, { label: string; tone: BadgeTone }>
 /** A signal the web server holds and the trader's journal does not. */
 export const WAITING: { label: string; tone: BadgeTone } = { label: 'Not decided yet', tone: 'neutral' }
 
+/** The daily report, asked for by a signal: the trader sends it, and writes it in its journal only when it fails. */
+const REPORT_ASKED: { label: string; tone: BadgeTone } = { label: 'Daily report asked for', tone: 'neutral' }
+
+/** Whether the trader decides on a signal that its journal does not hold yet: a daily report asked for is only sent. */
+export function isToDecide(signal: Pick<Signal, 'action'>): boolean {
+  return signal.action !== 'daily_stats'
+}
+
 /**
- * What the trader did with a signal the web server holds, and its entry of the journal read. Null where that cannot say: only
- * its latest decisions are read, and the signal came before them.
+ * What the trader did with a signal the web server holds, and its entry of the journal read: without one the signal has no
+ * page yet, or none. Null where that cannot say: only its latest decisions are read, and the signal came before them.
  */
 export function fateOf(
-  signal: Pick<Signal, 'signal_uuid' | 'received_timestamp'>,
+  signal: Pick<Signal, 'signal_uuid' | 'received_timestamp' | 'action'>,
   journal: Page<JournalEntry>,
 ): { label: string; tone: BadgeTone; entry: JournalEntry | null } | null {
   const entry = journal.items.find((one) => one.signal_uuid === signal.signal_uuid)
   if (entry) return { ...fateBadge(entry.outcome), entry }
+  if (!isToDecide(signal)) return { ...REPORT_ASKED, entry: null }
   const readSince = Math.min(...journal.items.flatMap((one) => (one.decided_at ? [Date.parse(one.decided_at)] : [])))
   if (journal.total > journal.items.length && Date.parse(signal.received_timestamp) < readSince) return null
   return { ...WAITING, entry: null }

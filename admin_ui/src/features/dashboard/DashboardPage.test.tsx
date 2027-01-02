@@ -43,6 +43,7 @@ let signals: Signal[] = []
 let journal: JournalEntry[] = []
 let closed: Position[] = []
 let services: ServiceHealth[] = []
+let healthFails = false
 let stopped = false
 
 /** A signal as the web server holds it, received on the day of `overview()` at that minute of 16:00 Paris. */
@@ -69,6 +70,9 @@ function serve(answer: Overview, calendar: MarketCalendar = marketCalendar(), to
     'fetch',
     vi.fn(async (path: string) => {
       if (stopped) throw new TypeError('Failed to fetch')
+      if (healthFails && path === '/api/system/health') {
+        return new Response(JSON.stringify({ detail: 'The database does not answer.' }), { status: 503, headers: { 'Content-Type': 'application/json' } })
+      }
       const body =
         path === '/api/overview'
           ? answer
@@ -120,6 +124,7 @@ beforeEach(() => {
   journal = []
   closed = []
   services = []
+  healthFails = false
   stopped = false
 })
 
@@ -183,6 +188,18 @@ describe('the dashboard', () => {
     await act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
     expect(await screen.findByText('Compounded over the closed trades')).toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Day performance against the target' })).toHaveAttribute('aria-valuenow', '25')
+  })
+
+  it('counts what is held against the target it is sold by, when another was saved since', async () => {
+    const followed = exits({ saved_since: true, day_target: { target_percent: 5, sells_at: null } })
+    serve(overview({
+      open_positions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG', { exits: followed })],
+      day: { ...overview().day, if_sold_now_percent: 1.45 },
+    }))
+    renderDashboard()
+
+    expect(await screen.findByText('target +5.00%')).toBeInTheDocument()
+    expect(screen.getByRole('meter', { name: 'The day, were everything sold now, against the target' })).toHaveAttribute('aria-valuenow', '29')
   })
 
   it('gives New York’s time beside the session’s, and the US open in the latter', async () => {
@@ -278,7 +295,7 @@ describe('the dashboard', () => {
       decided(20, { outcome: 'executed', reason: null, position_id: '5001' }),
     ]
     closed = [openPosition('5001', 'TURBO LONG NASDAQ-100 KO 24150 SG', { position_status: 'Closed', position_total_performance_percent: -0.96, position_profit_loss: -2.8 })]
-    signals = [signal(41), signal(5, 'germany40')]
+    signals = [{ ...signal(41), signal_uuid: '00000000-0000-4000-8000-000000000041' }, signal(5, 'germany40')]
     // The last signal of the other index came the day before: it is not today's.
     signals[1].received_timestamp = '2026-10-22T14:05:00Z'
     serve(overview({ open_positions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG', { exits: exits() })] }))
@@ -295,7 +312,19 @@ describe('the dashboard', () => {
     ])
     expect(screen.getByText('4 signals: 2 executed, 1 refused, 1 not decided yet')).toBeInTheDocument()
     expect(within(list).getByRole('link', { name: /^The signal of 23 Oct.*16:30/ })).toHaveAttribute('href', `/signals/${journal[1].signal_uuid}`)
+    // Nothing is kept yet of the one the trader has not decided: its page would answer that there is none.
+    expect(within(list).queryByRole('link', { name: /^The signal of 23 Oct.*16:41/ })).not.toBeInTheDocument()
     expect(within(list).getByRole('link', { name: 'Position 5001' })).toBeInTheDocument()
+  })
+
+  it('says old what a held trade makes once the position monitor has said nothing for a minute', async () => {
+    journal = [decided(40, { outcome: 'executed', reason: null, position_id: '5002' })]
+    const seen = new Date(Date.now() - 90_000).toISOString()
+    serve(overview({ open_positions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG', { exits: exits(), live_observed_at: seen })] }))
+    renderDashboard()
+
+    const list = await screen.findByRole('list', { name: 'Today’s signals' })
+    expect(await within(list).findByText('(stale)', { exact: false })).toBeInTheDocument()
   })
 
   it('lists the newest signals of a long day, and the others once asked', async () => {
@@ -317,6 +346,15 @@ describe('the dashboard', () => {
     renderDashboard()
 
     expect(await screen.findByText('No signal today.')).toBeInTheDocument()
+  })
+
+  it('says why the services cannot be told of, rather than nothing', async () => {
+    healthFails = true
+    serve(overview())
+    renderDashboard()
+
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
+    expect(await screen.findByText(/The database does not answer\./)).toBeInTheDocument()
   })
 
   it('shows the services only while one of them needs a look', async () => {

@@ -96,7 +96,9 @@ function MarketClocks({ timeZone, now, className }: { timeZone: string; now: num
 /** The day's result against its limit: its closed trades, and with what is held once it is priced. */
 function DayPerformanceTile({ overview }: { overview: Overview }) {
   const { performance_percent: performance, if_sold_now_percent: ifSoldNow } = overview.day
-  const { profit_target_percent: target, max_day_loss_percent: maxLoss } = overview.limits
+  const { profit_target_percent: saved, max_day_loss_percent: maxLoss } = overview.limits
+  // What is held is sold by the target the position monitor started with, which its card says too.
+  const target = overview.open_positions.find((position) => position.exits)?.exits?.day_target.target_percent ?? saved
   const held = ifSoldNow != null
   const reached = ifSoldNow ?? performance
 
@@ -194,15 +196,19 @@ function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
   )
 }
 
-/** The services that need a look, each as its health check says it. Nothing while all is well: the top bar says so. */
+/**
+ * The services that need a look, each as its health check says it, or why none of them can be told of. Nothing while all
+ * is well: the top bar says so.
+ */
 function ServicesToSee({ className }: { className?: string }) {
   // Same query as the status in the top bar: one request serves both.
   const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
   const troubled = worstFirst(healthQuery.data?.services.filter(inTrouble) ?? [])
-  if (troubled.length === 0) return null
+  const unknown = healthQuery.isError && !healthQuery.data
+  if (troubled.length === 0 && !unknown) return null
   return (
     <Panel
-      title="Services that need a look"
+      title={unknown ? 'Services' : 'Services that need a look'}
       action={
         <TextLink variant="quiet" href="/system">
           System
@@ -211,22 +217,24 @@ function ServicesToSee({ className }: { className?: string }) {
       className={className}
       bodyClassName="pt-2"
     >
-      <LiveList aria-label="Services that need a look">
-        {troubled.map((service) => (
-          <LiveListItem key={service.id} className="space-y-2">
-            <span className="flex items-start justify-between gap-3">
-              <span className="min-w-0">
-                <span className="font-medium">{service.name}</span>
-                <span className="block text-muted-foreground">{asPagesWrite(service.detail)}</span>
+      <QueryState query={healthQuery}>
+        <LiveList aria-label="Services that need a look">
+          {troubled.map((service) => (
+            <LiveListItem key={service.id} className="space-y-2">
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="font-medium">{service.name}</span>
+                  <span className="block text-muted-foreground">{asPagesWrite(service.detail)}</span>
+                </span>
+                <StatusBadge status={service.status} />
               </span>
-              <StatusBadge status={service.status} />
-            </span>
-            <span className="flex flex-wrap items-center gap-2">
-              <ServiceActions service={service} />
-            </span>
-          </LiveListItem>
-        ))}
-      </LiveList>
+              <span className="flex flex-wrap items-center gap-2">
+                <ServiceActions service={service} />
+              </span>
+            </LiveListItem>
+          ))}
+        </LiveList>
+      </QueryState>
     </Panel>
   )
 }

@@ -4494,8 +4494,8 @@
   }
  ],
  "test_the_days[positions]": [
-  {"asked": "/api/positions", "said": {"items": "101 of them: 79316 characters, 9474041795e770da", "total": 101}},
-  {"asked": "/api/positions?from=2026-11-09", "said": {"items": "29 of them: 22254 characters, 3faf4db7c9f6cdf7", "total": 29}},
+  {"asked": "/api/positions", "said": {"items": "101 of them: 82598 characters, 5240f9aaf3721860", "total": 101}},
+  {"asked": "/api/positions?from=2026-11-09", "said": {"items": "29 of them: 25536 characters, 50fd0f5e85e19d82", "total": 29}},
   {"asked": "/api/positions?from=2026-10-23&to=2026-11-03", "said": {"items": "14 of them: 11158 characters, ec7e08e90b2ff989", "total": 14}},
   {"asked": "/api/positions?from=2026-11-17&to=2026-11-17", "said": {"items": "4 of them: 3064 characters, 8e608134f65eaebc", "total": 4}},
   {"asked": "/api/positions?to=2026-10-09", "said": {"items": "34 of them: 26814 characters, 27bb1efc7bca438c", "total": 34}},
@@ -5517,263 +5517,43 @@
   }
  ],
  "test_the_positions_looked_for": [
-  {"asked": "/api/positions?status=open", "said": {"items": "4 of them: 6018 characters, 4fa5602feaa58324", "total": 4}},
+  {"asked": "/api/positions?status=open", "said": {"items": "4 of them: 6194 characters, 75f4492791dca7cc", "total": 4}},
   {"asked": "/api/positions?limit=2&status=closed", "said": {"items": "2 of them: 1532 characters, bbbcce424ccdd104", "total": 97}},
-  {
-   "asked": "/api/positions?limit=2&q=citi",
-   "said": {
-    "items": [
-     {
-      "action": "long",
-      "position_id": "5002576",
-      "position_amount": 3,
-      "position_open_price": 100.0,
-      "position_close_price": 105.0,
-      "position_close_reason": "Stoploss hit at -8.47%",
-      "position_profit_loss": 15.0,
-      "position_total_open_price": 300.0,
-      "position_total_close_price": 315.0,
-      "position_total_performance_percent": 5.0,
-      "position_max_performance_percent": 5.05,
-      "position_min_performance_percent": null,
-      "position_status": "Closed",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:30:12+00:00",
-      "execution_time_close": "2026-11-18T14:31:00+00:00",
-      "order_id": "5002584",
-      "related_order_id": null,
-      "instrument_name": "Citigroup Short 23450 NASDAQ 100 Turbo",
-      "instrument_symbol": "S103:xpar",
-      "instrument_uic": 103,
-      "instrument_currency": "EUR"
-     },
-     {
-      "action": "long",
-      "position_id": "5002275",
-      "position_amount": 3,
-      "position_open_price": 16.48,
-      "position_close_price": null,
-      "position_close_reason": null,
-      "position_profit_loss": null,
-      "position_total_open_price": 49.44,
-      "position_total_close_price": null,
-      "position_total_performance_percent": null,
-      "position_max_performance_percent": null,
-      "position_min_performance_percent": null,
-      "position_status": "Open",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:09:51.517775+00:00",
-      "execution_time_close": null,
-      "order_id": "5002283",
-      "related_order_id": null,
-      "instrument_name": "Citigroup Long 23900 NASDAQ 100 Turbo",
-      "instrument_symbol": "S106:xpar",
-      "instrument_uic": 106,
-      "instrument_currency": "EUR"
-     }
-    ],
-    "total": 35
-   }
-  },
-  {
-   "asked": "/api/positions?limit=2&q=soci%C3%A9t%C3%A9",
-   "said": {
-    "items": [
-     {
-      "action": "long",
-      "position_id": "5002294",
-      "position_amount": 3,
-      "position_open_price": 6.65,
-      "position_close_price": null,
-      "position_close_reason": null,
-      "position_profit_loss": null,
-      "position_total_open_price": 19.95,
-      "position_total_close_price": null,
-      "position_total_performance_percent": null,
-      "position_max_performance_percent": 0.45,
-      "position_min_performance_percent": null,
-      "position_status": "Open",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:19:15.673917+00:00",
-      "execution_time_close": null,
-      "order_id": "5002302",
-      "related_order_id": null,
-      "instrument_name": "Société Générale Long 24200 NASDAQ 100 Turbo",
-      "instrument_symbol": "S108:xpar",
-      "instrument_uic": 108,
-      "instrument_currency": "EUR"
-     },
-     {
-      "action": "short",
-      "position_id": "5002286",
-      "position_amount": 3,
-      "position_open_price": 13.88,
-      "position_close_price": null,
-      "position_close_reason": null,
-      "position_profit_loss": null,
-      "position_total_open_price": 41.64,
-      "position_total_close_price": null,
-      "position_total_performance_percent": null,
-      "position_max_performance_percent": 0.2,
-      "position_min_performance_percent": -8.0,
-      "position_status": "Open",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:14:54.412903+00:00",
-      "execution_time_close": null,
-      "order_id": "5002291",
-      "related_order_id": null,
-      "instrument_name": "Société Générale Short 23750 NASDAQ 100 Turbo",
-      "instrument_symbol": "S105:xpar",
-      "instrument_uic": 105,
-      "instrument_currency": "EUR"
-     }
-    ],
-    "total": 29
-   }
-  },
+  {"asked": "/api/positions?limit=2&q=citi", "said": {"items": "2 of them: 2277 characters, 9b2f4d2907905bf5", "total": 35}},
+  {"asked": "/api/positions?limit=2&q=soci%C3%A9t%C3%A9", "said": {"items": "2 of them: 3209 characters, a84284bf5ca2a991", "total": 29}},
   {"asked": "/api/positions?limit=2&q=S103", "said": {"items": "2 of them: 1532 characters, bbbcce424ccdd104", "total": 15}},
   {"asked": "/api/positions?limit=2&q=stoploss", "said": {"items": [], "total": 0}},
-  {
-   "asked": "/api/positions?limit=2&action=long",
-   "said": {
-    "items": [
-     {
-      "action": "long",
-      "position_id": "5002576",
-      "position_amount": 3,
-      "position_open_price": 100.0,
-      "position_close_price": 105.0,
-      "position_close_reason": "Stoploss hit at -8.47%",
-      "position_profit_loss": 15.0,
-      "position_total_open_price": 300.0,
-      "position_total_close_price": 315.0,
-      "position_total_performance_percent": 5.0,
-      "position_max_performance_percent": 5.05,
-      "position_min_performance_percent": null,
-      "position_status": "Closed",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:30:12+00:00",
-      "execution_time_close": "2026-11-18T14:31:00+00:00",
-      "order_id": "5002584",
-      "related_order_id": null,
-      "instrument_name": "Citigroup Short 23450 NASDAQ 100 Turbo",
-      "instrument_symbol": "S103:xpar",
-      "instrument_uic": 103,
-      "instrument_currency": "EUR"
-     },
-     {
-      "action": "long",
-      "position_id": "5002294",
-      "position_amount": 3,
-      "position_open_price": 6.65,
-      "position_close_price": null,
-      "position_close_reason": null,
-      "position_profit_loss": null,
-      "position_total_open_price": 19.95,
-      "position_total_close_price": null,
-      "position_total_performance_percent": null,
-      "position_max_performance_percent": 0.45,
-      "position_min_performance_percent": null,
-      "position_status": "Open",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:19:15.673917+00:00",
-      "execution_time_close": null,
-      "order_id": "5002302",
-      "related_order_id": null,
-      "instrument_name": "Société Générale Long 24200 NASDAQ 100 Turbo",
-      "instrument_symbol": "S108:xpar",
-      "instrument_uic": 108,
-      "instrument_currency": "EUR"
-     }
-    ],
-    "total": 55
-   }
-  },
-  {
-   "asked": "/api/positions?limit=2&action=long&action=short",
-   "said": {
-    "items": [
-     {
-      "action": "long",
-      "position_id": "5002576",
-      "position_amount": 3,
-      "position_open_price": 100.0,
-      "position_close_price": 105.0,
-      "position_close_reason": "Stoploss hit at -8.47%",
-      "position_profit_loss": 15.0,
-      "position_total_open_price": 300.0,
-      "position_total_close_price": 315.0,
-      "position_total_performance_percent": 5.0,
-      "position_max_performance_percent": 5.05,
-      "position_min_performance_percent": null,
-      "position_status": "Closed",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:30:12+00:00",
-      "execution_time_close": "2026-11-18T14:31:00+00:00",
-      "order_id": "5002584",
-      "related_order_id": null,
-      "instrument_name": "Citigroup Short 23450 NASDAQ 100 Turbo",
-      "instrument_symbol": "S103:xpar",
-      "instrument_uic": 103,
-      "instrument_currency": "EUR"
-     },
-     {
-      "action": "long",
-      "position_id": "5002294",
-      "position_amount": 3,
-      "position_open_price": 6.65,
-      "position_close_price": null,
-      "position_close_reason": null,
-      "position_profit_loss": null,
-      "position_total_open_price": 19.95,
-      "position_total_close_price": null,
-      "position_total_performance_percent": null,
-      "position_max_performance_percent": 0.45,
-      "position_min_performance_percent": null,
-      "position_status": "Open",
-      "position_kind": "main",
-      "execution_time_open": "2026-11-18T14:19:15.673917+00:00",
-      "execution_time_close": null,
-      "order_id": "5002302",
-      "related_order_id": null,
-      "instrument_name": "Société Générale Long 24200 NASDAQ 100 Turbo",
-      "instrument_symbol": "S108:xpar",
-      "instrument_uic": 108,
-      "instrument_currency": "EUR"
-     }
-    ],
-    "total": 95
-   }
-  },
+  {"asked": "/api/positions?limit=2&action=long", "said": {"items": "2 of them: 2258 characters, f0451c5bc194d0d1", "total": 55}},
+  {"asked": "/api/positions?limit=2&action=long&action=short", "said": {"items": "2 of them: 2258 characters, f0451c5bc194d0d1", "total": 95}},
   {"asked": "/api/positions?limit=2&action=neither", "said": {"items": [], "total": 0}},
   {"asked": "/api/positions?limit=2&offset=60", "said": {"items": "2 of them: 1613 characters, 5e58424e81ca5e7e", "total": 101}},
   {
-   "/api/positions?sort=instrument_name&direction=asc&limit=2000": "79341 characters, bf394ccf38114d5e",
-   "/api/positions?sort=action&direction=asc&limit=2000": "79341 characters, 71e34abe0a99597c",
-   "/api/positions?sort=position_amount&direction=asc&limit=2000": "79341 characters, 3c6b2c5bc4712e36",
-   "/api/positions?sort=position_open_price&direction=asc&limit=2000": "79341 characters, e32ab2abf8ced5a0",
-   "/api/positions?sort=position_close_price&direction=asc&limit=2000": "79341 characters, 11741fc501fae067",
-   "/api/positions?sort=position_close_reason&direction=asc&limit=2000": "79341 characters, 124c516eb2de9738",
-   "/api/positions?sort=position_profit_loss&direction=asc&limit=2000": "79341 characters, 9cead3deedf6e722",
-   "/api/positions?sort=position_status&direction=asc&limit=2000": "79341 characters, 3e6919cca671e9f5",
-   "/api/positions?sort=position_total_performance_percent&direction=asc&limit=2000": "79341 characters, 69b993f9d830a49b",
-   "/api/positions?sort=position_max_performance_percent&direction=asc&limit=2000": "79341 characters, 8e4de8919ff5da01",
-   "/api/positions?sort=position_min_performance_percent&direction=asc&limit=2000": "79341 characters, bed465ea492395ad",
-   "/api/positions?sort=execution_time_open&direction=asc&limit=2000": "79341 characters, eff43a88d47f8117",
-   "/api/positions?sort=execution_time_close&direction=asc&limit=2000": "79341 characters, ba77f4d8bcdbad1d",
-   "/api/positions?sort=instrument_name&direction=desc&limit=2000": "79341 characters, f66b4e9f5708194b",
-   "/api/positions?sort=action&direction=desc&limit=2000": "79341 characters, 10262ade23c4973b",
-   "/api/positions?sort=position_amount&direction=desc&limit=2000": "79341 characters, 3c6b2c5bc4712e36",
-   "/api/positions?sort=position_open_price&direction=desc&limit=2000": "79341 characters, f6bbdbc03d044002",
-   "/api/positions?sort=position_close_price&direction=desc&limit=2000": "79341 characters, 9b27c30d91685674",
-   "/api/positions?sort=position_close_reason&direction=desc&limit=2000": "79341 characters, 7fa0108a03cfd478",
-   "/api/positions?sort=position_profit_loss&direction=desc&limit=2000": "79341 characters, 2a67b0ccceabac59",
-   "/api/positions?sort=position_status&direction=desc&limit=2000": "79341 characters, 3c568e97a4a8c048",
-   "/api/positions?sort=position_total_performance_percent&direction=desc&limit=2000": "79341 characters, 5870b4e6765d14b4",
-   "/api/positions?sort=position_max_performance_percent&direction=desc&limit=2000": "79341 characters, 75a88d624db7f295",
-   "/api/positions?sort=position_min_performance_percent&direction=desc&limit=2000": "79341 characters, a92979e5756483de",
-   "/api/positions?sort=execution_time_open&direction=desc&limit=2000": "79341 characters, cb448973cd0366c3",
-   "/api/positions?sort=execution_time_close&direction=desc&limit=2000": "79341 characters, 08cf56349a172440"
+   "/api/positions?sort=instrument_name&direction=asc&limit=2000": "82623 characters, 46b86df6033f5cdf",
+   "/api/positions?sort=action&direction=asc&limit=2000": "82623 characters, 9a01dcf449841a3b",
+   "/api/positions?sort=position_amount&direction=asc&limit=2000": "82623 characters, fc65c548a1889280",
+   "/api/positions?sort=position_open_price&direction=asc&limit=2000": "82623 characters, 158ce769734b30ab",
+   "/api/positions?sort=position_close_price&direction=asc&limit=2000": "82623 characters, 0915f0341da0c0f0",
+   "/api/positions?sort=position_close_reason&direction=asc&limit=2000": "82623 characters, 3fe02b061823f890",
+   "/api/positions?sort=position_profit_loss&direction=asc&limit=2000": "82623 characters, 3efef6890dd76679",
+   "/api/positions?sort=position_status&direction=asc&limit=2000": "82623 characters, 12f7c56d73e4696c",
+   "/api/positions?sort=position_total_performance_percent&direction=asc&limit=2000": "82623 characters, cf2702bab959502d",
+   "/api/positions?sort=position_max_performance_percent&direction=asc&limit=2000": "82623 characters, f556362ba31adca1",
+   "/api/positions?sort=position_min_performance_percent&direction=asc&limit=2000": "82623 characters, 57b5d74cd6519345",
+   "/api/positions?sort=execution_time_open&direction=asc&limit=2000": "82623 characters, d500a21ab3c6348c",
+   "/api/positions?sort=execution_time_close&direction=asc&limit=2000": "82623 characters, ec66b540cbdc5d41",
+   "/api/positions?sort=instrument_name&direction=desc&limit=2000": "82623 characters, de91b4d1c8181708",
+   "/api/positions?sort=action&direction=desc&limit=2000": "82623 characters, 92a4ad6ac0873ae5",
+   "/api/positions?sort=position_amount&direction=desc&limit=2000": "82623 characters, fc65c548a1889280",
+   "/api/positions?sort=position_open_price&direction=desc&limit=2000": "82623 characters, 813ddbe1057d4a49",
+   "/api/positions?sort=position_close_price&direction=desc&limit=2000": "82623 characters, 3461afde7abcb9dd",
+   "/api/positions?sort=position_close_reason&direction=desc&limit=2000": "82623 characters, 61ef4e6ef3e00be9",
+   "/api/positions?sort=position_profit_loss&direction=desc&limit=2000": "82623 characters, 749e54bec1a6ec1b",
+   "/api/positions?sort=position_status&direction=desc&limit=2000": "82623 characters, e9222d923bce77a9",
+   "/api/positions?sort=position_total_performance_percent&direction=desc&limit=2000": "82623 characters, 756dba7828ee4dd3",
+   "/api/positions?sort=position_max_performance_percent&direction=desc&limit=2000": "82623 characters, e13729cab16ab5c8",
+   "/api/positions?sort=position_min_performance_percent&direction=desc&limit=2000": "82623 characters, 8e2090d6ff979444",
+   "/api/positions?sort=execution_time_open&direction=desc&limit=2000": "82623 characters, 2a8dbda0791e22cf",
+   "/api/positions?sort=execution_time_close&direction=desc&limit=2000": "82623 characters, a9129bb2428a9568"
   }
  ],
  "test_the_providers": [
@@ -5837,7 +5617,7 @@
      "record_volume": false
     },
     "gaps_today": "350 of them: 38185 characters, 4ebfbc712df8d5fc",
-    "restart_required": true
+    "restart_required": false
    }
   },
   {
@@ -5875,7 +5655,7 @@
     "day_files": [{"label": "us100", "days": 0, "first_day": null, "last_day": null, "bytes": 0, "location": "capital/bars/us100"}],
     "quote_files": [{"label": "us100", "days": 0, "first_day": null, "last_day": null, "writing": null, "bytes": 0, "location": "capital/quotes/us100"}],
     "credential_variables": ["CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_PASSWORD"],
-    "restart_required": true
+    "restart_required": false
    }
   },
   {
@@ -8707,7 +8487,7 @@
     "entries_paused_by_edge_guard": null,
     "breakers": null,
     "saxo_login": {"renewal_failing_since": null, "error": null, "lapses_at": null},
-    "open_positions": "4 of them: 6018 characters, 4fa5602feaa58324",
+    "open_positions": "4 of them: 6194 characters, 75f4492791dca7cc",
     "recent_days": "18 of them: 2925 characters, 3e14c59e52aeccc9"
    }
   }

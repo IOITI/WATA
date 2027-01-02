@@ -1,9 +1,8 @@
 import { DescriptionList, Disclosure, formatMoney, SignedValue, TextLink } from 'ioiti-ui'
 
-import { useSession } from '@/features/auth/auth-context'
 import type { ExitLevel, Position } from '@/lib/types'
 
-import { byClockLine, EXIT_NAMES, exitRows, knockOutLine, sellingLevels } from './exits'
+import { byClockLine, EXIT_NAMES, exitRows, knockOutLine, sellingLevels, soldAtWords } from './exits'
 
 function Level({ level, currency }: { level: ExitLevel; currency: string | null }) {
   return (
@@ -18,11 +17,10 @@ function Level({ level, currency }: { level: ExitLevel; currency: string | null 
 
 /**
  * Where WATA sells an open position: the two results one of which sells it, the next sale by the clock, how far the
- * index is from its turbo's knock-out, and every exit on demand. By the configuration as it is now, which the position
- * monitor follows from its next start: said while it still runs without a change of it.
+ * index is from its turbo's knock-out, and every exit on demand. They are the exits the position monitor started with:
+ * it is said when others were saved since, and when what it started with is not known, those saved being given then.
  */
 export function PositionExits({ position, timeZone, now }: { position: Position; timeZone: string; now: number }) {
-  const { restart_services: waiting } = useSession()
   const { exits, instrument_currency: currency } = position
   if (exits === undefined) return null
   if (exits === null) {
@@ -34,7 +32,7 @@ export function PositionExits({ position, timeZone, now }: { position: Position;
     <div className="space-y-1.5">
       {levels.length > 0 && (
         <p className="text-sm">
-          Sold at <Level level={levels[0]} currency={currency} />
+          {soldAtWords(exits)} <Level level={levels[0]} currency={currency} />
           {levels[1] && (
             <>
               {' '}
@@ -48,13 +46,12 @@ export function PositionExits({ position, timeZone, now }: { position: Position;
           {line}
         </p>
       ))}
-      {waiting?.some((service) => service.id === 'position_monitor') && (
+      {exits.saved_since !== false && (
         <p className="text-sm text-warning">
-          These are the exits saved since. The position monitor sells by those it started with until it is restarted, on{' '}
-          <TextLink href="/system">
-            System
-          </TextLink>
-          .
+          {exits.saved_since
+            ? 'Other exits were saved since the position monitor started. It sells by these until it is restarted, on'
+            : 'Whether the position monitor already sells by them is not known: it takes what is saved as it starts. See'}{' '}
+          <TextLink href="/system">System</TextLink>.
         </p>
       )}
       <Disclosure summary={<span className="text-xs">Every exit</span>}>

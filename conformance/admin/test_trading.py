@@ -72,6 +72,15 @@ def test_where_each_open_position_is_sold(bench):
             assert (exits["knock_out"]["level"], exits["knock_out"]["index"], exits["knock_out"]["points"]) == (24000.5, 23801, 199.5), exits
         else:
             assert exits["knock_out"] is None, exits  # a name that says no level as Saxo writes it
+        assert exits["saved_since"] is False and exits["stop_at_saxo"] is None, exits  # nothing was saved since the console started
+    everywhere = {one["position_id"]: one.get("exits") for one in bench.get("/api/positions?limit=2000").json()["items"] if one["position_status"] == "Open"}
+    assert everywhere == {one["position_id"]: one["exits"] for one in held}, "among the closed ones too"
+    place.sql("""INSERT INTO order_request (request_id, requested_at, recorded_by, operation, purpose, position_id, order_id, price_seen, outcome)
+                 VALUES ('9b0c6f5e-0000-4000-8000-000000000001', $1, 'trader', 'place', 'stop', $2, '77001', $3, 'accepted')""",
+              now, held[0]["position_id"], held[0]["position_open_price"] * 0.7)
+    stop = bench.get("/api/overview").json()["open_positions"][0]["exits"]["stop_at_saxo"]
+    assert stop == {"percent": -30, "price": pytest.approx(held[0]["position_open_price"] * 0.7)}, stop
+    place.sql("DELETE FROM order_request WHERE order_id = '77001'")
     place.sql("DELETE FROM capital_bar_10s")
     unknown = next(one for one in bench.get("/api/overview").json()["open_positions"] if one["action"] == "short")["exits"]["knock_out"]
     assert unknown["level"] == 24000.5 and unknown["points"] is None, unknown

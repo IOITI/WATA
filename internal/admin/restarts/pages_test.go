@@ -176,3 +176,49 @@ func TestTheTopBarSaysWhatNeedsARestart(t *testing.T) {
 	p.Control.token = "/nonexistent"
 	said("[]", false)
 }
+
+// A service reads the configuration once, as it starts: what was saved since is not what it runs with.
+func TestWhatAServiceRunsWithIsTheConfigurationItStartedOn(t *testing.T) {
+	status, body := 200, `{"services": [
+		{"service": "trader", "running": false, "started_at": "2026-10-24T07:59:59Z"}, {"service": "position_monitor", "running": true, "started_at": "2026-10-24T07:59:59Z"}]}`
+	p := paged(t, func(*http.Request) (int, string) { return status, body })
+	saved := began.Add(time.Hour) // after this console started, and the service too
+	p.AsOf = func(moment time.Time) (*pyjson.Object, bool) {
+		switch {
+		case !moment.Before(saved):
+			return pyjson.Obj("version", "saved"), true
+		case moment.Before(began.Add(-time.Hour)):
+			return nil, false // no longer kept
+		}
+		return pyjson.Obj("version", "before"), false
+	}
+	runs := func(service, want string) {
+		t.Helper()
+		config, known := p.RunsWith(t.Context(), service)
+		got := "not known"
+		if known {
+			got = config.Text("version")
+		}
+		if got != want {
+			t.Errorf("%s runs with %s, not %s", service, got, want)
+		}
+	}
+	runs("position_monitor", "before")
+	runs("trader", "saved") // it takes the file as it starts again
+	runs("nobody", "not known")
+	saved = began.Add(-2 * time.Second)
+	runs("position_monitor", "saved")
+
+	// Nobody says when it started: this console's own start stands for it, as long as nothing was saved since.
+	p.Control.at, status, body = time.Time{}, 500, ""
+	runs("position_monitor", "saved")
+	saved = began.Add(time.Hour)
+	runs("position_monitor", "not known")
+	p.Control.token = "/nonexistent"
+	runs("position_monitor", "not known")
+	saved = began
+	runs("position_monitor", "saved")
+
+	p.Started = began.Add(-2 * time.Hour)
+	runs("position_monitor", "not known")
+}

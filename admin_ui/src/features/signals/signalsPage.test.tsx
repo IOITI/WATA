@@ -76,6 +76,14 @@ describe('the signals received', () => {
     expect(within(row).getByRole('link')).toHaveAttribute('href', `/signals/${UUID}`)
   })
 
+  it('leads to no page of one the trader has not decided yet: there is none', async () => {
+    open({}, { signals: [SIGNAL], journal: [{ ...ENTRY, signal_uuid: '1f1e2d3c-4b5a-4678-9abc-def012345678' }] })
+
+    const row = await latest()
+    expect(await within(row).findByText('Not decided yet')).toBeInTheDocument()
+    expect(within(row).queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('has the journal of every signal before the form that sends one', async () => {
     open({}, { signals: [SIGNAL], journal: [ENTRY] })
 

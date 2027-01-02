@@ -146,7 +146,7 @@ describe('a signal on its way', () => {
 })
 
 describe('what the trader did with a signal the web server holds', () => {
-  const signal = { signal_uuid: 'one', received_timestamp: '2026-10-13T07:31:01Z' }
+  const signal = { signal_uuid: 'one', action: 'long', received_timestamp: '2026-10-13T07:31:01Z' }
   const entry = (signal_uuid: string, decided_at: string) =>
     ({ signal_uuid, decided_at, outcome: 'refused', reason: 'Max trades per day reached' }) as unknown as JournalEntry
 
@@ -160,6 +160,13 @@ describe('what the trader did with a signal the web server holds', () => {
     expect(fateOf(signal, { items: [], total: 0 })?.label).toBe('Not decided yet')
     // The whole journal, which began after it.
     expect(fateOf(signal, { items: [entry('other', '2026-10-14T07:00:00Z')], total: 1 })?.label).toBe('Not decided yet')
+  })
+
+  it('is that a daily report was asked for, which its journal holds only where it failed', () => {
+    const report = { ...signal, action: 'daily_stats' }
+    expect(fateOf(report, { items: [], total: 0 })).toEqual({ label: 'Daily report asked for', tone: 'neutral', entry: null })
+    const failed = { ...entry('one', '2026-10-13T07:31:02Z'), outcome: 'failed' }
+    expect(fateOf(report, { items: [failed], total: 1 })?.label).toBe('Failed')
   })
 
   it('is not said where only later decisions were read', () => {

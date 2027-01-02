@@ -139,3 +139,19 @@ func TestTheAccountsValueBeforeADay(t *testing.T) {
 		t.Error(days, err)
 	}
 }
+
+// The stop that rests at Saxo under a position is the last one it took, and none once it took it back: every sale cancels it
+// first, with what else rests on the position.
+func TestTheStopThatRestsAtSaxoUnderAPosition(t *testing.T) {
+	b := inParis(t, `
+		INSERT INTO order_request (request_id, requested_at, operation, purpose, position_id, order_id, price_seen, outcome) VALUES
+			('1', '2026-11-17 12:00', 'place', 'stop', 'p1', '701', 8.1, 'accepted'), ('2', '2026-11-17 12:05', 'place', 'stop', 'p1', '702', 8.2, 'accepted'),
+			('3', '2026-11-17 12:06', 'place', 'stop', 'p1', NULL, 8.3, 'refused'),
+			('4', '2026-11-17 12:00', 'place', 'stop', 'p2', '703', 7.1, 'accepted'), ('5', '2026-11-17 12:10', 'cancel', 'close', 'p2', '700,703', NULL, 'accepted'),
+			('6', '2026-11-17 12:00', 'place', 'stop', 'p3', '704', 6.1, 'accepted'), ('7', '2026-11-17 12:10', 'cancel', 'close', 'p3', '704', NULL, 'refused'),
+			('8', '2026-11-17 12:00', 'place', 'open', 'p4', '705', 9.1, 'accepted'), ('9', '2026-11-17 12:00', 'place', 'stop', 'p5', '706', 5.1, 'accepted')`,
+		(*postgres.DB).CreateTables)
+	held := []*pyjson.Object{pyjson.Obj("position_id", "p1"), pyjson.Obj("position_id", "p2"), pyjson.Obj("position_id", "p3"), pyjson.Obj("position_id", "p4")}
+	stops, err := b.StopsAtSaxo(t.Context(), held)
+	gives(t, "the stops", stops, err, "map[p1:8.2 p3:6.1]")
+}

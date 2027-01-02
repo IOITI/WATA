@@ -95,7 +95,7 @@ func TradingNow(overview *pyjson.Object, now time.Time) (*pyjson.Object, error) 
 	if day.Has("if_sold_now_percent") {
 		today.Set("if_sold_now_percent", day.Get("if_sold_now_percent"))
 	}
-	return pyjson.Obj(
+	said := pyjson.Obj(
 		"now", pytime.ISOSeconds(now),
 		"timezone", overview.Get("timezone"),
 		"trading_mode", overview.Get("trading_mode"),
@@ -110,7 +110,14 @@ func TradingNow(overview *pyjson.Object, now time.Time) (*pyjson.Object, error) 
 		"cooldown", overview.Get("cooldown"),
 		"breakers", overview.Get("breakers"),
 		"open_positions", positions,
-	), nil
+	)
+	// What the day may still lose is there only while orders are sized to it.
+	for _, key := range []string{"entries_paused_by_edge_guard", "day_limit"} {
+		if overview.Has(key) {
+			said.Set(key, overview.Get(key))
+		}
+	}
+	return said, nil
 }
 
 // moment is when an entry of a journal says it happened, in UTC when it says no offset.

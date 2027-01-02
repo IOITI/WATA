@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/postgres/postgrestest"
+	"github.com/IOITI/wata/internal/pyjson"
 )
 
 // The trading services make the tables that link an order as they first start with the version that writes them: until
@@ -43,6 +44,9 @@ func TestBeforeTheTablesThatLinkAnOrder(t *testing.T) {
 	}
 	if open, err := b.OpenPositions(ctx); err != nil || len(open) != 1 || open[0].Get("sell_refusals") != nil {
 		t.Error(open, err)
+	}
+	if stops, err := b.StopsAtSaxo(ctx, []*pyjson.Object{held.Row}); err != nil || len(stops) != 0 {
+		t.Error(stops, err)
 	}
 	journal, err := b.Journal(ctx, Days{}, 50)
 	decided, err2 := b.Decided(ctx, Days{})

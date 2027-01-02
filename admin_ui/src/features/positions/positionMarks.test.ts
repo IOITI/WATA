@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Position, PriceBarRow } from '@/lib/types'
 import { exits } from '@/test/exits'
 
-import { exitsOnChart, positionFocus, positionLines, positionMarkers, reasonLevel } from './positionMarks'
+import { exitsOnChart, heldCaption, positionFocus, positionLines, positionMarkers, reasonLevel } from './positionMarks'
 
 const AT = (clock: string) => Date.parse(`2026-10-19T${clock}Z`) / 1000
 
@@ -105,6 +105,15 @@ describe('a position still open on its chart', () => {
 
     expect(exitsOnChart(open)).toEqual({ drawn: [exits().falls_to], tooFar: [far] })
     expect(positionLines(open, BARS).map((line) => line.key)).toEqual(['bought', 'stop_loss'])
+  })
+
+  it('says under it what it draws: where it is sold only where that is drawn, and known', () => {
+    const begins = 'Its bid every ten seconds and the index below, with the price paid'
+    expect(heldCaption(held())).toBe(`${begins} and where WATA sells it.`)
+    expect(heldCaption(held({ exits: exits({ saved_since: null }) }))).toBe(`${begins} and the exits saved.`)
+    expect(heldCaption(held({ exits: null }))).toBe(`${begins}.`)
+    const far = { why: 'take_profit' as const, percent: 60, price: 8 }
+    expect(heldCaption(held({ exits: exits({ falls_to: null, rises_to: far }) }))).toBe(`${begins}. Take-profit +60.00% is too far away to be drawn.`)
   })
 
   it('is in view to its newest bar, a margin at a time', () => {

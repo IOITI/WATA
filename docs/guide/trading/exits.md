@@ -64,8 +64,8 @@ You need not work it out: on the dashboard, the card of an open position says
 > at zero or under.
 
 The new levels apply to the positions already held too: one that is past a new stop-loss is sold on the first price after
-the restart. Until then, the position's card shows the new levels and says that the position monitor still sells by those it
-started with.
+the restart. Until then, the position's card shows the levels that the position monitor started with, the ones it sells by,
+and says that others were saved since.
 
 ![The settings Stop-loss, at −15%, and Take-profit, at 60%, each with the services that read it and a button that says what it changes.](../pictures/exits-settings.webp)
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Badge, formatDateTime, Hint, LiveList, LiveListItem, Panel, QueryState, ShowMore, SignedValue, Skeleton, TextLink } from 'ioiti-ui'
+import { Badge, formatDateTime, Hint, LiveList, LiveListItem, Panel, QueryState, ShowMore, SignedValue, Skeleton, TextLink, useNow } from 'ioiti-ui'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -11,6 +11,8 @@ import { MARKET_DAYS_TODAY_QUERY } from '@/features/marketDays/marketDaysQuery'
 import { isSignalUuid, signalLink } from '@/features/positions/orderLife'
 import { timeOfDay } from '@/features/positions/exits'
 import { PositionPeekLink } from '@/features/positions/PositionPeek'
+import { isValueOld } from '@/features/positions/unrealised'
+import { WAITING } from '@/features/signals/signalTrace'
 import { api } from '@/lib/api'
 import type { Overview } from '@/lib/types'
 
@@ -59,7 +61,7 @@ function TodaySession() {
 }
 
 /** The trade a signal gave: held still, or what it made. */
-function Trade({ signal }: { signal: TodaySignal }) {
+function Trade({ signal, now }: { signal: TodaySignal; now: number }) {
   const { trade, tradeId } = signal
   if (!tradeId) return null
   const open = trade?.position_status === 'Open'
@@ -67,7 +69,7 @@ function Trade({ signal }: { signal: TodaySignal }) {
   if (trade) {
     said = open ? (
       <>
-        held, <SignedValue value={trade.live_performance_percent ?? null} kind="percent" />
+        held, <SignedValue value={trade.live_performance_percent ?? null} kind="percent" stale={isValueOld(trade, now) || undefined} />
       </>
     ) : (
       <>
@@ -83,12 +85,12 @@ function Trade({ signal }: { signal: TodaySignal }) {
   )
 }
 
-/** When it came, to the minute, leading to the signal's own page, which has its seconds. */
+/** When it came, to the minute, leading to the signal's own page, which has its seconds, once the trader has decided. */
 function When({ signal, timeZone }: { signal: TodaySignal; timeZone: string }) {
   if (!signal.at) return null
   const at = Date.parse(signal.at)
   const time = timeOfDay(at, timeZone, at)
-  if (!isSignalUuid(signal.id)) return time
+  if (signal.fate === WAITING || !isSignalUuid(signal.id)) return time
   return (
     <TextLink href={signalLink(signal.id)} aria-label={`The signal of ${formatDateTime(signal.at, timeZone)}`}>
       {time}
@@ -98,6 +100,7 @@ function When({ signal, timeZone }: { signal: TodaySignal; timeZone: string }) {
 
 function Signals({ signals, timeZone }: { signals: TodaySignal[]; timeZone: string }) {
   const id = useId()
+  const now = useNow(15_000)
   const [all, setAll] = useState(false)
   const shown = all ? signals : signals.slice(0, LISTED)
   return (
@@ -120,7 +123,7 @@ function Signals({ signals, timeZone }: { signals: TodaySignal[]; timeZone: stri
             </span>
             <span className="text-muted-foreground max-sm:order-last max-sm:basis-full max-sm:empty:hidden">{signal.reason}</span>
             <span className="ml-auto tabular-nums">
-              <Trade signal={signal} />
+              <Trade signal={signal} now={now} />
             </span>
           </LiveListItem>
         ))}

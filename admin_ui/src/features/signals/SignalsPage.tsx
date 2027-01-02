@@ -220,6 +220,18 @@ function SendSignal() {
 const newestFirst = (signals: readonly Signal[]) =>
   [...signals].sort((one, other) => Date.parse(other.received_timestamp) - Date.parse(one.received_timestamp))
 
+/** When one of the latest signals came, leading to its page once it has one: nothing is kept of it before the trader decides. */
+function Received({ signal, journal, timeZone }: { signal: Signal; journal: Page<JournalEntry> | undefined; timeZone: string }) {
+  const at = formatDateTime(signal.received_timestamp, timeZone)
+  const fate = journal && fateOf(signal, journal)
+  if (fate && !fate.entry) return at
+  return (
+    <TextLink variant="hover" data-page-name={undefined} href={signalLink(signal.signal_uuid)}>
+      {at}
+    </TextLink>
+  )
+}
+
 /** What the trader did with one of the latest signals, why and what it opened; nothing said before its journal is read. */
 function Fate({ signal, journal }: { signal: Signal; journal: Page<JournalEntry> | undefined }) {
   if (!journal) return null
@@ -277,9 +289,7 @@ export function SignalsPage() {
                 {newestFirst(signals).map((signal) => (
                   <TableRow key={signal.signal_uuid}>
                     <TableCell className="whitespace-nowrap">
-                      <TextLink variant="hover" data-page-name={undefined} href={signalLink(signal.signal_uuid)}>
-                        {formatDateTime(signal.received_timestamp, timezone)}
-                      </TextLink>
+                      <Received signal={signal} journal={journalQuery.data} timeZone={timezone} />
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <ActionBadge action={signal.action} />
