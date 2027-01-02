@@ -39,7 +39,7 @@ export function WeekdayHourHeatmap({ rows, label }: { rows: WeekdayHourStats[]; 
             <TableRow>
               <TableHeaderCell scope="col">Opened</TableHeaderCell>
               <TableHeaderCell numeric scope="col">Trades</TableHeaderCell>
-              <TableHeaderCell numeric scope="col">Won</TableHeaderCell>
+              <TableHeaderCell numeric scope="col">Win rate</TableHeaderCell>
               <TableHeaderCell numeric scope="col">Profit / loss</TableHeaderCell>
             </TableRow>
           </TableHead>

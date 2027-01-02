@@ -194,7 +194,7 @@ function runColumns(
     },
     {
       id: 'win_rate',
-      header: 'Winning',
+      header: 'Win rate',
       accessorFn: (row) => row.headline?.win_rate ?? null,
       sortable: true,
       align: 'right',

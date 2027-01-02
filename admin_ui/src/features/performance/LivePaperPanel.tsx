@@ -19,9 +19,10 @@ function Result({ value, word }: { value: number | null; word?: string | null })
 
 /**
  * The signals WATA received, traded on paper each finished day under the live settings, beside the real day:
- * while entries are paused, the days the trader would have had. Edge Watch judges them trade by trade.
+ * while entries are paused, the days the trader would have had. Edge Watch judges them trade by trade, and where its
+ * panel stands beside this one, the reference is its to say (`withReference`).
  */
-export function LivePaperPanel({ enabled }: { enabled: boolean }) {
+export function LivePaperPanel({ enabled, withReference = true }: { enabled: boolean; withReference?: boolean }) {
   const query = useQuery({ queryKey: ['live-paper'], queryFn: api.livePaper, enabled, staleTime: 60_000 })
   const id = useId()
   const [all, setAll] = useState(false)
@@ -36,7 +37,7 @@ export function LivePaperPanel({ enabled }: { enabled: boolean }) {
       <QueryState query={query}>
         {(live) => (
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">{referenceText(live.reference)}</p>
+            {withReference && <p className="text-xs text-muted-foreground">{referenceText(live.reference)}</p>}
             {live.report && (
               <p className="text-xs">
                 Their report:{' '}
@@ -56,7 +57,7 @@ export function LivePaperPanel({ enabled }: { enabled: boolean }) {
               <p className="py-6 text-center text-sm text-muted-foreground">No paper day yet: the first come once the market is closed.</p>
             ) : (
               <div>
-                <Table id={id} density="compact" className="min-w-[30rem]">
+                <Table id={id} density="compact">
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>Day</TableHeaderCell>

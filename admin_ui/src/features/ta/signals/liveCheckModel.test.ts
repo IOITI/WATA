@@ -122,7 +122,7 @@ describe('the live check of a rule', () => {
     expect(rows[0].measured).toBe('4.6 s (median of 4, 90 % under 9.0 s)')
     expect(rows[1].measured).toBe('58 orders measured at least of each kind')
     expect(rows[2].measured).toBe('21.82 €')
-    expect(slippageSaid(NOW)).toBe('Entries paid +0.71 pt at the median of 4; exits gave +0.28 pt at the median of 4 (points of the result).')
+    expect(slippageSaid(NOW)).toBe('Slippage, in points of the result: entries cost 0.71 pt (median of 4), exits cost 0.28 pt (median of 4).')
   })
 
   it('says where the calibrated run stands', () => {

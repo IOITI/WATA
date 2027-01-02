@@ -137,12 +137,12 @@ export function edgeSaid(edge: SizeFigures['edge']): { label: string; detail: st
   }
 }
 
-/** What its trades paid for being made, a line each, in percent of what they bought. */
+/** What its trades paid for being made, a line each, in percent of what they bought: costs, so without a plus. */
 export function costsSaid(costs: SizeFigures['costs']): { total: string; detail: string } | null {
   if (!costs) return null
   const total = costs.spread_percent + costs.over_ask_percent + costs.commission_percent
   const commission = costs.commission_percent > 0 ? `, commissions ${formatPercent(costs.commission_percent, false)}` : ''
-  return { total: formatPercent(total, false), detail: `Spread ${formatPercent(costs.spread_percent, false)}, paid over the ask ${formatPercent(costs.over_ask_percent, true)}${commission}` }
+  return { total: formatPercent(total, false), detail: `Spread ${formatPercent(costs.spread_percent, false)}, paid over the ask ${formatPercent(costs.over_ask_percent, false)}${commission}` }
 }
 
 /** Whether a size takes the same trades as the run it was made from. */

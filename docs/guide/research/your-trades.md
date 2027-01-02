@@ -29,17 +29,20 @@ A trade counts on the day it was closed.
 
 ## Performance
 
-Choose the days at the top, then read from left to right: **Profit and loss**, **Winning trades**, **Winning days**,
-**Average trade**.
+Choose the days at the top, then read from left to right: **Profit and loss**, **Win rate**, **Winning days**,
+**Average trade**. A day leads to the trades closed on it: the best and the worst, in the tiles, and each line of **Days**.
 
 - **Cumulative profit and loss** goes on from what was made before the days you chose.
 - **Calendar** shows the same days by week. One colour repeated on a weekday is worth a look, and
   [Market days](../research/market-days.md) says what kind of days they were.
 - **Long and short** tells whether only one direction earns. That is often the market of these months rather than your
   strategy.
-- **Instruments** lists the turbos, one by one.
+- **Instruments** lists the turbos, one by one, each leading to its trades.
 
 ### Is it still working?
+
+This part is at the foot of the page, because it does not follow the days chosen at the top. Its answer is also in a line
+under the tiles.
 
 **Edge Watch: broken, or just unlucky?** sets your real trades beside the backtest you chose as their reference. It is the
 first thing to open in a bad week: see [Edge Watch](paper-trading.md#edge-watch-broken-or-just-unlucky). A live rule that
@@ -52,7 +55,8 @@ a pause, a position you closed by hand.
 ## Report
 
 It holds the figures that [Telegram](../operating/telegram.md#the-daily-report) receives each evening at 22:00, in WATA's
-time zone. They are those of today, and of all that came before.
+time zone. **Today** comes first, long and short apart, with a link to its trades. **Day before** and **Day after** step
+from one day to the next: on a keyboard, **P** and **N**. What follows is counted up to the day shown.
 
 - **Recent periods**, **Weeks**, **Months** and **Years** sum the trades up in the same columns. **Compounded** is the
   performance; **Net profit** is the money.
@@ -71,27 +75,28 @@ The amounts are yours to choose: **Milestones**, in **Configuration**, under **R
 
 ## Execution timing
 
-Each line is a purchase, and each column a step, in milliseconds since the trader began to buy. The turbo and the balance
-are asked for at the same time.
+Your price is set when Saxo has your order. So **Typical purchase**, **Slow purchase** and **Slowest** stop there: half of
+your orders, then nine in ten, reached Saxo sooner.
 
-| Step | What was done by then |
+**The typical purchase** says where that time goes, step by step. **Purchases** says it of each one, in milliseconds.
+
+| Step | What it waits for |
 | --- | --- |
-| **Size scale** | The share of the account to use was worked out |
-| **Turbo found** | The turbo was chosen |
-| **Balance read** | The turbo was chosen, and Saxo had said how much there is to spend |
-| **Quantity** | The number of turbos was worked out |
-| **Order placed** | Saxo had accepted the order |
-| **Position confirmed** | Saxo showed the position |
-| **Saved** | It was written in WATA's database |
-
-Your price is set by **Order placed**: what comes after costs nothing. **Typical trade** and **Slow trade**, at the top, go
-to the last step: for your price, read the column.
+| **Size** | The share of the account to use is worked out |
+| **Turbo** | The turbo is chosen |
+| **Balance** | Saxo says how much there is to spend. It is asked with the turbo: only the wait left is counted |
+| **Quantity** | The number of turbos is worked out |
+| **Order** | Saxo takes the order. Your price is set |
+| **Position** | Saxo shows the position |
+| **Saving** | It is written in WATA's database |
 
 | What you see | Where to look |
 | --- | --- |
-| **Turbo found** is slow | The turbo was not kept ready, so Saxo had to be searched. See [The watchlist](../trading/watchlist.md) |
-| **Balance read** comes long after **Turbo found**, or **Order placed** long after **Quantity** | Saxo took its time, or your server is far from it |
+| **Turbo** is slow | The turbo was not kept ready, so Saxo had to be searched. See [The watchlist](../trading/watchlist.md) |
+| **Balance** or **Order** is slow | Saxo took its time, or your server is far from it |
 | The times are good, and the prices are not | Look at **What execution cost**, on the page [Orders](../trading/positions-and-orders.md) |
+
+The time of a purchase leads to the orders of its day.
 
 These times begin once WATA has decided to buy. What a signal took to arrive is on its own page, under
 [Signals](../trading/from-signal-to-order.md).

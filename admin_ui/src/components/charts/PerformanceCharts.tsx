@@ -147,7 +147,7 @@ export function ProfitByGroupChart<T extends ProfitGroup>({ groups, label, unit 
         const group = groups[index]
         return [
           { label: 'Trades', value: String(group.trade_count) },
-          { label: 'Won', value: formatPercent(group.win_rate, false, 0) },
+          { label: 'Win rate', value: formatPercent(group.win_rate, false, 0) },
           ...(more ? more(group) : []),
         ]
       }}

@@ -18,7 +18,7 @@ export function RunPeek({ id }: { id: string }) {
     ? [
         ['Total', <SignedValue key="total" value={headline.total_percent} kind="percent" />],
         ['Trades', formatNumber(headline.trades)],
-        ['Won', headline.win_rate === null ? '—' : formatPercent(headline.win_rate, false, 0)],
+        ['Win rate', headline.win_rate === null ? '—' : formatPercent(headline.win_rate, false, 0)],
         ['Random runs beaten', headline.beaten === null ? '—' : formatPercent(headline.beaten, false, 0)],
         ['Days tested', formatNumber(headline.days_tested)],
       ]

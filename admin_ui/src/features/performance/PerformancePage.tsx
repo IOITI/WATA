@@ -19,6 +19,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
 } from 'ioiti-ui'
 import type { ColumnDef, CsvColumn } from 'ioiti-ui'
 import { useAddressRange } from 'ioiti-ui/react-router'
@@ -26,12 +27,16 @@ import { useMemo } from 'react'
 
 import { DayCalendar } from '@/components/charts/Heatmaps'
 import { CumulativeProfitChart, DailyProfitChart, ProfitLossLegend } from '@/components/charts/PerformanceCharts'
+import { PageGroup } from '@/components/PageGroup'
 import { ActionBadge } from '@/components/status'
+import { useLandOnceDrawn } from '@/components/useLandOnceDrawn'
 import { useSession } from '@/features/auth/auth-context'
+import { mainTrack, verdictLine } from '@/features/edgeWatch/edgeWatch'
+import { EdgeWatchPanel } from '@/features/edgeWatch/EdgeWatchPanel'
+import { useEdgeWatchOwner } from '@/features/edgeWatch/useEdgeWatch'
+import { closedPositionsHref } from '@/features/positions/tradesLinks'
 import { api } from '@/lib/api'
 import type { DailyPerformance, InstrumentPerformance, Performance } from '@/lib/types'
-
-import { EdgeWatchPanel } from '@/features/edgeWatch/EdgeWatchPanel'
 
 import { LivePaperPanel } from './LivePaperPanel'
 
@@ -41,7 +46,12 @@ const DAILY_COLUMNS: ColumnDef<DailyPerformance>[] = [
     header: 'Day',
     accessorKey: 'day_date',
     sortable: true,
-    cell: ({ row }) => formatDay(row.day_date),
+    // To the trades closed on it.
+    cell: ({ row }) => (
+      <TextLink variant="hover" data-page-name={undefined} href={closedPositionsHref({ from: row.day_date, to: row.day_date })}>
+        {formatDay(row.day_date)}
+      </TextLink>
+    ),
   },
   { id: 'trades', header: 'Trades', accessorKey: 'trade_count', sortable: true, align: 'right' },
   { id: 'won', header: 'Won', accessorKey: 'win_count', sortable: true, align: 'right' },
@@ -82,8 +92,19 @@ const DAILY_CSV: CsvColumn<DailyPerformance>[] = [
   { header: 'cumulative_profit_loss', value: (row) => row.cumulative_profit_loss },
 ]
 
-const INSTRUMENT_COLUMNS: ColumnDef<InstrumentPerformance>[] = [
-  { id: 'instrument', header: 'Instrument', accessorKey: 'instrument_name', sortable: true },
+/** The instruments traded over some days, each leading to its trades of them. */
+const instrumentColumns = (from: string | null, to: string | null): ColumnDef<InstrumentPerformance>[] => [
+  {
+    id: 'instrument',
+    header: 'Instrument',
+    accessorKey: 'instrument_name',
+    sortable: true,
+    cell: ({ row }) => (
+      <TextLink variant="hover" data-page-name={undefined} href={closedPositionsHref({ from, to, search: row.instrument_name })}>
+        {row.instrument_name}
+      </TextLink>
+    ),
+  },
   {
     id: 'action',
     header: 'Direction',
@@ -102,6 +123,16 @@ const INSTRUMENT_COLUMNS: ColumnDef<InstrumentPerformance>[] = [
   },
 ]
 
+/** What a day made, and the day, leading to the trades closed on it. */
+function DayResult({ day }: { day: { day_date: string; profit_loss: number } }) {
+  return (
+    <>
+      <SignedValue value={day.profit_loss} kind="money" /> on{' '}
+      <TextLink className="whitespace-nowrap" href={closedPositionsHref({ from: day.day_date, to: day.day_date })}>{formatDay(day.day_date, false)}</TextLink>
+    </>
+  )
+}
+
 function Summary({ performance }: { performance: Performance }) {
   const { summary } = performance
   return (
@@ -112,7 +143,7 @@ function Summary({ performance }: { performance: Performance }) {
         hint={`${formatNumber(summary.trade_count)} closed trade${summary.trade_count === 1 ? '' : 's'}`}
       />
       <KpiTile
-        label="Winning trades"
+        label="Win rate"
         value={formatPercent(summary.win_rate, false, 1)}
         hint={`${summary.win_count} won, ${summary.loss_count} lost`}
       />
@@ -127,8 +158,8 @@ function Summary({ performance }: { performance: Performance }) {
         hint={
           summary.best_day && summary.worst_day ? (
             <>
-              Best <SignedValue value={summary.best_day.profit_loss} kind="money" /> · worst{' '}
-              <SignedValue value={summary.worst_day.profit_loss} kind="money" />
+              <span className="block">Best <DayResult day={summary.best_day} /></span>
+              <span className="block">Worst <DayResult day={summary.worst_day} /></span>
             </>
           ) : (
             'No trading day in this range'
@@ -183,6 +214,18 @@ function ByDirection({ performance }: { performance: Performance }) {
   )
 }
 
+/** Edge Watch's word on the real trades, in a line that leads to what it rests on, at the foot of the page. */
+function EdgeWord({ enabled }: { enabled: boolean }) {
+  const owner = useEdgeWatchOwner('live', enabled).data
+  const track = owner ? mainTrack(owner) : undefined
+  if (!track) return null
+  return (
+    <p className="text-sm text-text-secondary">
+      Edge Watch, since the live reference: <TextLink href="#edge-watch">{verdictLine(track)}</TextLink>
+    </p>
+  )
+}
+
 /** How often the figures are read again: what QueryState counts the answers by. */
 const EVERY_MS = 60_000
 
@@ -204,6 +247,10 @@ export function PerformancePage() {
   const dailyNewestFirst = useMemo(() => [...(performance?.daily ?? [])].reverse(), [performance?.daily])
   // Largest losses and gains are what one looks for: the API sends them sorted by profit.
   const instruments = useMemo(() => [...(performance?.by_instrument ?? [])].reverse(), [performance?.by_instrument])
+  const [from, to] = [performance?.from ?? null, performance?.to ?? null]
+  const columns = useMemo(() => instrumentColumns(from, to), [from, to])
+  // Edge Watch stands under what the days chosen give, which an address may name before they are read.
+  useLandOnceDrawn(Boolean(performance))
 
   return (
     <>
@@ -222,12 +269,10 @@ export function PerformancePage() {
       <QueryState query={performanceQuery} every={EVERY_MS}>
         {(performance) => (
           <>
-            <Summary performance={performance} />
-
-            {/* Broken, or just unlucky: the live trades against the live reference. */}
-            <EdgeWatchPanel owner="live" enabled={backtestsEnabled} />
-
-            <LivePaperPanel enabled={backtestsEnabled} />
+            <div className="space-y-3">
+              <Summary performance={performance} />
+              <EdgeWord enabled={backtestsEnabled} />
+            </div>
 
             {performance.daily.length === 0 ? (
               <Panel>
@@ -287,11 +332,23 @@ export function PerformancePage() {
               searchPlaceholder="Search instrument…"
               emptyTitle="Nothing traded in this range"
               data={instruments}
-              columns={INSTRUMENT_COLUMNS}
+              columns={columns}
               getRowId={(row) => `${row.instrument_name}-${row.action}`}
               defaultPageSize={10}
               selectable={false}
             />
+
+            {/* What the days chosen say nothing of: last, apart. */}
+            {backtestsEnabled && (
+              <PageGroup
+                id="still-working"
+                title="Is it still working?"
+                description="Every trade since the reference, and every day on paper, whatever the days chosen above."
+              >
+                <EdgeWatchPanel owner="live" enabled />
+                <LivePaperPanel enabled withReference={false} />
+              </PageGroup>
+            )}
           </>
         )}
       </QueryState>

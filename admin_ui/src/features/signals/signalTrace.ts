@@ -4,7 +4,7 @@ import type { BadgeTone, TimelineItem } from 'ioiti-ui'
 import { between, inTimeOrder, orderLife, signalSteps, timelineItem } from '@/features/positions/orderLife'
 import type { LifeStep } from '@/features/positions/orderLife'
 import { answerText } from '@/features/positions/orderRequests'
-import type { Order, OrderRequest, OrderSignal, SignalTrace } from '@/lib/types'
+import type { JournalEntry, Order, OrderRequest, OrderSignal, Page, Signal, SignalTrace } from '@/lib/types'
 
 /**
  * One signal's way to WATA and what it gave (GET /api/signals/{ref}, src/admin/signal_trace.py), as its page says it:
@@ -19,6 +19,24 @@ export const TRADER_OUTCOMES: Record<string, { label: string; tone: BadgeTone }>
   refused: { label: 'Refused', tone: 'warning' },
   failed: { label: 'Failed', tone: 'danger' },
   ignored: { label: 'Nothing to do', tone: 'neutral' },
+}
+
+/** A signal the web server holds and the trader's journal does not. */
+export const WAITING: { label: string; tone: BadgeTone } = { label: 'Not decided yet', tone: 'neutral' }
+
+/**
+ * What the trader did with a signal the web server holds, and its entry of the journal read. Null where that cannot say: only
+ * its latest decisions are read, and the signal came before them.
+ */
+export function fateOf(
+  signal: Pick<Signal, 'signal_uuid' | 'received_timestamp'>,
+  journal: Page<JournalEntry>,
+): { label: string; tone: BadgeTone; entry: JournalEntry | null } | null {
+  const entry = journal.items.find((one) => one.signal_uuid === signal.signal_uuid)
+  if (entry) return { ...fateBadge(entry.outcome), entry }
+  const readSince = Math.min(...journal.items.flatMap((one) => (one.decided_at ? [Date.parse(one.decided_at)] : [])))
+  if (journal.total > journal.items.length && Date.parse(signal.received_timestamp) < readSince) return null
+  return { ...WAITING, entry: null }
 }
 
 /** What became of a signal that never reached the trader's journal (live_fate of src/admin/live_check.py). */

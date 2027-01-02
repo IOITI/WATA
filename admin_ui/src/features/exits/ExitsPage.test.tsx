@@ -117,6 +117,19 @@ describe('the Exits page', () => {
     expect(within(panel).queryByText('Not a price exit')).not.toBeInTheDocument()
   })
 
+  it('says how the trades ended apart from what they were bought on', async () => {
+    answered = { ...EXITS, breakdowns: BREAKDOWNS }
+    renderPage()
+
+    const titles = (group: string) => within(screen.getByRole('region', { name: group })).getAllByRole('heading').map((heading) => heading.textContent)
+    await screen.findByRole('heading', { name: 'By exit' })
+    expect(titles('How they ended')).toEqual(['How they ended', 'By exit', 'By holding time', 'By the worst it reached'])
+    expect(titles('What they were bought on')).toEqual([
+      'What they were bought on', 'By hour of entry', 'By weekday and hour of entry', 'By the signal\'s confidence', 'By where the signal came from',
+      'By the turbo\'s price at entry', 'By the signal\'s delay',
+    ])
+  })
+
   it('shows no such breakdown for an admin of before it', async () => {
     answered = { ...EXITS, breakdowns: BREAKDOWNS }
     renderPage()

@@ -15,7 +15,7 @@ import type {
 
 import type { DrawingLabel } from '@luxalgo/vela'
 
-import { pointsText, secondsText } from '@/features/positions/executionLedger'
+import { costText, pointsText, secondsText } from '@/features/positions/executionLedger'
 
 import { barLocator, runLayer } from '../chart/runDayModel'
 import type { LayerOf } from '../chart/runDayModel'
@@ -191,14 +191,14 @@ export function calibrationRows(now: LiveCheckCalibration): CalibrationRow[] {
   ]
 }
 
-/** The entry and exit slippage the live trades paid, said. */
+/** The entry and exit slippage the live trades paid, said: costs, so without a plus, which reads as a gain. */
 export function slippageSaid(now: LiveCheckCalibration): string | null {
   const entry = now.measured.entry_slippage_percent
   const exit = now.measured.exit_slippage_percent
   if (entry.count === 0 && exit.count === 0) return null
   const part = (label: string, found: typeof entry) =>
-    found.count > 0 && found.median != null ? `${label} ${pointsText(found.median)} at the median of ${found.count}` : null
-  return [part('Entries paid', entry), part('exits gave', exit)].filter(Boolean).join('; ') + ' (points of the result).'
+    found.count > 0 && found.median != null ? `${label} ${costText(found.median)} (median of ${found.count})` : null
+  return `Slippage, in points of the result: ${[part('entries cost', entry), part('exits cost', exit)].filter(Boolean).join(', ')}.`
 }
 
 /** The calibrated run as it stands, said. */

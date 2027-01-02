@@ -43,6 +43,16 @@
 - **"Live, paper and backtest" begins with its figures**, and shows every day on demand. It stopped at thirty, its settings first.
 - **An indicator's page has Save and one menu** in place of up to seven buttons. Asking the AI agent about a draft now says when it fails.
 
+**The pages of your trades begin with the answer.**
+
+- **Signals says what WATA did with the latest signal**, and leads to its page. The journal comes next and the form that sends a signal last: "why was this one not traded?" was answered under a form set to "Close all positions".
+- **The Report opens on today**, and steps to the day before and the day after. It opened on averages, with today third.
+- **Performance keeps together what follows the days you chose.** Edge Watch and the paper days do not: they are in a part of their own at the foot, with Edge Watch's word in a line under the tiles.
+- **A day, an instrument and a purchase lead to their trades** or their orders.
+- **Execution timing says what each step took**, the typical purchase first. It gave the time since the start at each step, for you to subtract.
+- **Exits says how your trades ended, then what they were bought on.** The two were mixed.
+- **"Win rate" is the percentage, "Won" the count**, on every page. A cost is written without a plus wherever it is said.
+
 ## v1.10.1 - Four corrections
 
 **Release date:** 2027-01-01

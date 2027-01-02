@@ -67,7 +67,8 @@ is then said to have **failed**, and Telegram tells you why.
 
 ## Find out what became of a signal
 
-1. Open **Signals**. **Signal journal** lists what the trader decided, the newest first, with its reason.
+1. Open **Signals**. The latest signal of each index is at the top, with what WATA did. **Signal journal** lists all that
+   the trader decided, the newest first, with its reason.
 2. Choose the signal's time to open its own page.
 
 That page follows the signal from the bar that raised it to the position it opened, each step at its moment: raised,
@@ -75,7 +76,7 @@ received, sent to Saxo, accepted, filled. It leads to the rule, the order and th
 
 ![A signal's page: received 80 ms after its bar closed, its order sent 450 ms later and accepted by Saxo in 218 ms, its position seen 1.1 s after the bar. Each moment follows, with its time.](../pictures/signal-path.webp)
 
-**Where the entry signals went**, above the journal, counts them: how many were decided, how many passed the checks, how
+**Where the entry signals went**, under the journal, counts them: how many were decided, how many passed the checks, how
 many bought.
 
 | Outcome | What it means |

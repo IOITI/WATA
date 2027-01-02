@@ -1,11 +1,16 @@
-import { useQuery } from '@tanstack/react-query'
-import { ButtonLink, formatDay, formatMoney, formatNumber, formatPercent, KpiGrid, KpiTile, PageHeader, Panel, QueryState, SignedValue, StatCard, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { ButtonLink, formatDay, formatMoney, formatNumber, formatPercent, KpiGrid, KpiTile, PageHeader, Panel, QueryState, SignedValue, StatCard, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, useNow } from 'ioiti-ui'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { BalanceChart } from '@/components/charts/PerformanceCharts'
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AgentVerdict } from '@/features/agent/AgentVerdict'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
+import { useSession } from '@/features/auth/auth-context'
+import { localDay } from '@/features/backtests/model'
+import { closedPositionsHref } from '@/features/positions/tradesLinks'
+import { nextWeekday } from '@/features/ta/data/wataBars'
 import { api } from '@/lib/api'
 import type { MilestoneProjection, Report, TradeSummary } from '@/lib/types'
 
@@ -26,12 +31,12 @@ function PeriodTable({ rows, periodHeader }: { rows: PeriodRow[]; periodHeader: 
     return <p className="py-4 text-center text-sm text-muted-foreground">No closed trade yet.</p>
   }
   return (
-    <Table density="compact" className="min-w-[44rem]">
+    <Table density="compact" className="min-w-[44rem] whitespace-nowrap">
       <TableHead>
         <TableRow>
           <TableHeaderCell>{periodHeader}</TableHeaderCell>
           <TableHeaderCell numeric>Trades</TableHeaderCell>
-          <TableHeaderCell numeric>Won</TableHeaderCell>
+          <TableHeaderCell numeric>Win rate</TableHeaderCell>
           <TableHeaderCell numeric>Net profit</TableHeaderCell>
           <TableHeaderCell numeric>Compounded</TableHeaderCell>
           <TableHeaderCell numeric>Profit factor</TableHeaderCell>
@@ -124,7 +129,7 @@ function Milestones({ report }: { report: Report }) {
   )
 }
 
-function ReportContent({ report, past = false }: { report: Report; past?: boolean }) {
+function ReportContent({ report, today }: { report: Report; today: string }) {
   const cumulative: PeriodRow[] = Object.values(report.cumulative)
     .sort((a, b) => a.days - b.days)
     .map((period) => ({ label: `Last ${period.days} days`, summary: period }))
@@ -136,7 +141,8 @@ function ReportContent({ report, past = false }: { report: Report; past?: boolea
     summary: month,
   }))
   const years: PeriodRow[] = report.last_5_years.map((year) => ({ label: String(year.year), summary: year }))
-  const today: PeriodRow[] = [
+  const date = report.report_date.slice(0, 10)
+  const trades: PeriodRow[] = [
     { label: 'All', summary: report.daily_summary },
     { label: 'Long', summary: report.by_direction.long },
     { label: 'Short', summary: report.by_direction.short },
@@ -144,6 +150,15 @@ function ReportContent({ report, past = false }: { report: Report; past?: boolea
 
   return (
     <>
+      <Panel
+        bar
+        title={date === today ? 'Today' : `The day of ${formatDay(date)}`}
+        action={report.daily_summary.trade_count > 0 ? <TextLink className="text-sm" href={closedPositionsHref({ from: date, to: date })}>See the trades</TextLink> : undefined}
+        bodyClassName="pt-2"
+      >
+        <PeriodTable rows={trades} periodHeader="Trades of the day" />
+      </Panel>
+
       <KpiGrid>
         {report.current_balance !== null && report.balance_history.length >= 2 ? (
           // Its value at each daily report, to scrub, and how far it moved since the first of them.
@@ -201,9 +216,6 @@ function ReportContent({ report, past = false }: { report: Report; past?: boolea
         )}
       </Panel>
 
-      <Panel bar title={past ? `The day of ${formatDay(report.report_date)}` : 'Today'} bodyClassName="pt-2">
-        <PeriodTable rows={today} periodHeader="Trades of the day" />
-      </Panel>
       <Panel title="Recent periods" bodyClassName="pt-2">
         <PeriodTable rows={cumulative} periodHeader="Period" />
       </Panel>
@@ -234,14 +246,42 @@ function reportDay(params: URLSearchParams): string | null {
   return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
 }
 
+/** The report of the weekday before or after the day shown: `p` and `n` too, as on a day of a backtest. None after today. */
+function DaySteps({ shown, today, now }: { shown: string; today: string; now: number }) {
+  const after = nextWeekday(shown, 1)
+  // The page alone is of UTC's day, as the services count it: still the day before, just after midnight.
+  const alone = new Date(now).toISOString().slice(0, 10)
+  const href = (day: string) => (day === alone ? '/report' : `/report?day=${day}`)
+  return (
+    <>
+      <ButtonLink href={href(nextWeekday(shown, -1))} rel="prev" shortcut="p" size="sm" variant="outline" leftIcon={<ChevronLeft className="size-3.5" />}>
+        Day before
+      </ButtonLink>
+      <ButtonLink href={after > today ? undefined : href(after)} rel="next" shortcut="n" size="sm" variant="outline" rightIcon={<ChevronRight className="size-3.5" />}>
+        Day after
+      </ButtonLink>
+    </>
+  )
+}
+
 export function ReportPage() {
+  const { timezone } = useSession()
   const [params] = useSearchParams()
   const day = reportDay(params)
+  const now = useNow(60_000)
+  const today = localDay(new Date(now).toISOString(), timezone)
   // Today's changes; the report of a day that is over does not.
   const every = day ? false : 120_000
-  const reportQuery = useQuery({ queryKey: ['report', day], queryFn: () => api.report(day ?? undefined), refetchInterval: every })
+  const reportQuery = useQuery({
+    queryKey: ['report', day],
+    queryFn: () => api.report(day ?? undefined),
+    refetchInterval: every,
+    // From one day to the next, the one before stays there, dimmed.
+    placeholderData: keepPreviousData,
+  })
   const report = reportQuery.data
-  const shown = report?.report_date.slice(0, 10)
+  // The day asked for, whose report may still be on its way.
+  const shown = day ?? report?.report_date.slice(0, 10)
 
   return (
     <>
@@ -252,16 +292,17 @@ export function ReportPage() {
             ? `The figures of the daily Telegram report, as of ${formatDay(report.report_date)}.`
             : 'The figures of the daily Telegram report.'
         }
-        actions={report ? (
+        actions={shown ? (
           <>
+            <DaySteps shown={shown} today={today} now={now} />
             {day && <ButtonLink href="/report" size="sm" variant="ghost">Today&apos;s report</ButtonLink>}
-            <AskAgentLink subject={{ kind: 'day', id: report.report_date.slice(0, 10) }} label="Ask about the day" />
+            <AskAgentLink subject={{ kind: 'day', id: shown }} label="Ask about the day" />
           </>
         ) : undefined}
       />
       {shown && <AgentVerdict about={`day:${shown}`} className="mb-4" />}
       <QueryState query={reportQuery} every={every}>
-        {(report) => <ReportContent report={report} past={!!day} />}
+        {(report) => <ReportContent report={report} today={today} />}
       </QueryState>
       <AgentSheet />
     </>

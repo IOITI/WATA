@@ -186,10 +186,14 @@ happen when the market jumps, no try goes through until that ends: sell it at Sa
 
 ## See how your trades ended
 
-**Exits**, under Analysis, sorts your closed trades by what closed them. Read three things there:
+**Exits**, under Analysis, sorts your closed trades in two ways: how they ended, then what they were bought on. Read three
+things of how they ended:
 
+- **Given back**, at the top: the average distance between a trade's best result and its close. A large one is a reason to
+  try a trailing stop in a [backtest](../research/start-a-backtest.md).
 - **By exit**: which reason earns and which one costs. A signal and the close of the day share a line,
   **Signal or end of day**. **Closed at Saxo** is what WATA did not sell: a knock-out, or a sale you made there.
-- **Given back**: the average distance between a trade's best result and its close. A large one is a reason to try a
-  trailing stop in a [backtest](../research/start-a-backtest.md).
 - **By what decided the exit**: whether Saxo's price or the estimate on the index closed the trade.
+
+**What they were bought on** says at which hours, on which signals and with which turbos you win. It is about your entries,
+not about your exits.

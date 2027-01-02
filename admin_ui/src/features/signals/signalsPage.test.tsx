@@ -6,14 +6,14 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthContext } from '@/features/auth/auth-context'
-import type { Session } from '@/lib/types'
+import type { JournalEntry, Session, Signal } from '@/lib/types'
 
 import { SignalsPage } from './SignalsPage'
 
 const SESSION = { authenticated: true, timezone: 'Europe/Paris', actions_enabled: true } as Session
 
-/** The page of a console whose configuration says this of the position a refused entry turned against. */
-function open(positionManagement: object) {
+/** The page of a console whose configuration says this of the position a refused entry turned against, and what it holds of signals. */
+function open(positionManagement: object, { signals = [], journal = [], total = journal.length }: { signals?: Signal[]; journal?: JournalEntry[]; total?: number } = {}) {
   const answers: Record<string, unknown> = {
     '/api/config': {
       config: {
@@ -23,8 +23,8 @@ function open(positionManagement: object) {
         },
       },
     },
-    '/api/signals': { items: [], webhook: null },
-    '/api/journal': { items: [], total: 0 },
+    '/api/signals': { items: signals, webhook: null },
+    '/api/journal': { items: journal, total },
   }
   vi.stubGlobal(
     'fetch',
@@ -48,6 +48,44 @@ function open(positionManagement: object) {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+const UUID = '0f1e2d3c-4b5a-4678-9abc-def012345678'
+const SIGNAL: Signal = {
+  action: 'long', indice: 'us100', signal_uuid: UUID, seq: 7,
+  signal_timestamp: '2026-10-13T07:30:00Z', alert_timestamp: '2026-10-13T07:31:00Z', received_timestamp: '2026-10-13T07:31:01Z',
+}
+const ENTRY: JournalEntry = {
+  signal_uuid: UUID, action: 'long', indice: 'us100', confidence: null, signal_timestamp: SIGNAL.signal_timestamp,
+  received_timestamp: SIGNAL.received_timestamp, decided_at: '2026-10-13T07:31:02Z', outcome: 'refused',
+  reason: 'Max trades per day reached', position_id: null, order_id: null,
+}
+
+/** The row of the latest signal, once its journal is read. */
+async function latest() {
+  const table = await screen.findByRole('table', { name: 'Latest signal per indice' })
+  return within(table).getAllByRole('row')[1]
+}
+
+describe('the signals received', () => {
+  it('says what the trader did with the latest one and why, and leads to its page', async () => {
+    open({}, { signals: [SIGNAL], journal: [ENTRY] })
+
+    const row = await latest()
+    expect(await within(row).findByText('Refused')).toBeInTheDocument()
+    expect(within(row).getByText('Max trades per day reached')).toBeInTheDocument()
+    expect(within(row).getByRole('link')).toHaveAttribute('href', `/signals/${UUID}`)
+  })
+
+  it('has the journal of every signal before the form that sends one', async () => {
+    open({}, { signals: [SIGNAL], journal: [ENTRY] })
+
+    const journal = await screen.findByText('Signal journal')
+    const form = screen.getByRole('heading', { name: 'Send a signal' })
+    const funnel = screen.getByRole('heading', { name: 'Where the entry signals went' })
+    expect(journal.compareDocumentPosition(funnel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(funnel.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
 
 describe('a signal sent by hand', () => {
   it.each([

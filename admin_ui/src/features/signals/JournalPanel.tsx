@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { AdvancedDataTable, Badge, formatDateTime, formatNumber, FunnelChart, Panel, QueryState } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
@@ -9,22 +8,44 @@ import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { localDay } from '@/features/backtests/model'
 import { isSignalUuid, orderLink, signalLink } from '@/features/positions/orderLife'
 import { PositionPeekLink } from '@/features/positions/PositionPeek'
-import { api } from '@/lib/api'
 import type { JournalEntry } from '@/lib/types'
 
 import { journalFunnel } from './journalFunnel'
 import { TRADER_OUTCOMES } from './signalTrace'
+import { JOURNAL_EVERY_MS, useJournal } from './useJournal'
 
 const OUTCOMES = TRADER_OUTCOMES
 
 const OUTCOME_FILTER = Object.entries(OUTCOMES).map(([value, { label }]) => ({ value, label }))
 
-/** How often the journal is read again: what QueryState counts the answers by. */
-const EVERY_MS = 15_000
+/** Why the trader did what it did with a signal, and the position that opened; nothing where the journal says neither. */
+export function DecisionDetail({ entry }: { entry: Pick<JournalEntry, 'reason' | 'position_id' | 'order_id'> }) {
+  return (
+    <>
+      {entry.reason}
+      {entry.position_id && (
+        <span className="block">
+          Position{' '}
+          <PositionPeekLink id={entry.position_id} className="font-mono underline decoration-border underline-offset-2">
+            {entry.position_id}
+          </PositionPeekLink>
+          {entry.order_id && (
+            <>
+              {' '}by order{' '}
+              <Link to={orderLink(entry.order_id)} className="font-mono underline decoration-border underline-offset-2">
+                {entry.order_id}
+              </Link>
+            </>
+          )}
+        </span>
+      )}
+    </>
+  )
+}
 
 /** What the trader did with each signal it received, and why when it did not trade it. */
 export function JournalPanel({ timeZone }: { timeZone: string }) {
-  const journalQuery = useQuery({ queryKey: ['journal'], queryFn: () => api.journal(), refetchInterval: EVERY_MS })
+  const journalQuery = useJournal()
   const entries = journalQuery.data?.items
   const funnel = useMemo(() => (entries ? journalFunnel(entries) : null), [entries])
 
@@ -71,23 +92,7 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
         accessorKey: 'reason',
         cell: ({ row }) => (
           <span className="block max-w-[32rem] whitespace-normal">
-            {row.reason}
-            {row.position_id && (
-              <span className="block">
-                Position{' '}
-                <PositionPeekLink id={row.position_id} className="font-mono underline decoration-border underline-offset-2">
-                  {row.position_id}
-                </PositionPeekLink>
-                {row.order_id && (
-                  <>
-                    {' '}by order{' '}
-                    <Link to={orderLink(row.order_id)} className="font-mono underline decoration-border underline-offset-2">
-                      {row.order_id}
-                    </Link>
-                  </>
-                )}
-              </span>
-            )}
+            <DecisionDetail entry={row} />
             {!row.reason && !row.position_id && '—'}
           </span>
         ),
@@ -107,39 +112,44 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
   )
 
   return (
-    <QueryState query={journalQuery} every={EVERY_MS}>
+    <QueryState query={journalQuery} every={JOURNAL_EVERY_MS}>
       {({ items, total }) => (
         <>
-      {funnel && (
-        <Panel
-          title="Where the entry signals went"
-          description={`The long and short signals the trader decided, counted over the ${formatNumber(items.length)} decisions read: from ${formatDateTime(funnel.from, timeZone)} to ${formatDateTime(funnel.to, timeZone)}.`}
-        >
-          <FunnelChart
-            className="max-w-2xl"
-            stages={funnel.stages}
-            formatValue={(value) => formatNumber(value)}
-            summaryLabel="of the entry signals bought"
-            noun="Signals"
-            aria-label="Where the entry signals the trader decided went, stage by stage"
-          />
-        </Panel>
-      )}
-      <AdvancedDataTable<JournalEntry>
-          live
-          title="Signal journal"
-          searchPlaceholder="Search signal, reason…"
-          emptyTitle="No signal handled yet"
-          emptyDescription="The journal starts with the first signal the trader receives after this version is installed."
-          data={items}
-          // The latest are loaded: where there are more, the table says how many of how many.
-          total={total}
-          totalNote="The latest ones: what is searched and sorted here."
-          columns={columns}
-          getRowId={(row) => row.signal_uuid}
-          defaultPageSize={10}
-          selectable={false}
-        />
+          <div className="space-y-3">
+            <AdvancedDataTable<JournalEntry>
+              live
+              title="Signal journal"
+              searchPlaceholder="Search signal, reason…"
+              emptyTitle="No signal handled yet"
+              emptyDescription="The journal starts with the first signal the trader receives after this version is installed."
+              data={items}
+              // The latest are loaded: where there are more, the table says how many of how many.
+              total={total}
+              totalNote="The latest ones: what is searched and sorted here."
+              columns={columns}
+              getRowId={(row) => row.signal_uuid}
+              defaultPageSize={10}
+              selectable={false}
+            />
+            <p className="text-sm text-muted-foreground">
+              A signal replaced by a newer one for the same indice before the trader read it is not listed: it never reached the trader.
+            </p>
+          </div>
+          {funnel && (
+            <Panel
+              title="Where the entry signals went"
+              description={`The long and short signals the trader decided, counted over the ${formatNumber(items.length)} decisions read: from ${formatDateTime(funnel.from, timeZone)} to ${formatDateTime(funnel.to, timeZone)}.`}
+            >
+              <FunnelChart
+                className="max-w-2xl"
+                stages={funnel.stages}
+                formatValue={(value) => formatNumber(value)}
+                summaryLabel="of the entry signals bought"
+                noun="Signals"
+                aria-label="Where the entry signals the trader decided went, stage by stage"
+              />
+            </Panel>
+          )}
         </>
       )}
     </QueryState>

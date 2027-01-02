@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Order, SignalTrace } from '@/lib/types'
+import type { JournalEntry, Order, SignalTrace } from '@/lib/types'
 import { BUY, TRACE } from '@/test/signalTrace'
 
-import { fateBadge, sourceSaid, stillUnderWay, traceEntries, traceFigures, traceName, traceTimeline } from './signalTrace'
+import { fateBadge, fateOf, sourceSaid, stillUnderWay, traceEntries, traceFigures, traceName, traceTimeline } from './signalTrace'
 
 describe('a signal of the engine that bought', () => {
   it('runs from its bar to its position in the order things happened, each step marked with what it is of', () => {
@@ -142,5 +142,27 @@ describe('a signal on its way', () => {
     expect(stillUnderWay(TRACE, raised + 5_000)).toBe(false)
     expect(stillUnderWay({ ...TRACE, journal: null, engine: { ...TRACE.engine!, outcome: 'refused' } }, raised + 5_000)).toBe(false)
     expect(stillUnderWay({ ...TRACE, journal: null }, raised + 11 * 60_000)).toBe(false)
+  })
+})
+
+describe('what the trader did with a signal the web server holds', () => {
+  const signal = { signal_uuid: 'one', received_timestamp: '2026-10-13T07:31:01Z' }
+  const entry = (signal_uuid: string, decided_at: string) =>
+    ({ signal_uuid, decided_at, outcome: 'refused', reason: 'Max trades per day reached' }) as unknown as JournalEntry
+
+  it('is what its journal says, and why', () => {
+    const decided = entry('one', '2026-10-13T07:31:02Z')
+    expect(fateOf(signal, { items: [decided], total: 1 })).toEqual({ label: 'Refused', tone: 'warning', entry: decided })
+  })
+
+  it('is not decided yet where the journal reaches back past it and does not hold it', () => {
+    expect(fateOf(signal, { items: [entry('other', '2026-10-13T07:00:00Z')], total: 812 })?.label).toBe('Not decided yet')
+    expect(fateOf(signal, { items: [], total: 0 })?.label).toBe('Not decided yet')
+    // The whole journal, which began after it.
+    expect(fateOf(signal, { items: [entry('other', '2026-10-14T07:00:00Z')], total: 1 })?.label).toBe('Not decided yet')
+  })
+
+  it('is not said where only later decisions were read', () => {
+    expect(fateOf(signal, { items: [entry('other', '2026-10-14T07:00:00Z')], total: 812 })).toBeNull()
   })
 })

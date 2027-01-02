@@ -41,7 +41,7 @@ const MEASURES: Measure[] = [
   { label: 'Days tested', value: (run) => run.summary?.figures?.days, show: count },
   { label: 'Days with an entry', value: (run) => run.summary?.figures?.days_with_an_entry, show: count },
   { label: 'Trades', value: (run) => run.summary?.figures?.trades, show: count },
-  { label: 'Winning trades', value: (run) => run.summary?.figures?.win_rate, show: (value) => formatPercent(value, false, 1) },
+  { label: 'Win rate', value: (run) => run.summary?.figures?.win_rate, show: (value) => formatPercent(value, false, 1) },
   { label: 'Average win', value: (run) => run.summary?.figures?.average_win, show: result },
   { label: 'Average loss', value: (run) => run.summary?.figures?.average_loss, show: result },
   { label: 'Per trade, on average', value: (run) => run.summary?.figures?.expectancy, show: result },

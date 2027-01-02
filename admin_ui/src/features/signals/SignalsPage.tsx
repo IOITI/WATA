@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
+  Badge,
   Button,
   Fold,
   formatDateTime,
@@ -21,6 +22,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
   useToast,
 } from 'ioiti-ui'
 import { Send } from 'lucide-react'
@@ -31,12 +33,15 @@ import { ActionBadge } from '@/components/status'
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { useSession } from '@/features/auth/auth-context'
 import { useFollow } from '@/features/live/follow-context'
+import { signalLink } from '@/features/positions/orderLife'
 import { api } from '@/lib/api'
 import { actionLabel } from '@/lib/labels'
-import type { JsonObject, JsonValue } from '@/lib/types'
+import type { JournalEntry, JsonObject, JsonValue, Page, Signal } from '@/lib/types'
 
-import { JournalPanel } from './JournalPanel'
+import { DecisionDetail, JournalPanel } from './JournalPanel'
 import { sourceNotes } from './signalSources'
+import { fateOf } from './signalTrace'
+import { useJournal } from './useJournal'
 
 const ACTION_OPTIONS = [
   { value: 'close-position', label: 'Close all positions', description: 'What the scheduler sends at the end of the day' },
@@ -212,23 +217,40 @@ function SendSignal() {
   )
 }
 
+const newestFirst = (signals: readonly Signal[]) =>
+  [...signals].sort((one, other) => Date.parse(other.received_timestamp) - Date.parse(one.received_timestamp))
+
+/** What the trader did with one of the latest signals, why and what it opened; nothing said before its journal is read. */
+function Fate({ signal, journal }: { signal: Signal; journal: Page<JournalEntry> | undefined }) {
+  if (!journal) return null
+  const fate = fateOf(signal, journal)
+  if (!fate) return '—'
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <Badge tone={fate.tone}>{fate.label}</Badge>
+      {fate.entry && <span className="text-muted-foreground"><DecisionDetail entry={fate.entry} /></span>}
+    </span>
+  )
+}
+
 /** How often the latest signals are read again: what QueryState and Freshness count the answers by. */
 const EVERY_MS = 5_000
 
 export function SignalsPage() {
   const { timezone, actions_enabled: actionsEnabled } = useSession()
   const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: EVERY_MS })
+  const journalQuery = useJournal()
   const notes = sourceNotes(signalsQuery.data?.webhook, timezone)
 
   return (
     <>
       <PageHeader
         title="Signals"
-        description="The web server keeps the latest signal per indice; the trader executes each one once."
+        description="Every signal WATA received, and what the trader did with it."
         actions={<Freshness query={signalsQuery} every={EVERY_MS} />}
       />
 
-      <Panel bar title="Latest signal per indice" description={`Times are in ${timezone}.`} bodyClassName="pt-2">
+      <Panel bar title="Latest signal per indice" description={`The one the trader acts on, once. Times are in ${timezone}.`} bodyClassName="pt-2">
         {notes.map((note) => (
           <Alert key={note.indice} tone="neutral" className="mb-3">
             <AlertDescription>{note.text}</AlertDescription>
@@ -244,25 +266,31 @@ export function SignalsPage() {
             <Table aria-label="Latest signal per indice" density="compact" className="min-w-[36rem]">
               <TableHead>
                 <TableRow>
-                  <TableHeaderCell>Signal</TableHeaderCell>
-                  <TableHeaderCell>Indice</TableHeaderCell>
-                  <TableHeaderCell>Signal time</TableHeaderCell>
                   <TableHeaderCell>Received</TableHeaderCell>
+                  <TableHeaderCell>Signal</TableHeaderCell>
+                  <TableHeaderCell>What WATA did</TableHeaderCell>
+                  <TableHeaderCell>Signal time</TableHeaderCell>
                   <TableHeaderCell numeric>Confidence</TableHeaderCell>
-                  <TableHeaderCell>Reference</TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody live>
-                {signals.map((signal) => (
+                {newestFirst(signals).map((signal) => (
                   <TableRow key={signal.signal_uuid}>
-                    <TableCell>
-                      <ActionBadge action={signal.action} />
+                    <TableCell className="whitespace-nowrap">
+                      <TextLink variant="hover" data-page-name={undefined} href={signalLink(signal.signal_uuid)}>
+                        {formatDateTime(signal.received_timestamp, timezone)}
+                      </TextLink>
                     </TableCell>
-                    <TableCell className="font-medium">{signal.indice}</TableCell>
-                    <TableCell>{formatDateTime(signal.signal_timestamp, timezone)}</TableCell>
-                    <TableCell>{formatDateTime(signal.received_timestamp, timezone)}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <ActionBadge action={signal.action} />
+                      {/* A signal of every index ("close all") is kept under no name of one. */}
+                      {signal.indice !== 'n/a' && <span className="ml-2 font-medium">{signal.indice}</span>}
+                    </TableCell>
+                    <TableCell className="max-w-md whitespace-normal">
+                      <Fate signal={signal} journal={journalQuery.data} />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(signal.signal_timestamp, timezone)}</TableCell>
                     <TableCell numeric>{signal.confidence ?? '—'}</TableCell>
-                    <TableCell className="font-mono text-muted-foreground">{signal.signal_uuid.slice(0, 8)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -270,6 +298,8 @@ export function SignalsPage() {
           )}
         </QueryState>
       </Panel>
+
+      <JournalPanel timeZone={timezone} />
 
       <Panel
         title="Send a signal"
@@ -286,11 +316,6 @@ export function SignalsPage() {
         )}
       </Panel>
 
-      <JournalPanel timeZone={timezone} />
-      <p className="-mt-3 text-xs text-muted-foreground">
-        Written by the trader as it handles each signal. A signal replaced by a newer one for the same indice before
-        the trader read it never reaches the trader, and is not listed.
-      </p>
       <AgentSheet />
     </>
   )

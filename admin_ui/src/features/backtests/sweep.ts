@@ -16,7 +16,7 @@ export interface Metric {
 export const METRICS: Metric[] = [
   { id: 'total', label: 'All days', read: (figures) => figures.total_percent, signed: true, percent: true },
   { id: 'expectancy', label: 'Per trade', read: (figures) => figures.expectancy, signed: true, percent: true },
-  { id: 'win_rate', label: 'Winning', read: (figures) => figures.win_rate, signed: false, percent: true },
+  { id: 'win_rate', label: 'Win rate', read: (figures) => figures.win_rate, signed: false, percent: true },
   { id: 'drawdown', label: 'Worst drawdown', read: (figures) => figures.worst_drawdown, signed: true, percent: true },
   { id: 'trades', label: 'Trades', read: (figures) => figures.trades, signed: false, percent: false },
 ]

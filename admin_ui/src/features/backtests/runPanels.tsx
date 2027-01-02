@@ -354,7 +354,7 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
                       <TableRow>
                         <TableHeaderCell scope="col">{chosen.label}</TableHeaderCell>
                         <TableHeaderCell numeric scope="col">Trades</TableHeaderCell>
-                        <TableHeaderCell numeric scope="col">Winning</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col">Win rate</TableHeaderCell>
                         <TableHeaderCell numeric scope="col">Per trade</TableHeaderCell>
                         <TableHeaderCell numeric scope="col">Best level, on average</TableHeaderCell>
                         <TableHeaderCell numeric scope="col">In money</TableHeaderCell>

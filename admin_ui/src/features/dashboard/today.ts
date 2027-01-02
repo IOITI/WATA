@@ -4,7 +4,7 @@
 import type { BadgeTone } from 'ioiti-ui'
 
 import { localDay } from '@/features/backtests/model'
-import { TRADER_OUTCOMES } from '@/features/signals/signalTrace'
+import { TRADER_OUTCOMES, WAITING } from '@/features/signals/signalTrace'
 import { plural } from '@/lib/plural'
 import type { JournalEntry, Position, Signal } from '@/lib/types'
 
@@ -20,8 +20,6 @@ export interface TodaySignal {
   trade: Position | null
   tradeId: string | null
 }
-
-const WAITING = { label: 'Not decided yet', tone: 'neutral' } as const
 
 const moment = (at: string | null) => (at ? Date.parse(at) : 0)
 

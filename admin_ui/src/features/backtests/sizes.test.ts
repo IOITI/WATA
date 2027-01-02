@@ -57,6 +57,8 @@ describe('the sizes of a run, in words', () => {
     expect(costsSaid({ spread_percent: 0.42, over_ask_percent: -0.02, commission_percent: 0.1, commission: 3 })).toEqual({
       total: '0.50%', detail: 'Spread 0.42%, paid over the ask −0.02%, commissions 0.10%',
     })
+    // A cost has no plus, which would read as a gain.
+    expect(costsSaid({ spread_percent: 0.42, over_ask_percent: 0.11, commission_percent: 0, commission: 0 })?.detail).toBe('Spread 0.42%, paid over the ask 0.11%')
   })
 })
 
