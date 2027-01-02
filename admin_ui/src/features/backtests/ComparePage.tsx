@@ -52,7 +52,7 @@ const MEASURES: Measure[] = [
   { label: 'Worst day', value: (run) => run.summary?.figures?.worst_day, show: result },
   { label: 'Median day', value: (run) => run.summary?.figures?.median_day, show: result },
   { label: 'Worst drawdown', value: (run) => run.summary?.figures?.worst_drawdown, show: result },
-  { label: 'In money', value: (run) => run.summary?.money?.profit_loss, show: (value) => <SignedValue value={value} kind="money" /> },
+  { label: 'In money', value: (run) => run.summary?.money?.profit_loss, show: (value) => <SignedValue value={value} kind="money" className="whitespace-nowrap" /> },
   { label: 'Return on the account', value: (run) => run.summary?.money?.return_percent, show: result },
   { label: 'Average stake', value: (run) => run.summary?.money?.average_stake, show: (value) => formatMoney(value, 'EUR') },
   { label: 'Random runs beaten', value: (run) => run.summary?.against_random?.beaten, show: (value) => formatPercent(value, false, 0) },

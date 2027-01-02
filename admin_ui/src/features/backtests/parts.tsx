@@ -76,7 +76,8 @@ export function Measure({ label, children }: { label: string; children: ReactNod
   return (
     <div className="flex items-baseline justify-between gap-4 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words text-right tabular-nums">{children}</dd>
+      {/* A figure keeps its width, its term folding beside it; a name wider than three quarters of the row folds. */}
+      <dd className="max-w-3/4 break-words text-right tabular-nums">{children}</dd>
     </div>
   )
 }
