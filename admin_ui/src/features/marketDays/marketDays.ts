@@ -589,6 +589,12 @@ export function markedDays(matrix: MarketDayMatrix, mark: string | null): { conf
   return cell ? { configuration, column, days: new Set(cell.days) } : null
 }
 
+/** Whose the sessions of a cell are: "the 7 sessions of EMA cross, range". */
+export function cellSaid(cell: { configuration: string; column: string; days: { size: number } }, configurations: readonly MarketDayConfiguration[]): string {
+  const sessions = cell.days.size === 1 ? 'the one session' : `the ${cell.days.size} sessions`
+  return `${sessions} of ${configurationName(configurations, cell.configuration)}, ${columnLabel(cell.column).toLowerCase()}`
+}
+
 /** A configuration's result of a day in a line: "+1.24 % in 2 trades, 1 won". */
 export function resultLine(result: { percent: number; trades: number; wins: number }): string {
   if (result.trades === 0) return 'No trade'

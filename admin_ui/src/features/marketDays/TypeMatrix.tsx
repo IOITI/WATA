@@ -5,16 +5,20 @@
 // What the configurations are set against is chosen by when it is known: once the session is over, before its open,
 // or an hour in (those two count only the trades bought after that hour).
 
-import { Badge, EmptyText, Field, Hint, Matrix, Select, TextLink } from 'ioiti-ui'
+import { Badge, Button, Disclosure, EmptyText, Field, Fold, formatDay, Hint, Matrix, Select, ShowMore, SignedValue, TextLink } from 'ioiti-ui'
 import type { MatrixMark } from 'ioiti-ui'
+import { useId, useState } from 'react'
 
+import { plural } from '@/lib/plural'
 import type { MarketDayCell, MarketDayConfiguration, MarketDayMatrix, MarketDaySession, MarketDayView } from '@/lib/types'
 
 import {
   APART,
   cellLine,
+  cellSaid,
   cellSentence,
   columnLabel,
+  markedDays,
   markKey,
   matrixSentence,
   releasePlacesSentence,
@@ -29,6 +33,61 @@ import {
 const RELEASE_VIEWS: readonly MarketDayView[] = ['release', 'release_kind']
 const EARLY_VIEWS: readonly MarketDayView[] = ['early_size', 'early_shape']
 
+/** How many sessions of a cell are listed before the others are asked for. */
+const SESSIONS_SHOWN = 12
+
+/** The sessions of the cell pressed, newest first: each leads to its own panel, with what the row made of it. */
+function CellSessions({
+  days,
+  said,
+  results,
+  hrefOf,
+  onClear,
+}: {
+  days: ReadonlySet<string>
+  said: string
+  /** What the row made of each session, where that is what the cell counts. */
+  results: ReadonlyMap<string, number> | null
+  hrefOf: (day: string) => string
+  onClear: () => void
+}) {
+  const [all, setAll] = useState(false)
+  const list = useId()
+  const newest = [...days].sort().reverse()
+  return (
+    <div className="space-y-2 text-sm">
+      <p role="status">
+        {said.charAt(0).toUpperCase() + said.slice(1)}, ringed in the calendar.{' '}
+        <Button variant="link" size="sm" className="h-auto p-0" onClick={onClear}>
+          Clear the mark
+        </Button>
+      </p>
+      <ul id={list} aria-label="Sessions of the cell" className="flex flex-wrap gap-x-5 gap-y-1.5">
+        {newest.slice(0, all ? undefined : SESSIONS_SHOWN).map((day) => (
+          <li key={day} className="whitespace-nowrap tabular-nums">
+            <TextLink href={hrefOf(day)}>{formatDay(day)}</TextLink>
+            {results?.has(day) && (
+              <>
+                {' '}
+                <SignedValue value={results.get(day) ?? null} kind="percent" />
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {newest.length > SESSIONS_SHOWN && (
+        <ShowMore
+          shown={all ? newest.length : SESSIONS_SHOWN}
+          total={newest.length}
+          onShowAll={() => setAll(true)}
+          onShowFewer={() => setAll(false)}
+          controls={list}
+        />
+      )}
+    </div>
+  )
+}
+
 export function TypeMatrix({
   matrix,
   by,
@@ -42,6 +101,7 @@ export function TypeMatrix({
   sessions,
   releaseKinds,
   earlyCut,
+  hrefOf,
 }: {
   matrix: MarketDayMatrix
   by: MarketDayView
@@ -61,6 +121,8 @@ export function TypeMatrix({
   releaseKinds: readonly string[]
   /** The minute the looks of the "an hour in" views are read at. */
   earlyCut: number
+  /** Where a session of the calendar is opened. */
+  hrefOf: (day: string) => string
 }) {
   const byRelease = RELEASE_VIEWS.includes(by)
   const unknown = byRelease ? unknownReleases(sessions) : 0
@@ -75,6 +137,12 @@ export function TypeMatrix({
   )
   const [chosenRow, chosenColumn] = mark ? mark.split(':') : []
   const selected = chosenRow && chosenColumn && cellOf(chosenRow, chosenColumn) ? { row: chosenRow, column: chosenColumn } : null
+  const marked = markedDays(matrix, mark)
+  // A view of the first hour counts only what was bought after it: a session's whole result is another figure.
+  const results =
+    marked && !EARLY_VIEWS.includes(by)
+      ? new Map(sessions.flatMap((session) => (session.results[marked.configuration] ? [[session.day, session.results[marked.configuration].percent] as const] : [])))
+      : null
 
   return (
     <div className="flex flex-col gap-4">
@@ -170,16 +238,22 @@ export function TypeMatrix({
           }}
         />
       )}
+      <Fold open={marked !== null}>
+        {marked && (
+          <CellSessions
+            key={mark}
+            days={marked.days}
+            said={cellSaid(marked, configurations)}
+            results={results}
+            hrefOf={hrefOf}
+            onClear={() => onMark(null)}
+          />
+        )}
+      </Fold>
       {matrix.rows.length > 0 && (
         <div className="space-y-2 text-sm text-muted-foreground">
           <p className="text-foreground">{matrixSentence(matrix)}</p>
           <p>{VIEW_NOTES[by]}</p>
-          {EARLY_VIEWS.includes(by) && (
-            <p>
-              The look is read {earlyCut} minutes into the window, by the type's own rules on those minutes; its size is set
-              against the same first minutes of the ten sessions before.
-            </p>
-          )}
           {byRelease && (
             <p>
               The releases that count: {releaseKinds.join(', ')}.
@@ -189,21 +263,34 @@ export function TypeMatrix({
               {avoiding.length > 0 ? ` ${avoiding.map((row) => row.name).join(', ')} kept ${avoiding.length === 1 ? 'its' : 'their'} entries away from releases.` : ''}
             </p>
           )}
-          <p>
-            A cell is the mean of its sessions' results in points of the turbo, a session's result being its trades bought in
-            the window{EARLY_VIEWS.includes(by) ? ` after its first ${earlyCut} minutes` : ''}, compounded; a tested session without a trade counts as 0. Under {matrix.minimum} sessions a cell is
-            greyed, never tinted and never tested. A ring marks a cell that stands apart from the configuration's other
-            sessions once every tested cell is taken together. Press a cell to mark its sessions in the calendar.
-          </p>
-          <p>
-            Under a day target and a day stop, a session's result is mostly whether its first trade won: read how many
-            sessions won beside the mean, and the run's "The day's caps" for what the caps hide.
-          </p>
           {left.length > 0 && (
             <p>
-              Bought outside every window, and in no cell: {left.map((row) => `${outside[row.configuration]} trade${outside[row.configuration] === 1 ? '' : 's'} of ${row.name}`).join(', ')}.
+              Bought outside every window, and in no cell: {left.map((row) => `${plural(outside[row.configuration], 'trade')} of ${row.name}`).join(', ')}.
             </p>
           )}
+          <Disclosure summary="How to read this">
+            <div className="space-y-2">
+              <p>
+                A cell is the mean of its sessions' results in points of the turbo, a session's result being its trades bought in
+                the window{EARLY_VIEWS.includes(by) ? ` after its first ${earlyCut} minutes` : ''}, compounded; a tested session
+                without a trade counts as 0. Press a cell to list its sessions, and to ring them in the calendar.
+              </p>
+              <p>
+                Under {matrix.minimum} sessions a cell is greyed, never tinted and never tested. A ring marks a cell that stands
+                apart from the configuration's other sessions once every tested cell is taken together.
+              </p>
+              {EARLY_VIEWS.includes(by) && (
+                <p>
+                  The look is read {earlyCut} minutes into the window, by the type's own rules on those minutes; its size is set
+                  against the same first minutes of the ten sessions before.
+                </p>
+              )}
+              <p>
+                Under a day target and a day stop, a session's result is mostly whether its first trade won: read how many
+                sessions won beside the mean, and the run's "The day's caps" for what the caps hide.
+              </p>
+            </div>
+          </Disclosure>
         </div>
       )}
     </div>

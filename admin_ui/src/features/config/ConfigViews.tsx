@@ -93,7 +93,7 @@ function SearchResults({ found }: { found: CatalogParam[] }) {
               <span className="text-xs text-muted-foreground">{groups.get(param.group)}</span>
             </span>
             <span className="block text-xs text-text-secondary">{param.help}</span>
-            <code className="block break-all text-[11px] text-muted-foreground">{param.path}</code>
+            <code className="block break-all text-xs text-muted-foreground">{param.path}</code>
           </Link>
         </li>
       ))}
@@ -238,7 +238,7 @@ function GroupsNav({ current }: { current: string }) {
       <div className="flex gap-3 overflow-x-auto pb-1 lg:block lg:space-y-4 lg:overflow-visible">
         {sectionsOf(catalog).map(({ section, groups }) => (
           <div key={section} className="flex shrink-0 items-center gap-1 lg:block">
-            <p className="flex shrink-0 items-center gap-1.5 px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground lg:mb-1 lg:px-3">
+            <p className="flex shrink-0 items-center gap-1.5 px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground lg:mb-1 lg:px-3">
               <SectionIcon section={section} className="size-3.5" />
               {section}
             </p>
@@ -327,7 +327,7 @@ export function ConfigGroupPage() {
       view="parameters"
       description={
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-2 py-0.5 text-[11px] font-medium text-text-secondary">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-2 py-0.5 text-xs font-medium text-text-secondary">
             <SectionIcon section={group.section} className="size-3" />
             {group.section}
           </span>

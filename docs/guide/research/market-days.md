@@ -41,7 +41,8 @@ A session with too few prices, or with fewer than five sessions before it, gets 
 
 Each day has the colour of its shape. The letter on it is the configuration that did best that day, among those you picked;
 **=** means that the first two were too close to call. For a rule that trades live, its real result and its day on paper
-stand in the day's hint, never as the best of the day.
+stand in the day's hint, never as the best of the day. The row under the calendar says what each mark is, and **How to read
+this** the rest.
 
 Open a day for its chart and the rest:
 
@@ -59,6 +60,9 @@ live rule: change it when the note is about another strategy. A note is never ch
 
 **Configurations by kind of day** is a table: a line for each strategy, a column for each kind, and the average result of
 its sessions in each cell. Under it you find how many sessions each average rests on.
+
+Press a cell to see what it is made of: its sessions are ringed in the calendar and listed under the table, each with its
+result, and each leads to its day.
 
 **Set against** chooses the columns. They are not worth the same:
 

@@ -12,10 +12,10 @@ import {
   cn,
   ConfirmAction,
   DateRangeFilter,
+  Disclosure,
   EmptyText,
   Field,
   FilterBar,
-  Fold,
   Hint,
   MultiSelect,
   PageHeader,
@@ -49,7 +49,8 @@ import { DayPanel } from './DayPanel'
 import {
   bestMark,
   cityOf,
-  columnLabel,
+  cellSaid,
+  configurationName,
   dayLabel,
   isMonth,
   lettersOf,
@@ -106,6 +107,15 @@ const REAL = param.oneOf(['show', 'hide'] as const, 'show')
 // The sessions kept by their US releases, and the kinds that count (the four majors unless chosen).
 const RELEASES = param.oneOf(RELEASE_FILTERS, 'all')
 const KINDS = param.list(RELEASE_KINDS)
+
+/** A row's letter, as a session and the legend write it. */
+function Letter({ children }: { children: string }) {
+  return (
+    <span className="rounded-sm bg-surface px-1 font-mono leading-4 text-foreground" aria-hidden>
+      {children}
+    </span>
+  )
+}
 
 function SessionCell({
   cell,
@@ -169,11 +179,7 @@ function SessionCell({
           <span className={cn('tabular-nums text-foreground', cell.today && 'font-semibold underline underline-offset-2')}>{cell.date}</span>
           <span className="flex items-center gap-1">
             {noted && <StickyNote aria-hidden className="size-3 text-foreground/70" />}
-            {best && (
-              <span className="rounded-sm bg-surface px-1 font-mono text-[11px] leading-4 text-foreground" aria-hidden>
-                {best.text}
-              </span>
-            )}
+            {best && <Letter>{best.text}</Letter>}
           </span>
         </span>
         <span className="flex flex-col" aria-hidden>
@@ -183,7 +189,7 @@ function SessionCell({
                 {SHAPE_GLYPHS[session.shape]}
                 <span className="hidden sm:inline"> {shapeLabel(session.shape, session.direction)}</span>
               </span>
-              <span className="flex min-h-4 items-center justify-between gap-1 text-[11px] text-foreground/80">
+              <span className="flex min-h-4 items-center justify-between gap-1 text-foreground/80">
                 <span className="hidden sm:inline">{session.size && session.size !== 'normal' ? SIZE_LABELS[session.size] : ''}</span>
                 <span className="sm:hidden">{session.size === 'quiet' ? 'Q' : session.size === 'expansion' ? 'E' : ''}</span>
                 {session.releases.length > 0 && <span className="size-1.5 rounded-full bg-foreground" />}
@@ -195,13 +201,13 @@ function SessionCell({
                 {SHAPE_GLYPHS[look.shape]}
                 <span className="hidden sm:inline"> {SHAPE_LABELS[look.shape]}</span>
               </span>
-              <span className="text-[11px]">
+              <span>
                 <span className="hidden sm:inline">so far, {look.minutes} min</span>
                 <span className="sm:hidden">…</span>
               </span>
             </>
           ) : (
-            <span className="text-[11px]">
+            <span>
               <span className="hidden sm:inline">{STATUS_LABELS[session.status]}</span>
               <span className="sm:hidden">–</span>
             </span>
@@ -212,15 +218,17 @@ function SessionCell({
   )
 }
 
+/** What the calendar's marks are, in one row; how a session is read, on demand. */
 function Legend({ data, letters, rules }: { data: MarketDays; letters: Record<string, string>; rules: readonly MarketDayConfiguration[] }) {
+  const compared = data.picked.length > 1
   return (
-    <div className="mt-4 space-y-2 text-xs text-muted-foreground">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Legend of the shapes">
+    <div className="mt-4 space-y-3">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground" aria-label="What the marks are">
         {SHAPES.map((shape) => (
           <li key={shape}>
             <Hint content={SHAPE_NOTES[shape]}>
               <span className="flex items-center gap-1.5">
-                <span className={cn('inline-flex size-4 items-center justify-center rounded-sm text-[11px]', SHAPE_CELL[shape])} aria-hidden>
+                <span className={cn('inline-flex size-4 items-center justify-center rounded-sm', SHAPE_CELL[shape])} aria-hidden>
                   {SHAPE_GLYPHS[shape]}
                 </span>
                 {SHAPE_LABELS[shape]} ({data.frequencies.shapes[shape] ?? 0})
@@ -230,35 +238,46 @@ function Legend({ data, letters, rules }: { data: MarketDays; letters: Record<st
         ))}
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-4 rounded-sm border border-dashed border-muted-foreground/60" aria-hidden />
-          No type; a session under way, with what it looks like so far
+          No type
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-1.5 rounded-full bg-foreground" aria-hidden />
-          US release scheduled
+          US release
         </li>
         <li className="flex items-center gap-1.5">
           <StickyNote aria-hidden className="size-3" />
-          Somebody noted it: its panel has the notes
+          Noted
         </li>
+        {compared &&
+          data.picked.map((id) => (
+            <li key={id} className="flex min-w-0 items-center gap-1.5">
+              <Letter>{letters[id]}</Letter>
+              <span className="truncate">{configurationName(data.configurations, id)}</span>
+            </li>
+          ))}
       </ul>
-      <p>
-        A size is written when it is not normal: quiet ({data.frequencies.sizes.quiet ?? 0}) or expansion (
-        {data.frequencies.sizes.expansion ?? 0}), against the median range of the ten sessions before. Weekends are not sessions.
-      </p>
-      {data.picked.length > 1 && (
-        <p>
-          The letter is the picked configuration that did best that session
-          {data.picked.map((id) => ` · ${letters[id]} ${data.configurations.find((each) => each.id === id)?.name ?? id}`).join('')}; “=” when
-          the best two are within 0.05 point. One session's best says little: the table below counts them.
-        </p>
-      )}
-      {rules.length > 0 && (
-        <p>
-          A live rule's own results are in each session's hint and in the table
-          {rules.map((row) => ` · ${letters[row.id]} ${row.name}`).join('')}; never the day's best, being one strategy read
-          again.
-        </p>
-      )}
+      <Disclosure summary="How to read this">
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>
+            A size is written when it is not normal: quiet ({data.frequencies.sizes.quiet ?? 0}) or expansion (
+            {data.frequencies.sizes.expansion ?? 0}), against the median range of the ten sessions before. A session without a type
+            has too few prices, or is still under way: it says what it looks like so far. Weekends are not sessions.
+          </p>
+          {compared && (
+            <p>
+              The letter is the configuration that did best that session; “=” when the best two are within 0.05 point. One
+              session's best says little: the table below counts them.
+            </p>
+          )}
+          {rules.length > 0 && (
+            <p>
+              A live rule's own results are in each session's hint and in the table
+              {rules.map((row) => ` · ${letters[row.id]} ${row.name}`).join('')}; never the day's best, being one strategy read
+              again.
+            </p>
+          )}
+        </div>
+      </Disclosure>
     </div>
   )
 }
@@ -275,6 +294,7 @@ function Calendar({
   filtered,
   hrefOf,
   monthHref,
+  onUnmark,
 }: {
   data: MarketDays
   named: readonly MarketDayConfiguration[]
@@ -284,11 +304,13 @@ function Calendar({
   today: string
   letters: Record<string, string>
   chosenDay: string | null
-  marked: Set<string> | null
+  /** The sessions of the cell pressed in the table, and whose they are. */
+  marked: { days: Set<string>; said: string } | null
   /** Shapes or sizes are held to some: the others are dimmed. */
   filtered: boolean
   hrefOf: (day: string) => string
   monthHref: (month: string) => string
+  onUnmark: () => void
 }) {
   const view = useMemo(() => monthGrid(month, data.sessions, today), [month, data.sessions, today])
   const bounds = monthBounds(data.first, data.last, today)
@@ -301,7 +323,18 @@ function Calendar({
       bar
       id="calendar"
       title={view.label}
-      description={`${shown ? `${shown.label}, ${windowHours(shown)}. ` : ''}Each session in the colour of its shape; a session leads to its panel.`}
+      description={
+        marked ? (
+          <>
+            Ringed: {marked.said}.{' '}
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={onUnmark}>
+              Show every session
+            </Button>
+          </>
+        ) : (
+          `${shown ? `${shown.label}, ${windowHours(shown)}. ` : ''}Each session in the colour of its shape; a session leads to its panel.`
+        )
+      }
       action={
         <span className="flex items-center gap-2">
           {earlier >= bounds.first ? (
@@ -370,7 +403,7 @@ function Calendar({
                   </span>
                 )
               }
-              const isMarked = marked?.has(session.day) ?? false
+              const isMarked = marked?.days.has(session.day) ?? false
               const dimmed = marked ? !isMarked : filtered && session.status === 'typed' && !session.matches
               return (
                 <SessionCell
@@ -657,23 +690,12 @@ export function MarketDaysPage() {
                   today={today}
                   letters={letters}
                   chosenDay={day}
-                  marked={marked?.days ?? null}
+                  marked={marked && { days: marked.days, said: cellSaid(marked, named) }}
                   filtered={shapes.length > 0 || sizes.length > 0 || data.releases !== 'all'}
                   hrefOf={hrefOf}
                   monthHref={(other) => hrefWith({ month: other })}
+                  onUnmark={() => update({ mark: null })}
                 />
-                <Fold open={marked !== null}>
-                  {marked && (
-                    <p className="text-sm text-muted-foreground" role="status">
-                      Marked in the calendar: the {marked.days.size} session{marked.days.size === 1 ? '' : 's'} of{' '}
-                      {named.find((each) => each.id === marked.configuration)?.name ?? marked.configuration},{' '}
-                      {columnLabel(marked.column).toLowerCase()}.{' '}
-                      <Link className="underline underline-offset-2" to={hrefWith({ mark: null })} replace>
-                        Clear the mark
-                      </Link>
-                    </p>
-                  )}
-                </Fold>
                 {data.backtests && (
                   <Panel
                     expandable
@@ -698,6 +720,7 @@ export function MarketDaysPage() {
                       sessions={data.sessions}
                       releaseKinds={data.release_kinds}
                       earlyCut={data.early_cut}
+                      hrefOf={hrefOf}
                     />
                   </Panel>
                 )}

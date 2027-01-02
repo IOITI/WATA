@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from 'react-router'
 
 import type { MarketDayAlike, MarketDayDetail, MarketDays } from '@/lib/types'
 import { resetCharts, seriesOf, theChart } from '@/test/fakeCharts'
+import { findPart } from '@/test/parts'
 import {
   cell,
   early,
@@ -124,7 +125,7 @@ describe('the Market days page', () => {
     const tuesday = await screen.findByRole('link', { name: /^Tuesday 3 November 2026: .*2 notes: Whipsaw, Wide spread$/ })
     expect(tuesday.querySelector('svg')).not.toBeNull()
     expect(screen.getByRole('link', { name: /^Monday 2 November 2026/ }).querySelector('svg')).toBeNull()
-    expect(screen.getByText('Somebody noted it: its panel has the notes')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'What the marks are' })).getByText('Noted')).toBeInTheDocument()
   })
 
   it('says how many sessions every cell of the matrix holds, and greys those with too few', async () => {
@@ -158,7 +159,7 @@ describe('the Market days page', () => {
     expect(within(rows[0]).getByRole('link', { name: 'Kernel VWAP v6' })).toHaveAttribute('href', `/backtests/configurations/${NIGHTLY.id}`)
   })
 
-  it('marks in the calendar the sessions of the cell pressed, and clears the mark', async () => {
+  it('marks in the calendar the sessions of the cell pressed, lists them, and clears the mark', async () => {
     renderPage()
 
     const cell = await screen.findByRole('button', { name: /^−0\.40 %.*: Kernel VWAP v6, Range$/ })
@@ -168,11 +169,60 @@ describe('the Market days page', () => {
     expect(screen.getByRole('button', { name: /: Kernel VWAP v6, Range$/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('link', { name: /^Tuesday 3 November 2026: Range · Quiet.*In the marked cell$/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^Monday 2 November 2026/ }).getAttribute('aria-label')).not.toMatch(/marked/)
-    expect(screen.getByText(/^Marked in the calendar: the 1 session of Kernel VWAP v6, range\./)).toBeInTheDocument()
+    // The calendar shows one month: its sessions are listed under the table, each leading to its panel, with its result.
+    expect(screen.getByText(/^The one session of Kernel VWAP v6, range, ringed in the calendar\./)).toHaveAttribute('role', 'status')
+    const listed = screen.getByRole('list', { name: 'Sessions of the cell' })
+    expect(within(listed).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['03 Nov 2026 +0.50%'])
+    expect(screen.queryByRole('button', { name: /^Show (all|fewer)/ })).not.toBeInTheDocument()
+    expect(within(listed).getByRole('link', { name: '03 Nov 2026' })).toHaveAttribute(
+      'href',
+      `/market-days?mark=${encodeURIComponent(`${NIGHTLY.id}:range`)}&day=2026-11-03&month=2026-11`,
+    )
 
-    await userEvent.click(screen.getByRole('link', { name: 'Clear the mark' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear the mark' }))
     expect(address().has('mark')).toBe(false)
-    await waitFor(() => expect(screen.queryByText(/^Marked in the calendar/)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Sessions of the cell' })).not.toBeInTheDocument())
+  })
+
+  it('says over the calendar whose sessions are ringed, and shows every session again', async () => {
+    renderPage(`/market-days?mark=${NIGHTLY.id}:range`)
+
+    const calendar = await findPart('November 2026')
+    expect(calendar).toHaveTextContent('Ringed: the one session of Kernel VWAP v6, range.')
+    await userEvent.click(within(calendar).getByRole('button', { name: 'Show every session' }))
+    expect(address().has('mark')).toBe(false)
+    expect(calendar).toHaveTextContent(/Each session in the colour of its shape/)
+  })
+
+  it('lists many sessions twelve at a time, without a result where the cell counts only what was bought later', async () => {
+    const columns = ['looked_quiet', 'looked_normal', 'looked_expansion']
+    const days = Array.from({ length: 14 }, (_, index) => `2026-10-${String(index + 10).padStart(2, '0')}`)
+    answered = marketDays({
+      by: 'early_size',
+      sessions: [...SESSIONS, ...days.map((day) => session(day, { results: { [NIGHTLY.id]: { percent: 9.9, trades: 1, wins: 1, partial: false } } }))],
+      matrix: { ...MATRIX, columns, rows: MATRIX.rows.map((row) => ({ ...row, cells: columns.map((column) => cell(column, { n: 14, mean: 0.3, median: 0.3, up: 8, down: 6, days })) })) },
+    })
+    renderPage(`/market-days?by=early_size&mark=${NIGHTLY.id}:looked_quiet`)
+
+    const listed = await screen.findByRole('list', { name: 'Sessions of the cell' })
+    expect(within(listed).getAllByRole('listitem')).toHaveLength(12)
+    expect(within(listed).getAllByRole('listitem')[0]).toHaveTextContent(/^23 Oct 2026$/)
+    await userEvent.click(screen.getByRole('button', { name: /Show all 14/ }))
+    expect(within(listed).getAllByRole('listitem')).toHaveLength(14)
+  })
+
+  it('says what its marks are in one row, whose each letter is, and how to read a session on demand', async () => {
+    renderPage()
+
+    const marks = await screen.findByRole('list', { name: 'What the marks are' })
+    expect(within(marks).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Trend up (1)'), expect.stringContaining('Trend down (1)'), expect.stringContaining('Reversal (1)'),
+      expect.stringContaining('Range (1)'), expect.stringContaining('Mixed (0)'), 'No type', 'US release', 'Noted',
+      'AKernel VWAP v6', 'BKernel VWAP v5',
+    ])
+    const [calendar] = screen.getAllByText('How to read this')
+    expect(calendar.closest('details')).not.toHaveAttribute('open')
+    expect(calendar.closest('details')).toHaveTextContent(/A size is written when it is not normal/)
   })
 
   it("shows a live rule's real trades and days on paper as rows of their own, and leaves them out when asked", async () => {

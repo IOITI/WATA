@@ -48,7 +48,7 @@ function Sent({ request }: { request: OrderRequest }) {
         <dt>Sent to Saxo</dt>
         <dd>
           {request.request_body ? (
-            <pre className="max-h-48 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-[0.7rem] text-foreground/80">
+            <pre className="max-h-48 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs text-foreground/80">
               {body(request.request_body)}
             </pre>
           ) : (
@@ -58,7 +58,7 @@ function Sent({ request }: { request: OrderRequest }) {
         <dt>Saxo’s answer</dt>
         <dd>
           {request.response_body ? (
-            <pre className="max-h-48 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-[0.7rem] text-foreground/80 [overflow-wrap:anywhere] whitespace-pre-wrap">
+            <pre className="max-h-48 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs text-foreground/80 [overflow-wrap:anywhere] whitespace-pre-wrap">
               {body(request.response_body)}
             </pre>
           ) : (
