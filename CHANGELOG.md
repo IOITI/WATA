@@ -78,6 +78,10 @@
 - **On the Market calendar, a closed day, an early close and a release each have their shape**, not a colour alone.
 - **On a phone, a page's figures stand two by two**, on every page. On five of them each took the whole width.
 
+**Going back to v1.10.1** is safe.
+
+**On the live path:** nothing. The console and the container of the backups are recreated, whatever the market. The backtests are what they were, and the runs made until now stay up to date.
+
 ## v1.10.1 - Four corrections
 
 **Release date:** 2027-01-01
