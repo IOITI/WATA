@@ -51,6 +51,8 @@ var newer = map[string][]string{
 	"GET /api/docs/pages/{section}/{page}":        {"session"},
 	"GET /api/docs/pictures/{name}":               {"session"},
 	"GET /api/data/assets/{provider}/{key}/bars":  {"session"},
+
+	"POST /api/backtests/{run_id}/cells/{cell}/run": {"session"},
 }
 
 // A browser may hold a session of the leader's, whose pages were shown at the address of the server that waits. Signed out there

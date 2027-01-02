@@ -1825,6 +1825,9 @@ describe('a sweep over an input that its run left at its default', () => {
     await userEvent.setup().click(within(grid).getAllByRole('button')[1])
     expect(screen.getByText('Chosen: fast length 12.')).toBeInTheDocument()
     expect(screen.queryByText(/in_0/)).not.toBeInTheDocument()
+    // The run made of it is named by the server, which is told the title.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Make it a run of its own' }))
+    await waitFor(() => expect(sent.find(({ path }) => path === `/api/backtests/${STRESS_ID}/cells/1/run`)?.body).toMatchObject({ titles: { in_0: 'Fast length' } }))
   })
 
   it('calls it by its id when the script has no such input', async () => {

@@ -383,10 +383,11 @@ func (p *Pages) modelCheck(_ *http.Request, in *aRun) (any, error) {
 func (p *Pages) runCell(_ *http.Request, in *struct {
 	aRun
 
-	Cell int64 `path:"cell"`
+	Cell int64          `path:"cell"`
+	Body *pyjson.Object `body:"json" default:"{}"`
 },
 ) (any, error) {
-	return p.Runs.RunCell(in.Run, int(in.Cell), By{})
+	return p.Runs.RunCell(in.Run, int(in.Cell), in.Body.In("titles"), By{})
 }
 
 // results are a run's trades and days, and the settings it was made with.

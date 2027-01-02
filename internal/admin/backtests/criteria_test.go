@@ -165,7 +165,7 @@ func makeRuns(t *testing.T) *madeRuns {
 		"axes", []any{pyjson.Obj("kind", "setting", "name", "stoploss_percent", "values", []any{-20, -2})}, "held_out", 0.1,
 		"walk_forward", pyjson.Obj("train_days", 8, "test_days", 4))))
 	for cell := range 2 {
-		made.cells = append(made.cells, once(made.RunCell(made.sweep, cell, by)))
+		made.cells = append(made.cells, once(made.RunCell(made.sweep, cell, nil, by)))
 	}
 	return made
 }

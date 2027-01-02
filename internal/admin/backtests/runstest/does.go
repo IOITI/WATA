@@ -161,7 +161,7 @@ var ofTheRuns = map[string]do{
 		})
 	},
 	"cell": func(l *Living, given *pyjson.Object) (any, error) {
-		return l.RunCell(given.Text("run"), count(given, "cell"), by(given))
+		return l.RunCell(given.Text("run"), count(given, "cell"), nil, by(given))
 	},
 	"model_check": func(l *Living, given *pyjson.Object) (any, error) {
 		return l.ModelCheck(given.Text("run"), by(given))

@@ -18,6 +18,7 @@ import (
 	"github.com/IOITI/wata/internal/backtest/reconciliation"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/backtest/sweep"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -299,8 +300,9 @@ func merged(of, over *pyjson.Object) *pyjson.Object {
 	return all
 }
 
-// RunCell makes a combination of a sweep a run of its own, with its entries at random.
-func (r *Runs) RunCell(id string, cell int, by By) (*pyjson.Object, error) {
+// RunCell makes a combination of a sweep a run of its own, with its entries at random. A run keeps the titles of the inputs
+// that it set apart from their defaults alone: whoever asks gives those it knows of the others, by their ids.
+func (r *Runs) RunCell(id string, cell int, titles *pyjson.Object, by By) (*pyjson.Object, error) {
 	r.changing.Lock()
 	defer r.changing.Unlock()
 	if err := r.checkRoom(); err != nil {
@@ -329,7 +331,9 @@ func (r *Runs) RunCell(id string, cell int, by By) (*pyjson.Object, error) {
 		if axis.Get("kind") == string(sweep.Setting) {
 			changes.Set(name, values[i])
 		} else {
-			source = withInput(source, name, values[i])
+			var input *pyjson.Object
+			source, input = withInput(source, name, values[i], titles)
+			name = cmp.Or(input.Text("title"), name)
 		}
 		said = append(said, name+" "+pytext.Str(values[i]))
 	}
@@ -355,12 +359,29 @@ func (r *Runs) RunCell(id string, cell int, by By) (*pyjson.Object, error) {
 	return r.queue(run)
 }
 
-// withInput is a source with another value for an input of its script, the inputs in the order the script declares them.
-func withInput(source *pyjson.Object, name string, value any) *pyjson.Object {
-	inputs := slices.DeleteFunc(slices.Clone(source.In("rule").Objects("inputs")), func(one *pyjson.Object) bool { return one.Get("id") == name })
-	inputs = append(inputs, pyjson.Obj("id", name, "var", nil, "title", nil, "value", value))
+// withInput is a source with another value for an input of its script, and that input. The inputs are in the order the script
+// declares them.
+func withInput(source *pyjson.Object, name string, value any, titles *pyjson.Object) (changed, input *pyjson.Object) {
+	input = pyjson.Obj("id", name, "var", nil, "title", titleOf(titles, name), "value", value)
+	inputs := slices.Clone(source.In("rule").Objects("inputs"))
+	if at := slices.IndexFunc(inputs, func(one *pyjson.Object) bool { return one.Get("id") == name }); at >= 0 {
+		if inputs[at].Text("title") != "" {
+			input.Set("var", inputs[at].Get("var")).Set("title", inputs[at].Get("title"))
+		}
+		inputs = slices.Delete(inputs, at, at+1)
+	}
+	inputs = append(inputs, input)
 	slices.SortStableFunc(inputs, func(a, b *pyjson.Object) int { return cmp.Compare(placeOf(a), placeOf(b)) })
-	return source.Clone().Set("rule", source.In("rule").Clone().Set("inputs", inputs))
+	return source.Clone().Set("rule", source.In("rule").Clone().Set("inputs", inputs)), input
+}
+
+// titleOf is the title given for an input, nil for one that a rule would not take: the run goes by the input's id then.
+func titleOf(titles *pyjson.Object, name string) any {
+	checked, err := pine.CheckInputs([]any{pyjson.Obj("id", name, "title", titles.Get(name), "value", 0)})
+	if err != nil {
+		return nil
+	}
+	return pyjson.TextOrNull(checked[0].Title)
 }
 
 // placeOf is where the script declares an input: in_12 is its thirteenth.

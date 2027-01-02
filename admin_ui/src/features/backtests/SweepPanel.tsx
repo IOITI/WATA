@@ -106,7 +106,8 @@ export function SweepPanel({
     ...(noisy ? NOISE_AXES : {}),
   }
   const cellRun = useAction({
-    mutationFn: (cell: number) => api.runSweepCell(runId, cell),
+    // The server names the run by them, and knows those of the inputs set apart from their defaults alone.
+    mutationFn: (cell: number) => api.runSweepCell(runId, cell, titles),
     invalidates: [['backtests']],
     failure: 'inline',
     onSuccess: (run) => void navigate(`/backtests/${run.id}`),

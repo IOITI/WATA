@@ -676,8 +676,8 @@ export const api = {
   askSizes: (runId: string, body: { sizes: string[]; experiment?: string }) =>
     request<{ runs: BacktestRunListed[] }>('POST', `/api/backtests/${encodeURIComponent(runId)}/sizes`, { body }),
   makeWithoutCaps: (runId: string) => request<BacktestRunListed>('POST', `/api/backtests/${encodeURIComponent(runId)}/caps-off`),
-  runSweepCell: (runId: string, cell: number) =>
-    request<BacktestRun>('POST', `/api/backtests/${encodeURIComponent(runId)}/cells/${cell}/run`),
+  runSweepCell: (runId: string, cell: number, titles: Record<string, string>) =>
+    request<BacktestRun>('POST', `/api/backtests/${encodeURIComponent(runId)}/cells/${cell}/run`, { body: { titles } }),
   /** How the asset moved after the run's entry signals; empty for a run made before it was measured. */
   backtestEdge: (runId: string) => request<BacktestEdge | Record<string, never>>('GET', `/api/backtests/${encodeURIComponent(runId)}/edge`),
   /** What WATA's own orders took and cost, the three months before today by default. */

@@ -56,7 +56,7 @@ type Backtests interface {
 	RequestOf(id string) (*pyjson.Object, error)
 	Research(id string) (*pyjson.Object, error)
 	Risks(id string) (iter.Seq2[string, *dayrisk.Risk], error)
-	RunCell(id string, cell int, by backtests.By) (*pyjson.Object, error)
+	RunCell(id string, cell int, titles *pyjson.Object, by backtests.By) (*pyjson.Object, error)
 	SettingsOf(id string) (*pyjson.Object, error)
 	StateOf(id string) (*pyjson.Object, error)
 	Stress(id, kind string, by backtests.By) (*pyjson.Object, error)
@@ -1019,7 +1019,7 @@ func (r *Research) derive(ctx context.Context, a *pyjson.Object, kind string, co
 	case "cell":
 		cell := whole(a, "cell")
 		return another(times(days, 101), 0, fmt.Sprintf("cell %d of %s", cell, id),
-			func() (*pyjson.Object, error) { return runs.RunCell(id, within(cell), by) })
+			func() (*pyjson.Object, error) { return runs.RunCell(id, within(cell), nil, by) })
 	}
 	parameter := a.Text("parameter")
 	if run.Get("kind") != "run" || objectOf(run.Get("status")).Get("state") != "done" {

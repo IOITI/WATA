@@ -332,7 +332,7 @@ def really(bench, told) -> list[str]:
     names = ["signals", "of a rule", "with caps", "drawn fills", "swept"]
     if runs.runs_scripts():
         runs.asked(bench, "scripted", RUNS, {**PERIOD, "source": crosses(told), "indice": "us100", "baseline": few, "changes": alive, "name": "Crosses, été"})
-        runs.asked(bench, "scripts swept", RUNS, {**PERIOD, "source": crosses(told), "indice": "us100", "changes": alive,
+        runs.asked(bench, "scripts swept", RUNS, {**PERIOD, "source": crosses(told, inputs=[]), "indice": "us100", "changes": alive, "name": "Lengths",
                                                   "sweep": {"axes": [{"kind": "input", "name": "in_0", "values": [4, 7]}]}})
         names += ["scripted", "scripts swept"]
     assert set(runs.ended(bench, *names)) == {"done"}
@@ -343,6 +343,9 @@ def really(bench, told) -> list[str]:
                        ("made up", "<signals>/model-check"), ("a cell", "<swept>/cells/1/run")):
         runs.asked(bench, name, f"{RUNS}/{path}")
         names.append(name)
+    if "scripts swept" in names:
+        runs.asked(bench, "a cell of scripts", f"{RUNS}/<scripts swept>/cells/1/run", {"titles": {"in_0": "Length"}})
+        names.append("a cell of scripts")
     assert set(runs.ended(bench, *names)) == {"done"}
     return names
 
@@ -359,6 +362,14 @@ def test_the_runs_made(bench, really):
     assert runs.left(bench, "signals").keys() >= {"baseline.json", "edge.json", "reconciliation.json", "day_kinds.json"}
     made = bench.get(f"{RUNS}/<signals>").json()
     assert (made["summary"]["made_with"]["code"], made["stale"]) == (runs.CODE, False), made["summary"]["made_with"]
+
+
+def test_a_combination_is_named_by_the_title_of_its_input(bench, really):
+    if "a cell of scripts" not in really:
+        pytest.skip("No script is run here")
+    made = bench.get(f"{RUNS}/<a cell of scripts>").json()
+    assert made["name"] == "Lengths (Length 7)", made["name"]
+    assert made["request"]["source"]["rule"]["inputs"] == [{"id": "in_0", "var": None, "title": "Length", "value": 7}]
 
 
 def test_the_turbos_measured(bench, really):
