@@ -77,7 +77,7 @@ and it says the value it had, with **put it back**. Nothing you change here touc
 
 These belong to the backtest alone:
 
-- **Account at the start**: 1,000 €, whatever your account holds. **start from it** takes your live balance instead. With a
+- **Account at the start**: €1,000, whatever your account holds. **start from it** takes your live balance instead. With a
   very small account some entries buy nothing, for want of the price of a turbo.
 - **The time and the price of an order**: how long a signal takes to reach the trader, how long an order takes to be filled,
   what is paid beyond the quote. **Use the measured values** puts in what WATA's own orders took and cost in the last three

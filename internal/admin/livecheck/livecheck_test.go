@@ -121,7 +121,7 @@ func TestDaysAreComparedAsPythonComparesThem(t *testing.T) {
 			}
 			calibration := Calibrate(trades, missing, floatOf(asked.Get("balance")), asked.Get("template").(*pyjson.Object))
 			got := pyjson.Obj("day", digest(compared.Object()), "gap", compared.Gap(), "bridge", digest(compared.Bridge.Object(false)),
-				"calibration", text(calibration.Object()), "changes", text(calibration.Changes()))
+				"calibration", reference.Spaced(text(calibration.Object())), "changes", text(calibration.Changes()))
 			if text(got) != text(value(t, c.Days[number])) {
 				return fmt.Errorf("%s\nday %d: got %s\nwanted %s\nwhole %s", c.In, number, text(got), c.Days[number], text(compared.Object()))
 			}
@@ -225,8 +225,8 @@ func TestACalibrationIsPythons(t *testing.T) {
 			missing = append(missing, one.(string))
 		}
 		got := Calibrate(trades, missing, floatOf(in.Get("balance")), in.Get("template").(*pyjson.Object))
-		if text(got.Object()) != c.Want || text(got.Changes()) != c.Changes {
-			return fmt.Errorf("%s: got %s %s\nwanted %s %s", c.In, text(got.Object()), text(got.Changes()), c.Want, c.Changes)
+		if said := reference.Spaced(text(got.Object())); said != c.Want || text(got.Changes()) != c.Changes {
+			return fmt.Errorf("%s: got %s %s\nwanted %s %s", c.In, said, text(got.Changes()), c.Want, c.Changes)
 		}
 		return nil
 	})

@@ -183,6 +183,19 @@ func Uncounted(text string) string {
 	return text
 }
 
+// percentage and amount are theirs as the console writes them since v1.11.0, the sign of the euro written out or as JSON may.
+var (
+	percentage = regexp.MustCompile(`(\d|None)%`)
+	amount     = regexp.MustCompile(`(€|\\u20ac)(\d(?:[\d,.]*\d)?|None)`)
+)
+
+// Spaced gives the percentages and the amounts of a text of the Go back as the Python's answers write them, "95 %" and "5.00 €": the
+// server's sentences say "95%" and "€5.00" since v1.11.0, as the pages do. Only for answers where the Python wrote none without
+// its space.
+func Spaced(text string) string {
+	return amount.ReplaceAllString(percentage.ReplaceAllString(text, "$1 %"), "$2 $1")
+}
+
 // Different says that an answer is not Python's: what was asked, Go's answer, Python's.
 func Different(asked string, got, want any) error {
 	return fmt.Errorf("%s: Go says %v, Python %v", asked, got, want)

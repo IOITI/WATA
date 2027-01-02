@@ -417,13 +417,13 @@ func TestPythonPlaysTheSameLiveChecks(t *testing.T) {
 			slices.Sort(gone)
 			histories := []string{}
 			for _, rule := range []string{"a1b2c3d4e5f6", "0f1e2d3c4b5a"} {
-				histories = append(histories, digest(names.text(read("live_check", rule, "calibration.jsonl"))))
+				histories = append(histories, digest(reference.Spaced(names.text(read("live_check", rule, "calibration.jsonl")))))
 			}
 			count := 0
 			if asked {
 				count = 1
 			}
-			saidDigest := digest(reference.Uncounted(names.text(written(said))))
+			saidDigest := digest(reference.Spaced(reference.Uncounted(names.text(written(said)))))
 			got := names.text(written(pyjson.Obj("said", saidDigest, "refused", refused, "asked", count, "new", added,
 				"gone", gone, "calibrated", read("live_check", "calibrated.json"),
 				"links", digest(read("live_check", "links.json")), "history", histories)))

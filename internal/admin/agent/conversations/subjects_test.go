@@ -151,6 +151,7 @@ func TestWhatIsSharedOfASubject(t *testing.T) {
 		if len(session.calls) > 0 {
 			return fmt.Errorf("%s: %d calls left", c.Subject, len(session.calls))
 		}
+		text = reference.Spaced(text)
 		if count := utf8.RuneCountInString(text); count > 6000 {
 			sum := sha256.Sum256([]byte(text))
 			text = hex.EncodeToString(sum[:]) + " of " + strconv.Itoa(count)

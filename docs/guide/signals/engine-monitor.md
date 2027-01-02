@@ -29,7 +29,7 @@ those in shadow.
 | **Feed behind** | How long ago Capital.com's feed last wrote, whether prices came or not | Past **Feed too old after**, 90 seconds, nothing is sent |
 | **Memory** | What the engine holds | Once its container is full, the rules in shadow are stopped first, then the live ones. They start again from their history |
 
-Each one changes colour at half of its limit, the memory at 85 % of its container's. What could cost a live signal is also
+Each one changes colour at half of its limit, the memory at 85% of its container's. What could cost a live signal is also
 said in the console's top bar.
 
 Below, for the period and the rule you choose:

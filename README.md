@@ -90,7 +90,7 @@ and nothing overnight.
     <td width="50%" valign="top">
       <p><a href="docs/guide/research/read-a-result.md"><picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/guide/pictures/backtest-dark.webp">
-        <img src="docs/guide/pictures/backtest.webp" alt="A run's page: +0.78 % in 70 trades, better than 87 % of the random runs, with a worst drawdown of −28.95 %. The panel Can it be believed? answers: not yet.">
+        <img src="docs/guide/pictures/backtest.webp" alt="A run's page: +0.78% in 70 trades, better than 87% of the random runs, with a worst drawdown of −28.95%. The panel Can it be believed? answers: not yet.">
       </picture></a></p>
       <p><b>A run that made money, and is not to be believed.</b> <a href="docs/guide/research/read-a-result.md">Read a result</a></p>
     </td>

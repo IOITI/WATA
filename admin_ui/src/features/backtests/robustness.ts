@@ -1,4 +1,4 @@
-import { formatDay, formatNumber, formatPercent } from 'ioiti-ui'
+import { formatDay, formatMoney, formatNumber, formatPercent } from 'ioiti-ui'
 
 import type { NamedCurve } from '@/components/charts/PerformanceCharts'
 import type {
@@ -98,7 +98,7 @@ function later(axis: BacktestSweepAxis, index: number): string {
 
 function dearer(axis: BacktestSweepAxis, index: number): string {
   const first = Number(axis.values[0])
-  return `${formatNumber(Number(axis.values[index]) - first, 2)} €`
+  return formatMoney(Number(axis.values[index]) - first)
 }
 
 /** A stress sweep (order time × worse price) in a sentence: the run as it was, one step worse, and the worst. */

@@ -256,7 +256,7 @@ func judge(s cluster.State, m cluster.Member, now time.Time) Server {
 		if own.Machine == nil {
 			one.Checks = append(one.Checks, Check{Name: "disk", State: open, Detail: "It has not said yet."})
 		} else {
-			add("disk", own.Machine.DiskFree >= leastDisk, fmt.Sprintf("%d %% of its disk is free.", own.Machine.DiskFree), "%d %% of its disk is free: %d %% are needed.", own.Machine.DiskFree, leastDisk)
+			add("disk", own.Machine.DiskFree >= leastDisk, fmt.Sprintf("%d%% of its disk is free.", own.Machine.DiskFree), "%d%% of its disk is free: %d%% are needed.", own.Machine.DiskFree, leastDisk)
 		}
 	}
 	switch {

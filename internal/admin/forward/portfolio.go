@@ -237,7 +237,7 @@ func saidOfPortfolio(entry *pyjson.Object, why string) string {
 	said := "too few days to say anything"
 	total, _ := pyjson.Real(judged.Get("cumulative"))
 	alone, _ := pyjson.Real(judged.In("alone").Get("total_percent"))
-	beside := pynum.Signed(total, 2) + " % against " + pynum.Signed(alone, 2) + " %"
+	beside := pynum.Signed(total, 2) + "% against " + pynum.Signed(alone, 2) + "%"
 	switch judged.Get("verdict") {
 	case paired.Ahead:
 		said = "ahead of its best member alone, " + beside

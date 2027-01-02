@@ -349,10 +349,10 @@ func restsOnCheck(value any) Check {
 	}
 	share := real(or(restsOn.Get("share_percent"), int64(0)))
 	if share > maxPricedOffQuotes {
-		return Check{"data", label, Fail, fmt.Sprintf("%s %% of its trades rest on what was not recorded: over %d %%.",
+		return Check{"data", label, Fail, fmt.Sprintf("%s%% of its trades rest on what was not recorded: over %d%%.",
 			pynum.General(share, 6), maxPricedOffQuotes)}
 	}
-	return Check{"data", label, Pass, pynum.General(share, 6) + " % of its trades rest on what was not recorded."}
+	return Check{"data", label, Pass, pynum.General(share, 6) + "% of its trades rest on what was not recorded."}
 }
 
 // familyCheck is its daily results' Sharpe ratio, deflated by every trial its family of ideas had been tried with
@@ -371,9 +371,9 @@ func familyCheck(research *pyjson.Object) (Check, bool) {
 			minDays, plural(trials, "trial"), name)}, true
 	}
 	state := stateOf(probability >= minDeflatedSharpe)
-	return Check{"family", label, state, fmt.Sprintf("%d %% likely to be real after the %s of %s%s",
+	return Check{"family", label, state, fmt.Sprintf("%d%% likely to be real after the %s of %s%s",
 		pynum.RoundInt(probability*100), plural(trials, "trial"), name,
-		unless(state, fmt.Sprintf(" (%d %% is the bar): the best of so many tries looks this good by chance.",
+		unless(state, fmt.Sprintf(" (%d%% is the bar): the best of so many tries looks this good by chance.",
 			pynum.RoundInt(minDeflatedSharpe*100))))}, true
 }
 
@@ -394,7 +394,7 @@ func motivatedCheck(research *pyjson.Object) (Check, bool) {
 		return Check{"motivated", label, Fail, "Every day it traded is one its idea came from: nothing else judges it."}, true
 	}
 	state := stateOf(without > 0)
-	return Check{"motivated", label, state, fmt.Sprintf("Without the %s its idea came from: %s %%%s",
+	return Check{"motivated", label, state, fmt.Sprintf("Without the %s its idea came from: %s%%%s",
 		plural(inside, "day"), pynum.Signed(without, 2), unless(state, ": the result needs the days that suggested it."))}, true
 }
 
@@ -412,9 +412,9 @@ func singleChecks(run, headline *pyjson.Object, runs []*pyjson.Object) []Check {
 			"No random entries were set against it: nothing tells its entries from the exit rules."})
 	} else {
 		state := stateOf(real(beaten) >= minBeaten)
-		checks = append(checks, Check{"random", randomLabel, state, fmt.Sprintf("Better than %s %% of %s runs at random entries%s",
+		checks = append(checks, Check{"random", randomLabel, state, fmt.Sprintf("Better than %s%% of %s runs at random entries%s",
 			pynum.General(real(beaten), 6), pytext.Str(or(headline.Get("repetitions"), "its")),
-			unless(state, fmt.Sprintf(": %d %% is the bar.", minBeaten)))})
+			unless(state, fmt.Sprintf(": %d%% is the bar.", minBeaten)))})
 	}
 
 	const edgeLabel = "An edge in its entries"
@@ -426,9 +426,9 @@ func singleChecks(run, headline *pyjson.Object, runs []*pyjson.Object) []Check {
 	} else {
 		state := stateOf(edge.Tone == "edge")
 		checks = append(checks, Check{"edge", edgeLabel, state, fmt.Sprintf(
-			"At its strongest, after %s min: t %s, %s %% of random moments beaten%s",
+			"At its strongest, after %s min: t %s, %s%% of random moments beaten%s",
 			pytext.Str(edge.Minutes), pynum.Fixed(real(edge.T), 1), pynum.General(real(edge.Beaten), 6),
-			unless(state, fmt.Sprintf(" (t %s and %d %% are the bar).", pynum.Repr(edgeT), edgeBeaten)))})
+			unless(state, fmt.Sprintf(" (t %s and %d%% are the bar).", pynum.Repr(edgeT), edgeBeaten)))})
 	}
 
 	if research, is := run.Get("research").(*pyjson.Object); is {
@@ -501,7 +501,7 @@ func sweepChecks(run, headline *pyjson.Object) []Check {
 		case best <= 0:
 			// Nothing gained for its neighbours to keep: told by the figures, not by this check.
 			checks = append(checks, Check{"plateau", label, Open,
-				"Its best made " + pynum.Signed(best, 2) + " %: no gain for its neighbours to keep."})
+				"Its best made " + pynum.Signed(best, 2) + "%: no gain for its neighbours to keep."})
 		case found.BestNeighboursMedian == nil:
 			checks = append(checks, Check{"plateau", label, stateOf(!found.KnifeEdge), "Its best has no neighbour to judge it by."})
 		default:
@@ -510,7 +510,7 @@ func sweepChecks(run, headline *pyjson.Object) []Check {
 				knife = ": a knife edge, one step away most of it is gone."
 			}
 			checks = append(checks, Check{"plateau", label, stateOf(!found.KnifeEdge), fmt.Sprintf(
-				"Its best (%s %%) has neighbours at %s %% at the median%s",
+				"Its best (%s%%) has neighbours at %s%% at the median%s",
 				pynum.Signed(best, 2), pynum.Signed(*found.BestNeighboursMedian, 2), knife)})
 		}
 	}
@@ -530,9 +530,9 @@ func sweepChecks(run, headline *pyjson.Object) []Check {
 		checks = append(checks, Check{"deflated", deflatedLabel, Open, "Not measured: it takes 20 days to choose on."})
 	} else {
 		state := stateOf(probability >= minDeflatedSharpe)
-		checks = append(checks, Check{"deflated", deflatedLabel, state, fmt.Sprintf("%d %% likely to be real after %s%s",
+		checks = append(checks, Check{"deflated", deflatedLabel, state, fmt.Sprintf("%d%% likely to be real after %s%s",
 			pynum.RoundInt(probability*100), plural(or(deflated.Get("trials"), int64(1)), "trial"),
-			unless(state, fmt.Sprintf(" (%d %% is the bar).", pynum.RoundInt(minDeflatedSharpe*100))))})
+			unless(state, fmt.Sprintf(" (%d%% is the bar).", pynum.RoundInt(minDeflatedSharpe*100))))})
 	}
 	return append(checks, codeCheck(run))
 }

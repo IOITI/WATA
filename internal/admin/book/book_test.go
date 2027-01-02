@@ -67,7 +67,7 @@ var written = pyjson.Style{Unicode: true, Default: func(value any) (any, error) 
 
 // same holds an answer to Python's, both as JSON.
 func same(asked string, answer any, python string) error {
-	if said := string(pyjson.MustMarshal(answer, written)); said != python {
+	if said := reference.Spaced(string(pyjson.MustMarshal(answer, written))); said != python {
 		at := 0
 		for at < min(len(said), len(python)) && said[at] == python[at] {
 			at++

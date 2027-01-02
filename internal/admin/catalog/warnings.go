@@ -82,10 +82,10 @@ func Warnings(config *pyjson.Object, live []string) []Warning {
 		case !is || loss <= noDayLimit:
 			warn(sized, "Orders would be sized to the day's loss, and no loss caps the day: they stay whole. It needs a loss below which no entry is taken.")
 		case first == 0:
-			warn(sized, "The day may lose nothing (%s %%): no order would be bought at all.", pytext.Str(values.Get(dayLoss)))
+			warn(sized, "The day may lose nothing (%s%%): no order would be bought at all.", pytext.Str(values.Get(dayLoss)))
 		case first < 1:
-			warn(sized, "Even the first order of a day would use %s %% of the account at most: a position is counted to lose %s %% (its stop and "+
-				"the allowance past it), more than the day may (%s %%).", pynum.General(pynum.Round(first*100, 1), 6),
+			warn(sized, "Even the first order of a day would use %s%% of the account at most: a position is counted to lose %s%% (its stop and "+
+				"the allowance past it), more than the day may (%s%%).", pynum.General(pynum.Round(first*100, 1), 6),
 				pynum.General(pynum.Round(limit.Risk()*100, 2), 6), pytext.Str(values.Get(dayLoss)))
 		}
 	}
@@ -101,11 +101,11 @@ func Warnings(config *pyjson.Object, live []string) []Warning {
 	target, aimed := pyjson.Number(values.Get(dayTarget))
 	switch on := values.Get(trailing+".enabled") == true && armed; {
 	case on && taken && arms >= profit:
-		warn(trailing+".activation_percent", "The trailing stop arms at %s %%, at or above the take-profit (%s %%): a position is "+
+		warn(trailing+".activation_percent", "The trailing stop arms at %s%%, at or above the take-profit (%s%%): a position is "+
 			"sold before it ever arms.", pytext.Str(or(trailing+".activation_percent", int64(5))), pytext.Str(values.Get(takeProfit)))
 	case on && aimed && arms >= target:
 		// Meant by who keeps it for the days that began badly.
-		warn(trailing+".activation_percent", "The trailing stop arms at %s %%, at or above the day's target (%s %%): on a day that starts at "+
+		warn(trailing+".activation_percent", "The trailing stop arms at %s%%, at or above the day's target (%s%%): on a day that starts at "+
 			"zero, the target sells a position first. The trailing stop then acts only on a day already at a loss.",
 			pytext.Str(or(trailing+".activation_percent", int64(5))), pytext.Str(values.Get(dayTarget)))
 		found[len(found)-1].Of = []string{trailing + ".enabled", trailing + ".activation_percent", dayTarget}

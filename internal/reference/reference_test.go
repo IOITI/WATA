@@ -53,3 +53,16 @@ func TestACountIsGivenBackInPythonsWords(t *testing.T) {
 		}
 	}
 }
+
+func TestAPercentageAndAnAmountAreGivenBackInPythonsWords(t *testing.T) {
+	for now, was := range map[string]string{
+		"Better than 62.5% of 200 runs (95% is the bar).": "Better than 62.5 % of 200 runs (95 % is the bar).",
+		"None% of them, -71.77%; 20 %; %s":                "None % of them, -71.77 %; 20 %; %s",
+		"At €1,234.56, a turbo of €5. Not €None: 7 €":     "At 1,234.56 €, a turbo of 5 €. Not None €: 7 €",
+		`{"detail": "At \u20ac10.00 at most"}`:            `{"detail": "At 10.00 \u20ac at most"}`,
+	} {
+		if said := Spaced(now); said != was {
+			t.Errorf("%q is given back as %q, not %q", now, said, was)
+		}
+	}
+}

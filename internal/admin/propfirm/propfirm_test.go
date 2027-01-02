@@ -62,7 +62,7 @@ func TestARunIsSaidToTheSimulatorAsPythonSaysIt(t *testing.T) {
 				return err
 			}
 		}
-		sum := sha256.Sum256([]byte(reference.Uncounted(string(pyjson.MustMarshal(answer, pyjson.Style{})))))
+		sum := sha256.Sum256([]byte(reference.Spaced(reference.Uncounted(string(pyjson.MustMarshal(answer, pyjson.Style{}))))))
 		if hex.EncodeToString(sum[:]) != c.Want {
 			return fmt.Errorf("%s: got %s\nwanted the refusal %q", c.In, pyjson.MustMarshal(answer, pyjson.Style{}), c.Said)
 		}

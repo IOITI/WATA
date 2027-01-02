@@ -243,7 +243,7 @@ func SaidLine(entry, judgement *pyjson.Object, why string) string {
 		n = whole
 	}
 	cumulative, _ := pyjson.Real(judged.Get("cumulative"))
-	figures := counted.Of(n, "trade") + ", " + pynum.Signed(cumulative, 2) + " %"
+	figures := counted.Of(n, "trade") + ", " + pynum.Signed(cumulative, 2) + "%"
 	verdict, _ := judged.Get("verdict").(string)
 	if why != "" {
 		said, known := endedSaid[why]
@@ -376,7 +376,7 @@ func (c *Checks) Start(ctx context.Context, experimentID, candidate string, by a
 		reference := model.Object().In("reference")
 		clipped, _ := pyjson.Real(reference.Get("mean_clipped"))
 		random, _ := pyjson.Real(reference.Get("h1_mean"))
-		return nil, refuse.NotPossiblef("Its candidate makes %s %% a trade, no more than random entries (%s %%): later days "+
+		return nil, refuse.NotPossiblef("Its candidate makes %s%% a trade, no more than random entries (%s%%): later days "+
 			"have no edge to judge", pynum.Signed(clipped, 2), pynum.Signed(random, 2))
 	}
 	all, err := c.Journal.Experiments()

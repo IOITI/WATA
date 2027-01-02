@@ -976,7 +976,7 @@ describe('the list of backtests', () => {
 
     const table = await screen.findByRole('table', { name: 'The measure of each direction' })
     expect(within(table).getByText('0.00860')).toBeInTheDocument()
-    expect(within(table).getByText('0.020 € (1.2%)')).toBeInTheDocument()
+    expect(within(table).getByText('€0.020 (1.2%)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Measure them again' })).toBeEnabled()
   })
 
@@ -1694,7 +1694,7 @@ describe('a sweep', () => {
     }
     renderAt(`/backtests/${STRESS_ID}`)
 
-    expect(await screen.findByText(/As it was run: \+5\.21%\. Each order 2 s later and 0\.01 € dearer a turbo: \+3\.81%\./)).toBeInTheDocument()
+    expect(await screen.findByText(/As it was run: \+5\.21%\. Each order 2 s later and €0\.01 dearer a turbo: \+3\.81%\./)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'The run it stresses' })).toHaveAttribute('href', `/backtests/${RUN_ID}`)
     expect(screen.getByText('Order to fill (s) ↓ · Worse price a turbo (€) →')).toBeInTheDocument()
     // The combinations, each its figure in a cell named by it, its row and its column; the run as it was, said so.

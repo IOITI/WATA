@@ -258,8 +258,11 @@ func (b *settingsBook) does(one *pyjson.Object, said map[string]bool) string {
 	case strings.HasSuffix(path, "_port"):
 	case least != nil && most != nil:
 		between := number(least)
-		if unit == "$" {
+		switch {
+		case unit == "$", unit == "€":
 			between = measured(least, unit)
+		case strings.HasPrefix(unit, "%"): // "0% and 100% of the ask"
+			between += "%"
 		}
 		words += fmt.Sprintf(" Between %s and %s.", between, measured(most, unit))
 	case most != nil:
@@ -379,10 +382,16 @@ func list(kind string, values []any, unit string) string {
 		}
 		return strings.Join(each, "; ")
 	}
+	if unit == "€" || strings.HasPrefix(unit, "%") { // on each of them
+		for _, one := range values {
+			each = append(each, measured(one, unit))
+		}
+		return strings.Join(each, "; ")
+	}
 	for _, one := range values {
 		each = append(each, number(one))
 	}
-	return strings.Join(each, "; ") + " " + unit
+	return strings.TrimSpace(strings.Join(each, "; ") + " " + unit)
 }
 
 func codesOf(values []any) string {
@@ -393,12 +402,16 @@ func codesOf(values []any) string {
 	return strings.Join(each, ", ")
 }
 
-// measured is a figure with its unit.
+// measured is a figure with its unit, as the console writes them: "15%", "€4", "30 minutes".
 func measured(value any, unit string) string {
 	figure := number(value)
 	switch {
 	case unit == "":
 		return figure
+	case strings.HasPrefix(unit, "%"):
+		return figure + unit
+	case unit == "€":
+		return "€" + figure
 	case unit == "$":
 		if _, part, is := strings.Cut(figure, "."); is && len(part) == 1 { // $0.50
 			figure += "0"

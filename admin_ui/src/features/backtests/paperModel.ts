@@ -46,7 +46,7 @@ export function reportPeriod(report: Pick<BacktestPaperReport, 'from' | 'to'>, y
   return `${formatDay(report.from, withYear)} to ${formatDay(report.to, withYear)}`
 }
 
-/** "Since 14 Oct: +1.18 % in 9 trades", what the Signal rules page says of a report. */
+/** "Since 14 Oct: +1.18% in 9 trades", what the Signal rules page says of a report. */
 export function reportLine(report: BacktestPaperReport): string {
   const headline = report.headline
   const trades = headline?.trades ?? null

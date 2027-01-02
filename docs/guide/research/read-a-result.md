@@ -12,7 +12,7 @@ of the page leads to each of them, and the bar at its top on a smaller screen.
 
 This one made a little money, and is still not to be believed:
 
-![A run's page: the panel Can it be believed? answers not yet. Under it, +0.78 % in 70 trades, better than 87 % of the random runs, with a worst drawdown of −28.95 %.](../pictures/backtest.webp)
+![A run's page: the panel Can it be believed? answers not yet. Under it, +0.78% in 70 trades, better than 87% of the random runs, with a worst drawdown of −28.95%.](../pictures/backtest.webp)
 
 ## Can it be believed?
 
@@ -22,9 +22,9 @@ the page that says more.
 | Check | It passes when |
 | --- | --- |
 | Enough trades and days | It made 30 trades or more, over 20 days or more, those without a trade included |
-| Priced at recorded quotes | 10 % of its trades at most were priced without a fresh quote of Saxo's |
-| Beats random entries | It did better than 95 % of the runs with entries at random |
-| An edge in its entries | What the index did after its signals is too marked to be chance: a t of 2.6 or more, above 95 % of the random draws |
+| Priced at recorded quotes | 10% of its trades at most were priced without a fresh quote of Saxo's |
+| Beats random entries | It did better than 95% of the runs with entries at random |
+| An edge in its entries | What the index did after its signals is too marked to be chance: a t of 2.6 or more, above 95% of the random draws |
 | Survives later and dearer fills | [Stressed](sweeps-and-robustness.md#stress-it), it still makes money with each order a step later and dearer |
 | Made with today’s code | No release has changed how backtests trade since |
 
@@ -47,8 +47,8 @@ trades the same days again with as many entries at random moments, long or short
 and under the same rules. Your script's own closes are not given to them: when it has some, a part of the difference may
 come from there.
 
-**Beats random** is the share of those runs that did worse than yours. Near 50 %, your entries have shown nothing. From
-95 %, they count for something.
+**Beats random** is the share of those runs that did worse than yours. Near 50%, your entries have shown nothing. From
+95%, they count for something.
 
 **Edge of the entries** asks the same thing another way. It looks at how the index moved in the 1 to 60 minutes after each
 signal, taken or not, beside moments drawn at random in the same hours. No turbo, no stop and no limit of the day comes into
@@ -78,8 +78,8 @@ Read the two together:
 [Turbo and size](../trading/turbo-and-size.md). With **Size orders to the day's loss** on, the second tile reads
 **All days, on the account**: it then counts what the account did.
 
-Say that a run made +12 % in 48 trades, with “−3.00% to +26.00% with other days” under it. Drawn again from the same kind of
-days, one total in twenty ends below −3 %. That run may well have been lucky.
+Say that a run made +12% in 48 trades, with “−3.00% to +26.00% with other days” under it. Drawn again from the same kind of
+days, one total in twenty ends below −3%. That run may well have been lucky.
 
 ## What it could lose
 

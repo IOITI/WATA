@@ -6,7 +6,7 @@ Follow a strategy day after day, and give WATA the settings of a run you believe
 
 A **configuration** is a strategy with its settings, whatever the days it was tried on. WATA makes them for you: every run
 of the same script, inputs, bars and settings goes to the same configuration. The account at the start counts too, so the
-same strategy with 1,000 € and with 5,000 € makes two.
+same strategy with €1,000 and with €5,000 makes two.
 
 The page **Backtests** opens on them. Each line shows the newest finished run, its verdict and its figures. Open one to see
 its runs, its name, and the other configurations of the same strategy, with what differs.

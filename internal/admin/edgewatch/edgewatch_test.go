@@ -13,7 +13,7 @@ import (
 )
 
 func text(value any) string {
-	return reference.Uncounted(string(pyjson.MustMarshal(value, pyjson.Style{})))
+	return reference.Spaced(reference.Uncounted(string(pyjson.MustMarshal(value, pyjson.Style{}))))
 }
 
 func digest(value any) string {

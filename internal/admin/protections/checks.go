@@ -96,7 +96,7 @@ func object(value any) *pyjson.Object {
 	return &pyjson.Object{}
 }
 
-func euros(value float64) string  { return pynum.Grouped(value, 2) + " €" }
+func euros(value float64) string  { return "€" + pynum.Grouped(value, 2) }
 func number(value float64) string { return pynum.General(value, 6) }
 
 // signalSource says whether the rule's indice takes the engine's signals as the web server runs.
@@ -200,7 +200,7 @@ func dayLimits(config *pyjson.Object) *pyjson.Object {
 		return check(id, label, open, "No loss caps the day: entries go on whatever the day lost; "+others+".",
 			link(maxDayLoss, false))
 	}
-	refuses := "No new entry once the day is at " + number(loss) + " %; " + others + "."
+	refuses := "No new entry once the day is at " + number(loss) + "%; " + others + "."
 	stop, given := pyjson.Kept(config.In("trade").In("config").In("position_management").In("performance_thresholds").Get("stoploss_percent"))
 	if !given {
 		stop = pynum.Whole(-15) // as the trader and the position monitor read it
@@ -209,8 +209,8 @@ func dayLimits(config *pyjson.Object) *pyjson.Object {
 	if !limit.On {
 		return check(id, label, pass, refuses+notSized, link(maxDayLoss, false))
 	}
-	return check(id, label, pass, "Each order is small enough that its stop ("+number(stop.Float())+" %, counted "+number(limit.Overshoot)+
-		" points further) leaves the account's day above "+number(loss)+" %. "+refuses, link(sizeToLoss, false))
+	return check(id, label, pass, "Each order is small enough that its stop ("+number(stop.Float())+"%, counted "+number(limit.Overshoot)+
+		" points further) leaves the account's day above "+number(loss)+"%. "+refuses, link(sizeToLoss, false))
 }
 
 // notSized is said of a day's loss that only refuses the entry after it.
@@ -252,7 +252,7 @@ func accountGuard(config *pyjson.Object, value *float64) *pyjson.Object {
 		said = append(said, "under "+euros(guard.BelowEUR))
 	}
 	if guard.DrawdownPercent > 0 {
-		said = append(said, number(guard.DrawdownPercent)+" % under its highest since entries were last resumed")
+		said = append(said, number(guard.DrawdownPercent)+"% under its highest since entries were last resumed")
 	}
 	return check(id, label, pass, "Pauses new entries once the account is "+strings.Join(said, " or ")+".", leads)
 }
@@ -638,7 +638,7 @@ func fundsCheck(whatIf *pyjson.Object) *pyjson.Object {
 	if has {
 		mostSaid := ""
 		if most, is := pyjson.Real(whatIf.Get("needed_for_most")); is && most < needed {
-			mostSaid = ", " + pytext.Str(whatIf.Get("most_percent")) + " % of them from " + euros(most)
+			mostSaid = ", " + pytext.Str(whatIf.Get("most_percent")) + "% of them from " + euros(most)
 		}
 		neededSaid = " An account of " + euros(needed) + " buys them all" + mostSaid + "."
 	}

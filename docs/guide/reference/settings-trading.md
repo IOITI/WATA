@@ -51,11 +51,11 @@ How much of the account an order uses. Under `trade.config.buying_power`.
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Share of the account used** `max_account_funds_to_use_percentage` | The share of Saxo's spending power a new position may use. Between 1 and 100 %. | 100 % |
-| **Cash kept aside** `reserve_cash_percent` | Taken from the share above: what is used is the share less this. | 0 % |
+| **Share of the account used** `max_account_funds_to_use_percentage` | The share of Saxo's spending power a new position may use. Between 1% and 100%. | 100% |
+| **Cash kept aside** `reserve_cash_percent` | Taken from the share above: what is used is the share less this. | 0% |
 | **Spending power reused for** `balance_cache_max_age_seconds` | How long an entry may be sized on the balance the trader last read (it reads it every 30 s between signals), instead of asking Saxo again. 0: asked at each entry. | 0 s |
 | **Turbos left out of each order** `safety_margins.bid_calculation` | Amount = floor(available ÷ ask − this); nothing is bought unless available ≥ ask × (1 + this). | 1 |
-| **Sized again after a refusal for funds** `safety_margins.funds_retry_percent` | When Saxo refuses a purchase because the account's cash does not cover it, the order is sent again sized this much above the ask, and twice as much the second time. 0: it is not sent again. Between 0 and 25 %. | 4 % |
+| **Sized again after a refusal for funds** `safety_margins.funds_retry_percent` | When Saxo refuses a purchase because the account's cash does not cover it, the order is sent again sized this much above the ask, and twice as much the second time. 0: it is not sent again. Between 0% and 25%. | 4% |
 | **Times sent again after a refusal for funds** `safety_margins.funds_retries` | How many times at most a purchase Saxo refused for funds is sent again, each time with fewer turbos. 0: never. Between 0 and 3. | 2 |
 
 ### Size by time of day
@@ -65,7 +65,7 @@ Under `trade.config.position_sizing.time_of_day_scaling`.
 | Setting | What it does | As installed |
 | --- | --- | --- |
 | **Size by time of day** `enabled` | A position's size scaled by the period of the day it is taken in. | On |
-| **Periods of the day** `periods` | The first period holding the moment of an entry gives its size; outside them, 100 %. | 8:00 to 14:30: 100 %; 14:30 to 16:00: 50 %; 16:00 to 22:00: 75 % |
+| **Periods of the day** `periods` | The first period holding the moment of an entry gives its size; outside them, 100%. | 8:00 to 14:30: 100%; 14:30 to 16:00: 50%; 16:00 to 22:00: 75% |
 
 ### Size by the signal's confidence
 
@@ -76,7 +76,7 @@ Under `trade.config.position_sizing.confidence_scaling`.
 | **Size by the signal's confidence** `enabled` | A position's size scaled by the confidence its signal carries; signals below the threshold refused. | On |
 | **Confidence of a signal without one** `default_confidence` | Taken for a signal that carries no confidence. | 1 |
 | **Lowest confidence taken** `min_confidence_threshold` | A signal of lower confidence is refused, while sizing by confidence is on. | 0.3 |
-| **Bands of confidence** `scaling_rules` | A signal whose confidence is in a band (from, below) gets its size; outside them, 100 %. | 0 to 0.5: 50 %; 0.5 to 0.8: 75 %; 0.8 to 2: 100 % |
+| **Bands of confidence** `scaling_rules` | A signal whose confidence is in a band (from, below) gets its size; outside them, 100%. | 0 to 0.5: 50%; 0.5 to 0.8: 75%; 0.8 to 2: 100% |
 
 ### Which turbo
 
@@ -85,9 +85,9 @@ Under `trade.config.turbo_preference`.
 | Setting | What it does | As installed |
 | --- | --- | --- |
 | **Exchange of the turbos** `exchange_id` | The exchange whose turbos are searched. | `CATS_SAXO` |
-| **Turbo's price from** `price_range.min` | Only turbos whose bid, what Saxo buys them back at, is within the range are bought. | 4 € |
-| **Widest spread bought** `max_spread_percent` | No turbo whose spread is wider than this share of its ask is bought. Empty or 0: no limit. Between 0 and 100 % of the ask. | Not set |
-| **Turbo's price up to** `price_range.max` | Only turbos whose bid, what Saxo buys them back at, is within the range are bought. | 15 € |
+| **Turbo's price from** `price_range.min` | Only turbos whose bid, what Saxo buys them back at, is within the range are bought. | €4 |
+| **Widest spread bought** `max_spread_percent` | No turbo whose spread is wider than this share of its ask is bought. Empty or 0: no limit. Between 0% and 100% of the ask. | Not set |
+| **Turbo's price up to** `price_range.max` | Only turbos whose bid, what Saxo buys them back at, is within the range are bought. | €15 |
 
 ### Turbo search
 
@@ -108,10 +108,10 @@ Checked by the position monitor on each quote. Under `trade.config.position_mana
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Stop-loss** `stoploss_percent` | A position whose result falls to it is sold. At most −0.1 %. | −15 % |
-| **Take-profit** `max_profit_percent` | A position whose result reaches it is sold. At least 0.1 %. | 60 % |
+| **Stop-loss** `stoploss_percent` | A position whose result falls to it is sold. At most −0.1%. | −15% |
+| **Take-profit** `max_profit_percent` | A position whose result reaches it is sold. At least 0.1%. | 60% |
 | **Trailing stop** `trailing_stop.enabled` | Once a position has gained enough, it is sold when it gives back part of its best result. | Off |
-| **Trailing stop arms at** `trailing_stop.activation_percent` | The best result from which the trailing stop watches the position. | 5 % |
+| **Trailing stop arms at** `trailing_stop.activation_percent` | The best result from which the trailing stop watches the position. | 5% |
 | **Trailing stop sells after giving back** `trailing_stop.drawdown_percent` | Sold when the best result less the result now reaches it, in percentage points. | 8 points |
 
 ### Stop placed at Saxo
@@ -121,7 +121,7 @@ A stop order Saxo holds itself, should WATA not be there to sell. Under `trade.c
 | Setting | What it does | As installed |
 | --- | --- | --- |
 | **Stop placed at Saxo** `enabled` | A stop order placed at Saxo with each new position, which acts while WATA cannot sell. | Off |
-| **Stop at Saxo, at** `percent` | Its price: the opening price less this. Above −100 % and below the stop-loss, so that it only acts when the position monitor did not. | −30 % |
+| **Stop at Saxo, at** `percent` | Its price: the opening price less this. Above −100% and below the stop-loss, so that it only acts when the position monitor did not. | −30% |
 | **Order type of the stop at Saxo** `order_type` | Saxo's name of the order type; it must be one the turbo supports. | `StopIfTraded` |
 
 ### A position just bought
@@ -156,9 +156,9 @@ When the day's result stops new entries. Under `trade.rules[day_trading].rule_co
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Day's profit target** `percent_profit_wanted_per_days` | The day's result at which every open position is sold. Between 0 and 100 %. | 1.7 % |
-| **No entry above this day's result** `dont_enter_trade_if_day_profit_is_more_than` | Once the day's result is at or above it, no new position is taken. Between 0 and 100 %. | 1.25 % |
-| **No entry below this day's loss** `max_day_loss_percent` | Once the day's result is at or below it, no new position is taken. Between −100 and 0 %. | −25 % |
+| **Day's profit target** `percent_profit_wanted_per_days` | The day's result at which every open position is sold. Between 0% and 100%. | 1.7% |
+| **No entry above this day's result** `dont_enter_trade_if_day_profit_is_more_than` | Once the day's result is at or above it, no new position is taken. Between 0% and 100%. | 1.25% |
+| **No entry below this day's loss** `max_day_loss_percent` | Once the day's result is at or below it, no new position is taken. Between −100% and 0%. | −25% |
 
 ### Pauses, trades and breakers
 
@@ -171,9 +171,9 @@ How often WATA may enter, when the day stops after its losses, and when the acco
 | **Allowance past the stop** `stop_overshoot_percent` | How far past its stop-loss a position is expected to be sold, when orders are sized to the day's loss. Between 0 and 20 points. | 2 points |
 | **Stop the day after losses in a row** `max_consecutive_losses` | Once this many of the day's trades lost one after the other, no new position until tomorrow. 0: off. | 0 |
 | **Stop the day this far under its best** `max_drawdown_from_day_best_percent` | Once the day's result is this many points under the best it reached at a close (0 before the first), no new position until tomorrow. 0: off. Between 0 and 1,000 points. | 0 points |
-| **Pause entries under** `pause_below_balance_eur` | Once the account is worth less than this, new entries are paused until you resume them. 0: off. | 0 € |
-| **Pause entries this far under the account's highest** `pause_after_drawdown_percent` | Once the account is worth this much less than its highest since entries were last resumed, new entries are paused until you resume them. 0: off. Between 0 and 100 %. | 0 % |
-| **Pause entries when Edge Watch says the live trades are broken** `pause_when_edge_broken` | When real trades look like random entries' rather than their reference's (Edge Watch's test, at most 5 % of false alarms), new entries are paused until you resume them: a live signal rule's trades against the rule's own reference, the other real trades against the live reference. | Off |
+| **Pause entries under** `pause_below_balance_eur` | Once the account is worth less than this, new entries are paused until you resume them. 0: off. | €0 |
+| **Pause entries this far under the account's highest** `pause_after_drawdown_percent` | Once the account is worth this much less than its highest since entries were last resumed, new entries are paused until you resume them. 0: off. Between 0% and 100%. | 0% |
+| **Pause entries when Edge Watch says the live trades are broken** `pause_when_edge_broken` | When real trades look like random entries' rather than their reference's (Edge Watch's test, at most 5% of false alarms), new entries are paused until you resume them: a live signal rule's trades against the rule's own reference, the other real trades against the live reference. | Off |
 | **Pause after a loss** `cooldown_after_loss_minutes` | After a position that ended at a loss, no new one for this long. 0: no pause. | 10 min |
 | **Trades a day at most** `max_trades_per_day` | Once this many positions were opened today, no new one. 0: no limit. | 8 |
 

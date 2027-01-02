@@ -15,6 +15,7 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/reference"
 )
 
 // ── what a step is given ──
@@ -103,11 +104,12 @@ func count(of *pyjson.Object, key string) int {
 // Text is what is given as Python writes it.
 func Text(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{})) }
 
-// namedAsItPasses says a verdict as the Python did, a failed check by the name it has when it passes: the rest of the answer
-// stays held. The words a failure is said in now are held by the verdict's own tests.
+// namedAsItPasses says a verdict as the Python did, a failed check by the name it has when it passes, and its percentages with
+// their space: the rest of the answer stays held. The words a failure is said in now are held by the verdict's own tests.
 func namedAsItPasses(found *verdict.Judgement) *verdict.Judgement {
 	var failed []string
-	for _, check := range found.Checks {
+	for i, check := range found.Checks {
+		found.Checks[i].Detail = reference.Spaced(check.Detail)
 		if check.State == verdict.Fail {
 			failed = append(failed, pytext.Lower(check.Label))
 		}

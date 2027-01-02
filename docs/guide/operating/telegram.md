@@ -39,9 +39,9 @@ Reason: Performance (Daily profit target (1.7%) potentially met (1.79%))
 Today realized: 1.67%
 ```
 
-118 turbos were bought at €8.40 and sold at €8.54: 1.67 % more, €16.52 in all. Two lines deserve a word:
+118 turbos were bought at €8.40 and sold at €8.54: 1.67% more, €16.52 in all. Two lines deserve a word:
 
-- **Reason** is what decided the sale, with the figures of that moment. Here the turbo was worth 1.79 % more than its price,
+- **Reason** is what decided the sale, with the figures of that moment. Here the turbo was worth 1.79% more than its price,
   which met the day's target. Saxo bought it back a little lower, hence "potentially". A sale that a signal asked for reads
   `Explicit Close`, then `(All)`, `(long)` or `(short)`: what was to be sold.
 - **Today realized** is what the day's closed trades make together, this one included.
@@ -81,7 +81,7 @@ It comes every evening, and when you ask for it in **System**, with **Send the d
 weeks and the months before it: [Your real trades](../research/your-trades.md) explains its figures, which are those of the
 **Report** page.
 
-Its last lines say when your account would reach 100,000 €, 500,000 € and more, if it went on as on average so far. Choose
+Its last lines say when your account would reach €100,000, €500,000 and more, if it went on as on average so far. Choose
 other amounts in **Configuration**, **Reporting**, under **Milestones**. Don't plan anything on them: a few good weeks make
 any date look near.
 

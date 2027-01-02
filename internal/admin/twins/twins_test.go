@@ -137,7 +137,7 @@ func TestWhatIsSaidBeforeTheFigures(t *testing.T) {
 	pair.Without.Version = "1.7.0"
 	answer := pair.Object()
 	said := text(answer.Get("notes"))
-	for _, want := range []string{"different versions", "day's profit target (3 %) is not above the first target (4 %)", "No position reached", "1 of its trades were of one turbo"} {
+	for _, want := range []string{"different versions", "day's profit target (3%) is not above the first target (4%)", "No position reached", "1 of its trades were of one turbo"} {
 		if !strings.Contains(said, want) {
 			t.Errorf("%q is not said: %s", want, said)
 		}

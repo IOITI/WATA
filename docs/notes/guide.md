@@ -35,7 +35,8 @@ only theirs.
   `<!-- pages: /exits, /config/exits -->`: the console's pages it explains, which their "Documentation" button opens. No YAML
   before the title: GitHub draws it as a table. A `*` stands for one step of an address: `/backtests/*` is a run's own page.
 - What to do first, then why. Short sentences, a term explained where it first comes, the words of the console in **bold** as the
-  console writes them. Headings are `##` and `###`.
+  console writes them. Headings are `##` and `###`. A percentage takes no space and an amount has its sign first ("95%", "€5"; tested), as
+  on the console's pages.
 - **How WATA is now**: what a version changed is the CHANGELOG's. No figure of the real account (`security.md`).
 - Plain Markdown: no HTML, no task list, no line break by two spaces, a link on one line. The console draws it with ioiti-ui's
   `Markdown`, which reads what GitHub reads of these.

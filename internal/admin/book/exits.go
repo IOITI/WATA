@@ -158,7 +158,7 @@ const (
 
 var (
 	delays = []string{"Under 5 s", "5 to 15 s", "15 to 30 s", "30 s and more"}
-	worsts = []string{"Under −10 %", "−10 to −5 %", "−5 to −2 %", "−2 to 0 %"}
+	worsts = []string{"Under −10%", "−10 to −5%", "−5 to −2%", "−2 to 0%"}
 	// byPrice are the exits that the position monitor decides on a price.
 	byPrice = []string{"Stop-loss", "Take-profit", "Trailing stop", "Daily profit target"}
 )

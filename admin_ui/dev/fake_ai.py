@@ -342,7 +342,7 @@ class FakeClaude:
             return await self._turn(on_event, "Its losers ran far: I propose a tighter stop, resting on this run.", [
                 ("propose_settings_change", {
                     "changes": [{"setting": "stoploss_percent", "value": tighter}], "runs": [run_id],
-                    "title": f"A stop at {tighter} %",
+                    "title": f"A stop at {tighter}%",
                     "rationale": "Made up by the development admin: the run's losers ran past the stop before it sold."})])
         name = f"run-{run_id[-6:]}-few-days"
         if "memory_save" not in done:
@@ -409,17 +409,17 @@ class FakeClaude:
         figures, beaten = [found["figures"] for found in summaries], [found["against_random"]["beaten"] for found in summaries]
 
         def said(value: float) -> str:
-            return f"{value:+.2f} %".replace("-", "−")
+            return f"{value:+.2f}%".replace("-", "−")
 
         when = datetime.fromisoformat(worst["day"])
         return await self._turn(on_event, "I have both runs.", text=(
-            f"**Not to be believed yet.** It beats {beaten[0]:.0f} % of random runs, where 95 % is the bar, and its entries show no edge.\n\n"
-            f"It wins {figures[0]['winning_days']} days of {figures[0]['days']}, about {figures[0]['median_day']:.1f} % each: the day's target stops "
+            f"**Not to be believed yet.** It beats {beaten[0]:.0f}% of random runs, where 95% is the bar, and its entries show no edge.\n\n"
+            f"It wins {figures[0]['winning_days']} days of {figures[0]['days']}, about {figures[0]['median_day']:.1f}% each: the day's target stops "
             f"it there. One day takes most of it back, {when.day} {when:%B}: {streak} losses in a row, {said(worst['day_percent'])}. I ran it again "
             "with no new entry once a day has lost three in a row:\n\n| | This run | No entry after 3 losses |\n| --- | ---: | ---: |\n"
             + "".join(f"| {name} | {said(figures[0][key])} | {said(figures[1][key])} |\n" for name, key in (
                 ("Total", "total_percent"), ("Worst drawdown", "worst_drawdown")))
-            + f"| Random runs beaten | {beaten[0]:.0f} % | {beaten[1]:.0f} % |\n\n"
+            + f"| Random runs beaten | {beaten[0]:.0f}% | {beaten[1]:.0f}% |\n\n"
             f"Better, but the idea comes from that very day, so these days cannot prove it. I propose no change yet: "
             f"[this second run](/backtests/{other}) is worth making again in a month, on days it has not seen."))
 

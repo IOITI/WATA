@@ -1808,7 +1808,7 @@ def seed_queue(queue: ResearchQueue) -> ResearchQueue:
                "hypothesis": "A kernel line two steps slower trades less noise and keeps the trend days"}, OPERATOR,
               today=today)
     queue.add({"title": "The gap fills before 10:30", "family": "gaps",
-               "hypothesis": "After a gap of 0.5 % or more, the index comes back half of it before 10:30 New York",
+               "hypothesis": "After a gap of 0.5% or more, the index comes back half of it before 10:30 New York",
                "rationale": "The autopsy of a run: the gap held on its later days (made up)."},
               "agent:20261119-220000-fa4e01", today=today, conversation="20261119-220000-fa4e01")
     return queue

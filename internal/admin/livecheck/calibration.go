@@ -102,7 +102,7 @@ func Calibrate(live []*Trade, missing []string, balance *float64, template *pyjs
 	if balance != nil && *balance > 0 {
 		values.Set("capital", pynum.Round(*balance, 2))
 	} else {
-		said = append(said, "The account stays the backtest's "+kept("capital", "None")+" €: WATA's is not known")
+		said = append(said, "The account stays the backtest's €"+kept("capital", "None")+": WATA's is not known")
 	}
 	of := &pyjson.Object{}
 	for _, name := range calibratedSettings {

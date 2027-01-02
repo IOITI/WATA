@@ -15,7 +15,7 @@ func TestTheDaysLimitsSayWhetherOrdersAreSizedToThem(t *testing.T) {
 		{"rule_type": "risk_management", "rule_config": {"size_to_day_loss": %t}}],
 		"config": {"position_management": {"performance_thresholds": {"stoploss_percent": -8}}}}}`
 	for on, words := range map[bool]string{
-		false: "orders are not sized to it", true: "its stop (-8 %, counted 2 points further) leaves the account's day above -14 %",
+		false: "orders are not sized to it", true: "its stop (-8%, counted 2 points further) leaves the account's day above -14%. No new entry",
 	} {
 		said := dayLimits(read(t, fmt.Sprintf(from, on)).(*pyjson.Object))
 		if said.Get("state") != pass || !strings.Contains(said.Text("detail"), words) || !strings.Contains(said.Text("detail"), "No new entry once the day is at") {

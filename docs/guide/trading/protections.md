@@ -8,7 +8,7 @@ A protection never sells: it refuses the next purchase. What is held keeps its [
 still closes it.
 
 > [!WARNING]
-> WATA is installed with wide limits: the whole account on each trade, and a day that may lose 25 % before it stops buying.
+> WATA is installed with wide limits: the whole account on each trade, and a day that may lose 25% before it stops buying.
 > Set your own before you let it trade.
 
 ## Pause new entries
@@ -27,15 +27,15 @@ UTC.
 
 | Setting | WATA stops buying when | As installed |
 | --- | --- | --- |
-| **No entry above this day's result** | The day has won this much | 1.25 % |
-| **No entry below this day's loss** | The day has lost this much | −25 % |
+| **No entry above this day's result** | The day has won this much | 1.25% |
+| **No entry below this day's loss** | The day has lost this much | −25% |
 | **Trades a day at most** | This many positions were opened | 8 |
 | **Pause after a loss** | A position just ended at a loss, whatever sold it, for this many minutes | 10 min |
 | **Stop the day after losses in a row** | This many trades lost one after the other | Off (0) |
 | **Stop the day this far under its best** | The day fell this many points from its best result | Off (0) |
 
-They look at the trades already closed. A day at −24 % still lets a whole order through, whose stop can take the day to
-−35 %. The next setting is there for that.
+They look at the trades already closed. A day at −24% still lets a whole order through, whose stop can take the day to
+−35%. The next setting is there for that.
 
 ### Keep the day within its loss
 
@@ -43,12 +43,12 @@ They look at the trades already closed. A day at −24 % still lets a whole orde
 **No entry below this day's loss**. The first orders are whole, unless the loss you allow is smaller than what one stop-loss
 costs. After a loss they shrink, and once not one turbo fits, nothing is bought.
 
-An example with a limit of −25 % and a stop-loss at −15 %:
+An example with a limit of −25% and a stop-loss at −15%:
 
 | The account today | Without the setting, the next stop leaves it at | With it, the next order uses | And its stop leaves it at |
 | --- | --- | --- | --- |
-| 0 % | −15 % | the whole account | −15 % |
-| −15 % | −28 % | 69 % of the account | −24 % |
+| 0% | −15% | the whole account | −15% |
+| −15% | −28% | 69% of the account | −24% |
 
 WATA counts a little more than the stop, two points unless you change **Allowance past the stop**, because a sale often ends
 past its level. A turbo knocked out loses more than that, and takes the day past its limit all the same.
@@ -91,10 +91,10 @@ WATA also refuses to buy, whatever your settings, when:
 
 For a first live week, with money you can afford to lose:
 
-1. Lower **Share of the account used** to 25 % or less, under **Size and turbo**.
+1. Lower **Share of the account used** to 25% or less, under **Size and turbo**.
 2. Bring **No entry below this day's loss** to what you accept to lose in a day, and switch on
    **Size orders to the day's loss**.
-3. Set **Pause entries this far under the account's highest**, 20 % for example.
+3. Set **Pause entries this far under the account's highest**, 20% for example.
 4. Save, then restart the services the page names, with the market closed and nothing held. Until then, WATA trades with the
    old values.
 

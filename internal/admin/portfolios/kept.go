@@ -94,16 +94,16 @@ func checkedMembers(asked []Share) ([]Share, error) {
 		}
 		return members, nil
 	case said < len(members) || slices.ContainsFunc(members, func(one Share) bool { return !(one.Percent > 0 && one.Percent <= 100) }):
-		return nil, refuse.Invalidf("Each share is over 0 %% and 100 %% at most, or none is said and all are even")
+		return nil, refuse.Invalidf("Each share is over 0% and 100% at most, or none is said and all are even")
 	case whole > 100+1e-6:
-		return nil, refuse.Invalidf("The shares come to over 100 %% of the account")
+		return nil, refuse.Invalidf("The shares come to over 100% of the account")
 	}
 	return members, nil
 }
 
 func checkedLimit(of *float64, what string) error {
 	if of != nil && !(*of > 0 && *of <= mostLimit) {
-		return refuse.Invalidf("The %s of the shared day is over 0 %% and %d %% of the account at most", what, mostLimit)
+		return refuse.Invalidf("The %s of the shared day is over 0%% and %d%% of the account at most", what, mostLimit)
 	}
 	return nil
 }
@@ -113,7 +113,7 @@ func checkedCapital(of *float64) (float64, error) {
 		return usualCapital, nil
 	}
 	if !(*of >= 1 && *of <= mostCapital) || math.IsNaN(*of) {
-		return 0, refuse.Invalidf("The account starts with 1 to %d €", mostCapital)
+		return 0, refuse.Invalidf("The account starts with €1 to €%d", mostCapital)
 	}
 	return *of, nil
 }

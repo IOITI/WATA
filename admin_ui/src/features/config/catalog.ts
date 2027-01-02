@@ -278,9 +278,7 @@ export function shownValue(value: JsonValue | undefined): string {
 /** A number with its unit, as it was typed: a port has no thousands. */
 function measured(value: number, unit: string | null): string {
   if (!unit) return String(value)
-  const said = formatNumber(value, (String(value).split('.')[1] ?? '').length)
-  if (unit === '€' || unit === '$') return value < 0 ? `−${unit}${said.slice(1)}` : `${unit}${said}`
-  return withUnit(said, unit)
+  return withUnit(formatNumber(value, (String(value).split('.')[1] ?? '').length), unit)
 }
 
 /** What the services use for a parameter, in a few words: the value in the file, or its default while absent. */

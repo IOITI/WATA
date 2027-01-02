@@ -28,7 +28,7 @@ func written(value any) string { return string(pyjson.MustMarshal(value, pyjson.
 // same is Go's answer set beside Python's, both as json.dumps writes them.
 func same(t *testing.T, asked string, got any, python string) error {
 	t.Helper()
-	if found, want := written(got), written(read(t, python)); found != want {
+	if found, want := reference.Spaced(written(got)), written(read(t, python)); found != want {
 		return reference.Different(asked, found, want)
 	}
 	return nil

@@ -62,7 +62,7 @@ func (p *Portfolio) apart(days []string) verdict.Check {
 	for _, pair := range p.pairs(days) {
 		if pair.copies.Near() {
 			check.State = verdict.Fail
-			check.Detail = fmt.Sprintf("%s and %s take the same trades: %.0f %% of the entries are paired.", pair.one.Name, pair.other.Name, *pair.copies.Share)
+			check.Detail = fmt.Sprintf("%s and %s take the same trades: %.0f%% of the entries are paired.", pair.one.Name, pair.other.Name, *pair.copies.Share)
 			return check
 		}
 		if pair.correlation == nil {
@@ -85,7 +85,7 @@ func (p *Portfolio) apart(days []string) verdict.Check {
 func (p *Portfolio) smoother(days []string, best int) verdict.Check {
 	whole, alone := standing(p.Made(days)), standing(p.Members[best].made(days))
 	return verdict.Check{ID: "smoother", Label: "A smoother account", State: stateOf(whole.Drawdown > alone.Drawdown || whole.Drawdown == 0),
-		Detail: fmt.Sprintf("Worst fall %s %% and %d session%s lost, against %s %% and %d for %s alone.",
+		Detail: fmt.Sprintf("Worst fall %s%% and %d session%s lost, against %s%% and %d for %s alone.",
 			pynum.Fixed(whole.Drawdown, 2), whole.Lost, map[bool]string{false: "s"}[whole.Lost == 1], pynum.Fixed(alone.Drawdown, 2), alone.Lost, p.Members[best].Name)}
 }
 
@@ -93,7 +93,7 @@ func (p *Portfolio) smoother(days []string, best int) verdict.Check {
 func (p *Portfolio) worth(days []string, best int) verdict.Check {
 	against := p.against(days, best)
 	check := verdict.Check{ID: "worth", Label: "Against its best member alone", State: verdict.Open}
-	said := fmt.Sprintf("%s %% against %s %% for %s alone, better on %d sessions and worse on %d: ",
+	said := fmt.Sprintf("%s%% against %s%% for %s alone, better on %d sessions and worse on %d: ",
 		pynum.Signed(against.One, 2), pynum.Signed(against.Other, 2), p.Members[best].Name, against.Better, against.Worse)
 	switch against.Verdict {
 	case paired.Ahead:
@@ -116,5 +116,5 @@ func (p *Portfolio) motivated(days []string) (verdict.Check, bool) {
 	}
 	total := number(rest.In("portfolio").Get("total_percent"))
 	return verdict.Check{ID: "motivated", Label: "Without the days it came from", State: stateOf(total > 0),
-		Detail: fmt.Sprintf("%s %% without the %d sessions its idea came from.", pynum.Signed(total, 2), int(number(rest.Get("left_out"))))}, true
+		Detail: fmt.Sprintf("%s%% without the %d sessions its idea came from.", pynum.Signed(total, 2), int(number(rest.Get("left_out"))))}, true
 }

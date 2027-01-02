@@ -404,7 +404,7 @@ func (a *Agent) paperDay(day string) string {
 		if !pyjson.Truthy(trades) {
 			trades = 0
 		}
-		said += ": " + signed(percent) + " % on " + pytext.Str(trades) + " trades"
+		said += ": " + signed(percent) + "% on " + pytext.Str(trades) + " trades"
 	}
 	if reference := live.In("reference"); pyjson.Truthy(reference.Get("run_id")) {
 		name := reference.Get("name")
@@ -796,7 +796,7 @@ func losingSaid(viewed string) string {
 			reason = ", " + pytext.Str(said)
 		}
 		lines = append(lines, "- #"+pytext.Str(trade.Get("id"))+" "+pytext.Str(trade.Get("direction"))+" "+
-			or(opened, "None")+"-"+or(closed, "?")+", "+pynum.Fixed(result, 2)+" %"+reason+": zoom with start "+
+			or(opened, "None")+"-"+or(closed, "?")+", "+pynum.Fixed(result, 2)+"%"+reason+": zoom with start "+
 			or(start, "None")+", end "+or(end, "None"))
 	}
 	if len(lines) == 0 {

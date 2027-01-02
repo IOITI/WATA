@@ -111,7 +111,7 @@ describe("applying a run's settings to WATA", () => {
     expect(toApply.getByText('WATA’s then, changed since')).toBeInTheDocument()
     expect(within(dialog.getByRole('list', { name: 'Settings not applied' })).getByText('No entry from is from 0 up to 23 in config.json'))
       .toBeInTheDocument()
-    expect(dialog.getByText(/Only a backtest has these, nothing to apply: Account at the start 5000 €/)).toBeInTheDocument()
+    expect(dialog.getByText(/Only a backtest has these, nothing to apply: Account at the start €5000/)).toBeInTheDocument()
 
     // The cooldown WATA changed since is kept as it is: only the stop is applied.
     await user.click(toApply.getByRole('checkbox', { name: 'No entry after a losing trade for' }))

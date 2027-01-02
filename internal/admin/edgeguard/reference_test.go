@@ -289,12 +289,12 @@ func TestPythonLivesTheSameEvenings(t *testing.T) {
 			}
 			shortened := short(judged.Object())
 			got := pyjson.Obj("calls", database.calls, "said", said, "verdicts", verdicts(shortened),
-				"judged", fmt.Sprintf("%x", sha256.Sum256([]byte(reference.Uncounted(written(shortened))))),
+				"judged", fmt.Sprintf("%x", sha256.Sum256([]byte(inPython(shortened)))),
 				"kept", contents(filepath.Join(root, "edge_watch", "said.json")), "audit", audited,
 				"health", health, "models", models)
 			want := read(t, c.Answers[number]).(*pyjson.Object)
 			for name, value := range want.All() {
-				if found, expected := reference.Uncounted(written(got.Get(name))), written(value); found != expected {
+				if found, expected := inPython(got.Get(name)), written(value); found != expected {
 					return reference.Different(name+" of step "+written(number)+" "+c.Rules+" "+c.References,
 						clip(found, expected), clip(expected, found))
 				}
@@ -303,6 +303,9 @@ func TestPythonLivesTheSameEvenings(t *testing.T) {
 		return nil
 	})
 }
+
+// inPython is an answer of the Go in the words of the Python's.
+func inPython(value any) string { return reference.Spaced(reference.Uncounted(written(value))) }
 
 // verdicts are each track's, for a difference to say more than a digest does.
 func verdicts(judged *pyjson.Object) []any {

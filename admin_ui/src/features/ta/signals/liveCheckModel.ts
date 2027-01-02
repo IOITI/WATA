@@ -1,4 +1,4 @@
-import { formatPercent } from 'ioiti-ui'
+import { formatMoney, formatPercent } from 'ioiti-ui'
 
 import type {
   LiveCheck,
@@ -156,7 +156,7 @@ export interface CalibrationRow {
 function valueText(name: string, value: number | string | null | undefined): string {
   if (value == null) return '—'
   if (name === 'signal_delay_seconds') return secondsText(Number(value))
-  if (name === 'capital') return `${Number(value).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+  if (name === 'capital') return formatMoney(Number(value))
   return value === 'measured' ? 'Drawn from WATA’s orders' : value === 'fixed' ? 'Fixed' : String(value)
 }
 

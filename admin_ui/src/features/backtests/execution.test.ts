@@ -27,7 +27,7 @@ const MEASURED: BacktestExecution = {
 describe("WATA's orders", () => {
   it('say what they took and cost', () => {
     expect(executionSentence(MEASURED, 'pine')).toBe(
-      'From 21 Jul to 20 Oct 2026, on 76 orders of WATA: a signal reached the trader 3.0 s after its time (90%: 4.2 s), an order took 0.5 s to be accepted, a fill was 0.005 € a turbo worse than the quote recorded (76 fills). Saxo refused 5.0% of the orders, which a backtest does not.',
+      'From 21 Jul to 20 Oct 2026, on 76 orders of WATA: a signal reached the trader 3.0 s after its time (90%: 4.2 s), an order took 0.5 s to be accepted, a fill was €0.005 a turbo worse than the quote recorded (76 fills). Saxo refused 5.0% of the orders, which a backtest does not.',
     )
     expect(executionSentence(MEASURED, 'journal')).toContain('0.6 s after it was received')
     expect(executionSentence({ ...MEASURED, orders: 0, signals: 0 }, 'pine')).toBe('No order of WATA from 21 Jul to 20 Oct 2026 to measure.')
@@ -46,12 +46,12 @@ describe("WATA's orders", () => {
       },
     }
     expect(executionSentence(atFill, 'pine')).toContain(
-      'an order sent between two of Saxo’s quotes was 0.003 € a turbo better than the quote a run prices it at (45 fills), ' +
-        'a fill 0.020 € a turbo worse than the quote standing when its order left, the turbo’s move since that quote included.',
+      'an order sent between two of Saxo’s quotes was €0.003 a turbo better than the quote a run prices it at (45 fills), ' +
+        'a fill €0.020 a turbo worse than the quote standing when its order left, the turbo’s move since that quote included.',
     )
     // Too few orders had a quote to be priced at: the measure of before alone.
     const none = { ...atFill, slippage_at_fill: { ...atFill.slippage_at_fill!, orders: { ...spread(null, null, 0), median_ticks: null } } }
-    expect(executionSentence(none, 'pine')).toContain('a fill was 0.020 € a turbo worse than the quote recorded (57 fills).')
+    expect(executionSentence(none, 'pine')).toContain('a fill was €0.020 a turbo worse than the quote recorded (57 fills).')
   })
 
   it('say what the prices drawn for a run are added to', () => {

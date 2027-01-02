@@ -146,7 +146,7 @@ func partnersSaid(found *pyjson.Object) *pyjson.Object {
 	if left := len(rows) - listedPartners; left > 0 {
 		said.Set("rows_left_out", left)
 	}
-	return said.Set("note", "Ranked by earlier.mean: their mean result on the sessions asked for, among the earlier 60 % of those they share "+
+	return said.Set("note", "Ranked by earlier.mean: their mean result on the sessions asked for, among the earlier 60% of those they share "+
 		"with the base. later is the same on the others, which chose nothing: read it before believing the rank, with screened, the number "+
 		"it was chosen among. near are copies and neighbours by one input, put under the most tested.")
 }

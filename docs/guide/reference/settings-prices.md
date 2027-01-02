@@ -183,7 +183,7 @@ What the daily report and the Report page project the account to, and what the b
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Milestones** `reporting.milestones_eur` | The balances the daily report and the Report page project the account to reach. | 100,000; 500,000; 1,000,000; 5,000,000; 10,000,000 € |
+| **Milestones** `reporting.milestones_eur` | The balances the daily report and the Report page project the account to reach. | €100,000; €500,000; €1,000,000; €5,000,000; €10,000,000 |
 
 ### Telegram commands
 
@@ -199,6 +199,6 @@ When the server's disk is said to be low (Operations › Disk). Under `reporting
 
 | Setting | What it does | As installed |
 | --- | --- | --- |
-| **Disk low under** `disk_warning_free_percent` | Under this share of the disk free, it is a warning: in the health, on Telegram once, and each morning. Between 1 and 50 %. | 15 % |
-| **Disk critical under** `disk_critical_free_percent` | Under this share of the disk free, it is critical: the health says down. Between 1 and 50 %. | 5 % |
+| **Disk low under** `disk_warning_free_percent` | Under this share of the disk free, it is a warning: in the health, on Telegram once, and each morning. Between 1% and 50%. | 15% |
+| **Disk critical under** `disk_critical_free_percent` | Under this share of the disk free, it is critical: the health says down. Between 1% and 50%. | 5% |
 | **Disk warning ahead** `disk_warning_days_left` | A warning too when, at the pace of the last 14 days, the free space reaches the critical level within this many days. 0: none. Between 0 and 365 days. | 14 days |

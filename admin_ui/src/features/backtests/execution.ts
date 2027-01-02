@@ -1,5 +1,6 @@
 import { formatDay, formatNumber, formatPercent } from 'ioiti-ui'
 
+import { finePrice } from '@/lib/percent'
 import type { BacktestExecution } from '@/lib/types'
 
 /** What WATA's own orders took and cost, as the form says it and the values it would take from it. Pure. */
@@ -17,7 +18,7 @@ function delayOf(measured: BacktestExecution, source: 'pine' | 'journal' | 'ta_s
 }
 
 function euros(value: number): string {
-  return `${formatNumber(Math.abs(value), 3)} € a turbo ${value < 0 ? 'better' : 'worse'}`
+  return `${finePrice(Math.abs(value))} a turbo ${value < 0 ? 'better' : 'worse'}`
 }
 
 /**

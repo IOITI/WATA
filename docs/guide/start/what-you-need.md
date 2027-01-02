@@ -76,5 +76,5 @@ WATA is free. What surrounds it is not:
   at your Saxo account's own price list for the rest.
 
 > [!TIP]
-> The spread is the cost to watch. At 1 % of the price and five trades a day, a strategy has to win about 5 % a day before
+> The spread is the cost to watch. At 1% of the price and five trades a day, a strategy has to win about 5% a day before
 > it earns anything.

@@ -22,8 +22,8 @@ A trade has two results, and they often disagree:
 - **Performance** is what the turbo itself made, in percent, whatever the size. Several trades are applied one on the other,
   each counted as the whole stake.
 
-Say that you buy for 100 € and win 10 %, then for 1,000 € and lose 3 %. In money you lost 20 €. In performance you made
-+6.7 %. Money says what happened to your account. Performance says whether the strategy is any good.
+Say that you buy for €100 and win 10%, then for €1,000 and lose 3%. In money you lost €20. In performance you made
++6.7%. Money says what happened to your account. Performance says whether the strategy is any good.
 
 A trade counts on the day it was closed.
 
@@ -62,12 +62,12 @@ from one day to the next: on a keyboard, **P** and **N**. What follows is counte
   performance; **Net profit** is the money.
 - **Profit factor** is what the winning trades made, divided by what the losing ones lost. Under 1, you lose money.
 - **Max drawdown** is the deepest fall of the performance from its high.
-- **Average week** and **Average month** count those without a trade as 0 %.
+- **Average week** and **Average month** count those without a trade as 0%.
 - **Account value** is what Saxo said the account was worth, noted once a day with the report. Money you pay in or take out
   shows as a jump.
 
 > [!CAUTION]
-> **Milestones** says when the account would reach 100,000 € and more, if each week or month went on making the average
+> **Milestones** says when the account would reach €100,000 and more, if each week or month went on making the average
 > performance of those before, with the whole account in each trade. It is arithmetic, not your account's own pace: after
 > three good weeks it promises absurd dates, even to an account that loses money.
 

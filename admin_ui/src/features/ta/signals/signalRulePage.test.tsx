@@ -192,7 +192,7 @@ const PROTECTIONS: RuleProtections = {
   read_at: '2026-10-22T09:00:00Z',
   checks: [
     { id: 'signal_source', label: 'Signal source', state: 'pass', detail: 'The web server takes us100’s signals from WATA’s engine.', link: { config: { group: 'signals', path: 'trade.config.signal_sources' } } },
-    { id: 'funds', label: 'What the account buys', state: 'fail', detail: 'At 21.82 €, an order at full scale buys a turbo of 10.91 € at most: 2 of the 5 entries.', link: { config: { group: 'sizing', path: 'trade.config.buying_power.safety_margins.bid_calculation' } } },
+    { id: 'funds', label: 'What the account buys', state: 'fail', detail: 'At €21.82, an order at full scale buys a turbo of €10.91 at most: 2 of the 5 entries.', link: { config: { group: 'sizing', path: 'trade.config.buying_power.safety_margins.bid_calculation' } } },
     { id: 'breakers', label: 'The day’s breakers', state: 'open', detail: 'Off: a run of losing trades does not end the day’s entries.', link: { config: { group: 'day', path: 'trade.rules[risk_management].rule_config.max_consecutive_losses' } } },
     { id: 'edge_guard', label: 'Edge guard', state: 'fail', detail: 'No reference run of the rule.', link: { href: `/backtests/new?rule=${ID}` } },
   ],
@@ -478,9 +478,9 @@ describe("a rule's real trades beside its paper days and its backtest", () => {
     // The bridge: from paper to live, where most of it went.
     expect(within(panel).getByText(/most of it exit fill, −4.46 pt over 3 trades/)).toBeInTheDocument()
     // A day opens on its own page.
-    expect(within(panel).getByRole('link', { name: /21 Oct/ })).toHaveAttribute('href', `/ta/signals/${ID}/live/2026-10-21`)
+    expect(within(panel).getByRole('link', { name: '21 Oct 2026' })).toHaveAttribute('href', `/ta/signals/${ID}/live/2026-10-21`)
     // What live measured, taken or kept by the calibrated run, and a run made with them.
-    expect(within(panel).getByText('21.82 €')).toBeInTheDocument()
+    expect(within(panel).getByText('€21.82')).toBeInTheDocument()
     expect(within(panel).getByRole('link', { name: 'Make a run with them' })).toHaveAttribute('href', `/backtests/new?again=${CALIBRATED_RUN}`)
     // Its nightly off: the days after its newest run have no backtest until it is switched on.
     await userEvent.click(within(panel).getByRole('button', { name: 'Switch its nightly on' }))

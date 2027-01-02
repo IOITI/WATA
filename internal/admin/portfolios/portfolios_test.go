@@ -169,11 +169,11 @@ func TestWhatNoPortfolioIs(t *testing.T) {
 		{Asked{Members: half(calm, other, copy1, short, "eeeeeeeeeeee")}, refuse.Invalid, "2 to 4 configurations"},
 		{Asked{Members: half(calm, calm)}, refuse.Invalid, "in a portfolio once"},
 		{Asked{Members: half(calm, "../x")}, refuse.Invalid, "is no configuration"},
-		{Asked{Members: []Share{{calm, 60}, {other, 50}}}, refuse.Invalid, "over 100 %"},
-		{Asked{Members: []Share{{calm, 60}, {other, 0}}}, refuse.Invalid, "Each share"},
+		{Asked{Members: []Share{{calm, 60}, {other, 50}}}, refuse.Invalid, "The shares come to over 100% of the account"},
+		{Asked{Members: []Share{{calm, 60}, {other, 0}}}, refuse.Invalid, "Each share is over 0% and 100% at most"},
 		{Asked{Members: half(calm, "eeeeeeeeeeee")}, refuse.NotFound, "No configuration eeeeeeeeeeee"},
 		{Asked{Members: half(calm, other), Capital: new(0.5)}, refuse.Invalid, "The account starts with"},
-		{Asked{Members: half(calm, other), Loss: new(-3.0)}, refuse.Invalid, "The loss of the shared day"},
+		{Asked{Members: half(calm, other), Loss: new(-3.0)}, refuse.Invalid, "The loss of the shared day is over 0% and "},
 		{Asked{Members: half(calm, other), Target: new(101.0)}, refuse.Invalid, "The target of the shared day"},
 	} {
 		_, err := w.service.Try(t.Context(), one.asked)

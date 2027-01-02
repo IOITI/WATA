@@ -501,12 +501,12 @@ func saidOf(name string, run *listed, state backtests.State) string {
 		return said + ": done."
 	}
 	trades, _ := pyjson.Whole(headline.Get("trades"))
-	said += fmt.Sprintf(": %s %% in %s", pynum.Signed(total, 1), counted.Of(trades, "trade"))
+	said += fmt.Sprintf(": %s%% in %s", pynum.Signed(total, 1), counted.Of(trades, "trade"))
 	if days, is := pyjson.Whole(headline.Get("days_tested")); is {
 		said += " over " + counted.Of(days, "day")
 	}
 	if beaten, is := pyjson.Number(headline.Get("beaten")); is {
-		said += ", beats random " + pynum.Fixed(beaten, 0) + " %"
+		said += ", beats random " + pynum.Fixed(beaten, 0) + "%"
 	}
 	return said + "."
 }

@@ -221,14 +221,14 @@ def _read(bench, name: str):
 def test_the_edge_guard_pauses_what_is_broken(bench):
     rows = until(lambda: bench.place.sql("SELECT key FROM trade_risk_state ORDER BY key"), 60)
     assert [row["key"] for row in rows] == ["entries_paused_by_edge_guard", "entries_paused_since"]
-    real = f"the real trades of rule 'Cross R60' since {SINCE}: 40 trades, -68.41 %; its trades look like random entries' rather than its reference's"
+    real = f"the real trades of rule 'Cross R60' since {SINCE}: 40 trades, -68.41%; its trades look like random entries' rather than its reference's"
     [line] = until(lambda: [line for line in bench.audited() if "edge guard" in line["action"]])
     assert (line["ip"], line["action"]) == ("edge-guard", "new entries paused by the edge guard") and line["detail"].startswith(real), line
     # What is said of the guard, of the rule and of the check left unsettled is sent side by side, in no order; the sign-in's too.
     said = bench.said(6)
-    for begins in ("⏸️ WATA: new entries paused by the edge guard. T" + real[1:], "📐 WATA Edge Watch, rule 'Cross R60' on paper: Broken after 42 trades, -71.77 %.",
-                   "📐 WATA Edge Watch, the real trades of rule 'Cross R60': Broken after 40 trades, -68.41 %.",
-                   "Forward check of 'Cross holds still': broken after 42 trades, -74.91 % — ", "Forward check of 'Cross holds still' ended (judged broken): ", "🛠 WATA Admin: login"):
+    for begins in ("⏸️ WATA: new entries paused by the edge guard. T" + real[1:], "📐 WATA Edge Watch, rule 'Cross R60' on paper: Broken after 42 trades, -71.77%.",
+                   "📐 WATA Edge Watch, the real trades of rule 'Cross R60': Broken after 40 trades, -68.41%.",
+                   "Forward check of 'Cross holds still': broken after 42 trades, -74.91% — ", "Forward check of 'Cross holds still' ended (judged broken): ", "🛠 WATA Admin: login"):
         assert sum(one.startswith(begins) for one in said) == 1, (begins, said)
     assert len(said) == 6, said
 
@@ -284,8 +284,8 @@ def test_protections(bench):
     assert {name: check["state"] for name, check in others.items() if check["state"] != its[name]["state"]} == {"signal_source": "fail", "funds": "open", "edge_guard": "fail"}, others
     for check, begins in (
         (its["signal_source"], "The web server takes us100's signals from WATA's engine"), (others["signal_source"], "The web server takes dax's signals from TradingView's alerts: going live is refused"),
-        (its["paused"], "Paused by the edge guard since "), (its["day_limits"], "No new entry once the day is at -25 %; 8 trades a day at most; 10 min without an entry after a loss."),
-        (its["funds"], "At 1,234.56 €, an order at full scale buys a turbo of 617.28 € at most: 42 of the 62 entries"), (others["funds"], "At 1,234.56 €, an order at full scale buys a turbo of 617.28 € at most. No entry"),
+        (its["paused"], "Paused by the edge guard since "), (its["day_limits"], "No new entry once the day is at -25%; 8 trades a day at most; 10 min without an entry after a loss."),
+        (its["funds"], "At €1,234.56, an order at full scale buys a turbo of €617.28 at most: 42 of the 62 entries"), (others["funds"], "At €1,234.56, an order at full scale buys a turbo of €617.28 at most. No entry"),
         (its["edge_guard"], "On: a broken verdict on its real trades against Reference, with 20 real trades or more, pauses new entries. 40 of the 20"), (others["edge_guard"], "No reference run of the rule"),
         (its["release_window"], "Off: entries are taken through FOMC, CPI, NFP and PCE releases"), (its["telegram"], "No Telegram bot"),
     ):

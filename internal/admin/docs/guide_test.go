@@ -76,6 +76,7 @@ func TestThePagesAreWrittenForTheirFourReaders(t *testing.T) {
 		{"a line under a heading in place of its #", regexp.MustCompile(`^(?:=+|-+)\s*$`)},
 		{"a task list", regexp.MustCompile(`^\s*[-*+] \[[ x]\] `)},
 		{"spaces at the end of a line", regexp.MustCompile(`\s$`)},
+		{"a percentage with a space, or an amount before its sign: 95% and €5, as the console writes them", regexp.MustCompile(`\d[ \x{a0}\x{202f}][%€]`)},
 		{"an address of the console: a link to its page of the guide says where it is", regexp.MustCompile(`\]\(/`)},
 		{"what a version changed, which is the CHANGELOG's", regexp.MustCompile(`(?i)\b(?:since|from|until|before|as of) (?:version |release )?v?\d+\.\d+|\bv\d+\.\d+`)},
 	}

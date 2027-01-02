@@ -555,7 +555,7 @@ describe('what it shows on the pages', () => {
 
     expect(points).toEqual([{ t: '2026-10-13', run: 1.5, random: null }, { t: '2026-10-14', run: -0.25, random: 0.1 }])
     expect(chartValue(1.5, '%')).toBe('1.50%')
-    expect(chartValue(123.4, '€')).toBe('123 €')
+    expect(chartValue(123.4, '€')).toBe('€123')
     expect(chartValue(12.34, null)).toBe('12.3')
   })
 })

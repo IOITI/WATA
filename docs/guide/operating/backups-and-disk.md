@@ -183,8 +183,8 @@ The same steps serve when the server is lost, and when you leave it for another.
 | The page says | What it means |
 | --- | --- |
 | **Fine** | Nothing to do |
-| **Low** | Less than 15 % is free, or the critical level comes within 14 days at this pace |
-| **Critical** | Less than 5 % is free |
+| **Low** | Less than 15% is free, or the critical level comes within 14 days at this pace |
+| **Critical** | Less than 5% is free |
 | **Not sampled** | No measure for three hours: run `watadisk now` on the server, which says why |
 
 Telegram says once that the disk turns low or critical, then each morning while it is not fine. The levels are in

@@ -98,7 +98,7 @@ def test_what_an_evening_asked_for(bench, evening):
     # The operator signs in, twice, while the night's runs are made.
     said = [one for one in bench.said(len(evening) + 2) if one.startswith("Nightly backtest")]
     names = {runs.left(bench, name)["request.json"]["name"] for name in evening}
-    assert {re.match("Nightly backtest “(.*)” to .*: .* % in [0-9]+ trades over [0-9]+ days", one)[1] for one in said} == names and len(said) == len(evening), said
+    assert {re.match("Nightly backtest “(.*)” to .*: .*% in [0-9]+ trades over [0-9]+ days", one)[1] for one in said} == names and len(said) == len(evening), said
     # the runs of October each replaced are let go, but for those something rests on
     assert runs.nothing_under_way(bench)
     there = os.listdir(os.path.join(bench.place.folder, "var", "lib", "backtests", "runs"))

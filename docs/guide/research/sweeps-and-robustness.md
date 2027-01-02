@@ -38,9 +38,9 @@ The verdict of a sweep looks at its days and its code like that of any run, then
 | Check | It passes when | Why it matters |
 | --- | --- | --- |
 | Holds on days held out | The best combination stays in the better half on the days held out | One that falls there had learnt the first days |
-| Its best stands on a plateau | The median of its neighbours is at least half of what it made | If −15 % wins and −14 % loses, it was luck |
+| Its best stands on a plateau | The median of its neighbours is at least half of what it made | If −15% wins and −14% loses, it was luck |
 | Little chance of overfitting | The probability that the best was fitted is 0.5 at most. It takes 8 days | It splits the days in two again and again, and looks where the best of one half ends in the other |
-| Its Sharpe ratio, deflated | It is 95 % likely to be real. It takes 20 days to choose on | It counts how many combinations were tried before this one won |
+| Its Sharpe ratio, deflated | It is 95% likely to be real. It takes 20 days to choose on | It counts how many combinations were tried before this one won |
 
 The first one looks at ranks alone. Read what the best combination made on the days held out: it can be in the better half
 and still lose money.
@@ -56,10 +56,10 @@ Take the middle of a plateau rather than its highest point.
 A backtest fills its orders on time and at a fair price. Saxo may do worse. Under **Later and dearer fills**, on a run's
 page:
 
-- **Stress this run** trades it again with each order filled up to 15 seconds later and up to 0.05 € a turbo dearer, in
+- **Stress this run** trades it again with each order filled up to 15 seconds later and up to €0.05 a turbo dearer, in
   sixteen combinations. The first step, two seconds and one cent, must leave it above zero: a result that dies there lives
   on its own fills.
-- **Move its fills at random** moves each price by up to 0.1, 0.3 and 0.5 %, either way, four times each. It shows how much
+- **Move its fills at random** moves each price by up to 0.1, 0.3 and 0.5%, either way, four times each. It shows how much
   of the total is the luck of its fills.
 
 A strategy that makes many small gains suffers most.

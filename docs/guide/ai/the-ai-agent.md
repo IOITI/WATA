@@ -52,7 +52,7 @@ done, as long as the console stays open in a tab.
 - **No Telegram**, beside them, becomes **Telegram** when you press it. The bot then sends you the first lines of the
   answer, even with the console closed.
 
-Name what you want to decide. "Is my stop-loss good?" gets a lecture. "Should I move my stop-loss from −15 % to −10 %? Test
+Name what you want to decide. "Is my stop-loss good?" gets a lecture. "Should I move my stop-loss from −15% to −10%? Test
 both on the recorded days, and say on how many trades your answer rests" gets an answer.
 
 ## Read its answer

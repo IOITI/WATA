@@ -43,7 +43,7 @@ Two of these do the work later:
 - **The days it came from.** Each run is judged without them too. A correction that works only on the days that suggested it
   is not believed.
 
-A hypothesis that nothing could prove wrong is not one. “A wider stop is better” says nothing. “With a stop at −20 %, the
+A hypothesis that nothing could prove wrong is not one. “A wider stop is better” says nothing. “With a stop at −20%, the
 sessions of expansion lose less, and the others lose nothing more” can fail.
 
 ## Read the journal

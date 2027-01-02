@@ -14,7 +14,7 @@ watches it until it is sold. You follow it, and stop its purchases, from a conso
 
 A turbo, or knock-out warrant, is a security that follows an index with leverage. A **long** gains when the index rises, a
 **short** when it falls. It costs a small part of the index's price, so it moves far more in proportion: when the index
-moves by 0.5 %, a turbo with a leverage of 20 moves by about 10 %.
+moves by 0.5%, a turbo with a leverage of 20 moves by about 10%.
 
 Each turbo has a **barrier**. When the index touches it, the turbo is knocked out: it ends at once, and is worth nothing or
 almost. You cannot lose more than you paid for it, but you can lose all of it within minutes.

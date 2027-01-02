@@ -117,11 +117,11 @@ describe('the live check of a rule', () => {
     const rows = calibrationRows(NOW)
 
     expect(rows.map((row) => [row.name, row.backtest, row.applied])).toEqual([
-      ['signal_delay_seconds', '3.0 s', false], ['execution', 'Fixed', true], ['capital', '100.00 €', true],
+      ['signal_delay_seconds', '3.0 s', false], ['execution', 'Fixed', true], ['capital', '€100.00', true],
     ])
     expect(rows[0].measured).toBe('4.6 s (median of 4, 90% under 9.0 s)')
     expect(rows[1].measured).toBe('58 orders measured at least of each kind')
-    expect(rows[2].measured).toBe('21.82 €')
+    expect(rows[2].measured).toBe('€21.82')
     expect(slippageSaid(NOW)).toBe('Slippage, in points of the result: entries cost 0.71 pt (median of 4), exits cost 0.28 pt (median of 4).')
   })
 

@@ -8,7 +8,7 @@ import (
 	"github.com/IOITI/wata/internal/pynum"
 )
 
-func percent(value any) string { return pynum.General(real(value), 6) + " %" }
+func percent(value any) string { return pynum.General(real(value), 6) + "%" }
 
 // notes are what to know before the figures: why the rule may have had nothing to do, and what else differs of the two.
 func (t *Twins) notes(signals *paired.Signals) []string {

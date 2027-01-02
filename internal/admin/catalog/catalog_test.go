@@ -14,8 +14,9 @@ import (
 
 func said(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{Unicode: true})) }
 
+// digest is that of an answer in the Python's words, which had a space in "95 %".
 func digest(value any) string {
-	sum := sha256.Sum256([]byte(said(value)))
+	sum := sha256.Sum256([]byte(reference.Spaced(said(value))))
 	return hex.EncodeToString(sum[:])[:16]
 }
 
@@ -133,8 +134,9 @@ func TestWhatWorksAgainstWhat(t *testing.T) {
 		for _, one := range Warnings(parsed(t, c.Config).(*pyjson.Object), c.Live) {
 			found = append(found, one.Object())
 		}
-		// The console says "index" where the Python said "indice": what is kept of an answer is a digest, so the Go's goes back to it.
-		inPython := strings.ReplaceAll(said(found), "the one index the trader takes", "the index of the one indice the trader takes")
+		// The console says "index" where the Python said "indice", and "95%" for "95 %": what is kept of an answer is a digest, so
+		// the Go's goes back to its words.
+		inPython := reference.Spaced(strings.ReplaceAll(said(found), "the one index the trader takes", "the index of the one indice the trader takes"))
 		return differs(c.Config, c.Warnings, inPython)
 	})
 }
@@ -146,12 +148,12 @@ func TestOrdersSizedToTheDaysLossThatHoldNothingAreSaid(t *testing.T) {
 		{`"max_day_loss_percent": -5`, `"size_to_day_loss": false`, ""},
 		{`"max_day_loss_percent": -14`, `"size_to_day_loss": true`, ""},
 		{`"max_day_loss_percent": -10`, `"size_to_day_loss": true`, ""},
-		{`"max_day_loss_percent": -9`, `"size_to_day_loss": true`, "Even the first order of a day would use 90 % of the account at most: a position is " +
-			"counted to lose 10 % (its stop and the allowance past it), more than the day may (-9 %)."},
+		{`"max_day_loss_percent": -9`, `"size_to_day_loss": true`, "Even the first order of a day would use 90% of the account at most: a position is " +
+			"counted to lose 10% (its stop and the allowance past it), more than the day may (-9%)."},
 		{`"max_day_loss_percent": -9`, `"size_to_day_loss": true, "stop_overshoot_percent": 1`, ""},
 		{`"max_day_loss_percent": -100`, `"size_to_day_loss": true`, "Orders would be sized to the day's loss, and no loss caps the day: they stay whole. " +
 			"It needs a loss below which no entry is taken."},
-		{`"max_day_loss_percent": 0`, `"size_to_day_loss": true`, "The day may lose nothing (0 %): no order would be bought at all."},
+		{`"max_day_loss_percent": 0`, `"size_to_day_loss": true`, "The day may lose nothing (0%): no order would be bought at all."},
 	} {
 		text := fmt.Sprintf(from, c.day, c.risk)
 		found := ""
@@ -174,9 +176,9 @@ func TestATrailingStopThatTheDaysTargetComesBeforeIsSaid(t *testing.T) {
 		target   = "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days"
 		from     = `{"trade": {"rules": [{"rule_type": "day_trading", "rule_config": {%s}}],
 			"config": {"position_management": {"performance_thresholds": {"max_profit_percent": 20, "trailing_stop": {%s}}}}}}`
-		first = "The trailing stop arms at %s %%, at or above the day's target (%s %%): on a day that starts at zero, the target sells a " +
+		first = "The trailing stop arms at %s%%, at or above the day's target (%s%%): on a day that starts at zero, the target sells a " +
 			"position first. The trailing stop then acts only on a day already at a loss."
-		never = "The trailing stop arms at 20 %, at or above the take-profit (20 %): a position is sold before it ever arms."
+		never = "The trailing stop arms at 20%, at or above the take-profit (20%): a position is sold before it ever arms."
 	)
 	for _, c := range []struct{ day, trails, said string }{
 		{`"percent_profit_wanted_per_days": 2`, `"enabled": false, "activation_percent": 4`, ""},

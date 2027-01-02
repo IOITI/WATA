@@ -107,7 +107,7 @@ func (w *Watch) guard(ctx context.Context, judged *Judgements) error {
 		return err
 	}
 	detail := named(entry, Real) + " since " + entry.Real.Since.String() + ": " + counted.Of(real.N, "trade") + ", " +
-		pynum.Signed(real.Cumulative, 2) + " %; " + strings.Join(real.Reasons[:min(2, len(real.Reasons))], "; ")
+		pynum.Signed(real.Cumulative, 2) + "%; " + strings.Join(real.Reasons[:min(2, len(real.Reasons))], "; ")
 	w.Log.Warn("The edge guard paused new entries: " + detail)
 	w.audit("new entries paused by the edge guard", detail)
 	w.publish("entries_paused", &pyjson.Object{})

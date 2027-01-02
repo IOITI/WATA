@@ -7,6 +7,7 @@ import { useState } from 'react'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
+import { finePrice } from '@/lib/percent'
 
 import { localDay } from './model'
 import { defaultMeasurePeriod, measureSentence, measureState, underlyingOfRef } from './turboModel'
@@ -84,7 +85,7 @@ export function TurboModelPanel() {
                     <TableCell numeric>{formatNumber(measured.turbos)}</TableCell>
                     <TableCell numeric>{measured.r2 === null ? '-' : formatNumber(measured.r2, 3)}</TableCell>
                     <TableCell numeric className="whitespace-nowrap">
-                      {measured.error_eur === null ? '-' : `${formatNumber(measured.error_eur, 3)} €`}
+                      {measured.error_eur === null ? '-' : finePrice(measured.error_eur)}
                       {measured.error_percent === null ? '' : ` (${formatPercent(measured.error_percent, false, 1)})`}
                     </TableCell>
                   </TableRow>

@@ -79,8 +79,8 @@ describe('a stress sweep', () => {
   it('says the run as it was, one step worse on both, and the worst', () => {
     const verdict = stressVerdict(sweep)
     expect(verdict?.sentence).toContain('As it was run: +4.00%.')
-    expect(verdict?.sentence).toContain('Each order 2 s later and 0.01 € dearer a turbo: +2.70%.')
-    expect(verdict?.sentence).toContain('the worst, 15 s later and 0.05 € dearer: −0.50%')
+    expect(verdict?.sentence).toContain('Each order 2 s later and €0.01 dearer a turbo: +2.70%.')
+    expect(verdict?.sentence).toContain('the worst, 15 s later and €0.05 dearer: −0.50%')
     expect(verdict?.holds).toBe(true)
   })
 

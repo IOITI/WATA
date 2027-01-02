@@ -55,7 +55,7 @@ const REPORT = {
 const ASSETS = [{ ref: 'capital/US100', provider: 'capital', key: 'US100', name: 'US Tech 100', tick: 0.1 }] as unknown as DataAsset[]
 
 const TRACK: EdgeTrack = {
-  verdict: 'watch', reasons: ['its result is one that 4 % of its reference’s paths had'], n: 24, cumulative: -3.1, rank: 4, drawdown: -5.2, drawdown_rank: 12,
+  verdict: 'watch', reasons: ['its result is one that 4% of its reference’s paths had'], n: 24, cumulative: -3.1, rank: 4, drawdown: -5.2, drawdown_rank: 12,
   streak: 3, streak_rank: 40, cusum: 2, h: 6, alarm_at: null, trades_to_tell: 90, progress: 0.27, settings_differ: [],
 }
 const edgeOwner = (owner: string, track: Partial<EdgeTrack> = {}): EdgeOwner => ({

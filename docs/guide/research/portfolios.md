@@ -16,7 +16,7 @@ each on its share of it.
 
 1. In the menu, under **Backtests**, open **Portfolios**, then choose **Try a portfolio**.
 2. Under **Configurations**, pick two to four. Each needs a finished run.
-3. Give each its share of the account. **Even shares** makes them equal. What you leave under 100 % stays in cash.
+3. Give each its share of the account. **Even shares** makes them equal. What you leave under 100% stays in cash.
 4. Say what the account **Starts with**.
 5. Read the result below. It follows each change you make.
 6. If it deserves it, choose **Keep it** and give it a name.
@@ -56,12 +56,12 @@ Then:
   **Day’s loss limit for all** or **Day’s target for all**. It is an approximation: the trades opened after the limit are
   taken out, those open at that moment go on to their own end, and no run is made again.
 
-Say that your first strategy made +14 % with a worst fall of −9 %. Half and half with a second one, the account makes +12 %
-with a worst fall of −5 %. You give up 2 points, and the account falls nearly half as deep: that is what a portfolio is for.
+Say that your first strategy made +14% with a worst fall of −9%. Half and half with a second one, the account makes +12%
+with a worst fall of −5%. You give up 2 points, and the account falls nearly half as deep: that is what a portfolio is for.
 
 > [!WARNING]
 > The figures take a share of what each run made with a whole account. A small account cannot always follow: with turbos at
-> 10 €, half of 1,000 € buys 49 of them, and half of 30 € buys none.
+> €10, half of €1,000 buys 49 of them, and half of €30 buys none.
 
 ## Find a second strategy
 
@@ -99,7 +99,7 @@ candidates it was chosen among. Once the experiment is concluded, WATA can judge
 | What you see | What it means |
 | --- | --- |
 | **No session in common** | No day was tested by all of them: make their runs again over the same days |
-| “The shares come to … over the whole account” | Lower one of them: together they are 100 % at most |
+| “The shares come to … over the whole account” | Lower one of them: together they are 100% at most |
 | **Not checked whole**, beside a member | Its own run has a check open. Most often, it was never [stressed](sweeps-and-robustness.md#stress-it) |
 | “Nothing against it so far; one check is still open” | Most often, one of its members is not checked whole, or the portfolio makes neither more nor less than its best member |
 | **Cannot be read** | A configuration has no finished run left: make one again |

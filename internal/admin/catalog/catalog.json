@@ -641,7 +641,7 @@
    "related": ["trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "trade.rules[day_trading].rule_config.max_day_loss_percent"],
    "caveats": [
     "The day is counted on the server's clock, in UTC: the trading day of the US session lies within it.",
-    "A trade at exactly 0 % breaks the row, as a win does."
+    "A trade at exactly 0% breaks the row, as a win does."
    ],
    "minimum": 0,
    "optional": true,
@@ -710,7 +710,7 @@
    "group": "day",
    "label": "Pause entries when Edge Watch says the live trades are broken",
    "kind": "bool",
-   "help": "When real trades look like random entries' rather than their reference's (Edge Watch's test, at most 5 % of false alarms), new entries are paused until you resume them: a live signal rule's trades against the rule's own reference, the other real trades against the live reference.",
+   "help": "When real trades look like random entries' rather than their reference's (Edge Watch's test, at most 5% of false alarms), new entries are paused until you resume them: a live signal rule's trades against the rule's own reference, the other real trades against the live reference.",
    "readers": ["admin"],
    "consumers": ["dashboard"],
    "risk": "trading",
@@ -1029,7 +1029,7 @@
    "risk": "trading",
    "effects": ["Entries are refused from the earlier of the two starts: a position bought then would be sold at once."],
    "caveats": [
-    "Around a release Saxo can stop quoting a turbo for minutes, when no stop can be sold: a long held through the CPI of 14 October 2026, unquoted for 250 s, was sold at −30 %."
+    "Around a release Saxo can stop quoting a turbo for minutes, when no stop can be sold: a long held through the CPI of 14 October 2026, unquoted for 250 s, was sold at −30%."
    ],
    "unit": "min",
    "minimum": 0,
@@ -1067,7 +1067,7 @@
    ],
    "caveats": [
     "Judged on Saxo's quote of the turbo, which comes about every 30 s: the sale fills at the live price, often further.",
-    "Always below zero: a loss of 15 % is written −15."
+    "Always below zero: a loss of 15% is written −15."
    ],
    "unit": "%",
    "maximum": -0.1
@@ -1160,7 +1160,7 @@
    "group": "exits",
    "label": "Stop at Saxo, at",
    "kind": "number",
-   "help": "Its price: the opening price less this. Above −100 % and below the stop-loss, so that it only acts when the position monitor did not.",
+   "help": "Its price: the opening price less this. Above −100% and below the stop-loss, so that it only acts when the position monitor did not.",
    "readers": ["trader"],
    "risk": "trading",
    "related": ["trade.config.position_management.performance_thresholds.stoploss_percent"],
@@ -1191,7 +1191,7 @@
    "effects": [
     "No stop, take-profit, trailing stop or day's target on a bid older than the purchase; the day's close and a sale before a release are not held back."
    ],
-   "caveats": ["On 19 October 2026 a stop was 'hit at −8.47 %' on a bid 17 to 27 s older than the purchase; the sale filled at +0.51 %."],
+   "caveats": ["On 19 October 2026 a stop was 'hit at −8.47%' on a bid 17 to 27 s older than the purchase; the sale filled at +0.51%."],
    "optional": true,
    "default": true
   },
@@ -1217,7 +1217,7 @@
     "trade.config.capital_feed.enabled"
    ],
    "caveats": [
-    "Measured on 26-30 October 2026: the estimate was 0.12 % from Saxo's next quote at the median and 0.59 % at the 95th percentile, Saxo's last quote 0.25 % and 1.37 %.",
+    "Measured on 26-30 October 2026: the estimate was 0.12% from Saxo's next quote at the median and 0.59% at the 95th percentile, Saxo's last quote 0.25% and 1.37%.",
     "Without a quote of the index in the last 2 s, or Saxo's in the last 90 s, the exits wait for Saxo's next quote, as when it is off."
    ],
    "also_needs": ["The Capital.com feed on, recording the one index the trader takes (trade.config.capital_feed.instruments)."],
@@ -1321,7 +1321,7 @@
     "trade.config.buying_power.max_account_funds_to_use_percentage"
    ],
    "caveats": [
-    "On the backtest of 15 October to 11 November 2026 (run 20261111-130923-8c1c4c), 22 of the 54 orders cost more than the account at their fill, 0.7 to 13.9 % above the ask they were sized on. At 4 % and twice, 21 of them were bought with 96 to 98 % of the account.",
+    "On the backtest of 15 October to 11 November 2026 (run 20261111-130923-8c1c4c), 22 of the 54 orders cost more than the account at their fill, 0.7 to 13.9% above the ask they were sized on. At 4% and twice, 21 of them were bought with 96 to 98% of the account.",
     "Each attempt is a new order, sent a second or more after the one Saxo refused."
    ],
    "unit": "%",
@@ -1363,7 +1363,7 @@
    "group": "sizing",
    "label": "Periods of the day",
    "kind": "rows",
-   "help": "The first period holding the moment of an entry gives its size; outside them, 100 %.",
+   "help": "The first period holding the moment of an entry gives its size; outside them, 100%.",
    "readers": ["trader"],
    "consumers": ["backtests"],
    "risk": "trading",
@@ -1425,7 +1425,7 @@
    "group": "sizing",
    "label": "Bands of confidence",
    "kind": "rows",
-   "help": "A signal whose confidence is in a band (from, below) gets its size; outside them, 100 %.",
+   "help": "A signal whose confidence is in a band (from, below) gets its size; outside them, 100%.",
    "readers": ["trader"],
    "consumers": ["backtests"],
    "risk": "trading",
@@ -2345,7 +2345,7 @@
    "readers": ["ta_engine"],
    "caveats": [
     "The container has 2,560 MB: a runner holds more than its heap.",
-    "Its rules' runs are held between their bars, and a check holds one of them twice: past 60 % of the heap with them, the largest is let go, each of its new bars a whole run over all its bars until the daily restart (the Engine monitor and Telegram say when)."
+    "Its rules' runs are held between their bars, and a check holds one of them twice: past 60% of the heap with them, the largest is let go, each of its new bars a whole run over all its bars until the daily restart (the Engine monitor and Telegram say when)."
    ],
    "unit": "MB",
    "minimum": 128,
@@ -2361,7 +2361,7 @@
    "help": "The Node heap of the runner of the shadow rules, which never reloads a live rule.",
    "readers": ["ta_engine"],
    "caveats": [
-    "Its rules' runs are held between their bars, and a check holds one of them twice: past 60 % of the heap with them, the largest is let go, each of its new bars a whole run over all its bars until the daily restart (the Engine monitor and Telegram say when).",
+    "Its rules' runs are held between their bars, and a check holds one of them twice: past 60% of the heap with them, the largest is let go, each of its new bars a whole run over all its bars until the daily restart (the Engine monitor and Telegram say when).",
     "Two Kernel VWAP rules on R60 bars of US100 hold about 6 KB a bar each, 150 MB at 11,000 bars: 256 MB let them go each afternoon (3 Nov 2026)."
    ],
    "unit": "MB",

@@ -4,7 +4,7 @@
 
 **Release date:** not released
 
-**With a position open, no page said where WATA would sell it.** A day at +0.80 % with a target of 1.70 % and a position at +3 %: WATA was about to sell, and nothing on the page said so. The console now says it everywhere the position is shown.
+**With a position open, no page said where WATA would sell it.** A day at +0.80% with a target of 1.70% and a position at +3%: WATA was about to sell, and nothing on the page said so. The console now says it everywhere the position is shown.
 
 - **Each open position says where it is sold**: the lower and the higher result, each with its price and its reason (the stop-loss, the trailing stop, the take-profit, the day's target), the time at which it is sold whatever its price, and how far the index is from the knock-out. The levels are the ones the position monitor sells at, asked of the same rule.
 - **The dashboard has a card for each position**, with its result written once and large, and its chart from the purchase on: the recorded prices of the turbo, the price paid and the levels on it. It started empty each time the page opened.
@@ -72,7 +72,7 @@
 - **What you read is larger.** About 250 paragraphs were set at the size of a caption.
 - **Each part says what it is in one short sentence.** Seventy ran to three lines and more; the rest is in the guide, behind "Documentation".
 - **Plain names**: "Timeline", "Last run", "Exits", in place of "Its way, moment by moment" and some ninety like it.
-- **"3 trades" and "1 trade"**, never "3 trade(s)", and "95%" written the same on every page.
+- **"3 trades" and "1 trade"**, never "3 trade(s)", and "95%" and "€5" written the same on every page, in every setting and in the guide.
 - **A link looks like a link**, the same on every page. They were drawn in some twenty ways.
 - **An index is called an index.** Some pages and some settings said "indice".
 - **On the Market calendar, a closed day, an early close and a release each have their shape**, not a colour alone.

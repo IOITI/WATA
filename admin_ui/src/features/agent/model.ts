@@ -1158,7 +1158,7 @@ export function chartPoints(chart: AgentChart): ({ t: string } & Record<string, 
   })
 }
 
-/** A chart's value with its unit: 1.50%, 12.0 €, 3 points. */
+/** A chart's value with its unit: 1.50%, €12.0, 3 points. */
 export function chartValue(value: number, unit: string | null): string {
   const shown = Math.abs(value) >= 100 ? value.toFixed(0) : Math.abs(value) >= 10 ? value.toFixed(1) : value.toFixed(2)
   return unit ? withUnit(shown, unit) : shown

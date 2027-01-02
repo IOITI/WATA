@@ -26,7 +26,7 @@ WATA only sells what it bought. A position you bought yourself at Saxo is left a
 
 A result is counted on **the price paid for the turbo**, not on the index and not on your account.
 
-A turbo bought at €10.00 with a stop-loss at −15 % is sold once it is worth €8.50 or less. With a take-profit at 60 %, it is
+A turbo bought at €10.00 with a stop-loss at −15% is sold once it is worth €8.50 or less. With a take-profit at 60%, it is
 sold from €16.00.
 
 A turbo is bought at Saxo's asking price and judged on the price Saxo would buy it back at. A position therefore starts a
@@ -44,8 +44,8 @@ On each price, the position monitor asks in this order and stops at the first ye
 That reason is the one written beside the trade, on Telegram and in the console.
 
 A price seldom crosses two levels at once: the level it meets first is the one that sells.
-**For a gain, that is usually the day's target.** WATA is installed with a target of 1.7 % and a take-profit at 60 %. On a
-day that starts at zero, a position is therefore sold at about +1.7 %, long before the take-profit. To let a gain run, raise
+**For a gain, that is usually the day's target.** WATA is installed with a target of 1.7% and a take-profit at 60%. On a
+day that starts at zero, a position is therefore sold at about +1.7%, long before the take-profit. To let a gain run, raise
 the day's target first.
 
 You need not work it out: on the dashboard, the card of an open position says
@@ -60,14 +60,14 @@ You need not work it out: on the dashboard, the card of an open position says
    holds the restart back, because no exit is decided while the position monitor starts again.
 
 > [!NOTE]
-> A stop-loss is written with its minus sign: −15 for a loss of 15 %. WATA refuses one at zero or above, and a take-profit
+> A stop-loss is written with its minus sign: −15 for a loss of 15%. WATA refuses one at zero or above, and a take-profit
 > at zero or under.
 
 The new levels apply to the positions already held too: one that is past a new stop-loss is sold on the first price after
 the restart. Until then, the position's card shows the new levels and says that the position monitor still sells by those it
 started with.
 
-![The settings Stop-loss, at −15 %, and Take-profit, at 60 %, each with the services that read it and a button that says what it changes.](../pictures/exits-settings.webp)
+![The settings Stop-loss, at −15%, and Take-profit, at 60%, each with the services that read it and a button that says what it changes.](../pictures/exits-settings.webp)
 
 Test a level before you trust it: a [sweep](../research/sweeps-and-robustness.md) plays the same days with several values
 side by side.
@@ -83,10 +83,10 @@ At the day's target or above it, the target sells first on a day that starts at 
 counts as much as a whole one in the day's result. The trailing stop then acts only on a day already at a loss. The console
 says so before you save such a setting.
 
-With 5 % and 8 points, and a day's target high enough to let it run, a position whose best was +20 % is sold at +12 %. One
-whose best was only +5 % is sold at −3 %:
+With 5% and 8 points, and a day's target high enough to let it run, a position whose best was +20% is sold at +12%. One
+whose best was only +5% is sold at −3%:
 
-![Two positions under the same trailing stop. The first rises to +20 % and is sold at +12 %. The second rises to +5 % and is sold at −3 %.](../pictures/trailing-stop.svg)
+![Two positions under the same trailing stop. The first rises to +20% and is sold at +12%. The second rises to +5% and is sold at −3%.](../pictures/trailing-stop.svg)
 
 > [!TIP]
 > For the stop to stand above the price you paid, set the second number below the first. In a fast market the sale can still
@@ -95,8 +95,8 @@ whose best was only +5 % is sold at −3 %:
 ## Sell at a target for the day
 
 The day's target sells a position once the day, this position included, is good enough. Results are multiplied, as if each
-trade had used the whole account: after a trade closed at +1 %, an open position at +0.7 % makes a day of +1.71 %, which
-reaches a target of 1.7 %.
+trade had used the whole account: after a trade closed at +1%, an open position at +0.7% makes a day of +1.71%, which
+reaches a target of 1.7%.
 
 The target sells, it does not stop WATA from buying again. Another setting does, **No entry above this day's result**. Keep
 it under the target: otherwise a position bought after the target can be sold again almost at once.

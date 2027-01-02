@@ -171,7 +171,7 @@ func JudgeRestarted(model *Model, results, tested []float64, differ []string) *J
 	if test == nil {
 		j.Verdict = NoEdge
 		j.Reasons = append(j.Reasons, "its reference makes "+signed(model.Reference.Drawn.Mean)+
-			" % a trade, no more than random entries ("+signed(model.Reference.Drawn.H1Mean)+" %): there is no edge to watch")
+			"% a trade, no more than random entries ("+signed(model.Reference.Drawn.H1Mean)+"%): there is no edge to watch")
 		return j
 	}
 	if count < judgedFrom {
@@ -183,13 +183,13 @@ func JudgeRestarted(model *Model, results, tested []float64, differ []string) *J
 	var unusual []string
 	under := strconv.Itoa(unusualUnder)
 	if rare(j.Rank) {
-		unusual = append(unusual, "its result ("+pynum.Signed(cumulative, 2)+" %) is under "+under+" % of its reference's paths")
+		unusual = append(unusual, "its result ("+pynum.Signed(cumulative, 2)+"%) is under "+under+"% of its reference's paths")
 	}
 	if rare(j.DrawdownRank) {
-		unusual = append(unusual, "fewer than "+under+" % of its reference's paths fell as deep ("+pynum.Fixed(fall, 2)+" %)")
+		unusual = append(unusual, "fewer than "+under+"% of its reference's paths fell as deep ("+pynum.Fixed(fall, 2)+"%)")
 	}
 	if j.StreakRank != nil && *j.StreakRank < unusualUnder {
-		unusual = append(unusual, "fewer than "+under+" % of its reference's paths lost "+strconv.Itoa(streak)+" trades in a row")
+		unusual = append(unusual, "fewer than "+under+"% of its reference's paths lost "+strconv.Itoa(streak)+" trades in a row")
 	}
 	pastHalf := *j.CUSUM >= test.H/2
 	switch {
@@ -197,7 +197,7 @@ func JudgeRestarted(model *Model, results, tested []float64, differ []string) *J
 		j.Verdict = Broken
 		j.Reasons = append(j.Reasons, "its trades look like random entries' rather than its reference's: the test passed "+
 			"its threshold at trade "+strconv.Itoa(*j.AlarmAt)+", which trades like the reference's do at most "+
-			strconv.FormatInt(pynum.RoundInt(test.Alpha*100), 10)+" % of the time")
+			strconv.FormatInt(pynum.RoundInt(test.Alpha*100), 10)+"% of the time")
 		j.Reasons = append(j.Reasons, unusual...)
 	case pastHalf || len(unusual) > 0:
 		j.Verdict = Watch
@@ -208,8 +208,8 @@ func JudgeRestarted(model *Model, results, tested []float64, differ []string) *J
 		j.Reasons = append(j.Reasons, unusual...)
 	case j.Rank != nil && j.Rank.Float() > betterOver:
 		j.Verdict = BetterThanExpected
-		j.Reasons = append(j.Reasons, "its result ("+pynum.Signed(cumulative, 2)+" %) is above "+strconv.Itoa(betterOver)+
-			" % of its reference's paths: luckier than the backtest, which is no reason to trust it more")
+		j.Reasons = append(j.Reasons, "its result ("+pynum.Signed(cumulative, 2)+"%) is above "+strconv.Itoa(betterOver)+
+			"% of its reference's paths: luckier than the backtest, which is no reason to trust it more")
 	default:
 		j.Verdict = AsExpected
 		j.Reasons = append(j.Reasons, "its trades are what its reference led to expect")
@@ -417,7 +417,7 @@ func ReadinessUnmet(j *Judgement) []string {
 	if j.Verdict == Broken {
 		unmet = append(unmet, "its paper trades look like random entries', not like its reference's")
 	} else if rare(j.Rank) {
-		unmet = append(unmet, "its paper result is under "+strconv.Itoa(unusualUnder)+" % of its reference's paths")
+		unmet = append(unmet, "its paper result is under "+strconv.Itoa(unusualUnder)+"% of its reference's paths")
 	}
 	return unmet
 }
@@ -433,7 +433,7 @@ func Said(name string, j *Judgement) string {
 		reasons = string(unicode.ToUpper(first)) + reasons[size:]
 	}
 	said := "📐 WATA Edge Watch, " + name + ": " + label + " after " + counted.Of(j.N, "trade") + ", " +
-		pynum.Signed(j.Cumulative, 2) + " %. " + reasons + "."
+		pynum.Signed(j.Cumulative, 2) + "%. " + reasons + "."
 	if another := AnotherRule(j.RuleDiffers); another != "" {
 		said += " Mind that " + another + "."
 	}

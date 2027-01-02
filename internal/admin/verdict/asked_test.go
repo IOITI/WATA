@@ -33,17 +33,17 @@ func asked(t *testing.T, name string, answer func(fn string, given any) (any, er
 		if err != nil {
 			return reference.Different(q.Fn+" "+q.In, err, *q.Want)
 		}
-		text, err := pyjson.Marshal(got, pyjson.Style{})
+		whole, err := pyjson.Marshal(got, pyjson.Style{})
 		if err != nil {
 			return err
 		}
-		if string(text) != *q.Want {
+		if text := reference.Spaced(string(whole)); text != *q.Want {
 			at := 0
 			for at < len(text) && at < len(*q.Want) && text[at] == (*q.Want)[at] {
 				at++
 			}
 			from := max(0, at-150)
-			return reference.Different(q.Fn+" "+q.In, "…"+string(text[from:min(len(text), at+100)]),
+			return reference.Different(q.Fn+" "+q.In, "…"+text[from:min(len(text), at+100)],
 				"…"+(*q.Want)[from:min(len(*q.Want), at+100)])
 		}
 		return nil

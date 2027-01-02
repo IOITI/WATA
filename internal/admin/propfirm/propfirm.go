@@ -141,7 +141,7 @@ func (f *Figures) Request(riskPercent float64, productType string, accountMin, a
 		return nil, refuse.Invalidf("A product type is one of %s", strings.Join(productTypes, ", "))
 	}
 	if !(leastRisk <= riskPercent && riskPercent <= mostRisk) {
-		return nil, refuse.Invalidf("The risk per trade is from %s %% to %s %% of the balance",
+		return nil, refuse.Invalidf("The risk per trade is from %s%% to %s%% of the balance",
 			pynum.Repr(leastRisk), pynum.Repr(mostRisk))
 	}
 	for _, size := range []*float64{accountMin, accountMax} {

@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/reference"
 )
 
 // evenings makes what asks the service for runs by itself. Their steps have each look again when it is told to.
@@ -24,7 +25,7 @@ func (l *Living) evenings(log *slog.Logger) {
 	l.nightly = nightly.New(nightly.Options{
 		Runs: l.Runs, Requests: requests, Config: config, Log: log,
 		Say: func(_ context.Context, text string) error {
-			l.hear("said " + text)
+			l.hear("said " + reference.Spaced(text))
 			l.mu.Lock()
 			defer l.mu.Unlock()
 			if l.mute != "" {
