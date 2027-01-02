@@ -57,7 +57,7 @@ describe('a signal of the engine that bought', () => {
     expect(traceFigures(TRACE).map(({ label, ms }) => [label, ms])).toEqual([
       ['Bar close → received', 1070],
       ['Received → order left', 1950],
-      ['Order left → Saxo accepted', 260],
+      ['Order left → accepted', 260],
       ['Bar close → position seen', 4920],
     ])
   })
@@ -96,7 +96,7 @@ describe('a signal of TradingView, or sent by hand', () => {
     expect(items[2].timestamp).toBe('14:31:03.020 · +1.9 s from its reception · +1.9 s after the step before')
     expect(traceFigures(received).map(({ label }) => label)).toEqual([
       'Received → order left',
-      'Order left → Saxo accepted',
+      'Order left → accepted',
       'Received → position seen',
     ])
   })

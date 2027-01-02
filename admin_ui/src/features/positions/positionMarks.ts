@@ -34,13 +34,16 @@ export function reasonLevel(reason: string | null, openPrice: number | null): { 
 
 /**
  * The signal, the purchase and the sale, at their moments. A long's signal and its purchase are two arrows under the same
- * bars, whose words would cover one another when WATA bought at once: one arrow then says both.
+ * bars, whose words would cover one another when WATA bought at once: the purchase's alone is drawn then. While the
+ * position is held its price is the line's, not the arrow's too: the purchase is near the chart's left edge, which cuts
+ * longer words on a phone.
  */
 export function positionMarkers(position: Position, signal: PositionChartRefs['signal']): ChartMark[] {
   const marks: ChartMark[] = []
   const signalled = momentOf(signal?.signal_timestamp)
   const long = signal?.action === 'long'
   const opened = momentOf(position.execution_time_open)
+  const closed = momentOf(position.execution_time_close)
   const atOnce = long && signalled !== null && opened !== null && Math.abs(opened - signalled) < 2 * BAR_MS
   if (signalled !== null && signal && !(atOnce && position.position_open_price !== null)) {
     marks.push({
@@ -50,11 +53,10 @@ export function positionMarkers(position: Position, signal: PositionChartRefs['s
   }
   if (opened !== null && position.position_open_price !== null) {
     marks.push({
-      id: 'bought', t: opened, shape: 'arrowUp', tone: 'info', label: `${atOnce ? 'Signal long, bought' : 'Bought'} ${position.position_open_price}`,
+      id: 'bought', t: opened, shape: 'arrowUp', tone: 'info', label: closed === null ? 'Bought' : `Bought ${position.position_open_price}`,
       position: 'below', price: position.position_open_price,
     })
   }
-  const closed = momentOf(position.execution_time_close)
   const result = position.position_total_performance_percent
   if (closed !== null && position.position_close_price !== null && result !== null) {
     const tone: StatusTone = result > 0 ? 'success' : result < 0 ? 'danger' : 'neutral'

@@ -82,7 +82,10 @@ async function until(done, seconds = 120) {
 }
 
 const RUN = 'EMA cross 20/50, 3 minutes'
-/** The backtests, by their names: one script, its two lengths and its bars changed. The first is the one the pictures read. */
+/**
+ * The backtests, by their names: one script, its two lengths and its bars changed. The first is the one the pictures read.
+ * They stop for the day at the example's own target: the made-up day's is higher, for its open position (dev/console.py).
+ */
 const BACKTESTS = { [RUN]: ['3', 20, 50], 'EMA cross 9/21, 10 minutes': ['10', 9, 21], 'EMA cross 12/26, 5 minutes': ['5', 12, 26] }
 
 const script = async (ask) => (await ask('/api/ta/scripts')).items.find((one) => one.name === 'EMA cross')
@@ -94,7 +97,7 @@ const backtests = once(async (ask) => {
   for (const [name, [timeframe, ...lengths]] of Object.entries(BACKTESTS)) {
     if (known.includes(name)) continue
     await ask('/api/backtests', {
-      name, from: '2026-11-02', to: '2026-12-16', indice: 'us100', changes: {}, baseline: { repetitions: 100 },
+      name, from: '2026-11-02', to: '2026-12-16', indice: 'us100', changes: { day_profit_target: 1.7 }, baseline: { repetitions: 100 },
       source: {
         kind: 'pine', script: { id, version }, asset: { provider: 'capital', key: 'US100' }, side: 'bid',
         bars: { type: 'time', timeframe }, inputs: lengths.map((value, place) => ({ id: `in_${place}`, value })),
@@ -127,16 +130,6 @@ const conversation = once(async (ask) => {
 const signal = async (ask) =>
   (await ask('/api/journal?limit=60')).items.find((one) => one.signal_timestamp.includes('T14:45:00') && one.position_id).signal_uuid
 
-/** What the dashboard's line of the open position would hold had its page been open since the purchase: its turbo's recorded prices. */
-const held = async (ask) => {
-  const [position] = (await ask('/api/overview')).open_positions
-  const { turbo } = await ask(`/api/positions/${position.position_id}/chart`)
-  const { bars } = await ask(`/api/data/assets/${turbo}/bars?start=${position.execution_time_open.slice(0, 10)}&interval=10`)
-  const samples = bars.map(([start, , , , bid]) => ({ t: (start + 10) * 1000, v: Math.round((bid / position.position_open_price - 1) * 10000) / 100 }))
-    .filter((one) => one.t >= Date.parse(position.execution_time_open))
-  return { 'wata.live-samples': JSON.stringify({ [position.position_id]: samples }) }
-}
-
 /** The conversation's answer, without the list of what the agent did to find it. */
 const answerAlone = (page) => page.getByRole('main').getByRole('button', { name: /^Steps/ }).click()
 
@@ -159,17 +152,17 @@ const WIDE = 1100
 /**
  * `at`: the page, or what finds its address; `of`: what of it is taken, the smallest part that holds something unless it says
  * otherwise. The window is as wide as makes a panel the width the guide shows it at, with the menu folded unless `menu` is set.
- * `kept`: what the browser's tab has kept before the page opens. `phones`: pages on a phone, side by side, each with what is
- * done on it first.
+ * `phones`: pages on a phone, side by side, each with what is done on it first.
  */
 const PICTURES = {
-  dashboard: { at: '/', of: theWindow, width: 1360, height: 1020, menu: true, kept: held, first: unfold('Results', 'Research', 'Technical Analysis') },
+  dashboard: { at: '/', of: theWindow, width: 1360, height: 1020, menu: true, first: unfold('Results', 'Research', 'Technical Analysis') },
   'signal-path': { at: async (ask) => `/signals/${await signal(ask)}`, of: downTo(860), width: WIDE, first: foldAll },
   'signal-rules': { at: '/ta/signals', of: downTo(860), width: WIDE },
   indicator: { at: async (ask) => `/ta/indicators/${(await script(ask)).id}?tab=chart`, of: downTo(panel('On a chart')), width: WIDE },
   // With what the agent said of the run, which its conversation leaves on the run's page.
   backtest: {
-    at: async (ask) => `/backtests/${await conversation(ask) && await run(ask)}`, of: downTo(panel('Can it be believed?')), width: WIDE,
+    at: async (ask) => `/backtests/${await conversation(ask) && await run(ask)}`, width: WIDE,
+    of: downTo((page) => page.getByText(/days asked were traded/)),
   },
   'market-days': {
     at: async (ask) => `/market-days?${await configurations(ask)}`, width: WIDE,
@@ -181,7 +174,7 @@ const PICTURES = {
   },
   phones: {
     phones: [
-      { at: '/', kept: held },
+      { at: '/' },
       { at: '/', first: (page) => page.getByRole('button', { name: /^Navigation/ }).click() },
       { at: async (ask) => `/signals/${await signal(ask)}` },
     ],
@@ -234,7 +227,7 @@ async function webp(page, taken, line) {
 const browser = await chromium.launch({ channel: 'chrome' })
 
 /** A page of the console, signed in, at the hour it is for the made-up WATA. */
-async function opened({ at, width = 880, height = 2400, menu = false, kept, first }, theme, phone = false) {
+async function opened({ at, width = 880, height = 2400, menu = false, first }, theme, phone = false) {
   const context = await browser.newContext({
     baseURL: CONSOLE, viewport: phone ? { width: 390, height: 844 } : { width, height }, isMobile: phone, hasTouch: phone,
     deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce', locale: 'en-GB', timezoneId: 'Europe/Paris',
@@ -246,9 +239,8 @@ async function opened({ at, width = 880, height = 2400, menu = false, kept, firs
   }
   await ask('/api/session', { password: PASSWORD })
   const hour = Date.parse((await context.request.get('/api/session')).headers().date)
-  await context.addInitScript(([ahead, folded, samples]) => {
+  await context.addInitScript(([ahead, folded]) => {
     window.localStorage.setItem('wata.sidebar.collapsed', String(folded))
-    for (const [key, value] of Object.entries(samples)) window.sessionStorage.setItem(key, value)
     const Machine = Date
     window.Date = class extends Machine {
       constructor(...given) {
@@ -258,7 +250,7 @@ async function opened({ at, width = 880, height = 2400, menu = false, kept, firs
         return Machine.now() + ahead
       }
     }
-  }, [hour - Date.now(), !menu, kept ? await kept(ask) : {}])
+  }, [hour - Date.now(), !menu])
   const page = await context.newPage()
   page.setDefaultTimeout(5000)
   await page.goto(typeof at === 'string' ? at : await at(ask), { waitUntil: 'load' })

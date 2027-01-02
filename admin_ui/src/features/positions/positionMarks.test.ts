@@ -43,15 +43,21 @@ describe('a real position on its chart', () => {
     expect(positionMarkers(position(), null).map((mark) => mark.id)).toEqual(['bought', 'sold'])
   })
 
-  it('says a long’s signal and its purchase by one arrow when WATA bought at once, whose words would cover one another', () => {
+  it('draws a long’s purchase alone when WATA bought at once: its words and its signal’s would cover one another', () => {
     const marks = (action: string, signalled: string) =>
       positionMarkers(position({ action }), { action, signal_timestamp: signalled }).map((mark) => [mark.id, mark.label])
 
-    expect(marks('long', '2026-10-19T09:00:03Z')[0]).toEqual(['bought', 'Signal long, bought 5'])
+    expect(marks('long', '2026-10-19T09:00:03Z')[0]).toEqual(['bought', 'Bought 5'])
     // Two bars later, each has its own.
     expect(marks('long', '2026-10-19T08:59:45Z').slice(0, 2)).toEqual([['signal', 'Signal long'], ['bought', 'Bought 5']])
     // A short's signal is over the bars, its purchase under them.
     expect(marks('short', '2026-10-19T09:00:03Z').slice(0, 2)).toEqual([['signal', 'Signal short'], ['bought', 'Bought 5']])
+  })
+
+  it('names the purchase of a position still held in a word, its price being its line’s: a phone cut longer ones at the left', () => {
+    const held = position({ execution_time_close: null, position_close_price: null, position_total_performance_percent: null })
+
+    expect(positionMarkers(held, null).map((mark) => mark.label)).toEqual(['Bought'])
   })
 
   it('draws over the bid while held the price paid, its best and worst, and the level of its close', () => {

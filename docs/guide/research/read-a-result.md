@@ -12,7 +12,7 @@ of the page leads to each of them, and the bar at its top on a smaller screen.
 
 This one made a little money, and is still not to be believed:
 
-![A run's page: the panel Can it be believed? answers not yet. Under it, +0.78% in 70 trades, better than 87% of the random runs, with a worst drawdown of −28.95%.](../pictures/backtest.webp)
+![A run's page: the panel Can it be believed? answers not yet. Under it, +0.78% in 70 trades, better than 88% of the random runs, with a worst drawdown of −28.95%.](../pictures/backtest.webp)
 
 ## Can it be believed?
 

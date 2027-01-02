@@ -255,7 +255,7 @@ export function traceFigures(trace: SignalTrace): TraceFigure[] {
     },
     {
       key: 'to_accepted',
-      label: 'Order left → Saxo accepted',
+      label: 'Order left → accepted',
       ms: between(buy?.sent_at, buy?.accepted_at),
       hint: 'Saxo’s answer to the order',
     },

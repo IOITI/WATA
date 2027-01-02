@@ -30,7 +30,7 @@
 
 <p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/guide/pictures/dashboard-dark.webp">
-  <img src="docs/guide/pictures/dashboard.webp" alt="The dashboard during a session: the day's result, its performance against the target, the trades made, whether the next signal would be bought, and the open position with its live line.">
+  <img src="docs/guide/pictures/dashboard.webp" alt="The dashboard during a session: the day's result, its performance against the target, the trades made, whether the next signal would be bought, and the open position with its result, the levels at which WATA sells it and its chart.">
 </picture></p>
 
 <p align="center"><sub>Every picture here comes from a made-up WATA: no figure is that of a real account.</sub></p>
@@ -90,7 +90,7 @@ and nothing overnight.
     <td width="50%" valign="top">
       <p><a href="docs/guide/research/read-a-result.md"><picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/guide/pictures/backtest-dark.webp">
-        <img src="docs/guide/pictures/backtest.webp" alt="A run's page: +0.78% in 70 trades, better than 87% of the random runs, with a worst drawdown of −28.95%. The panel Can it be believed? answers: not yet.">
+        <img src="docs/guide/pictures/backtest.webp" alt="A run's page: the panel Can it be believed? answers not yet. Under it, +0.78% in 70 trades, better than 88% of the random runs, with a worst drawdown of −28.95%.">
       </picture></a></p>
       <p><b>A run that made money, and is not to be believed.</b> <a href="docs/guide/research/read-a-result.md">Read a result</a></p>
     </td>
