@@ -34,7 +34,7 @@
     "@tanstack/react-query": "^5.104.2",
     "acorn": "8.19.0",
     "framer-motion": "^13.5.1",
-    "ioiti-ui": "github:IOITI/ioiti-ui#v1.19.0",
+    "ioiti-ui": "github:IOITI/ioiti-ui#v1.20.0",
     "lightweight-charts": "^5.2.1",
     "lucide-react": "^1.55.0",
     "pinescript-v6-validator": "0.4.3",
