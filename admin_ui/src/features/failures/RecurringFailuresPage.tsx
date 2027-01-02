@@ -1,4 +1,4 @@
-// Analysis › Recurring failures: what the notes on the sessions of the index say of a strategy, cause by cause
+// Research › Recurring failures: what the notes on the sessions of the index say of a strategy, cause by cause
 // (internal/admin/causes). How many sessions somebody looked at comes first: a cause is only as sure as that. A day that
 // failed once is not corrected; what comes back, over weeks, is worth a test (its own page, CausePage.tsx).
 

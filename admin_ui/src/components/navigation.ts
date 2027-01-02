@@ -12,9 +12,10 @@ import type { Menu, MenuEntry, MenuSection as MenuSectionOptions } from 'ioiti-u
 /** The interface's name: in the sidebar, and at the end of every tab's title ("Orders · WATA Admin"). */
 export const APP_NAME = 'WATA Admin'
 
-export type MenuSection = 'Trading' | 'Analysis' | 'Data' | 'Technical Analysis' | 'AI agent' | 'Documentation' | 'Operations'
+export type MenuSection = 'Trading' | 'Results' | 'Research' | 'Data' | 'Technical Analysis' | 'AI agent' | 'Documentation' | 'Operations'
 
-export const MENU_SECTIONS: MenuSection[] = ['Trading', 'Analysis', 'Data', 'Technical Analysis', 'AI agent', 'Documentation', 'Operations']
+// Results: what the trades that were made gave. Research: what is tried before it trades.
+export const MENU_SECTIONS: MenuSection[] = ['Trading', 'Results', 'Research', 'Data', 'Technical Analysis', 'AI agent', 'Documentation', 'Operations']
 
 // How the sidebar draws each section. Trading stays open; the others fold under their heading, each reader's choice
 // kept by the browser, the one of the page shown always open. The AI agent and the documentation are one entry each, at the
@@ -22,7 +23,8 @@ export const MENU_SECTIONS: MenuSection[] = ['Trading', 'Analysis', 'Data', 'Tec
 // no step of a section in their trails ("Home › AI agent › Memory").
 const SECTION_OPTIONS: Record<MenuSection, Omit<MenuSectionOptions<MenuSection>, 'id'>> = {
   Trading: {},
-  Analysis: { foldable: true },
+  Results: { foldable: true },
+  Research: { foldable: true },
   Data: { foldable: true },
   'Technical Analysis': { foldable: true },
   'AI agent': { place: 'footer' },
@@ -34,31 +36,31 @@ export const MENU: MenuEntry<MenuSection>[] = [
   { id: 'dashboard', path: '/', label: 'Dashboard', section: 'Trading' },
   { id: 'positions', path: '/positions', label: 'Positions', section: 'Trading' },
   { id: 'orders', path: '/orders', label: 'Orders', section: 'Trading' },
-  { id: 'signals', path: '/signals', label: 'Signals', section: 'Trading' },
+  // Not "Signals": the Signal rules, which raise some of them, are a page of their own.
+  { id: 'signals', path: '/signals', label: 'Signals received', section: 'Trading' },
   { id: 'watchlist', path: '/watchlist', label: 'Watchlist', section: 'Trading' },
   // Every day the trader takes no entry, or fewer: US holidays and early closes, closed dates, release windows.
   { id: 'market-calendar', path: '/market-calendar', label: 'Market calendar', section: 'Trading' },
-  { id: 'performance', path: '/performance', label: 'Performance', section: 'Analysis' },
-  { id: 'report', path: '/report', label: 'Report', section: 'Analysis' },
-  { id: 'exits', path: '/exits', label: 'Exits', section: 'Analysis' },
-  { id: 'timing', path: '/timing', label: 'Execution timing', section: 'Analysis' },
-  // What kind of day each session of the index was, and how each backtest configuration did on it.
-  { id: 'market-days', path: '/market-days', label: 'Market days', section: 'Analysis' },
-  // What the notes on those sessions say of a strategy, cause by cause: which failures come back, and after which change.
-  { id: 'recurring-failures', path: '/recurring-failures', label: 'Recurring failures', section: 'Analysis' },
-  { id: 'backtests', path: '/backtests', label: 'Backtests', section: 'Analysis' },
+  { id: 'performance', path: '/performance', label: 'Performance', section: 'Results' },
+  { id: 'report', path: '/report', label: 'Report', section: 'Results' },
+  { id: 'exits', path: '/exits', label: 'Exits', section: 'Results' },
+  { id: 'timing', path: '/timing', label: 'Execution timing', section: 'Results' },
+  { id: 'backtests', path: '/backtests', label: 'Backtests', section: 'Research' },
   // Each shadow rule's paper days and report, and the signals WATA received, traded on paper.
-  { id: 'paper', path: '/backtests/paper', label: 'Paper trading', section: 'Analysis', parent: 'backtests' },
+  { id: 'paper', path: '/backtests/paper', label: 'Paper trading', section: 'Research', parent: 'backtests' },
   // Several configurations on one account, beside the best of them alone.
-  { id: 'portfolios', path: '/backtests/portfolios', label: 'Portfolios', section: 'Analysis', parent: 'backtests' },
-  { id: 'experiments', path: '/backtests/experiments', label: 'Experiments', section: 'Analysis', parent: 'backtests' },
+  { id: 'portfolios', path: '/backtests/portfolios', label: 'Portfolios', section: 'Research', parent: 'backtests' },
+  { id: 'experiments', path: '/backtests/experiments', label: 'Experiments', section: 'Research', parent: 'backtests' },
+  // What kind of day each session of the index was, and how each backtest configuration did on it.
+  { id: 'market-days', path: '/market-days', label: 'Market days', section: 'Research' },
+  // What the notes on those sessions say of a strategy, cause by cause: which failures come back, and after which change.
+  { id: 'recurring-failures', path: '/recurring-failures', label: 'Recurring failures', section: 'Research' },
   { id: 'providers', path: '/data/providers', label: 'Providers', section: 'Data' },
   { id: 'assets', path: '/data/assets', label: 'Assets View', section: 'Data' },
   { id: 'ta-indicators', path: '/ta/indicators', label: 'Indicators', section: 'Technical Analysis' },
   // LuxAlgo's concepts and indicators, read through the admin; an indicator taken becomes one of the Indicators.
   { id: 'ta-luxalgo', path: '/ta/luxalgo', label: 'LuxAlgo Library', section: 'Technical Analysis', parent: 'ta-indicators' },
   { id: 'ta-charts', path: '/ta/charts', label: 'Charts', section: 'Technical Analysis' },
-  // "Signal rules": the Trading section's Signals page sends signals by hand.
   { id: 'ta-signals', path: '/ta/signals', label: 'Signal rules', section: 'Technical Analysis' },
   // How the engine runs the rules, under them.
   { id: 'ta-monitor', path: '/ta/monitor', label: 'Engine monitor', section: 'Technical Analysis', parent: 'ta-signals' },

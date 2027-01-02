@@ -52,7 +52,7 @@ export const CATALOG: ConfigCatalog = {
     { id: 'admin', name: 'Admin', container: 'admin1', profile: 'admin' },
   ],
   consumers: [{ id: 'dashboard', name: "The dashboard's limits", live: false }],
-  sections: ['Trading', 'Analysis', 'Data', 'Technical Analysis', 'Operations'],
+  sections: ['Trading', 'Results', 'Research', 'Data', 'Technical Analysis', 'Operations'],
   groups: [
     { id: 'hours', title: 'Market hours and calendar', summary: 'When WATA trades.', section: 'Trading' },
     { id: 'exits', title: 'Exits', summary: 'When a position is sold.', section: 'Trading' },

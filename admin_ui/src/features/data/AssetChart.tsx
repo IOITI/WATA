@@ -350,7 +350,7 @@ export function AssetChart({
                 hasVolume={volumeShown && chart.kind === 'time'}
               />
               {/* With the legend, which says what is drawn, and not in the row of buttons above: one more
-                  there wraps it. Not "Signals" alone: that is the name of a page in the menu. */}
+                  there wraps it. */}
               {full && (
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                   {chart.kind === 'time' && (

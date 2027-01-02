@@ -185,7 +185,7 @@ describe('the Experiments page', () => {
     expect(elsewhere.closest('a')).toBeNull()
     expect(within(elsewhere.closest('tr') as HTMLElement).getByText('35 tried in all')).toBeInTheDocument()
     const trail = screen.getAllByRole('navigation', { name: 'Breadcrumb' })[0]
-    expect(trail).toHaveTextContent(/Analysis.*Backtests.*Experiments/)
+    expect(trail).toHaveTextContent(/Research.*Backtests.*Experiments/)
   })
 
   it('lets the operator move the lock box, and clear it', async () => {

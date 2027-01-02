@@ -31,7 +31,7 @@ ready to send:
 |---|---|
 | A backtest, or one of its days | **Analyse it**, **Stress it**, **Why did this day lose?** |
 | **Positions**, a position opened | **Why did it end so?**, **Was the fill fair?** |
-| **Signals**, one signal | **Why this outcome?**, **Was it worth it?** |
+| **Signals received**, one signal | **Why this outcome?**, **Was it worth it?** |
 | **Report**, a day | **How did it go?**, **What went wrong?** |
 | A signal rule | **Is it ready to go live?** |
 | A script | **Review it**, **Explain it**, **Improve it** |

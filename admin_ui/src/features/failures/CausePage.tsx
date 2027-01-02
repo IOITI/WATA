@@ -1,4 +1,4 @@
-// Analysis › Recurring failures › a cause: the sessions of a strategy it was noted on, one by one and week by week, what
+// Research › Recurring failures › a cause: the sessions of a strategy it was noted on, one by one and week by week, what
 // kind of sessions they were, how often it was noted before and after each change, the tests that fit it and what was
 // tried against it already (GET /api/market-days/causes/<cause>). From here an experiment is opened, a hypothesis filed
 // for the research autopilot, or the AI agent asked: nothing on this page corrects anything by itself.

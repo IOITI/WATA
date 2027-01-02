@@ -228,7 +228,7 @@ describe('Paper trading', () => {
     // The signals WATA received have their place too.
     expect(screen.getByText('The signals WATA received')).toBeInTheDocument()
     const trail = screen.getAllByRole('navigation', { name: 'Breadcrumb' })[0]
-    expect(trail).toHaveTextContent(/Analysis.*Backtests.*Paper trading/)
+    expect(trail).toHaveTextContent(/Research.*Backtests.*Paper trading/)
   })
 
   it('says whether a rule still looks like its reference, and where it says why', async () => {

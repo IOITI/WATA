@@ -1,5 +1,5 @@
 """
-Analysis › Recurring failures, from outside: what the notes on a strategy's sessions add up to, the operator's own notes, and the
+Research › Recurring failures, from outside: what the notes on a strategy's sessions add up to, the operator's own notes, and the
 experiment opened on a cause. A run of a made-up script lost on most of five weeks; what somebody noted of it is written here.
 """
 

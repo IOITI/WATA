@@ -27,7 +27,7 @@ the console. The certificates are free and renewed by themselves.
 ## A Telegram bot
 
 WATA tells you there what it buys and sells, which purchases failed, and when Saxo asks you to sign in. A signal that your
-rules refuse is not said there: the console's **Signals** page shows them all.
+rules refuse is not said there: the console's page **Signals received** shows them all.
 
 1. In Telegram, write to **@BotFather**: `/newbot`, a name, then a username that ends in `bot`. It answers with the bot's
    token.

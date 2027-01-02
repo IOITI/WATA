@@ -62,6 +62,11 @@
 - **The Watchlist names each line by its index and its direction together**, and on a phone says first whether each is ready.
 - **On Market days, a kind of day pressed lists its sessions**, each leading to its day: the calendar, where they are ringed, shows one month. Its marks are explained in one row, the rest behind "How to read this".
 
+**The menu says which pages look back, and which look for something better.**
+
+- **"Analysis" is now "Results"** (Performance, Report, Exits, Execution timing) **and "Research"** (Backtests, Paper trading, Portfolios, Experiments, Market days, Recurring failures). It held ten pages of two kinds.
+- **"Signals" is now "Signals received"**: it was easy to take for "Signal rules". No address changes.
+
 ## v1.10.1 - Four corrections
 
 **Release date:** 2027-01-01

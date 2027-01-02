@@ -163,7 +163,7 @@ const WIDE = 1100
  * done on it first.
  */
 const PICTURES = {
-  dashboard: { at: '/', of: theWindow, width: 1360, height: 1020, menu: true, kept: held, first: unfold('Analysis', 'Technical Analysis') },
+  dashboard: { at: '/', of: theWindow, width: 1360, height: 1020, menu: true, kept: held, first: unfold('Results', 'Research', 'Technical Analysis') },
   'signal-path': { at: async (ask) => `/signals/${await signal(ask)}`, of: downTo(860), width: WIDE, first: foldAll },
   'signal-rules': { at: '/ta/signals', of: downTo(860), width: WIDE },
   indicator: { at: async (ask) => `/ta/indicators/${(await script(ask)).id}?tab=chart`, of: downTo(panel('On a chart')), width: WIDE },

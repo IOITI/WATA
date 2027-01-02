@@ -245,7 +245,7 @@ export function SignalsPage() {
   return (
     <>
       <PageHeader
-        title="Signals"
+        title="Signals received"
         description="Every signal WATA received, and what the trader did with it."
         actions={<Freshness query={signalsQuery} every={EVERY_MS} />}
       />

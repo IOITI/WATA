@@ -12,6 +12,7 @@ import {
   FileText,
   FlaskConical,
   KeyRound,
+  Microscope,
   MonitorCog,
   Radio,
   Scale,
@@ -32,7 +33,8 @@ import type { MenuSection } from '@/components/navigation'
 // The menu's sections (components/navigation.ts), as the Configuration page groups its parameters under them.
 const SECTION_ICONS: Record<MenuSection, LucideIcon> = {
   Trading: ChartCandlestick,
-  Analysis: ChartNoAxesCombined,
+  Results: ChartNoAxesCombined,
+  Research: Microscope,
   Data: Database,
   'Technical Analysis': SquareFunction,
   'AI agent': Bot,

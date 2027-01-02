@@ -56,7 +56,7 @@ export interface CloseAsked {
   askedAt: number
 }
 
-/** A signal sent from the Signals page. */
+/** A signal sent from the page Signals received. */
 export interface SignalSent {
   signalUuid: string
   action: string

@@ -1,5 +1,5 @@
 """
-A made-up strategy whose sessions somebody noted, for Analysis › Recurring failures (FAKE_NOTES=1): a run of the EMA cross over
+A made-up strategy whose sessions somebody noted, for Research › Recurring failures (FAKE_NOTES=1): a run of the EMA cross over
 the sessions of the index made up, which its stop costs most of its losing ones; notes on two losing sessions in three, by
 Claude, by the AI agent and by the operator; a second version of the script on the way, after which it goes on; and an
 experiment that did not hold. Every figure here is drawn.

@@ -158,8 +158,8 @@ request is dropped and you keep the position.
 The next signal can buy again at once. To stay out, tick **Also pause new entries** before you slide: the sale leaves first,
 then new entries are [paused](protections.md#pause-new-entries) until you resume them.
 
-To sell everything at once, or when the position monitor is down, open **Signals**, then under **Send a signal** choose
-**Close all positions**: the trader sells them itself. You can also sell at Saxo, and WATA records it.
+To sell everything at once, or when the position monitor is down, open **Signals received**, then under **Send a signal**
+choose **Close all positions**: the trader sells them itself. You can also sell at Saxo, and WATA records it.
 
 ## When a sale does not go through
 
@@ -186,8 +186,8 @@ happen when the market jumps, no try goes through until that ends: sell it at Sa
 
 ## See how your trades ended
 
-**Exits**, under Analysis, sorts your closed trades in two ways: how they ended, then what they were bought on. Read three
-things of how they ended:
+**Exits**, under **Results** in the menu, sorts your closed trades in two ways: how they ended, then what they were bought
+on. Read three things of how they ended:
 
 - **Given back**, at the top: the average distance between a trade's best result and its close. A large one is a reason to
   try a trailing stop in a [backtest](../research/start-a-backtest.md).

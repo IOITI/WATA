@@ -307,7 +307,7 @@ describe('sign-out', () => {
         return json(204)
       },
     })
-    for (const key of KEPT) window.localStorage.setItem(key, '[{"id":"page-backtests","title":"Backtests","category":"Analysis"}]')
+    for (const key of KEPT) window.localStorage.setItem(key, '[{"id":"page-backtests","title":"Backtests","category":"Research"}]')
     window.localStorage.setItem('ioiti.theme', 'dark')
     const user = userEvent.setup()
     renderApp('/positions')

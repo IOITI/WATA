@@ -14,7 +14,7 @@ buys. The whole way usually takes about a second.
 | [A signal rule](../signals/signal-rules.md) | WATA runs your script on live prices and raises the signal itself |
 | TradingView | One of its alerts calls WATA's address |
 | The close of the day | WATA sends it at the time you set |
-| You | **Send a signal**, on the page **Signals** |
+| You | **Send a signal**, on the page **Signals received** |
 
 Each index listens to a single source, rules or TradingView. **Where each index's signals come from**, in **Configuration**
 under **Signals**, chooses which. With the two at once, each would close the positions of the other.
@@ -67,7 +67,7 @@ is then said to have **failed**, and Telegram tells you why.
 
 ## Find out what became of a signal
 
-1. Open **Signals**. The latest signal of each index is at the top, with what WATA did. **Signal journal** lists all that
+1. Open **Signals received**. The latest signal of each index is at the top, with what WATA did. **Signal journal** lists all that
    the trader decided, the newest first, with its reason.
 2. Choose the signal's time to open its own page.
 
@@ -96,7 +96,7 @@ opens on what Saxo answered, under **Cancellation**.
 
 ## Send a signal yourself
 
-To buy or sell a turbo by hand, open **Signals**. Under **Send a signal**, choose what to do and on which index, then
+To buy or sell a turbo by hand, open **Signals received**. Under **Send a signal**, choose what to do and on which index, then
 **Review and send**, and slide. The trader treats it as any other: the same checks apply, and an entry closes what is held
 the other way.
 
@@ -106,7 +106,7 @@ the other way.
 
 ## When it doesn't work
 
-- **A signal is in no list.** Look at the top of the page **Signals**: an index set to WATA's own rules ignores
+- **A signal is in no list.** Look at the top of the page **Signals received**: an index set to WATA's own rules ignores
   TradingView's alerts, and says how many it ignored. The journal only has what the trader read.
 - **Everything is refused.** The dashboard's **Next entry** lists what blocks entries now.
 - **The signal is too old.** It took more than **Oldest signal taken** to arrive. After a restart of the trader, only a

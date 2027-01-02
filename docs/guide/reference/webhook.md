@@ -30,8 +30,9 @@ A webhook is an address that TradingView calls when one of your alerts fires. WA
 TradingView fills in the two moments by itself as it sends. The address is the same for all your alerts.
 
 > [!TIP]
-> Try it with nothing held: an alert that asks for `close-position`, on a condition that is already true. **Signals** shows
-> it on arrival, and the journal says **Nothing to do**. Then delete that alert: each time it fires, it sells all you hold.
+> Try it with nothing held: an alert that asks for `close-position`, on a condition that is already true. **Signals
+> received** shows it on arrival, and the journal says **Nothing to do**. Then delete that alert: each time it fires, it
+> sells all you hold.
 
 ## The message
 
@@ -67,7 +68,7 @@ neither the console, nor your account.
 
 ## When it doesn't work
 
-Look at **Signals** first. If the signal is there, under **Latest signal per indice**, the webhook did its work: the
+Look at **Signals received** first. If the signal is there, under **Latest signal per indice**, the webhook did its work: the
 journal, below, says what the trader made of it.
 
 If it isn't, open **Logs**, choose the web server, and look at the moment of the alert:
@@ -77,7 +78,7 @@ If it isn't, open **Logs**, choose the web server, and look at the moment of the
 | `No token provided` | The address was copied without its end |
 | `Token verification failed` | The address is an old one: copy it again. If you have just made the token, restart the web server |
 | `Invalid data received` | The end of the line says what is wrong: a field that is missing, or an action misspelt |
-| `that index takes the TA engine's signals` | Set the index to `tradingview`, or switch the alert off. **Signals** counts them too |
+| `that index takes the TA engine's signals` | Set the index to `tradingview`, or switch the alert off. **Signals received** counts them too |
 | `Ignoring older signal` | A later signal on this index came first. TradingView dates a signal by the start of its bar: of two scripts on one index, the one with long bars loses. Write `{{timenow}}` in both moments, and see below |
 | `ahead of the server's clock` | The signal is dated more than five minutes ahead: `signal_timestamp` is written by hand, or the server's clock is wrong |
 | Nothing at that moment | The call did not arrive, or its message could not be read at all |

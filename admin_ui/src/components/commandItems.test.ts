@@ -12,7 +12,7 @@ describe('what the palette goes to', () => {
     const items = pageItems()
 
     expect(items.filter((item) => item.id.startsWith('page-'))).toHaveLength(MENU.length)
-    expect(items.find((item) => item.title === 'Backtests')).toMatchObject({ category: 'Analysis', href: '/backtests' })
+    expect(items.find((item) => item.title === 'Backtests')).toMatchObject({ category: 'Research', href: '/backtests' })
     expect(items.find((item) => item.title === 'New backtest')?.href).toBe('/backtests/new')
     // Nothing that trades or changes anything: each entry is a place, none an action.
     expect(items.every((item) => item.href !== undefined && item.action === undefined)).toBe(true)

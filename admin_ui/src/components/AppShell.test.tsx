@@ -492,7 +492,7 @@ describe('where the page is, in the top bar', () => {
     renderShell({ path: '/backtests/r1/days/2026-10-09' })
 
     expect(isCurrent(await wholeTrail().findByText('9 Oct 2026'))).toBe(true)
-    expect(wholeTrail().getByText('Analysis')).toBeInTheDocument()
+    expect(wholeTrail().getByText('Research')).toBeInTheDocument()
     expect(wholeTrail().getByRole('link', { name: 'Backtests' })).toHaveAttribute('href', '/backtests')
     expect(wholeTrail().getByRole('link', { name: 'Morning breakout' })).toHaveAttribute('href', '/backtests/r1')
     // On a narrow screen, the way back to the run stays.
@@ -582,7 +582,7 @@ describe('the menu', () => {
     const menu = within(await screen.findByRole('navigation', { name: 'Main' }))
 
     // An address each: what a right click offers to open in another tab.
-    for (const [label, path] of [['Dashboard', '/'], ['Positions', '/positions'], ['Orders', '/orders'], ['Signals', '/signals'], ['Watchlist', '/watchlist']]) {
+    for (const [label, path] of [['Dashboard', '/'], ['Positions', '/positions'], ['Orders', '/orders'], ['Signals received', '/signals'], ['Watchlist', '/watchlist']]) {
       expect(menu.getByRole('link', { name: label })).toHaveAttribute('href', path)
     }
     // The AI agent at the sidebar's foot, apart from the sections.
@@ -607,7 +607,7 @@ describe('the menu', () => {
     renderShell({ path: '/logs' })
     const menu = within(await screen.findByRole('navigation', { name: 'Main' }))
 
-    expect(menu.getByRole('button', { name: 'Analysis' })).toHaveAttribute('aria-expanded', 'false')
+    expect(menu.getByRole('button', { name: 'Research' })).toHaveAttribute('aria-expanded', 'false')
     expect(menu.queryByRole('link', { name: 'Backtests' })).not.toBeInTheDocument()
     // The page shown is under the System, in Operations: both open.
     expect(menu.getByRole('button', { name: 'Operations' })).toHaveAttribute('aria-expanded', 'true')
@@ -616,7 +616,7 @@ describe('the menu', () => {
     expect(menu.getByRole('link', { name: 'System' })).toHaveAttribute('href', '/system')
 
     // Unfolded, a section shows its entries; Paper trading is under the Backtests.
-    await user.click(menu.getByRole('button', { name: 'Analysis' }))
+    await user.click(menu.getByRole('button', { name: 'Research' }))
     await user.click(await menu.findByRole('button', { name: 'The pages under Backtests' }))
     expect(await menu.findByRole('link', { name: 'Paper trading' })).toHaveAttribute('href', '/backtests/paper')
   })

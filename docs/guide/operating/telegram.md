@@ -48,8 +48,8 @@ Today realized: 1.67%
 
 ## What it does not tell you
 
-- **A signal that was refused**, unless WATA sold the other side for it. A day can have many. **Signals**, in the console,
-  shows each with its reason.
+- **A signal that was refused**, unless WATA sold the other side for it. A day can have many. **Signals received**, in the
+  console, shows each with its reason.
 - **That a service is down.** A service that is down writes nothing. The console's top bar shows it, and an
   [outside watcher](../start/what-you-need.md#accounts-you-may-add) tells you when it matters most: the position monitor no
   longer hears Saxo, or the whole server is gone.

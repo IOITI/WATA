@@ -68,7 +68,7 @@ describe('the menu', () => {
     expect(trailFor(ADMIN_MENU, '/logs')).toEqual([{ label: 'Operations' }, { label: 'System', href: '/system' }, { label: 'Logs' }])
     expect(trailFor(ADMIN_MENU, '/audit')).toEqual([{ label: 'Operations' }, { label: 'System', href: '/system' }, { label: 'Audit trail' }])
     expect(trailFor(ADMIN_MENU, '/backtests/paper/live', { title: 'Paper report' })).toEqual([
-      { label: 'Analysis' },
+      { label: 'Research' },
       { label: 'Backtests', href: '/backtests' },
       { label: 'Paper trading', href: '/backtests/paper' },
       { label: 'Paper report' },
@@ -79,7 +79,7 @@ describe('the menu', () => {
 
   it('folds every section but Trading in the sidebar, each entry under its own', () => {
     const sections = sidebarSections(ADMIN_MENU)
-    expect(sections.filter((section) => section.foldable).map((section) => section.id)).toEqual(['Analysis', 'Data', 'Technical Analysis', 'Operations'])
+    expect(sections.filter((section) => section.foldable).map((section) => section.id)).toEqual(['Results', 'Research', 'Data', 'Technical Analysis', 'Operations'])
     for (const id of ['AI agent', 'Documentation']) expect(sections.find((section) => section.id === id)).toMatchObject({ place: 'footer', title: undefined })
     const children = (id: string) =>
       sections.flatMap((section) => section.items).find((item) => item.id === id)?.children?.map((child) => child.id)
@@ -117,7 +117,7 @@ describe('where a page is', () => {
     const day = { title: '9 Oct 2026', parents: [{ label: 'Morning breakout', href: '/backtests/r1' }] }
 
     expect(trailFor(ADMIN_MENU, '/backtests/r1/days/2026-10-09', day)).toEqual([
-      { label: 'Analysis' },
+      { label: 'Research' },
       { label: 'Backtests', href: '/backtests' },
       { label: 'Morning breakout', href: '/backtests/r1' },
       { label: '9 Oct 2026' },
@@ -125,7 +125,7 @@ describe('where a page is', () => {
   })
 
   it('has an end that says nothing until a deeper page has given its name', () => {
-    expect(trailFor(ADMIN_MENU, '/backtests/r1')).toEqual([{ label: 'Analysis' }, { label: 'Backtests', href: '/backtests' }, { label: UNNAMED }])
+    expect(trailFor(ADMIN_MENU, '/backtests/r1')).toEqual([{ label: 'Research' }, { label: 'Backtests', href: '/backtests' }, { label: UNNAMED }])
   })
 
   it('says of an address that is no page that it is none', () => {
@@ -137,6 +137,6 @@ describe('where a page is', () => {
   })
 
   it('reads the name a page of the menu gives itself nowhere: the menu names it', () => {
-    expect(trailFor(ADMIN_MENU, '/timing', { title: 'Timing of executions' })).toEqual([{ label: 'Analysis' }, { label: 'Execution timing' }])
+    expect(trailFor(ADMIN_MENU, '/timing', { title: 'Timing of executions' })).toEqual([{ label: 'Results' }, { label: 'Execution timing' }])
   })
 })

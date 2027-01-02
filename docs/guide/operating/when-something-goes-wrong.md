@@ -18,9 +18,9 @@ answers, look at Saxo: where they disagree, Saxo is right.
 
 ### The position monitor is down
 
-**To sell the position**, open **Signals**, and under **Send a signal** choose **Close all positions**. The trader does it,
-if the trader and **PostgreSQL** are up. Then check in **Positions** that it is gone: while the monitor is down, a sale that
-Saxo refuses is not tried again. If it is still there, sell it at Saxo.
+**To sell the position**, open **Signals received**, and under **Send a signal** choose **Close all positions**. The trader
+does it, if the trader and **PostgreSQL** are up. Then check in **Positions** that it is gone: while the monitor is down, a
+sale that Saxo refuses is not tried again. If it is still there, sell it at Saxo.
 
 **To keep it**, start the monitor again before anything else:
 
@@ -123,7 +123,7 @@ Capital.com's feed and the TA engine start with such a file, and do nothing. Res
 Go through these in order, and stop at the first that fits:
 
 1. On the **Dashboard**, **Next entry** lists what blocks an entry now: a pause, the hours, the day's limits.
-2. In **Signals**, the last signal reads **Refused** or **Failed**, with its reason.
+2. In **Signals received**, the last signal reads **Refused** or **Failed**, with its reason.
    [The checks, one by one](../trading/from-signal-to-order.md) says what each is about, and where to change it.
 3. The last signal is older than it should be: none reaches WATA. The source is to be looked at, not the trader.
 4. In **System**, the trader is not up, or Saxo asks you to sign in.

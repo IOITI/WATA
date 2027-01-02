@@ -19,7 +19,7 @@
   {"id": "downloads", "name": "Dukascopy's keeper"},
   {"id": "disk", "name": "The disk's alarms (health, Telegram, the scheduler's morning line) and its projection"}
  ],
- "sections": ["Trading", "Analysis", "Data", "Technical Analysis", "AI agent", "Operations"],
+ "sections": ["Trading", "Results", "Research", "Data", "Technical Analysis", "AI agent", "Operations"],
  "groups": [
   {
    "id": "day",
@@ -41,13 +41,13 @@
    "id": "report",
    "title": "Reporting",
    "summary": "What the daily report and the Report page project the account to, and what the bot answers.",
-   "section": "Analysis"
+   "section": "Results"
   },
   {
    "id": "backtests",
    "title": "Backtests",
    "summary": "Strategies replayed from the admin: how many, how long, where they are kept.",
-   "section": "Analysis"
+   "section": "Research"
   },
   {"id": "saxo", "title": "Saxo session and streaming", "summary": "How the services talk to Saxo.", "section": "Data"},
   {"id": "recorder", "title": "Price recorder", "summary": "Saxo's prices recorded for backtests.", "section": "Data"},
@@ -1556,7 +1556,7 @@
    "readers": ["web_server", "ta_engine"],
    "risk": "trading",
    "effects": [
-    "The web server answers a webhook for an indice set to the engine without storing it, and counts it for the Signals page.",
+    "The web server answers a webhook for an indice set to the engine without storing it, and counts it on the page Signals received.",
     "The TA engine sends a live rule's signals only for an indice set to the engine.",
     "A signal rule goes live only on an indice the web server runs with set to the engine."
    ],

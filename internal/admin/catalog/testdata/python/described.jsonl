@@ -1,4 +1,3 @@
-{"part": "", "at": 0, "name": "", "digest": "bfefceb1c59a3dd9"}
 {"part": "services", "at": 0, "name": "web_server", "digest": "9152e1cd72ca6826"}
 {"part": "services", "at": 1, "name": "trader", "digest": "9616b49708beef4a"}
 {"part": "services", "at": 2, "name": "position_monitor", "digest": "0759a7045e47ac24"}
@@ -16,19 +15,12 @@
 {"part": "consumers", "at": 4, "name": "downloads", "digest": "2773066ea5c97e37"}
 {"part": "consumers", "at": 5, "name": "disk", "digest": "4506ffaa5cffbd8b"}
 {"part": "sections", "at": 0, "name": "Trading", "digest": "bf4f112b077db80a"}
-{"part": "sections", "at": 1, "name": "Analysis", "digest": "f8b34038f48b5b6a"}
-{"part": "sections", "at": 2, "name": "Data", "digest": "9dbfe00da249a44c"}
-{"part": "sections", "at": 3, "name": "Technical Analysis", "digest": "e965d5dade305dfc"}
-{"part": "sections", "at": 4, "name": "AI agent", "digest": "afd3469596a880dd"}
-{"part": "sections", "at": 5, "name": "Operations", "digest": "1653365f65b9061d"}
 {"part": "groups", "at": 0, "name": "day", "digest": "3e5e62894a560acf"}
 {"part": "groups", "at": 1, "name": "hours", "digest": "0654905a13c92614"}
 {"part": "groups", "at": 2, "name": "signals", "digest": "918417bbe153c482"}
 {"part": "groups", "at": 3, "name": "sizing", "digest": "f8494427ae51b0c8"}
 {"part": "groups", "at": 4, "name": "exits", "digest": "71d63603d0fe5c59"}
 {"part": "groups", "at": 5, "name": "watchlist", "digest": "debcd39958b72678"}
-{"part": "groups", "at": 6, "name": "report", "digest": "aa90a7cc748f63b1"}
-{"part": "groups", "at": 7, "name": "backtests", "digest": "8199a9ffc433fa21"}
 {"part": "groups", "at": 8, "name": "saxo", "digest": "62b5db81224624a1"}
 {"part": "groups", "at": 9, "name": "recorder", "digest": "aeb5552d92dc21fe"}
 {"part": "groups", "at": 10, "name": "capital", "digest": "8c11d49cba4765cb"}
@@ -150,7 +142,6 @@
 {"part": "params", "at": 57, "name": "trade.config.turbo_cache.ttl_seconds", "digest": "12e3becc9440c46e"}
 {"part": "params", "at": 58, "name": "trade.rules[allowed_indices]", "digest": "5f0ec89d2f344dd8"}
 {"part": "params", "at": 59, "name": "trade.rules[allowed_indices].rule_config.indice_ids", "digest": "85931539bee0315f"}
-{"part": "params", "at": 60, "name": "trade.config.signal_sources", "digest": "f1ff3e6ba731b269"}
 {"part": "params", "at": 61, "name": "trade.rules[signal_validation]", "digest": "6daec65f742b22c4"}
 {"part": "params", "at": 62, "name": "trade.rules[signal_validation].rule_config.max_signal_age_seconds", "digest": "508dc0b6afb43e86"}
 {"part": "params", "at": 64, "name": "trade.config.trading_mode", "digest": "de22b27e75994f3e"}

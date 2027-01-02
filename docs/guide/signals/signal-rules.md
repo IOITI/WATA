@@ -145,4 +145,4 @@ the runs take and how many signals were sent. These are the usual reasons:
 | The bar closed too long ago | The engine reached the bar too late: the runs before it were long, or its prices came late. The signal is written down, not sent |
 | TradingView's signals trade this index | Set the index's source to the engine |
 | More than one rule is live | None of them sends: keep one |
-| The signal was sent, and refused | The trader said no. The signal's own page, under **Signals**, says why |
+| The signal was sent, and refused | The trader said no. The signal's own page, under **Signals received**, says why |

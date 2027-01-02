@@ -29,7 +29,7 @@ import type {
 export function pageItems(): SpotlightSearchItem[] {
   return [
     ...MENU.map((entry) => ({ id: `page-${entry.id}`, title: entry.label, category: entry.section, href: entry.path })),
-    { id: 'new-backtest', title: 'New backtest', category: 'Analysis', href: '/backtests/new', keywords: ['create', 'run'] },
+    { id: 'new-backtest', title: 'New backtest', category: 'Research', href: '/backtests/new', keywords: ['create', 'run'] },
     { id: 'new-script', title: 'New script', category: 'Technical Analysis', href: '/ta/indicators/new', keywords: ['create', 'indicator', 'strategy', 'library', 'pine'] },
   ]
 }

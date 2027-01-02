@@ -68,7 +68,7 @@ function CloseCard({ asked, onDismiss }: { asked: CloseAsked; onDismiss: () => v
 function SignalCard({ sent, onDismiss }: { sent: SignalSent; onDismiss: () => void }) {
   const { timezone } = useSession()
   const [now, setNow] = useState(() => Date.now())
-  // The journal's own query (the Signals page's), so that its table follows too.
+  // The journal's own query (the page Signals received's), so that its table follows too.
   const journalQuery = useQuery({ queryKey: ['journal'], queryFn: () => api.journal() })
   const entry = journalQuery.data?.items.find((item) => item.signal_uuid === sent.signalUuid)
   const bought = entry?.outcome === 'executed' ? entry.position_id : null

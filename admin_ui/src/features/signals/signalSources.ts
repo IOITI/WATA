@@ -1,4 +1,4 @@
-// What the Signals page says of the sources of the signals (trade.config.signal_sources), from what the web
+// What the page Signals received says of the sources of the signals (trade.config.signal_sources), from what the web
 // server runs with: each index set to the TA engine, whose live rule trades it alone, and the TradingView
 // alerts it answered without keeping since it started. An index absent takes TradingView's alerts, as
 // before, and is not said. Pure.

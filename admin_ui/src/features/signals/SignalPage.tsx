@@ -31,7 +31,7 @@ const SIGNAL_NOT_FOUND = {
   title: 'No such signal',
   description: 'Neither the TA engine nor the trader recorded a signal at this address: it may be mistyped.',
   suggestions: [
-    { label: 'Signals', href: '/signals', description: 'The signals the trader received, and what it did with each' },
+    { label: 'Signals received', href: '/signals', description: 'What the trader did with each' },
     { label: 'Signal rules', href: '/ta/signals', description: 'The rules the TA engine runs, each with its journal' },
   ],
 }

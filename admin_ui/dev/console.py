@@ -33,7 +33,7 @@ FAKE_EVENING=1        the market has closed: the days on paper, their reports, t
 FAKE_CLUSTER=ready    one of several servers (conformance/fakes/cluster.py): ready, behind, no-vote, no-leader, coming, three; alone
                       is one server that a cluster may be set up on
 FAKE_PORT=8082        the console's port
-FAKE_NOTES=1          a strategy whose sessions somebody noted (fake_failures.py): Analysis > Recurring failures; with FAKE_KEPT, since it
+FAKE_NOTES=1          a strategy whose sessions somebody noted (fake_failures.py): Research > Recurring failures; with FAKE_KEPT, since it
                       writes over the notes and the experiments kept there
 FAKE_KEPT=<folder>    where the backtests and the history downloaded stay, in the place of the checkout's var/lib
 """

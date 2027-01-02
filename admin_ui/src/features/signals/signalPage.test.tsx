@@ -66,7 +66,7 @@ describe('the page of one signal', () => {
 
     expect(await screen.findByRole('heading', { name: /^Long at / })).toBeInTheDocument()
     const trail = screen.getAllByRole('navigation', { name: 'Breadcrumb' })[0]
-    expect(within(trail).getByRole('link', { name: 'Signals' })).toHaveAttribute('href', '/signals')
+    expect(within(trail).getByRole('link', { name: 'Signals received' })).toHaveAttribute('href', '/signals')
     for (const step of ['Bar closed', 'Raised by the engine', 'Signal received', 'Purchase refused by Saxo', 'Seen by WATA']) {
       expect(screen.getAllByText(step).length).toBeGreaterThan(0)
     }

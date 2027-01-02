@@ -4,7 +4,7 @@ What WATA made with your money: the results, the daily report, the exits, and ho
 
 <!-- pages: /performance, /report, /timing -->
 
-Four pages of the menu, under **Analysis**, read the trades that WATA really closed. Only **Performance** sets something
+Four pages of the menu, under **Results**, read the trades that WATA really closed. Only **Performance** sets something
 else beside them, a backtest and days on paper, to judge them by.
 
 | Page | The question it answers |
