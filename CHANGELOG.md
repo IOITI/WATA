@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.12.0 - How far back prices go
+
+**Release date:** 2027-01-02
+
+**WATA only backtests on the turbos its recorder followed.** Before it can download the past of others, one thing has to be known: what Saxo and Capital.com still give of it. Two commands of the server ask them. They only read, and nothing else changes.
+
+- **`wataprices history` says which past prices of turbos Saxo still gives**, minute by minute: how far back, with a bid and an ask or a single price, and whether it still answers for a turbo that was knocked out. It asks about some thirty turbos that WATA recorded, compares the days you name with WATA's own prices, and says what a search tells of a turbo, and of the other underlyings you name.
+- **It leaves the trader its share of Saxo's limits.** It only runs while the market is closed, asks a question every two seconds, and stops at the first one that Saxo refuses for its limits. What it found until then is told all the same.
+- **`wata-capital-feed probe --history` finds the oldest 1-minute candle** that Capital.com has of an instrument.
+- **The Capital.com probe uses the account of your feed**, demo or live. It was always the demo account unless `--environment` named the other, which it still takes.
+
+They are under "Prices and disk" in the guide's [Server commands](docs/guide/reference/server-commands.md).
+
+**Going back to v1.11.0** is safe.
+
+**On the live path:** nothing that WATA does changes. Six containers hold a file that gained these questions, and **System** lists them as waiting: the trader, the position monitor, the watchlist manager, the price recorder, the Capital.com feed and the console. None needs this release. For the two commands alone, install it with `-e apply=none`: the server's commands run on the newest release installed. The backtests are what they were, and the runs made until now stay up to date.
+
 ## v1.11.0 - Where a position is sold
 
 **Release date:** 2027-01-02
