@@ -196,7 +196,7 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
                             <span className="text-xs text-warning">none</span>
                           )}
                         </TableCell>
-                        <TableCell className="py-2 font-mono text-xs">{row.delta_seconds === null ? '' : `${row.delta_seconds} s`}</TableCell>
+                        <TableCell className="whitespace-nowrap py-2 font-mono text-xs">{row.delta_seconds === null ? '' : `${row.delta_seconds} s`}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

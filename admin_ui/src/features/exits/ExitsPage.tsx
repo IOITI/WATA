@@ -59,7 +59,7 @@ function GroupTable<T extends GroupStats>({
             <TableCell className="text-right">
               <SignedValue value={group.average_best_percent} kind="percent" />
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right whitespace-nowrap">
               <SignedValue value={group.profit_loss} kind="money" />
             </TableCell>
           </TableRow>

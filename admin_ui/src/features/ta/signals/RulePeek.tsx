@@ -38,7 +38,7 @@ export function RulePeek({ id }: { id: string }) {
 export function RulePeekName({ id, name }: { id: string; name: string }) {
   return (
     <PeekCard renderContent={() => <RulePeek id={id} />} href={rulePath(id)} hrefLabel="Its page" linkComponent={RouterLink}>
-      <button type="button" className="underline decoration-dotted underline-offset-4">
+      <button type="button" className="text-left underline decoration-dotted underline-offset-4">
         {name}
       </button>
     </PeekCard>

@@ -20,8 +20,11 @@ function previewOf(href: string): (() => ReactNode) | null {
 function Previewed({ openOnTap, ...props }: ComponentProps<'a'> & { openOnTap: boolean }) {
   const preview = previewOf(props.href ?? '')
   if (!preview) return <RouterLink {...props} />
+  // A link its component cuts short (a run's name over its column) is cut only in a frame that lets it: PeekCard's own
+  // is as wide as its words, and two runs' names ran into each other.
+  const isCut = /\btruncate\b/.test(props.className ?? '')
   return (
-    <PeekCard renderContent={preview} href={props.href} linkComponent={RouterLink} openOnTap={openOnTap}>
+    <PeekCard renderContent={preview} href={props.href} linkComponent={RouterLink} openOnTap={openOnTap} className={isCut ? 'flex min-w-0' : undefined}>
       <RouterLink {...props} />
     </PeekCard>
   )

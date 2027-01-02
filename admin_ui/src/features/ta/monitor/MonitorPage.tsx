@@ -113,7 +113,9 @@ export function MonitorPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Held to the page (a flex item grows to its content): on a narrow phone its tabs scroll. */}
         <Tabs
+          className="min-w-0 max-w-full"
           tabs={(period?.periods ?? [hours]).map((offered) => ({
             id: String(offered),
             label: periodLabel(offered),

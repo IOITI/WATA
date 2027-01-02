@@ -271,7 +271,7 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
       description="Where each kind of data goes at its pace, under the retentions set now and those you try here. Nothing tried is saved."
     >
       <form
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-4"
         onSubmit={(event) => {
           event.preventDefault()
           if (valid) setAsked(changedRetentions(draft as Partial<DiskRetentions>, current))
@@ -303,7 +303,7 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
             />
           </Field>
         ))}
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <Button type="submit" disabled={!valid}>
             Project
           </Button>
@@ -382,9 +382,9 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
                           </span>
                         )}
                       </TableHeaderCell>
-                      <TableCell numeric>{formatBytes(row.now)}</TableCell>
-                      <TableCell numeric>{formatBytes(row.asSet)}</TableCell>
-                      {withAsked && <TableCell numeric>{formatBytes(row.asked)}</TableCell>}
+                      <TableCell numeric className="whitespace-nowrap">{formatBytes(row.now)}</TableCell>
+                      <TableCell numeric className="whitespace-nowrap">{formatBytes(row.asSet)}</TableCell>
+                      {withAsked && <TableCell numeric className="whitespace-nowrap">{formatBytes(row.asked)}</TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -430,7 +430,7 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
                         </span>
                       )}
                     </TableHeaderCell>
-                    <TableCell numeric>{formatBytes(table.bytes)}</TableCell>
+                    <TableCell numeric className="whitespace-nowrap">{formatBytes(table.bytes)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -446,7 +446,7 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
                     <TableHeaderCell scope="row" className="font-mono font-normal">
                       {log.service}
                     </TableHeaderCell>
-                    <TableCell numeric>{formatBytes(log.bytes)}</TableCell>
+                    <TableCell numeric className="whitespace-nowrap">{formatBytes(log.bytes)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -463,7 +463,7 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
                     <TableHeaderCell scope="row" className="font-normal">
                       {release.version}
                     </TableHeaderCell>
-                    <TableCell numeric>{formatBytes(release.bytes)}</TableCell>
+                    <TableCell numeric className="whitespace-nowrap">{formatBytes(release.bytes)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -480,7 +480,7 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
                       {dump.file}
                       {dump.full && <span className="ml-2 font-sans text-xs text-muted-foreground">with the bars</span>}
                     </TableHeaderCell>
-                    <TableCell numeric>{formatBytes(dump.bytes)}</TableCell>
+                    <TableCell numeric className="whitespace-nowrap">{formatBytes(dump.bytes)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -503,8 +503,8 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
                     <TableHeaderCell scope="row" className="font-normal">
                       {{ images: 'Images', build_cache: 'Build cache', containers: 'Containers', volumes: 'Volumes' }[part]}
                     </TableHeaderCell>
-                    <TableCell numeric>{formatBytes(details.docker?.[part] ?? null)}</TableCell>
-                    <TableCell numeric>{formatBytes(details.docker?.reclaimable?.[part] ?? null)}</TableCell>
+                    <TableCell numeric className="whitespace-nowrap">{formatBytes(details.docker?.[part] ?? null)}</TableCell>
+                    <TableCell numeric className="whitespace-nowrap">{formatBytes(details.docker?.reclaimable?.[part] ?? null)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

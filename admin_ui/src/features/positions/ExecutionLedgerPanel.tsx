@@ -57,8 +57,8 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
                         <TableCell className="font-medium">{line.group}</TableCell>
                         <TableCell numeric>{line.trades}</TableCell>
                         <TableCell numeric>{line.result}</TableCell>
-                        <TableCell numeric className={cn(TONES[line.costTone])}>{line.cost}</TableCell>
-                        <TableCell numeric className={cn(TONES[line.exitTone])}>{line.exit}</TableCell>
+                        <TableCell numeric className={cn('whitespace-nowrap', TONES[line.costTone])}>{line.cost}</TableCell>
+                        <TableCell numeric className={cn('whitespace-nowrap', TONES[line.exitTone])}>{line.exit}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

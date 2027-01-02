@@ -139,7 +139,7 @@ function Summary({ performance }: { performance: Performance }) {
     <KpiGrid>
       <KpiTile
         label="Profit and loss"
-        value={<SignedValue value={summary.profit_loss} kind="money" className="font-semibold" />}
+        value={<SignedValue value={summary.profit_loss} kind="money" className="font-semibold whitespace-nowrap" />}
         hint={`${formatNumber(summary.trade_count)} closed trade${summary.trade_count === 1 ? '' : 's'}`}
       />
       <KpiTile
@@ -204,7 +204,7 @@ function ByDirection({ performance }: { performance: Performance }) {
             <TableCell className="text-right">
               <SignedValue value={entry.average_percent} kind="percent" />
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right whitespace-nowrap">
               <SignedValue value={entry.profit_loss} kind="money" />
             </TableCell>
           </TableRow>

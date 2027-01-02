@@ -253,11 +253,11 @@ export function SignalRulesPage() {
           return (
             <div className="min-w-40 max-w-80 whitespace-normal">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <TextLink variant="hover" className="font-medium" href={rulePath(row.id)}>{row.name}</TextLink>
+                <TextLink variant="hover" className="min-w-0 break-words font-medium" href={rulePath(row.id)}>{row.name}</TextLink>
                 {madeByClaude(row) && <ClaudeBadge />}
                 {verdict && <VerdictBadge verdict={verdict} changedAt={row.run_changed_at} />}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="break-words text-xs text-muted-foreground">
                 {row.script_name ?? 'Deleted script'} v{row.script.version}{newer && ` (${newer} saved)`} · {row.asset.key}, {barsLabel(row.bars)}
               </p>
             </div>

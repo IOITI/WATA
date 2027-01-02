@@ -102,7 +102,7 @@ function ScriptTitle({ script, onFavourite }: { script: TaScriptSummary; onFavou
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <FavouriteStar on={Boolean(script.favourite)} name={script.name} onToggle={() => onFavourite(script)} className="-ml-1" />
-      <TextLink variant="hover" href={`/ta/indicators/${script.id}`} className="font-medium">
+      <TextLink variant="hover" href={`/ta/indicators/${script.id}`} className="min-w-0 break-words font-medium">
         {script.name}
       </TextLink>
       {madeByClaude(script) && <ClaudeBadge />}

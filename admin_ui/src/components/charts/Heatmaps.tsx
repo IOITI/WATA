@@ -51,7 +51,7 @@ export function WeekdayHourHeatmap({ rows, label }: { rows: WeekdayHourStats[]; 
                 </TableHeaderCell>
                 <TableCell numeric className="py-2">{formatNumber(row.trade_count)}</TableCell>
                 <TableCell numeric className="py-2">{formatPercent(row.win_rate, false, 0)}</TableCell>
-                <TableCell className="py-2 text-right">
+                <TableCell className="py-2 text-right whitespace-nowrap">
                   <SignedValue value={row.profit_loss} kind="money" />
                 </TableCell>
               </TableRow>

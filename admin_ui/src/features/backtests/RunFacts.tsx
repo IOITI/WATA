@@ -23,7 +23,7 @@ export function RunFacts({ run, labels }: { run: BacktestRun; labels: Parameters
   const drawn = execution && execution.kind === 'measured' ? execution : null
   return (
     <Panel title="Setup">
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
         <dl className="flex flex-col gap-1.5">
           <Measure label="Signals">
             {source.kind === 'pine' ? (

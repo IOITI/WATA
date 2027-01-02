@@ -343,7 +343,7 @@ export function SignalRulePage() {
                   {
                     term: 'Its script',
                     details: (
-                      <span>
+                      <span className="break-words">
                         <TextLink href={`/ta/indicators/${rule.script.id}`} data-page-name={rule.script_name ? '' : undefined}>
                           {rule.script_name ?? 'a deleted script'}
                         </TextLink>{' '}

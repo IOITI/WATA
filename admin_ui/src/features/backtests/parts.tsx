@@ -76,7 +76,7 @@ export function Measure({ label, children }: { label: string; children: ReactNod
   return (
     <div className="flex items-baseline justify-between gap-4 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right tabular-nums">{children}</dd>
+      <dd className="min-w-0 break-words text-right tabular-nums">{children}</dd>
     </div>
   )
 }

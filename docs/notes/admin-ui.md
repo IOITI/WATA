@@ -45,6 +45,10 @@ topic are in the topic's note.
 - **What is read is at 14 px** (`text-sm`). 12 px is for captions and labels alone: a unit, a time under a name, the second line of a table's cell, a field's label, a compact table, a path. Nothing is smaller.
 - **A description is one sentence, 130 characters at most** (tested; what a confirmation says is not held to it): what the title does not say. The rest is the guide's, one press away.
 - **A part has a plain name**: "Timeline", "Exits", "Last run", never "Its way, moment by moment" nor "What became of them".
+- **A name is as long as its operator made it, a setting's key is one word, and an amount is never cut in two.** A name folds in its box (`break-words`, with
+  `min-w-0` where the box is an item of a flex or of a grid, which otherwise grows to its content) or is cut with an ellipsis (`truncate`); an amount in a
+  table's cell or a tile is `whitespace-nowrap`, since a line may break between its sign and its currency. The made-up console's names are short: a page that
+  shows names is looked at with long ones too, at 375 px and at 320 (an iPhone whose display is zoomed), in Safari's engine as in Chrome.
 - **A count is written with its noun, a percentage without a space** (tested): "1 trade", "3 trades" by `plural` (`src/lib/plural.ts`); "95%" by `formatPercent` for what was computed, `typedPercent` for what was typed or is a whole number, without decimals that nobody gave it, `withUnit` for a value beside its unit, `finePrice` for a price finer than a cent (`src/lib/percent.ts`). An amount has its sign first, "€5" (`formatMoney`).
   The sentences that the console's server makes, the settings' words and the guide write both so too (tested: `internal/architecture/words_test.go`,
   `internal/admin/docs/guide_test.go`). What the other services say keeps its space ("the account guard pauses at 20 %", the disk's line): their

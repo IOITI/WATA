@@ -77,7 +77,7 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
       title="Luck and risk"
       description="WATA's exits decide much of a trade. A total says something of the entries only where random ones do worse."
     >
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
         <div className="min-w-0">
           <Section title="Against random entries">
             {found ? (
@@ -370,7 +370,7 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
                             <SignedValue value={group.average_percent} kind="percent" />
                           </TableCell>
                           <TableCell numeric>{formatPercent(group.average_best_percent, true)}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right whitespace-nowrap">
                             <SignedValue value={group.profit_loss} kind="money" />
                           </TableCell>
                         </TableRow>

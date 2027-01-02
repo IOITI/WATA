@@ -54,7 +54,7 @@ function PeriodTable({ rows, periodHeader }: { rows: PeriodRow[]; periodHeader: 
             <TableCell numeric>
               {summary.trade_count > 0 ? formatPercent(summary.win_rate, false, 0) : '—'}
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right whitespace-nowrap">
               <SignedValue value={summary.net_profit} kind="money" />
             </TableCell>
             <TableCell className="text-right">

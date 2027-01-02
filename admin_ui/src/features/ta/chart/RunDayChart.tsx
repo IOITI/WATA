@@ -202,7 +202,7 @@ export function RunDayChart({ answer, day, signals, trades, selected, timeZone, 
           The script did not run on these bars: {error}
         </p>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="break-words text-sm text-muted-foreground">
         {answer.script.name ?? 'The script'}, version {answer.script.version}
         {applied.length > 0
           ? `, with ${applied.map((input) => `${input.title ?? input.var ?? input.id} ${String(input.value)}`).join(', ')}`

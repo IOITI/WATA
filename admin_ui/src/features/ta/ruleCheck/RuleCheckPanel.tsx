@@ -44,8 +44,8 @@ export function RuleCheckPanel({
 }) {
   const notes = notesOf(report)
   const test = onTest ? (
-    <Hint content={testRefusal ?? 'Runs it on the days WATA recorded, as a backtest does, then ended at chosen bars, as live had them'} wrap={Boolean(testRefusal)}>
-      <Button variant="outline" size="sm" disabled={Boolean(testRefusal) || testing !== null} pending={testPending} onClick={onTest}>
+    <Hint content={testRefusal ?? 'Runs it on the days WATA recorded, as a backtest does, then ended at chosen bars, as live had them'} wrap={Boolean(testRefusal)} className="min-w-0 max-w-full">
+      <Button variant="outline" size="sm" className="max-w-full" disabled={Boolean(testRefusal) || testing !== null} pending={testPending} onClick={onTest}>
         {testing ? TESTING_SAID[testing] : testLabel}
       </Button>
     </Hint>

@@ -372,7 +372,9 @@ export function MarketCalendarPage() {
             <Notices calendar={calendar} />
             <Tiles calendar={calendar} year={year} days={daysOfYear(calendar, year)} />
             <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Held to the page (a flex item grows to its content): on a narrow phone its tabs scroll. */}
               <Tabs
+                className="min-w-0 max-w-full"
                 tabs={years}
                 value={String(year)}
                 onChange={(chosen) => setSearchParams((params) => {

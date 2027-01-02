@@ -148,7 +148,10 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
       description="Each alert of a rule that became a signal: journaled in shadow, sent to the trader when the rule is live."
     >
       <FilterBar className="mb-3">
-        <DateRangeFilter value={range} onChange={setRange} />
+        {/* Held to the panel (a flex item grows to its content): on a narrow phone its calendar's field is as wide as it. */}
+        <div className="min-w-0">
+          <DateRangeFilter value={range} onChange={setRange} />
+        </div>
         {!fixed && (
           <div className="w-56">
             <Select

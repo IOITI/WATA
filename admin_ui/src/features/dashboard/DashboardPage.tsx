@@ -51,7 +51,7 @@ function DayProfitTile({ overview }: { overview: Overview }) {
   return (
     <KpiTile
       label="Day profit and loss"
-      value={<SignedValue value={today} kind="money" className="font-semibold" />}
+      value={<SignedValue value={today} kind="money" className="font-semibold whitespace-nowrap" />}
       hint={plural(overview.day.closed_count, 'closed trade')}
     >
       {before.length > 0 && (
